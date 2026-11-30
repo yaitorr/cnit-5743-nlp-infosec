@@ -48,3 +48,6 @@ __pycache__/
 # unless deliberately added with `git add -f`.
 dist/*
 !dist/.gitkeep
+
+# VS Code files omitted (for now)
+*.code-workspace
