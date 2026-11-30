@@ -95,6 +95,13 @@ If `backlog` is not found or is too old, follow Step 1 of `ONBOARDING.md` to ins
   One assignee per task. Read `backlog instructions task-execution` before starting.
 - **Open a pull request into `main`.** Link the task and say how each Definition of Done item was met.
   The repo owner reviews and merges. Backlog changes (status, notes, final summary) travel in the same branch.
+- **Record decisions in Backlog**, not only in task notes. When a design question is settled (by the assignee, at
+  a checkpoint or in review), create a decision the same session, with its reasoning:
+  `backlog decision create "<the decision as a sentence>" -s accepted --context ... --decision ...
+  --consequences ... --alternatives ...`. Link it from the task with
+  `backlog task edit TASK-N --add-doc "backlog/decisions/<file>"`. To change one, create a new decision and
+  run `backlog decision edit decision-N -s superseded --superseded-by decision-M`, so the history stays.
+  Decisions with content need Backlog 1.57 or newer (`backlog --version`). Never paste raw chat into one.
 - **Keep commits focused**, with messages that explain why, not only what.
 - **Each contributor keeps their own local copy of the data.** Never share it through the repo, Teams, or SharePoint.
 - **Ask the repo owner** before changing repository settings, other people's tasks, or this file's rules.
@@ -105,7 +112,7 @@ If `backlog` is not found or is too old, follow Step 1 of `ONBOARDING.md` to ins
 - Deliverable exports go in `dist/` named `YYYY-MM-DD_ytorresv_CNIT-57400_<work>.<ext>`.
 
 <!-- BACKLOG.MD GUIDELINES START -->
-<!-- backlog.md-instructions-version: 1.55.3 -->
+<!-- backlog.md-instructions-version: 1.57.4 -->
 <CRITICAL_INSTRUCTION>
 
 ## Backlog.md Workflow
