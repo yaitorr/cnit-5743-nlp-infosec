@@ -14,11 +14,10 @@ from itertools import pairwise
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-PAN = "pan12-sexual-predator-identification"
-TRAIN_DIR = f"{PAN}-training-corpus-2012-05-01"
-TEST_DIR = f"{PAN}-test-corpus-2012-05-21"
+from grooming_eval.data.base import MIN_MESSAGES
+from grooming_eval.data.pan2012 import PAN, TEST_DIR, TRAIN_DIR
+
 SEGMENT_CAP = 150  # the organisers kept only conversations of at most 150 messages
-MIN_MESSAGES = 6  # the VTPAN and PANC filters drop segments shorter than this
 
 
 def read_lines(path: Path) -> list[str]:
