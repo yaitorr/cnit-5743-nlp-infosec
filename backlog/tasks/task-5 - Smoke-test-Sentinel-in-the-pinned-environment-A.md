@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-11-30T23:56:35Z'
+updated_date: '2026-11-30T23:57:10Z'
 labels:
   - sentinel
   - boilerplate
@@ -50,7 +50,7 @@ The Sentinel extra was resolved and locked but never installed or run. Environme
 - [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
 - [x] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
 - [x] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
-- [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
+- [x] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
 ## Implementation Plan
