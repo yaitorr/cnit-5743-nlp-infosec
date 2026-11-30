@@ -1,11 +1,11 @@
 ---
 id: TASK-3
 title: Design the dataset loader interface
-status: In Progress
+status: Done
 assignee:
   - '@yaitorr'
 created_date: 2026-11-18 11:01
-updated_date: '2026-11-30T18:47:00Z'
+updated_date: '2026-11-30T18:52:00Z'
 labels:
   - data
   - boilerplate
@@ -36,9 +36,9 @@ The main data is PAN-2012 now and PANC later (full-length ChatCoder2 chats), plu
 <!-- DOD:BEGIN -->
 - [x] #1 If code changed: ruff check and pytest pass
 - [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
-- [ ] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
+- [x] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
 - [x] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
-- [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
+- [x] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -59,6 +59,8 @@ Input from TASK-2 (see docs/pan2012-structure.md, results/pan2012_structure.json
 2026-11-30 (later): code review fixes applied (entity guard, frozen loader, id/line validation, measured speed: train 3.5 s, test 8.6 s, <60 MB). ftfy tried via scripts/probe_mojibake.py (uv run --with ftfy; not a dependency): mojibake occurs only in NEGATIVE conversations (0 of 204,083 positive messages; ~0.4% of negative messages; 1.85%/1.94% of train/test negatives) - a source shortcut worth reporting in TASK-15; cleaner left unchanged and recorded in docs/dataset-interface.md, injectable cleaner allows an ftfy ablation later. Added hypothesis (dev group only) with strategies in tests/strategies.py and properties in tests/test_properties.py; 8 deliberate mutants of loader/cleaner/guard are all caught. Final: 151 tests locally, 147 + 4 skipped without data (CI mode).
 
 2026-11-30: AGENTS.md 'Division of work' updated in this PR to document the agent-drives, owner-directs workflow (decisions stay with the assignee, checkpoints after each layer, authorship recorded, owner-only DoD items never ticked by an agent). The override noted above is therefore now the documented practice, not an exception.
+
+2026-11-30: owner attested DoD 3 (rendered docs/dataset-interface.md inspected) and DoD 5 (can explain the decisions) in chat, and approved merging PR 13. AGENTS.md data handling now documents GROOMING_SHOW_CHAT (agents never set it).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -10,6 +10,11 @@ only when a tool is missing or a command fails.
 
 - Never commit anything under `data/` or `artifacts/`, raw chats, Sentinel indexes, or embeddings.
 - Never print raw chat text in a notebook, test output, or log that could be committed or published.
+  `field(repr=False)` is not enough: pytest's dataclass diff still prints the fields, so `tests/conftest.py`
+  redacts that diff for our record types. A person debugging in their own terminal can opt out with
+  `GROOMING_SHOW_CHAT=1`. **Agents never set it**, and never print real messages by any other route:
+  their command output reaches an outside service and can end up in a PR. Look at raw data through counts
+  and `(conversation id, line)` addresses, not text.
 - Commit aggregate results only. Per-conversation outputs go in `results/private/` (git-ignored).
 - Ask before pushing to GitHub or changing repository settings.
 
