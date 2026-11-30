@@ -1,11 +1,12 @@
 ---
-updated_date: '2026-11-30T21:47:49Z'
+superseded_by: decision-15
+updated_date: '2026-11-30T23:53:36Z'
 id: decision-14
 title: >-
   The Sentinel suite runner requires the installed package to equal the checkout
   and fails if the encoder is not the pin
 date: '2026-11-30T21:44:53Z'
-status: accepted
+status: superseded
 ---
 ## Context
 

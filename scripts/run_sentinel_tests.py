@@ -21,8 +21,13 @@ Two properties are checked rather than assumed, because Sentinel's suite does no
   ``sys.path``, so the suite exercises the checkout, not the installed package. We therefore
   require the two to be byte-identical; otherwise the result says nothing about the install.
 * **Encoder.** The suite loads ``all-MiniLM-L6-v2`` by Hub name, which resolves to the Hub's current
-  head, not our pin. We read the revision the Hugging Face cache resolved and fail if it is not the
-  revision pinned in ``scripts/fetch_encoder.py``.
+  head, not our pin. After the run we read the revision the Hugging Face cache's ``main`` ref
+  points at and fail if it is not the revision pinned in ``scripts/fetch_encoder.py``. This reads
+  the cache, not the process: it does not prove the suite loaded that copy in this run.
+
+Exit codes: 0 pass; pytest's own code (1 failed, 2 interrupted, 5 none collected, ...) when the
+suite fails; 10 a precondition failed (see the ``FAIL:`` line); 11 the suite passed but the encoder
+is not the pin.
 
 The pin is read from ``pyproject.toml`` (``[tool.uv.sources]``), the only place it is written. Only
 the Python of the environment under test is a parameter, so the same script can be pointed at a
@@ -39,6 +44,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import tomllib
 from pathlib import Path
 
@@ -75,23 +81,43 @@ print(json.dumps({
 """
 
 
+# Above 5, so they cannot be mistaken for pytest's exit codes (0-5) or argparse's usage error (2).
+EXIT_PRECONDITION = 10
+EXIT_ENCODER_NOT_PINNED = 11
+
+
 class SentinelTestError(RuntimeError):
     """A precondition of the run failed; the message says what to do."""
 
 
 def read_pin(pyproject: Path = REPO_ROOT / "pyproject.toml") -> tuple[str, str]:
     """The Sentinel git URL and full commit SHA from ``[tool.uv.sources]``."""
-    source = tomllib.loads(pyproject.read_text(encoding="utf-8"))["tool"]["uv"]["sources"][
-        "sentinel"
-    ]
-    url, rev = source["git"], source["rev"]
+    try:
+        source = tomllib.loads(pyproject.read_text(encoding="utf-8"))["tool"]["uv"]["sources"][
+            "sentinel"
+        ]
+        url, rev = source["git"], source["rev"]
+    except KeyError as missing:
+        raise SentinelTestError(
+            f"{pyproject} has no [tool.uv.sources].sentinel git/rev entry (missing {missing})"
+        ) from None
     if not re.fullmatch(r"[0-9a-f]{40}", rev):
         raise SentinelTestError(f"pyproject.toml pins Sentinel at {rev!r}; expected a full SHA")
     return url, rev
 
 
+def _run(command: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
+    """Run a command, capturing UTF-8 output; a missing program is a precondition failure."""
+    try:
+        return subprocess.run(
+            command, cwd=cwd, capture_output=True, encoding="utf-8", errors="replace"
+        )
+    except FileNotFoundError as error:
+        raise SentinelTestError(f"cannot run {command[0]!r}: {error.strerror or error}") from None
+
+
 def _git(*args: str, cwd: Path) -> str:
-    result = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+    result = _run(["git", *args], cwd)
     if result.returncode:
         raise SentinelTestError(f"git {' '.join(args)} failed: {result.stderr.strip()}")
     return result.stdout.strip()
@@ -100,27 +126,35 @@ def _git(*args: str, cwd: Path) -> str:
 def ensure_checkout(dest: Path, url: str, rev: str) -> None:
     """Make ``dest`` a clean detached checkout of ``rev``, fetching only that commit.
 
-    An existing checkout is reused when it is at ``rev`` with no modified tracked files. A stale one
-    (another commit) is replaced; anything else in ``dest`` is left alone and reported, so a wrong
-    path can never be deleted.
+    A checkout already at ``rev`` is reused; one at another commit is replaced. Either way it must
+    have no modified or untracked files (an extra ``conftest.py`` would change what the suite
+    runs), or we refuse rather than delete or trust it. Anything in ``dest`` that is not a git
+    checkout is left alone and reported. The fetch happens in a sibling directory that is renamed
+    into place only on success, so a failed fetch never leaves a half-made checkout behind.
     """
     if (dest / ".git").is_dir():
-        at_rev = _git("rev-parse", "HEAD", cwd=dest) == rev
-        if at_rev and not _git("status", "--porcelain", "--untracked-files=no", cwd=dest):
+        if _git("status", "--porcelain", cwd=dest):
+            raise SentinelTestError(f"{dest} has modified or untracked files; delete it and re-run")
+        if _git("rev-parse", "HEAD", cwd=dest) == rev:
             return
-        if at_rev:
-            raise SentinelTestError(f"{dest} has modified files; delete it and re-run")
         shutil.rmtree(dest)
     elif dest.exists() and any(dest.iterdir()):
         raise SentinelTestError(f"{dest} exists and is not a git checkout; delete it and re-run")
 
-    dest.mkdir(parents=True, exist_ok=True)
-    _git("init", "-q", cwd=dest)
-    _git("remote", "add", "origin", url, cwd=dest)
-    _git("fetch", "-q", "--depth", "1", "origin", rev, cwd=dest)
-    _git("checkout", "-q", "--detach", "FETCH_HEAD", cwd=dest)
-    if _git("rev-parse", "HEAD", cwd=dest) != rev:
-        raise SentinelTestError(f"fetched {dest} is not at {rev}")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix=f"{dest.name}.partial-", dir=dest.parent))
+    try:
+        _git("init", "-q", cwd=staging)
+        _git("remote", "add", "origin", url, cwd=staging)
+        _git("fetch", "-q", "--depth", "1", "origin", rev, cwd=staging)
+        _git("checkout", "-q", "--detach", "FETCH_HEAD", cwd=staging)
+        if _git("rev-parse", "HEAD", cwd=staging) != rev:
+            raise SentinelTestError(f"fetched commit is not {rev}")
+        if dest.is_dir():  # an empty directory; rename cannot replace it on Windows
+            dest.rmdir()
+        staging.rename(dest)
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
 
 
 def _files(root: Path) -> dict[Path, Path]:
@@ -134,34 +168,19 @@ def _files(root: Path) -> dict[Path, Path]:
 def tree_differences(installed: Path, checkout: Path) -> list[str]:
     """Files present in only one tree, or with different bytes (bytecode caches are ignored)."""
     a, b = _files(installed), _files(checkout)
-    only_one_side = sorted(str(name) for name in a.keys() ^ b.keys())
-    changed = sorted(
-        str(name) for name in a.keys() & b.keys() if a[name].read_bytes() != b[name].read_bytes()
-    )
-    return only_one_side + changed
-
-
-def parse_summary(output: str) -> dict[str, int]:
-    """Counts from pytest's final line, e.g. ``114 passed, 3 warnings in 12.95s``; {} if absent."""
-    for line in reversed(output.splitlines()):
-        if re.search(r"\bin [\d.]+s\b", line):
-            return {name: int(count) for count, name in re.findall(r"(\d+) (\w+)", line)}
-    return {}
+    one_sided = a.keys() ^ b.keys()
+    changed = {name for name in a.keys() & b.keys() if a[name].read_bytes() != b[name].read_bytes()}
+    return sorted(str(name) for name in one_sided | changed)
 
 
 def probe(python: Path) -> dict:
     """Where the environment's ``sentinel`` is, its package versions, and its Hub cache."""
-    result = subprocess.run(
-        [str(python), "-I", "-c", PROBE, *REPORTED_PACKAGES],
-        cwd=REPO_ROOT,
-        capture_output=True,
-        text=True,
-    )
+    result = _run([str(python), "-I", "-c", PROBE, *REPORTED_PACKAGES], REPO_ROOT)
     if result.returncode:
+        reason = result.stderr.strip().splitlines()[-1:] or ["no output"]
         raise SentinelTestError(
-            f"could not import sentinel with {python}: {result.stderr.strip().splitlines()[-1:]}. "
-            "Build the environment first: UV_PROJECT_ENVIRONMENT=.venv-sentinel "
-            "uv sync --extra sentinel"
+            f"probing {python} failed ({reason[0]}). Build the environment first: "
+            "UV_PROJECT_ENVIRONMENT=.venv-sentinel uv sync --extra sentinel"
         )
     return json.loads(result.stdout)
 
@@ -173,13 +192,23 @@ def resolved_encoder_revision(hub_cache: Path, repo_id: str) -> str | None:
 
 
 def load_fetch_encoder():
-    """scripts/ is not a package; the module defers its heavy imports, so loading is cheap."""
+    """scripts/ is not a package; the module defers its heavy imports, so loading is cheap.
+
+    This repeats ``tests/scripts.py:load_script`` on purpose: a script must not import from tests/.
+    """
     spec = importlib.util.spec_from_file_location(
         "fetch_encoder", REPO_ROOT / "scripts" / "fetch_encoder.py"
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def verdict(pytest_exit: int, resolved: str | None, pinned: str) -> int:
+    """The script's exit code: the suite's own failure first, then the encoder pin."""
+    if pytest_exit:
+        return pytest_exit
+    return 0 if resolved == pinned else EXIT_ENCODER_NOT_PINNED
 
 
 def run(python: Path) -> int:
@@ -192,37 +221,31 @@ def run(python: Path) -> int:
     if differences := tree_differences(installed, CHECKOUT / "src" / "sentinel"):
         raise SentinelTestError(
             f"installed sentinel ({installed}) differs from the pinned checkout: {differences}. "
-            "Re-sync the environment (uv sync --extra sentinel) so it matches the pin."
+            "Re-sync the environment (uv sync --extra sentinel) so it matches the pin; if it "
+            "already does, the build may add or omit files (a packaging difference)."
         )
 
     # -p no:cacheprovider keeps the checkout free of a .pytest_cache; Sentinel's pytest.ini applies.
-    tests = subprocess.run(
-        [str(python), "-m", "pytest", "-q", "-p", "no:cacheprovider"],
-        cwd=CHECKOUT,
-        capture_output=True,
-        text=True,
-    )
+    tests = _run([str(python), "-m", "pytest", "-q", "-p", "no:cacheprovider"], CHECKOUT)
     print(tests.stdout, end="")
     print(tests.stderr, end="", file=sys.stderr)
-    summary = parse_summary(tests.stdout)
+    last_line = (tests.stdout.strip().splitlines() or ["(no output)"])[-1]
 
     resolved = resolved_encoder_revision(Path(env["hub_cache"]), encoder.REPO_ID)
     print("\n--- Sentinel suite report")
-    print(f"sentinel pin:        {rev} (installed copy byte-identical to checkout)")
-    print(f"pytest result:       {summary or 'no summary line found'} (exit {tests.returncode})")
+    print(f"sentinel pin:        {rev}; installed package == checkout")
+    print(f"pytest result:       {last_line} (exit {tests.returncode})")
     print("versions:            " + ", ".join(f"{k} {v}" for k, v in env["versions"].items()))
-    print(f"encoder (Hub name):  {encoder.REPO_ID} resolved to {resolved} (pin {encoder.REVISION})")
+    print(f"encoder (Hub cache): main ref after run is {resolved} (pin {encoder.REVISION})")
 
-    if tests.returncode:
-        return tests.returncode
-    if resolved != encoder.REVISION:
+    code = verdict(tests.returncode, resolved, encoder.REVISION)
+    if code == EXIT_ENCODER_NOT_PINNED:
         print(
-            "FAIL: the suite ran against a different encoder revision than the pin; "
-            "its result does not describe environment A.",
+            "FAIL: the Hub cache's main ref for the encoder is not the pin, so the suite may have "
+            "run against a different encoder revision; its result does not describe environment A.",
             file=sys.stderr,
         )
-        return 2
-    return 0
+    return code
 
 
 def main() -> int:
@@ -239,7 +262,7 @@ def main() -> int:
         return run(parser.parse_args().python)
     except SentinelTestError as error:
         print(f"FAIL: {error}", file=sys.stderr)
-        return 1
+        return EXIT_PRECONDITION
 
 
 if __name__ == "__main__":

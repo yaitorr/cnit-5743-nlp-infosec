@@ -6,14 +6,14 @@ chat, nothing grooming-like. It runs only where the ``sentinel`` extra is instal
 encoder has been fetched, and is skipped otherwise (CI never builds environment A):
 
     uv run --no-project scripts/fetch_encoder.py
-    UV_PROJECT_ENVIRONMENT=.venv-sentinel uv run --extra sentinel \
-        pytest tests/test_sentinel_smoke.py
+    UV_PROJECT_ENVIRONMENT=.venv-sentinel uv run pytest -rs tests/test_sentinel_smoke.py
 
 Sentinel zeroes every score below ``min_score_to_consider`` (0.1), so off-topic texts tie at exactly
 0.0. The ordering assertions are therefore strict (``>``) and made on per-text scores; the aggregate
 ``rare_class_affinity_score`` is a skewness over the batch and says little on four texts.
 """
 
+import importlib.util
 from pathlib import Path
 
 import pytest
@@ -64,7 +64,13 @@ def fetch_script():
 
 @pytest.fixture(scope="module")
 def index_class():
-    return pytest.importorskip("sentinel.sentinel_local_index").SentinelLocalIndex
+    # Skip only when sentinel is absent. A broken install (say a missing torch) must fail here;
+    # importorskip would turn that into a skip.
+    if importlib.util.find_spec("sentinel") is None:
+        pytest.skip("sentinel is not installed (build environment A: uv sync --extra sentinel)")
+    from sentinel.sentinel_local_index import SentinelLocalIndex
+
+    return SentinelLocalIndex
 
 
 @pytest.fixture(scope="module")

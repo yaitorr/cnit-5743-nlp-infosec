@@ -45,7 +45,7 @@ HF_HUB_OFFLINE=1 uv run --no-project scripts/fetch_encoder.py --check
 
 ```bash
 # 3. Smoke test: build an index from synthetic texts and score held-out synthetic texts
-UV_PROJECT_ENVIRONMENT=.venv-sentinel uv run pytest tests/test_sentinel_smoke.py
+UV_PROJECT_ENVIRONMENT=.venv-sentinel uv run pytest -rs tests/test_sentinel_smoke.py
 ```
 
 ```bash

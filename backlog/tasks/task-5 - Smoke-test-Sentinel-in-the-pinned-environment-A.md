@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-11-30T21:48:34Z'
+updated_date: '2026-11-30T23:53:36Z'
 labels:
   - sentinel
   - boilerplate
@@ -23,6 +23,9 @@ documentation:
   - >-
     backlog/decisions/decision-14 -
     The-Sentinel-suite-runner-requires-the-installed-package-to-equal-the-checkout-and-fails-if-the-encoder-is-not-the-pin.md
+  - >-
+    backlog/decisions/decision-15 -
+    The-Sentinel-suite-runner-reports-failures-with-distinct-exit-codes-and-labels-its-encoder-line-as-the-caches-main-ref-after-the-run.md
 type: task
 ordinal: 5000
 ---

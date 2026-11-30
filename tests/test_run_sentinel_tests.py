@@ -4,15 +4,18 @@ The clone is exercised against a throwaway local repository standing in for GitH
 real suite against the real pin is verified by running the script, not here.
 """
 
+import os
 import re
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from scripts import load_script
 
 REPO = Path(__file__).resolve().parents[1]
+PIN = "1" * 40
 
 
 @pytest.fixture(scope="module")
@@ -46,25 +49,101 @@ def test_a_branch_name_is_not_accepted_as_the_pin(script, tmp_path):
         script.read_pin(pyproject)
 
 
-# --- reading pytest's output -------------------------------------------------------------------
+def test_a_missing_sentinel_source_is_a_clear_error_not_a_keyerror(script, tmp_path):
+    pyproject = tmp_path / "pyproject.toml"
+    pyproject.write_text("[tool.uv.sources]\nother = { git = 'https://example.test/o' }\n")
+    with pytest.raises(script.SentinelTestError, match="no .*sentinel"):
+        script.read_pin(pyproject)
+
+
+# --- the exit code ------------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
-    ("output", "expected"),
+    ("pytest_exit", "resolved", "expected"),
     [
-        ("....\n114 passed, 3 warnings in 5.55s\n", {"passed": 114, "warnings": 3}),
-        (
-            "FAILED tests/test_x.py::test_a - 3 passed earlier\n"
-            "1 failed, 113 passed, 2 skipped in 12.00s\n",
-            {"failed": 1, "passed": 113, "skipped": 2},
-        ),
-        ("2 errors in 0.31s\n", {"errors": 2}),
-        ("no tests ran in 0.01s\n", {}),
-        ("Traceback ... something crashed before pytest could summarise\n", {}),
+        (0, PIN, 0),
+        (1, PIN, 1),  # suite failed: pytest's own code passes through
+        (5, PIN, 5),  # nothing collected
+        (0, "f" * 40, 11),  # suite passed on an encoder that is not the pin
+        (0, None, 11),  # the Hub name never resolved, so nothing proves the pin
+        (1, "f" * 40, 1),  # a failing suite is reported first
     ],
 )
-def test_parse_summary(script, output, expected):
-    assert script.parse_summary(output) == expected
+def test_verdict(script, pytest_exit, resolved, expected):
+    assert script.verdict(pytest_exit, resolved, PIN) == expected
+
+
+@pytest.fixture
+def stubbed_run(script, monkeypatch, tmp_path):
+    """run() with everything outside its own logic replaced; returns a dict the test can adjust."""
+    state = {"differences": [], "pytest_exit": 0, "resolved": PIN, "ran_suite": False}
+    fake_encoder = SimpleNamespace(REPO_ID="org/enc", REVISION=PIN)
+
+    def fake_run(command, cwd):
+        state["ran_suite"] = True
+        return subprocess.CompletedProcess(
+            command, state["pytest_exit"], "....\n3 passed in 0.10s\n", ""
+        )
+
+    monkeypatch.setattr(script, "read_pin", lambda: ("https://example.test/s", "a" * 40))
+    monkeypatch.setattr(script, "load_fetch_encoder", lambda: fake_encoder)
+    monkeypatch.setattr(script, "ensure_checkout", lambda *args: None)
+    monkeypatch.setattr(
+        script,
+        "probe",
+        lambda python: {
+            "sentinel_file": "/x/sentinel/__init__.py",
+            "hub_cache": str(tmp_path),
+            "versions": {"sentinel": "9"},
+        },
+    )
+    monkeypatch.setattr(script, "tree_differences", lambda *args: state["differences"])
+    monkeypatch.setattr(script, "resolved_encoder_revision", lambda *args: state["resolved"])
+    monkeypatch.setattr(script, "_run", fake_run)
+    return state
+
+
+def test_run_passes_when_the_suite_passes_and_the_encoder_is_the_pin(script, stubbed_run, capsys):
+    assert script.run(Path("python")) == 0
+    out = capsys.readouterr().out
+    assert "3 passed in 0.10s (exit 0)" in out
+    assert "installed package == checkout" in out
+
+
+def test_run_returns_the_suites_own_failure_code(script, stubbed_run):
+    stubbed_run["pytest_exit"] = 1
+    assert script.run(Path("python")) == 1
+
+
+def test_run_fails_when_the_encoder_is_not_the_pin_even_though_tests_passed(
+    script, stubbed_run, capsys
+):
+    stubbed_run["resolved"] = "f" * 40
+    assert script.run(Path("python")) == script.EXIT_ENCODER_NOT_PINNED
+    assert "does not describe environment A" in capsys.readouterr().err
+
+
+def test_run_refuses_before_running_the_suite_when_the_install_differs(script, stubbed_run):
+    stubbed_run["differences"] = ["io/index_io.py"]
+    with pytest.raises(script.SentinelTestError, match=r"differs from the pinned checkout"):
+        script.run(Path("python"))
+    assert not stubbed_run["ran_suite"]
+
+
+def test_main_maps_a_failed_precondition_to_its_own_exit_code(script, monkeypatch, capsys):
+    def refuse(python):
+        raise script.SentinelTestError("nope")
+
+    monkeypatch.setattr(script, "run", refuse)
+    monkeypatch.setattr("sys.argv", ["run_sentinel_tests.py"])
+    assert script.main() == script.EXIT_PRECONDITION
+    assert "FAIL: nope" in capsys.readouterr().err
+
+
+def test_a_missing_interpreter_is_reported_with_the_fix_not_a_traceback(script, tmp_path):
+    with pytest.raises(script.SentinelTestError, match="cannot run"):
+        script.probe(tmp_path / "no" / "such" / "python")
 
 
 # --- is the installed package the code the suite tested? ----------------------------------------
@@ -93,7 +172,7 @@ def test_bytecode_caches_are_ignored(script, tmp_path):
 def test_changed_and_one_sided_files_are_reported(script, tmp_path):
     a = make_tree(tmp_path / "a", {"same.py": "x", "edited.py": "old", "only_installed.py": "y"})
     b = make_tree(tmp_path / "b", {"same.py": "x", "edited.py": "new", "only_checkout.py": "z"})
-    assert script.tree_differences(a, b) == ["only_checkout.py", "only_installed.py", "edited.py"]
+    assert script.tree_differences(a, b) == ["edited.py", "only_checkout.py", "only_installed.py"]
 
 
 # --- which encoder revision did a bare Hub name resolve to? -------------------------------------
@@ -111,6 +190,13 @@ def test_resolved_encoder_revision_is_none_when_never_downloaded(script, tmp_pat
 
 
 # --- the checkout, against a local repository standing in for GitHub ---------------------------
+
+
+@pytest.fixture(autouse=True)
+def isolated_git_config(monkeypatch):
+    """Ignore the contributor's git config (signing, hooks, templates) in these tests."""
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
 
 
 def git(cwd: Path, *args: str) -> str:
@@ -170,7 +256,7 @@ def test_a_modified_checkout_is_refused_rather_than_trusted(script, origin, tmp_
     dest = tmp_path / "checkout"
     script.ensure_checkout(dest, url, first)
     (dest / "f.txt").write_text("tampered")
-    with pytest.raises(script.SentinelTestError, match="modified files"):
+    with pytest.raises(script.SentinelTestError, match="modified or untracked"):
         script.ensure_checkout(dest, url, first)
     assert (dest / "f.txt").read_text() == "tampered"  # nothing was deleted
 
@@ -183,3 +269,52 @@ def test_a_directory_that_is_not_a_checkout_is_never_deleted(script, origin, tmp
     with pytest.raises(script.SentinelTestError, match="not a git checkout"):
         script.ensure_checkout(dest, url, first)
     assert (dest / "precious.txt").read_text() == "keep me"
+
+
+def test_a_stale_checkout_with_local_edits_is_refused_not_deleted(script, origin, tmp_path):
+    url, first, second = origin
+    dest = tmp_path / "checkout"
+    script.ensure_checkout(dest, url, first)
+    (dest / "f.txt").write_text("my local work")
+    with pytest.raises(script.SentinelTestError, match="modified or untracked"):
+        script.ensure_checkout(dest, url, second)
+    assert (dest / "f.txt").read_text() == "my local work"
+
+
+def test_an_untracked_file_in_the_checkout_is_refused(script, origin, tmp_path):
+    url, first, _second = origin
+    dest = tmp_path / "checkout"
+    script.ensure_checkout(dest, url, first)
+    (dest / "conftest.py").write_text("# would change what the suite runs")
+    with pytest.raises(script.SentinelTestError, match="modified or untracked"):
+        script.ensure_checkout(dest, url, first)
+
+
+def test_a_failed_fetch_leaves_nothing_behind_and_the_next_run_works(script, origin, tmp_path):
+    url, first, _second = origin
+    dest = tmp_path / "checkout"
+    with pytest.raises(script.SentinelTestError, match="fetch"):
+        script.ensure_checkout(dest, url, "0" * 40)  # a commit the remote does not have
+    assert not dest.exists()
+    assert list(tmp_path.glob("checkout.partial-*")) == []
+    script.ensure_checkout(dest, url, first)
+    assert git(dest, "rev-parse", "HEAD") == first
+
+
+def test_an_existing_empty_directory_is_filled(script, origin, tmp_path):
+    url, first, _second = origin
+    dest = tmp_path / "checkout"
+    dest.mkdir()
+    script.ensure_checkout(dest, url, first)
+    assert git(dest, "rev-parse", "HEAD") == first
+
+
+def test_a_git_repository_with_no_commits_is_refused_not_deleted(script, origin, tmp_path):
+    url, first, _second = origin
+    dest = tmp_path / "somebody_elses_repo"
+    dest.mkdir()
+    git(dest, "init", "-q")
+    (dest / "notes.txt").write_text("keep me")  # untracked, so the refusal fires first
+    with pytest.raises(script.SentinelTestError):
+        script.ensure_checkout(dest, url, first)
+    assert (dest / "notes.txt").read_text() == "keep me"
