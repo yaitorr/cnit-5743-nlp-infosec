@@ -4,8 +4,8 @@ title: Design the dataset loader interface
 status: Done
 assignee:
   - '@yaitorr'
-created_date: 2026-11-18 11:01
-updated_date: '2026-11-30T18:52:00Z'
+created_date: '2026-11-18T11:01:00Z'
+updated_date: '2026-11-30T19:04:40Z'
 labels:
   - data
   - boilerplate
@@ -13,6 +13,31 @@ labels:
 milestone: m-0
 dependencies:
   - TASK-2
+documentation:
+  - >-
+    backlog/decisions/decision-1 -
+    Dataset-loaders-implement-a-Protocol-over-frozen-records-and-stream-one-split-at-a-time.md
+  - >-
+    backlog/decisions/decision-2 -
+    Train-test-separation-is-structural-validation-is-its-own-split-tag-that-loaders-never-emit.md
+  - >-
+    backlog/decisions/decision-3 -
+    Position-is-counted-in-non-empty-messages-the-loader-drops-blanks-and-keeps-the-source-line.md
+  - >-
+    backlog/decisions/decision-4 -
+    Text-is-cleaned-in-the-loader-through-an-injected-cleaner-that-decodes-only-known-entities.md
+  - >-
+    backlog/decisions/decision-5 -
+    Message-level-labels-are-a-set-of-indices-on-the-conversation-absence-means-unjudged.md
+  - >-
+    backlog/decisions/decision-7 -
+    Real-chat-text-never-reaches-test-output-the-redaction-opt-out-is-for-people-only.md
+  - >-
+    backlog/decisions/decision-8 -
+    An-agent-may-drive-implementation-at-the-task-assignee-direction-design-stays-with-the-authors.md
+  - >-
+    backlog/decisions/decision-6 -
+    Mojibake-is-recorded-as-a-shortcut-not-repaired-by-the-cleaner.md
 type: feature
 ordinal: 3000
 ---
@@ -61,6 +86,8 @@ Input from TASK-2 (see docs/pan2012-structure.md, results/pan2012_structure.json
 2026-11-30: AGENTS.md 'Division of work' updated in this PR to document the agent-drives, owner-directs workflow (decisions stay with the assignee, checkpoints after each layer, authorship recorded, owner-only DoD items never ticked by an agent). The override noted above is therefore now the documented practice, not an exception.
 
 2026-11-30: owner attested DoD 3 (rendered docs/dataset-interface.md inspected) and DoD 5 (can explain the decisions) in chat, and approved merging PR 13. AGENTS.md data handling now documents GROOMING_SHOW_CHAT (agents never set it).
+
+2026-11-30: decisions recorded in Backlog as decision-1 to decision-8 (loader contract and streaming; split safety and Split.VALIDATION; position unit and source line; cleaner in the loader; message labels; mojibake recorded not repaired; chat redaction; agent-drives workflow), linked above; AGENTS.md now asks for decisions to be recorded this way.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
