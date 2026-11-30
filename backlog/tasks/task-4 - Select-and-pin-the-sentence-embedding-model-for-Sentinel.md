@@ -1,10 +1,10 @@
 ---
 id: TASK-4
 title: Select and pin the sentence-embedding model for Sentinel
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-11-30T20:20:21Z'
+updated_date: '2026-11-30T20:21:22Z'
 labels:
   - sentinel
   - boilerplate
@@ -39,7 +39,7 @@ Sentinel needs a named sentence-transformers encoder, and every score, the noise
 - [x] #1 Encoder name and exact model revision recorded in the README pinned-artifacts table
 - [x] #2 Rationale recorded, including compatibility with the planned embedding-inversion test
 - [x] #3 Model loads offline after the first download
-- [ ] #4 Encoder proposed by the assignee and discussed with Yai, and the agreed choice recorded in the README table, before TASK-5 starts
+- [x] #4 Encoder proposed by the assignee and discussed with Yai, and the agreed choice recorded in the README table, before TASK-5 starts
 <!-- AC:END -->
 
 ## Definition of Done
@@ -48,7 +48,7 @@ Sentinel needs a named sentence-transformers encoder, and every score, the noise
 - [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
 - [x] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
 - [x] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
-- [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
+- [x] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
 ## Implementation Notes
