@@ -27,6 +27,35 @@ UV_PROJECT_ENVIRONMENT=.venv-sentinel uv run pytest
 The cascade runs in two stages and hands off through files in `artifacts/`:
 Sentinel scores (sentinel env), then d1 reviews the flagged conversations (d1 env).
 
+### Verifying environment A (Sentinel)
+
+Environment A is the reference everything else is compared against, so check it end to end after
+building it. Run these from the repository root; the first run needs network access.
+
+```bash
+# 1. Build environment A (fails if uv.lock is out of date)
+UV_PROJECT_ENVIRONMENT=.venv-sentinel uv sync --extra sentinel --locked
+```
+
+```bash
+# 2. Fetch the pinned encoder into artifacts/models/, then check it offline
+uv run --no-project scripts/fetch_encoder.py
+HF_HUB_OFFLINE=1 uv run --no-project scripts/fetch_encoder.py --check
+```
+
+```bash
+# 3. Smoke test: build an index from synthetic texts and score held-out synthetic texts
+UV_PROJECT_ENVIRONMENT=.venv-sentinel uv run pytest -rs tests/test_sentinel_smoke.py
+```
+
+```bash
+# 4. Sentinel's own test suite at the pinned commit, against the installed package
+uv run --no-project scripts/run_sentinel_tests.py
+```
+
+What each step shows and does not show, how the checks work, and the last verified result are in
+[`docs/sentinel-environment.md`](docs/sentinel-environment.md).
+
 ## Checks
 
 Every pull request into `main` runs `.github/workflows/ci.yml` on Linux:
@@ -40,6 +69,8 @@ uv sync --locked && uv run ruff check . && uv run ruff format --check . && uv ru
 
 - Windows is not covered: CI runs on Linux only, so the Windows onboarding path stays untested until someone runs it.
 - The Sentinel and d1 environments are never built or run in CI (they are large, and d1 downloads model weights).
+  So `tests/test_sentinel_smoke.py` is skipped there, and Sentinel's own suite (`scripts/run_sentinel_tests.py`)
+  runs only when a person runs it.
 - Nothing that needs data runs: CI has no datasets. The hygiene test only checks that none are tracked.
 - Model behavior and experiment results are not checked, only the code around them.
 - `scripts/doctor.py` is covered by its unit tests, not by running its real tool checks on the runner.
