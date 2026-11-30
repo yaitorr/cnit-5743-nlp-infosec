@@ -35,8 +35,23 @@ not for the author.
 ## Division of work
 
 Agents scaffold plumbing, tooling, and checks. The core logic (dataset loaders, metrics, and the evaluation
-harness) is designed and written by the project authors; agents explain options and review rather than
-author it unprompted.
+harness) is a different matter: the project authors own its **design** and must be able to explain and
+defend every part of it, whoever typed the code.
+
+- **Default:** agents explain options and review. They do not author core logic unprompted.
+- **When the task's assignee asks an agent to drive a task,** the agent may write the implementation, core
+  logic included. The assignee still sets the direction, and the agent works like this:
+  - **Decisions stay with the assignee.** Put each design choice to them with the options, the trade-offs and a
+    recommendation. Do not settle a design question silently in code.
+  - **Work in layers, and stop at a checkpoint after each** (for example contract, then tests, then
+    implementation). At each one, explain what now exists, how the pieces fit, why each choice was made, what
+    it does not protect against, and which questions the assignee should be ready to answer. Do not build the
+    next layer on a design the assignee has not understood.
+  - **Be candid about what is unverified or was wrong.** Report measured facts, not borrowed ones, and say so
+    when a first attempt was mistaken.
+  - **Record it:** note in the task's Backlog notes and in the PR description that an agent wrote the code, at
+    whose direction, and which Definition of Done items remain the owner's to attest to (for example "can
+    explain the decisions without help"). An agent never ticks those.
 
 ## Coding preferences
 

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: 2026-11-18 11:01
-updated_date: '2026-11-30T17:53:00Z'
+updated_date: '2026-11-30T18:47:00Z'
 labels:
   - data
   - boilerplate
@@ -57,6 +57,8 @@ Input from TASK-2 (see docs/pan2012-structure.md, results/pan2012_structure.json
 2026-11-30 progress: contract (base.py), cleaning.py and PAN-2012 loader implemented with tests (133 pass; 35 in synthetic contract/loader suites run in CI, real-data check is local-only and reproduces the TASK-2 aggregates). Owner decisions at plan review: Protocol + frozen dataclasses; split-keyed access with only() guard; lazy iterator; blanks dropped and renumbered with source line kept so (id, line) addresses the raw message; suspicious as frozenset[int]|None on Conversation; cleaning applied by the loader through an injected cleaner (clean, then drop blanks, then number); Split.VALIDATION exists but loaders never emit it (TASK-17 helper re-tags a carve-out from train); single-author conversations kept. Architectural review found: pytest dataclass diff leaked text despite repr=False (fixed via tests/conftest.py hook, opt-out GROOMING_SHOW_CHAT=1 for people only), blank-message rule moved into Message, kw_only records, validation tag. Quality review added tests for offset source lines, label-file noise, cross-split predators, eager failures, lazy streaming. Measured on PAN-2012: default cleaner changes ~8% of messages (mostly doubly escaped entities), drops none; html.unescape without semicolon damaged ~0.01% so the cleaner decodes only entities ending in ';'. Docs: docs/dataset-interface.md. Handoff: TASK-9 wraps every read in only(); TASK-10 decides how empty positives are counted; TASK-17 writes the validation carve-out helper; TASK-14 confirms PANC label completeness, source positions and split scheme (see docs).
 
 2026-11-30 (later): code review fixes applied (entity guard, frozen loader, id/line validation, measured speed: train 3.5 s, test 8.6 s, <60 MB). ftfy tried via scripts/probe_mojibake.py (uv run --with ftfy; not a dependency): mojibake occurs only in NEGATIVE conversations (0 of 204,083 positive messages; ~0.4% of negative messages; 1.85%/1.94% of train/test negatives) - a source shortcut worth reporting in TASK-15; cleaner left unchanged and recorded in docs/dataset-interface.md, injectable cleaner allows an ftfy ablation later. Added hypothesis (dev group only) with strategies in tests/strategies.py and properties in tests/test_properties.py; 8 deliberate mutants of loader/cleaner/guard are all caught. Final: 151 tests locally, 147 + 4 skipped without data (CI mode).
+
+2026-11-30: AGENTS.md 'Division of work' updated in this PR to document the agent-drives, owner-directs workflow (decisions stay with the assignee, checkpoints after each layer, authorship recorded, owner-only DoD items never ticked by an agent). The override noted above is therefore now the documented practice, not an exception.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
