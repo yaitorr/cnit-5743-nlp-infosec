@@ -1,10 +1,11 @@
 ---
 id: TASK-5
 title: Smoke-test Sentinel in the pinned environment (A)
-status: To Do
-assignee: []
-created_date: 2026-11-18 11:01
-updated_date: '2026-11-24T10:38:00Z'
+status: In Progress
+assignee:
+  - '@yaitorr'
+created_date: '2026-11-18T11:01:00Z'
+updated_date: '2026-11-30T21:48:34Z'
 labels:
   - sentinel
   - boilerplate
@@ -12,6 +13,16 @@ labels:
 milestone: m-0
 dependencies:
   - TASK-4
+documentation:
+  - >-
+    backlog/decisions/decision-12 -
+    Sentinel-is-smoke-tested-by-a-pytest-test-on-two-neutral-synthetic-topics-skipped-outside-environment-A.md
+  - >-
+    backlog/decisions/decision-13 -
+    Sentinels-own-suite-is-run-by-a-script-that-fetches-the-pinned-commit-and-records-the-encoder-revision-its-Hub-name-resolved-to.md
+  - >-
+    backlog/decisions/decision-14 -
+    The-Sentinel-suite-runner-requires-the-installed-package-to-equal-the-checkout-and-fails-if-the-encoder-is-not-the-pin.md
 type: task
 ordinal: 5000
 ---
@@ -38,3 +49,29 @@ The Sentinel extra was resolved and locked but never installed or run. Environme
 - [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Layer 1: build environment A from a clean clone (uv sync --extra sentinel), fetch/check the pinned encoder, confirm sentinel imports and the project tests run in env A.
+2. Layer 2: tests/test_sentinel_smoke.py (skipped outside env A): from_texts on two neutral synthetic topics, held-out ordering, save/load round trip, negative control.
+3. Layer 3: scripts/run_sentinel_tests.py: fetch Sentinel at the pinned SHA into artifacts/sentinel-src/, run its own suite against the installed env-A package, record counts and the resolved encoder revision.
+4. Layer 4: README Setup/Checks commands; decisions and notes in Backlog.
+5. Layer 5: adversarial quality and code reviewers, ruff/pytest parity, rendered README check, PR.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-11-30 - Written by an agent (Claude) at the assignee's direction, in layers with a checkpoint after each. Scope is environment A only; the Sentinel + d1 same-stack comparison stays in Spike B (TASK-8).
+
+Layer 1 (2026-11-30, macOS 27.0.1 arm64, uv 0.11.26): from a fresh local clone of the branch, UV_PROJECT_ENVIRONMENT=.venv-sentinel uv sync --extra sentinel --locked succeeded (uv cache warm, so the ~1 s is not a cold-install time). Resolved: sentence-transformers 3.4.1, transformers 4.57.6, numpy 1.26.4, torch 2.15.0, sentinel 2.0.0 from 66c69854. scripts/fetch_encoder.py then --check with HF_HUB_OFFLINE=1: OK, shape (384,). Project pytest inside env A: 149 passed, 4 skipped. Not verified: Linux, Windows, a cold uv cache.
+
+Layer 2 (2026-11-30): tests/test_sentinel_smoke.py, 7 tests, all pass in env A (5.9 s); skipped (not failed) in the default dev environment where sentinel is absent. Measured on the synthetic cooking/weather split (8 index + 4 held-out per class): held-out cooking scores 0.18-0.34, held-out weather clamps to exactly 0.0 (Sentinel zeroes scores under min_score_to_consider=0.1), and swapping the index labels reverses this. Mutation checks: building the index with swapped labels fails the ordering test; altering the pin in scripts/fetch_encoder.py errors every Sentinel test. Facts pinned by tests: save() writes corpus.json with the plaintext corpus (for TASK-16); a saved index loads only from the repo root (ValueError "not found"), per decision 10. Not verified: Linux, Windows; not yet reviewed by the adversarial reviewers (Layer 5).
+
+Layer 3 (2026-11-30): scripts/run_sentinel_tests.py fetches Sentinel at the pin from pyproject.toml into git-ignored artifacts/sentinel-src/, verifies the installed env-A package is byte-identical to the checkout's src/sentinel, runs the suite, and checks the encoder the Hub name resolved to. Result in env A (macOS arm64): 114 passed, 0 skipped, 3 warnings (Sentinel's pytest.ini options timeout/verbose/showlocals are unknown because pytest-timeout is not installed, so its 60 s timeout is not enforced; not added because the suite does not need it). Encoder: refs/main of the HF cache = 1110a243fdf4706b3f48f1d95db1a4f5529b4d41 = our pin. Measured: Sentinel's conftest.py puts the checkout src/ first on sys.path, so the suite tests the checkout, not the install; the script requires them identical and they are. Whole project suite in env A: 173 passed, 4 skipped (all tests/test_pan2012_real_data.py, no local data). Tests: tests/test_run_sentinel_tests.py (17, local git repo as the remote, no network); mutation checks (ignore changed bytes, reuse a modified checkout, fetch the branch tip) each fail a test. Not verified: Windows (default python path is guessed), a cold HF cache (the suite then downloads the encoder at the Hub head, and the script fails if that is not the pin).
+
+Layer 4 (2026-11-30): README gained "Verifying environment A (Sentinel)" under Setup (the four-step sequence, what each step does and does not show, last-verified versions and counts) and a line in Checks that CI skips the smoke test and never runs Sentinel's suite. Rendered through the GitHub markdown API and read as text: one h1, the new heading an h3 under Setup, four code blocks, no stray markup. Decisions 12 (smoke test, accepted), 13 (suite runner and recorded encoder revision, accepted) and 14 (byte-identical install check and exit 2 on an encoder mismatch, PROPOSED: awaiting the assignee) are linked from this task. The README's existing `uv run pytest` line was checked and works unchanged (uv run syncs inexactly, so sentinel stays installed). Still to do: replay the README commands from a fresh clone once committed, adversarial review, PR.
+
+2026-11-30: at the assignee's suggestion the README section was cut to the four commands plus a link, and the explanation, the step-by-step "shows / does not show" table and the last-verified record moved to docs/sentinel-environment.md (README 136 -> 128 lines; AC 4 still satisfied in the README). Decision 14 accepted by the assignee. The docs page was rendered through the GitHub markdown API: one h1, h2 sections, two tables, no stray markup.
+<!-- SECTION:NOTES:END -->
