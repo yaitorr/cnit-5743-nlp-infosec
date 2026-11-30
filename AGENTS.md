@@ -112,7 +112,7 @@ If `backlog` is not found or is too old, follow Step 1 of `ONBOARDING.md` to ins
 - Deliverable exports go in `dist/` named `YYYY-MM-DD_ytorresv_CNIT-57400_<work>.<ext>`.
 
 <!-- BACKLOG.MD GUIDELINES START -->
-<!-- backlog.md-instructions-version: 1.55.3 -->
+<!-- backlog.md-instructions-version: 1.57.4 -->
 <CRITICAL_INSTRUCTION>
 
 ## Backlog.md Workflow
