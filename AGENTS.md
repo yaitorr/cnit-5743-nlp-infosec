@@ -43,6 +43,9 @@ Agents scaffold plumbing, tooling, and checks. The core logic (dataset loaders, 
 harness) is a different matter: the project authors own its **design** and must be able to explain and
 defend every part of it, whoever typed the code.
 
+- **An agent always works on behalf of the task's assignee.** Any proposal (a design choice, a pin, a new
+  dependency, a change to another task's notes, a change to this file) is discussed with the assignee before
+  the agent goes ahead. Nothing is settled by being written into code, Backlog or a PR first.
 - **Default:** agents explain options and review. They do not author core logic unprompted.
 - **When the task's assignee asks an agent to drive a task,** the agent may write the implementation, core
   logic included. The assignee still sets the direction, and the agent works like this:

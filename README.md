@@ -80,3 +80,18 @@ or the third-party models and libraries it uses (Sentinel is Apache-2.0; d1 is u
 |---|---|
 | Roblox Sentinel | `66c69854e806bd9f5c866379b6c75f3fcb4d2e6c` (Apache-2.0) |
 | `LiquidAI/d1-omni-600M` | `02b55d7076f15129e59ab3f94783f32c4b088674` (LFM1.0 license; runs its own code via `trust_remote_code`) |
+| `sentence-transformers/all-MiniLM-L6-v2` | `1110a243fdf4706b3f48f1d95db1a4f5529b4d41` (Apache-2.0; Sentinel's encoder; fetched into `artifacts/models/` by `scripts/fetch_encoder.py`) |
+
+**Why this encoder.** Sentinel's README, tests and `from_texts` default all use `all-MiniLM-L6-v2`
+(384-d), so using it keeps environment A faithful to what the library was written and tested against.
+Sentinel cannot take a `revision=` and a Hub name resolves to the repo's current head, so the encoder is
+pinned by downloading the exact revision into `artifacts/models/` and loading it by path. Run
+`uv run --no-project scripts/fetch_encoder.py` once (needs network), then
+`HF_HUB_OFFLINE=1 uv run --no-project scripts/fetch_encoder.py --check` to verify the local copy is at the
+pinned revision and loads. Saved indexes record that relative path, so load them from the repo root.
+
+For the planned embedding-inversion test (TASK-16), an inversion model for this encoder exists
+(`vec2text/sbert-L6-128-noise-0.00001`, trained against it), but its model card is blank and its
+provenance is unverified, so TASK-16 must validate it on synthetic text before any privacy claim rests on it.
+If it proves unusable, `gtr-t5-base` with the published `ielabgroup/vec2text_gtr-base-st_*` models is the
+fallback. Reasoning: decisions 9 and 10 in `backlog/decisions/`.
