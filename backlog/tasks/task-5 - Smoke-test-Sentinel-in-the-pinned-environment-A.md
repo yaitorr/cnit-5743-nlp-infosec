@@ -1,11 +1,11 @@
 ---
 id: TASK-5
 title: Smoke-test Sentinel in the pinned environment (A)
-status: In Progress
+status: Done
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-11-30T23:55:17Z'
+updated_date: '2026-11-30T23:56:35Z'
 labels:
   - sentinel
   - boilerplate
