@@ -3,8 +3,8 @@ id: TASK-16
 title: Embedding-inversion test on Sentinel's index
 status: To Do
 assignee: []
-created_date: 2026-11-18 11:01
-updated_date: '2026-11-24T10:38:00Z'
+created_date: '2026-11-18T11:01:00Z'
+updated_date: '2026-11-30T20:12:26Z'
 labels:
   - privacy
   - experiment
@@ -41,3 +41,11 @@ Privacy focus area: can embeddings stored by Sentinel be turned back into readab
 - [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+From TASK-4 (Sentinel commit 66c69854; see decisions 9 and 10): SentinelLocalIndex.from_texts keeps every input text as positive_corpus / negative_corpus, and save() writes them as plaintext corpus.json next to embeddings.safetensors. Confirmed on 2026-11-30 with a synthetic index. An index built with from_texts and saved already contains the raw text, so inverting its embeddings adds nothing. The inversion test is meaningful for (a) an embeddings-only index built through the constructor with no corpus, or (b) a leak of embeddings.safetensors alone. Test both. Also, a corpus.json under artifacts/ is raw chat text and must be handled as such in TASK-5 and TASK-11.
+
+Inversion model for the chosen encoder (all-MiniLM-L6-v2): vec2text/sbert-L6-128-noise-0.00001 at c7213a3e (T5-base, max length 128, embedder noise 1e-5). Its model card is blank and its provenance and licence are unstated, so validate it on synthetic text first. If it proves unusable, gtr-t5-base with the ielabgroup/vec2text_gtr-base-st_* models is the fallback; a result from that fallback would not show that Sentinel's own index can be inverted. Also unchecked: whether the vec2text library (0.0.13, no version caps) works alongside environment A's sentence-transformers<4 / transformers<5 / numpy<2; a separate environment may be needed.
+<!-- SECTION:NOTES:END -->
