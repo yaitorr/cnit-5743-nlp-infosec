@@ -13,16 +13,20 @@ the weights, the code and the tokenizer are then pinned together, and the code c
 anything executes it.
 
     uv run --no-project scripts/fetch_d1.py           # download (or repair), then check
-    HF_HUB_OFFLINE=1 uv run --no-project scripts/fetch_d1.py --check   # check only, no network
+    uv run --no-project scripts/fetch_d1.py --check   # check only; makes no network request
 
 The check confirms that every file was recorded as downloaded from REVISION, that the five code
 files still hash to what was reviewed, and that ``config.json`` names the entry points we expect. It
 does **not** load the model or import its code: loading is what ``tests/test_d1_smoke.py`` does,
 after the code has been reviewed (see docs/d1-environment.md). It never reads or prints chat data.
 
-The ``huggingface_hub>=1`` pin mirrors the d1 environment and the model-loading check that will
-follow; the download itself does not need it. ``scripts/fetch_encoder.py`` mirrors environment A the
-same way. Both pins are revisited after Spike B (TASK-8).
+The ``huggingface_hub>=1`` pin mirrors the d1 environment; the download itself does not need it.
+``scripts/fetch_encoder.py`` mirrors environment A the same way. Both pins are revisited after
+Spike B (TASK-8).
+
+``snapshot_problems()`` is the one definition of "the local copy is the pinned, reviewed one".
+``check()``, ``tests/test_d1_smoke.py`` and ``scripts/time_d1.py`` all call it, so they cannot
+drift apart.
 """
 
 from __future__ import annotations
@@ -43,20 +47,6 @@ REPO_ID = "LiquidAI/d1-omni-600M"
 REVISION = "02b55d7076f15129e59ab3f94783f32c4b088674"
 DEST = REPO_ROOT / "artifacts" / "models" / "d1-omni-600M"
 
-# Everything in the repo: the weights, the tokenizer, and the five Python files that run on load.
-# The LICENSE (LFM Open License v1.0) and README travel with the weights.
-CODE_FILES = ["audio.py", "encoder.py", "modeling_d1.py", "prompt.py", "vision.py"]
-FILES = [
-    ".gitattributes",
-    "LICENSE",
-    "README.md",
-    "config.json",
-    "model.safetensors",
-    "tokenizer.json",
-    "tokenizer_config.json",
-    *CODE_FILES,
-]
-
 # SHA-256 of the five code files as read in full on 2026-12-04 (docs/d1-environment.md, "Remote code
 # review"). The download record cannot see a file edited after the download, and a re-fetch at
 # another revision would change these, so the check fails if either happens. Code that executes with
@@ -68,6 +58,19 @@ CODE_SHA256 = {
     "prompt.py": "a6b29a55ec8345f1fc1fdbfcc4b64d80d473dc4316f095a62c51cb6cce1194cf",
     "vision.py": "43ad71029f82e20fd26b97574627773d47639d7a3742c8b04fe5bf55f41c4c28",
 }
+
+# Everything in the repo: the weights, the tokenizer, and the five Python files that run on load.
+# The LICENSE (LFM Open License v1.0) and README travel with the weights.
+FILES = [
+    ".gitattributes",
+    "LICENSE",
+    "README.md",
+    "config.json",
+    "model.safetensors",
+    "tokenizer.json",
+    "tokenizer_config.json",
+    *CODE_SHA256,
+]
 
 # What config.json's auto_map must name: the entry points transformers imports from the code files.
 EXPECTED_AUTO_MAP = {
@@ -85,11 +88,15 @@ def files_not_at_revision() -> list[str]:
     return _hf_pin.files_not_at_revision(DEST, REVISION, FILES)
 
 
-def code_files_changed() -> list[str]:
-    """Code files whose SHA-256 is not the one that was reviewed (or that are missing)."""
+def code_files_changed(directory: Path | None = None) -> list[str]:
+    """Code files in ``directory`` (default: the snapshot) that are not the ones that were reviewed.
+
+    Pass the directory of the module transformers actually executes to check that copy too.
+    """
+    directory = DEST if directory is None else directory
     changed = []
     for name, expected in CODE_SHA256.items():
-        path = DEST / name
+        path = directory / name
         if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
             changed.append(name)
     return changed
@@ -101,31 +108,37 @@ def auto_map() -> dict[str, str]:
     return config.get("auto_map", {})
 
 
-def check() -> int:
-    """Verify the local copy is at REVISION and still names only the entry points we reviewed."""
+def snapshot_problems() -> list[str]:
+    """What is wrong with the local copy, as messages; empty means it is the reviewed copy."""
+    problems = []
     stale = files_not_at_revision()
     if stale:
-        print(
-            f"FAIL: {stale} missing or not downloaded from revision {REVISION}. "
-            "Run without --check (re-running repairs the copy).",
-            file=sys.stderr,
+        problems.append(
+            f"{stale} missing or not downloaded from revision {REVISION}; run "
+            "scripts/fetch_d1.py without --check (re-running repairs the copy)"
         )
-        return 1
-
     changed = code_files_changed()
     if changed:
-        print(
-            f"FAIL: {changed} differ from the code that was reviewed (CODE_SHA256). Do not load "
-            "the model: re-read the changes, then update the hashes.",
-            file=sys.stderr,
+        problems.append(
+            f"{changed} differ from the reviewed code (CODE_SHA256); do not load the model: "
+            "re-read the changes, then update the hashes"
         )
-        return 1
+    try:
+        found = auto_map()
+    except (OSError, ValueError) as error:
+        problems.append(f"config.json cannot be read: {error}")
+    else:
+        if found != EXPECTED_AUTO_MAP:
+            problems.append(f"config.json auto_map is {found}, expected {EXPECTED_AUTO_MAP}")
+    return problems
 
-    found = auto_map()
-    if found != EXPECTED_AUTO_MAP:
-        print(
-            f"FAIL: config.json auto_map is {found}, expected {EXPECTED_AUTO_MAP}", file=sys.stderr
-        )
+
+def check() -> int:
+    """Verify the local copy with ``snapshot_problems``; it does not load or import the model."""
+    problems = snapshot_problems()
+    for problem in problems:
+        print(f"FAIL: {problem}", file=sys.stderr)
+    if problems:
         return 1
 
     print(f"OK: {REPO_ID}@{REVISION} is in {DEST.relative_to(REPO_ROOT)}")

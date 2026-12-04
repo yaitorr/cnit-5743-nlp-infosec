@@ -5,9 +5,10 @@ Run it in the d1 environment, offline, once the snapshot is fetched:
 
     HF_HUB_OFFLINE=1 UV_PROJECT_ENVIRONMENT=.venv-d1 uv run python scripts/time_d1.py
 
-It loads the pinned snapshot by path (refusing to run if the snapshot or its code is not the
-reviewed one, as ``tests/test_d1_smoke.py`` does), and for each device prints, as markdown tables
-you can paste into docs/d1-environment.md:
+It loads the pinned snapshot by path. It refuses to run unless the snapshot is the pinned, reviewed
+one (``fetch_d1.snapshot_problems``, the same gate as the smoke test), and checks after loading that
+the code transformers actually executes is the reviewed code too. For each device it prints, as
+markdown tables you can paste into docs/d1-environment.md:
 
 - the load time;
 - the time of one ``system_one`` call, at three input lengths (the median, min and max of N calls
@@ -26,18 +27,34 @@ from __future__ import annotations
 
 import argparse
 import gc
+import importlib.util
+import inspect
 import platform
 import statistics
 import subprocess
 import sys
 import time
+from dataclasses import dataclass
 from pathlib import Path
 
 import fetch_d1  # the sibling script: the pinned snapshot's path and its integrity checks
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO_ROOT / "tests"))  # the shared synthetic sentences live with the tests
-from synthetic_topics import COOKING, WEATHER  # noqa: E402
+
+
+def load_synthetic_topics():
+    """The hand-written sentences live with the tests; load them by path, leaving sys.path alone."""
+    spec = importlib.util.spec_from_file_location(
+        "synthetic_topics", REPO_ROOT / "tests" / "synthetic_topics.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+_topics = load_synthetic_topics()
+COOKING, WEATHER = _topics.COOKING, _topics.WEATHER
+TEXTS = COOKING + WEATHER
 
 # float32 on CPU is the portable reference; float16 on MPS is what the model card recommends on an
 # accelerator (bfloat16 is discouraged there).
@@ -47,6 +64,15 @@ SENTENCE = COOKING[0]
 SENTENCE_COUNTS = (1, 25, 200)  # the number of repeats of SENTENCE in the three input lengths
 WARMUP = 3
 BATCH_REPEATS = 5
+
+
+@dataclass(frozen=True)
+class DeviceResult:
+    load_s: float
+    answers: list[float]  # P(yes) for each of TEXTS, one call per text
+    batch_gap: float  # largest |batched answer - single-call answer|
+    lengths: list[tuple[int, list[float]]]  # (input tokens, call times in ms)
+    batch_ms_per_text: list[float]
 
 
 def p_yes(result: dict) -> float:
@@ -69,7 +95,7 @@ def time_ms(call, repeats: int) -> list[float]:
     return times
 
 
-def measure(device: str, dtype_name: str, repeats: int) -> dict:
+def measure(device: str, dtype_name: str, repeats: int) -> DeviceResult:
     # Imported here so the module can be loaded (by a test) without torch installed.
     import torch
     from transformers import AutoModel
@@ -80,9 +106,14 @@ def measure(device: str, dtype_name: str, repeats: int) -> dict:
     model = model.to(device).eval()
     load_s = time.perf_counter() - start
 
-    texts = COOKING + WEATHER
-    single = [p_yes(model.system_one(text, QUESTION)) for text in texts]
-    batch_request = [(text, QUESTION) for text in texts]
+    # transformers runs a copy of the code from its own cache, so check that copy, not only the
+    # snapshot directory.
+    changed = fetch_d1.code_files_changed(Path(inspect.getfile(type(model))).parent)
+    if changed:
+        raise RuntimeError(f"the code transformers executes differs from the reviewed: {changed}")
+
+    single = [p_yes(model.system_one(text, QUESTION)) for text in TEXTS]
+    batch_request = [(text, QUESTION) for text in TEXTS]
     batched = [p_yes(r) for r in model.system_one_batch(batch_request)]
 
     lengths = []
@@ -95,13 +126,13 @@ def measure(device: str, dtype_name: str, repeats: int) -> dict:
 
     batch_ms = time_ms(lambda: model.system_one_batch(batch_request), BATCH_REPEATS)
 
-    return {
-        "load_s": load_s,
-        "answers": single,
-        "batch_gap": max(abs(a - b) for a, b in zip(single, batched, strict=True)),
-        "lengths": lengths,
-        "batch_ms_per_text": [t / len(texts) for t in batch_ms],
-    }
+    return DeviceResult(
+        load_s=load_s,
+        answers=single,
+        batch_gap=max(abs(a - b) for a, b in zip(single, batched, strict=True)),
+        lengths=lengths,
+        batch_ms_per_text=[t / len(TEXTS) for t in batch_ms],
+    )
 
 
 def release(device: str) -> None:
@@ -141,29 +172,28 @@ def report_environment(repeats: int) -> None:
     )
 
 
-def report_device(device: str, dtype_name: str, result: dict) -> None:
+def report_device(device: str, dtype_name: str, result: DeviceResult) -> None:
     print(f"## {device} {dtype_name}\n")
-    print(f"Load from a warm OS cache: {result['load_s']:.1f} s.\n")
+    print(f"Load: {result.load_s:.1f} s (the disk cache state is not controlled).\n")
     print("| Input tokens | Median ms | Min ms | Max ms |")
     print("|---:|---:|---:|---:|")
-    for tokens, times in result["lengths"]:
+    for tokens, times in result.lengths:
         print(f"| {tokens} | {fmt(times)} |")
     print()
-    print(
-        f"Batch of {len(COOKING + WEATHER)} short texts, ms per text (median | min | max): ", end=""
-    )
-    print(f"{fmt(result['batch_ms_per_text'])}")
-    print(f"Largest gap, batched vs single-call answer: {result['batch_gap']:.2e}\n")
+    print(f"Batch of {len(TEXTS)} short texts, ms per text (median | min | max): ", end="")
+    print(f"{fmt(result.batch_ms_per_text)}")
+    print(f"Largest gap, batched vs single-call answer: {result.batch_gap:.2e}\n")
 
 
-def report_agreement(results: dict[str, dict]) -> None:
+def report_agreement(results: dict[str, DeviceResult]) -> None:
     if len(results) < 2:
+        print("## Device comparison\n\nNot made: fewer than two devices ran.")
         return
     (name_a, a), (name_b, b) = results.items()
-    gap = max(abs(x - y) for x, y in zip(a["answers"], b["answers"], strict=True))
-    decisions = [x > 0.5 for x in a["answers"]] == [y > 0.5 for y in b["answers"]]
+    gap = max(abs(x - y) for x, y in zip(a.answers, b.answers, strict=True))
+    decisions = [x > 0.5 for x in a.answers] == [y > 0.5 for y in b.answers]
     print(f"## {name_a} vs {name_b}\n")
-    print(f"Largest gap in P(yes) over {len(a['answers'])} texts: {gap:.2e}. ", end="")
+    print(f"Largest gap in P(yes) over {len(a.answers)} texts: {gap:.2e}. ", end="")
     print(f"Yes/no decisions at 0.5 {'agree on every text' if decisions else 'DIFFER'}.")
 
 
@@ -174,17 +204,20 @@ def main() -> int:
     parser.add_argument("--repeats", type=int, default=20, help="timed calls per input length")
     args = parser.parse_args()
 
-    stale, changed = fetch_d1.files_not_at_revision(), fetch_d1.code_files_changed()
-    if stale or changed:
-        print(f"FAIL: not at revision: {stale}; differ from the reviewed code: {changed}")
+    problems = fetch_d1.snapshot_problems()
+    for problem in problems:
+        print(f"FAIL: {problem}", file=sys.stderr)
+    if problems:
         return 1
 
     import torch
 
-    devices = {d: t for d, t in DEVICES.items() if d != "mps" or torch.backends.mps.is_available()}
     report_environment(args.repeats)
     results = {}
-    for device, dtype_name in devices.items():
+    for device, dtype_name in DEVICES.items():
+        if device == "mps" and not torch.backends.mps.is_available():
+            print(f"## {device} {dtype_name}\n\nSkipped: MPS is not available on this machine.\n")
+            continue
         results[device] = measure(device, dtype_name, args.repeats)
         release(device)
         report_device(device, dtype_name, results[device])

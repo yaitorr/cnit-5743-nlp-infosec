@@ -30,9 +30,9 @@ def files_not_at_revision(dest: Path, revision: str, files: Sequence[str]) -> li
 
     ``snapshot_download(local_dir=...)`` writes the commit it fetched each file from beside the
     files, so an older download or an edited revision is caught even though the model still loads.
-    ``read_download_metadata`` also returns None for a file that is missing or newer than its
-    record; that is huggingface_hub's behaviour, covered by the round-trip test in
-    tests/test_repo_hygiene.py, and a modification time is not an integrity check.
+    ``read_download_metadata`` also returns None for a file that is missing or modified after its
+    record (checked by hand against huggingface_hub 2.4 on 2026-12-04; the tests cover only the
+    missing and stale-commit cases). A modification time is not an integrity check.
     """
     from huggingface_hub.file_download import read_download_metadata
 

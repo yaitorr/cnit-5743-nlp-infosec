@@ -56,6 +56,37 @@ uv run --no-project scripts/run_sentinel_tests.py
 What each step shows and does not show, how the checks work, and the last verified result are in
 [`docs/sentinel-environment.md`](docs/sentinel-environment.md).
 
+### Verifying environment B (d1)
+
+d1 runs its own code (`trust_remote_code`), so it is checked, and the code read, before experiments
+depend on it. Run these from the repository root; the first run needs network access and about
+2.4 GB of disk.
+
+```bash
+# 1. Build environment B (fails if uv.lock is out of date)
+UV_PROJECT_ENVIRONMENT=.venv-d1 uv sync --extra d1 --locked
+```
+
+```bash
+# 2. Fetch the pinned snapshot into artifacts/models/, then check it (the check uses no network)
+uv run --no-project scripts/fetch_d1.py
+uv run --no-project scripts/fetch_d1.py --check
+```
+
+```bash
+# 3. Smoke test: load the model and answer yes/no questions on synthetic text, with the network
+#    refused. GROOMING_REQUIRE_D1=1 makes a missing package or snapshot fail instead of skip.
+GROOMING_REQUIRE_D1=1 UV_PROJECT_ENVIRONMENT=.venv-d1 uv run pytest -rs tests/test_d1_smoke.py
+```
+
+```bash
+# 4. Latency on CPU float32 and MPS float16 (Apple silicon), synthetic text only
+HF_HUB_OFFLINE=1 UV_PROJECT_ENVIRONMENT=.venv-d1 uv run python scripts/time_d1.py
+```
+
+The remote-code review, what each step shows and does not show, and the measured results are in
+[`docs/d1-environment.md`](docs/d1-environment.md).
+
 ## Checks
 
 Every pull request into `main` runs `.github/workflows/ci.yml` on Linux:
@@ -69,8 +100,8 @@ uv sync --locked && uv run ruff check . && uv run ruff format --check . && uv ru
 
 - Windows is not covered: CI runs on Linux only, so the Windows onboarding path stays untested until someone runs it.
 - The Sentinel and d1 environments are never built or run in CI (they are large, and d1 downloads model weights).
-  So `tests/test_sentinel_smoke.py` is skipped there, and Sentinel's own suite (`scripts/run_sentinel_tests.py`)
-  runs only when a person runs it.
+  So `tests/test_sentinel_smoke.py` and `tests/test_d1_smoke.py` are skipped there, and Sentinel's own suite
+  (`scripts/run_sentinel_tests.py`) and `scripts/time_d1.py` run only when a person runs them.
 - Nothing that needs data runs: CI has no datasets. The hygiene test only checks that none are tracked.
 - Model behavior and experiment results are not checked, only the code around them.
 - `scripts/doctor.py` is covered by its unit tests, not by running its real tool checks on the runner.

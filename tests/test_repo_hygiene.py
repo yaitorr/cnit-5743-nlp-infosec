@@ -36,6 +36,7 @@ def test_pin_in_readme_matches_fetch_script(fetch_script):
     assert re.fullmatch(r"[0-9a-f]{40}", fetch_script.REVISION), "REVISION must be a full SHA"
 
     readme = (REPO / "README.md").read_text(encoding="utf-8")
+    assert "## Pinned third-party artifacts" in readme, "the README heading was renamed"
     section = readme.split("## Pinned third-party artifacts", 1)[1].split("\n## ", 1)[0]
     rows = [
         line
