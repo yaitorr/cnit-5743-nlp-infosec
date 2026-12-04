@@ -1,11 +1,11 @@
 ---
-updated_date: '2026-12-04T14:59:21Z'
+updated_date: '2026-12-04T15:10:40Z'
 id: decision-19
 title: >-
   The d1 smoke test uses neutral synthetic text, skips outside the d1
   environment, and fails on a wrong snapshot
 date: '2026-12-04T14:50:14Z'
-status: proposed
+status: accepted
 ---
 ## Context
 

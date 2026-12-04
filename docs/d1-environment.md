@@ -141,8 +141,8 @@ model card recommends float16 on accelerators and advises against bfloat16.
 - Linux, Windows and CUDA are untested, and so is a cold uv or Hugging Face cache.
 - CI never builds environment B, so steps 3 and 4 run only when a person runs them.
 - `--check` does not hash `model.safetensors` or `tokenizer.json`; they rest on the download record.
-  Pinning the weights' SHA-256 (about 2.3 GB to read on every check) was considered and not done; it
-  is the assignee's call.
+  Pinning the weights' SHA-256 (about 2.3 GB to read on every check) was considered and the assignee
+  decided against it (2026-12-04); the one-off comparison with the Hub's record covered them.
 - The timing inputs are short and synthetic. TASK-13 needs the PAN-2012 conversation length
   distribution in tokens, which has not been measured, and state longer than the context (16,384
   positions) is silently truncated on the right.
