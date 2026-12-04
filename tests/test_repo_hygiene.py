@@ -1,11 +1,12 @@
 """Guardrails: the repo is public (no data or derived artifacts tracked), and pins stay in sync."""
 
-import importlib.util
 import re
 import subprocess
 from pathlib import Path
 
 import pytest
+
+from scripts import load_script
 
 REPO = Path(__file__).resolve().parents[1]
 ALLOWED = {"data/README.md", "artifacts/.gitkeep", "dist/.gitkeep"}
@@ -27,12 +28,7 @@ def test_no_data_or_artifacts_tracked():
 @pytest.fixture
 def fetch_script():
     """scripts/ is not a package, and the script defers its heavy imports, so loading is cheap."""
-    spec = importlib.util.spec_from_file_location(
-        "fetch_encoder", REPO / "scripts" / "fetch_encoder.py"
-    )
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return load_script("fetch_encoder")
 
 
 def test_encoder_pin_in_readme_matches_fetch_script(fetch_script):
