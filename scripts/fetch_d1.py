@@ -15,10 +15,10 @@ anything executes it.
     uv run --no-project scripts/fetch_d1.py           # download (or repair), then check
     HF_HUB_OFFLINE=1 uv run --no-project scripts/fetch_d1.py --check   # check only, no network
 
-The check confirms that every file was recorded as downloaded from REVISION and that ``config.json``
-names the remote-code entry points we expect. It does **not** load the model or import its code, and
-it does not re-hash the weights: loading is what ``tests/test_d1_smoke.py`` does, after the code has
-been reviewed (see docs/d1-environment.md). It never reads or prints chat data.
+The check confirms that every file was recorded as downloaded from REVISION, that the five code
+files still hash to what was reviewed, and that ``config.json`` names the entry points we expect. It
+does **not** load the model or import its code: loading is what ``tests/test_d1_smoke.py`` does,
+after the code has been reviewed (see docs/d1-environment.md). It never reads or prints chat data.
 
 The ``huggingface_hub>=1`` pin mirrors the d1 environment and the model-loading check that will
 follow; the download itself does not need it. ``scripts/fetch_encoder.py`` mirrors environment A the
@@ -28,6 +28,7 @@ same way. Both pins are revisited after Spike B (TASK-8).
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -56,6 +57,18 @@ FILES = [
     *CODE_FILES,
 ]
 
+# SHA-256 of the five code files as read in full on 2026-12-04 (docs/d1-environment.md, "Remote code
+# review"). The download record cannot see a file edited after the download, and a re-fetch at
+# another revision would change these, so the check fails if either happens. Code that executes with
+# our permissions must not change without being read again: update these only after re-reading it.
+CODE_SHA256 = {
+    "audio.py": "c5ff09d52d6a079e79d0505c89dbd0582ba2bc9abf2b26595d8d5b1d0c347bdf",
+    "encoder.py": "5f2e20319ee42a7367febf06c7653d7b3f9b28ef99a64cb9ec7739563dcfcffe",
+    "modeling_d1.py": "2b71a5c909ec5d3aa6307378a41a0fd24af1e17d5c1c1f8d510582147051a686",
+    "prompt.py": "a6b29a55ec8345f1fc1fdbfcc4b64d80d473dc4316f095a62c51cb6cce1194cf",
+    "vision.py": "43ad71029f82e20fd26b97574627773d47639d7a3742c8b04fe5bf55f41c4c28",
+}
+
 # What config.json's auto_map must name: the entry points transformers imports from the code files.
 EXPECTED_AUTO_MAP = {
     "AutoConfig": "modeling_d1.D1OmniConfig",
@@ -70,6 +83,16 @@ def download() -> None:
 def files_not_at_revision() -> list[str]:
     """Files with no valid download record at REVISION (see ``_hf_pin`` for how that is decided)."""
     return _hf_pin.files_not_at_revision(DEST, REVISION, FILES)
+
+
+def code_files_changed() -> list[str]:
+    """Code files whose SHA-256 is not the one that was reviewed (or that are missing)."""
+    changed = []
+    for name, expected in CODE_SHA256.items():
+        path = DEST / name
+        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+            changed.append(name)
+    return changed
 
 
 def auto_map() -> dict[str, str]:
@@ -89,6 +112,15 @@ def check() -> int:
         )
         return 1
 
+    changed = code_files_changed()
+    if changed:
+        print(
+            f"FAIL: {changed} differ from the code that was reviewed (CODE_SHA256). Do not load "
+            "the model: re-read the changes, then update the hashes.",
+            file=sys.stderr,
+        )
+        return 1
+
     found = auto_map()
     if found != EXPECTED_AUTO_MAP:
         print(
@@ -97,7 +129,7 @@ def check() -> int:
         return 1
 
     print(f"OK: {REPO_ID}@{REVISION} is in {DEST.relative_to(REPO_ROOT)}")
-    print(f"    {len(FILES)} files recorded at the pinned revision; code files: {CODE_FILES}")
+    print(f"    {len(FILES)} files at the pinned revision; code matches the reviewed hashes")
     print("    not loaded or executed: run tests/test_d1_smoke.py after reviewing the code")
     return 0
 
