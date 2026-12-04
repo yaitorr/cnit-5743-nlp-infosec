@@ -3,8 +3,8 @@ id: TASK-17
 title: Calibration and review-threshold analysis
 status: To Do
 assignee: []
-created_date: 2026-11-18 11:01
-updated_date: '2026-11-24T10:38:00Z'
+created_date: '2026-11-18T11:01:00Z'
+updated_date: '2026-12-04T11:41:52Z'
 labels:
   - experiment
   - track-both
@@ -38,3 +38,25 @@ Calibration results tell a platform what a review threshold costs: how many conv
 - [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: @yaitorr
+created: 2026-12-04T11:41:52Z
+
+---
+
+Raised in the PR 17 review (TASK-21 taxonomy), for whoever picks this up:
+
+1. The roles proposed for strategies (alert-driving, weighted, context-only) need a rule for combining d1's per-question probabilities into a conversation-level alert and score. No task we read (TASK-10, 12, 21, 22) defines it. Which signals can alert alone, and which count only alongside others?
+2. Is co-occurrence required (for example a meeting proposal only counts after an earlier sexualization or secrecy signal)?
+3. Are context-only answers (age, location, personal information) an annotation for the reviewer or an input to the score? TASK-12 says "excluded from alert logic".
+4. How is the combined score calibrated and thresholded? Calibration is measured per question today (AC #1); if weights or co-occurrence enter, calibrate the combined output too, since that is what a reviewer queue sees.
+5. Explicit-form alerts count against TASK-22's review-capacity budget, so reviews per N conversations (AC #2) should include them and not treat them as a separate path.
+6. TASK-12 justifies context-only with "common in harmless chat", which An et al. (2025) do not measure. A positives-versus-negatives count of age and location asks on PAN-2012 (counts and addresses only, no text) would show whether they help as context in a combined score.
+
+These are questions for the policy lead (David) and the TASK-17 owner; no answer is proposed here.
+
+---
+<!-- COMMENTS:END -->
