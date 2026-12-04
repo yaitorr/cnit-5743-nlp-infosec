@@ -18,7 +18,7 @@ not re-hash the weights. It never reads or prints chat data.
 
 The dependency pins above are environment A's (``sentence-transformers<4``, ``numpy<2``, and the
 ``huggingface_hub<1`` that ``transformers<5`` needs) so the check runs in an ephemeral environment
-and does not pre-empt ``uv sync --extra sentinel``.
+and does not pre-empt ``uv sync --extra sentinel``. They are revisited after Spike B (TASK-8).
 """
 
 from __future__ import annotations
@@ -26,6 +26,8 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
+
+import _hf_pin  # shared with fetch_d1.py; the script's own directory is on sys.path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -55,29 +57,12 @@ SYNTHETIC_TEXT = "This is a synthetic sentence used only to check the encoder's 
 
 
 def download() -> None:
-    # huggingface_hub is imported inside functions so tests can import this module without it.
-    from huggingface_hub import snapshot_download
-
-    snapshot_download(REPO_ID, revision=REVISION, local_dir=DEST, allow_patterns=FILES)
+    _hf_pin.download(REPO_ID, REVISION, DEST, FILES)
 
 
 def files_not_at_revision() -> list[str]:
-    """Files with no valid download record at REVISION (missing, stale, or modified since).
-
-    ``snapshot_download(local_dir=...)`` writes the commit it fetched each file from beside the
-    files, so an older download or an edited REVISION is caught even though the model still loads.
-    ``read_download_metadata`` also returns None for a file that is missing or newer than its
-    record; that is huggingface_hub's behaviour, covered by the round-trip test in
-    tests/test_repo_hygiene.py, and a modification time is not an integrity check.
-    """
-    from huggingface_hub.file_download import read_download_metadata
-
-    stale = []
-    for name in FILES:
-        meta = read_download_metadata(DEST, name)
-        if meta is None or meta.commit_hash != REVISION:
-            stale.append(name)
-    return stale
+    """Files with no valid download record at REVISION (see ``_hf_pin`` for how that is decided)."""
+    return _hf_pin.files_not_at_revision(DEST, REVISION, FILES)
 
 
 def check() -> int:

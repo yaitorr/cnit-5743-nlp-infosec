@@ -1,11 +1,12 @@
 """Guardrails: the repo is public (no data or derived artifacts tracked), and pins stay in sync."""
 
-import importlib.util
 import re
 import subprocess
 from pathlib import Path
 
 import pytest
+
+from scripts import load_script
 
 REPO = Path(__file__).resolve().parents[1]
 ALLOWED = {"data/README.md", "artifacts/.gitkeep", "dist/.gitkeep"}
@@ -24,22 +25,18 @@ def test_no_data_or_artifacts_tracked():
     assert not leaked, f"Sensitive paths are tracked in git: {leaked}"
 
 
-@pytest.fixture
-def fetch_script():
-    """scripts/ is not a package, and the script defers its heavy imports, so loading is cheap."""
-    spec = importlib.util.spec_from_file_location(
-        "fetch_encoder", REPO / "scripts" / "fetch_encoder.py"
-    )
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+@pytest.fixture(params=["fetch_encoder", "fetch_d1"])
+def fetch_script(request):
+    """Each fetch script in turn. They defer their heavy imports, so loading is cheap."""
+    return load_script(request.param)
 
 
-def test_encoder_pin_in_readme_matches_fetch_script(fetch_script):
-    """The README's pinned-artifacts row and scripts/fetch_encoder.py must name the same commit."""
+def test_pin_in_readme_matches_fetch_script(fetch_script):
+    """The README's pinned-artifacts row and the fetch script must name the same commit."""
     assert re.fullmatch(r"[0-9a-f]{40}", fetch_script.REVISION), "REVISION must be a full SHA"
 
     readme = (REPO / "README.md").read_text(encoding="utf-8")
+    assert "## Pinned third-party artifacts" in readme, "the README heading was renamed"
     section = readme.split("## Pinned third-party artifacts", 1)[1].split("\n## ", 1)[0]
     rows = [
         line
