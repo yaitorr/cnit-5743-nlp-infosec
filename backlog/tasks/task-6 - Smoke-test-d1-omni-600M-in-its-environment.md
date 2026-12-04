@@ -1,11 +1,11 @@
 ---
 id: TASK-6
 title: Smoke-test d1-omni-600M in its environment
-status: In Progress
+status: Done
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-04T15:10:40Z'
+updated_date: '2026-12-04T15:14:35Z'
 labels:
   - d1
   - boilerplate
@@ -92,3 +92,18 @@ Layer 5 (2026-12-04, agent): two adversarial reviews, a code reviewer on the scr
 
 2026-12-04, assignee (Yai) replies after Layer 5: not hashing model.safetensors or tokenizer.json is fine (they rest on the download record plus the one-off comparison with the Hub); decision 19 accepted; spot-check of the remote code (AC 4) and understanding of the decisions (DoD 5) attested by the assignee, who asked for the PR. The agent ticked AC 4 and DoD 5 only on that statement. DoD 3: headings and tables of the doc and README checked locally.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Environment B (d1-omni-600M) is verified end to end and its remote code reviewed; merged in PR #18.
+
+- scripts/fetch_d1.py downloads the 12 files at the pinned revision into artifacts/models/; the model is loaded by local path so weights, remote code and tokenizer are pinned together (decision 16). Fetch plumbing is shared in scripts/_hf_pin.py (decision 17).
+- The five remote .py files were read in full before the first load and are pinned by SHA-256, and the copy transformers executes is checked too (decision 18). No network calls, subprocesses, file access or dynamic code in them. Methods note: docs/d1-environment.md.
+- tests/test_d1_smoke.py loads the model offline and answers yes/no questions on neutral synthetic text on CPU float32 and MPS float16, with a network guard; GROOMING_REQUIRE_D1=1 turns skips into failures (decision 19, accepted).
+- scripts/time_d1.py: one call takes 65 ms (CPU float32) vs 22 ms (MPS float16) at 42 tokens, and 1,204 vs 575 ms at 2,032 tokens; MPS float16 is the working device, CPU float32 the reference (decision 20). Other runtimes are out of scope (decision 21).
+
+Verification: uv sync --extra d1 --locked from a fresh clone; ruff and pytest pass in the default, d1 and Sentinel environments; two adversarial reviews, findings fixed. AC 4 spot-check and DoD 5 attested by the assignee.
+
+Risks and follow-ups: d1 cannot load in environment A (relevant to TASK-8, Spike B); batching moves MPS answers by up to 6.5e-3, so fix the batch size near thresholds; TASK-13 needs the PAN-2012 token-length distribution and must handle state longer than 16,384 positions (truncated silently). Linux, Windows, CUDA and a cold cache are untested, and CI never builds environment B. Weights are not hashed by --check (assignee decided that is fine).
+<!-- SECTION:FINAL_SUMMARY:END -->
