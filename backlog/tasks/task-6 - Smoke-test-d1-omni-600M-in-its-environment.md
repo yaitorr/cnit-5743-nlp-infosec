@@ -1,10 +1,11 @@
 ---
 id: TASK-6
 title: Smoke-test d1-omni-600M in its environment
-status: To Do
-assignee: []
-created_date: 2026-11-18 11:01
-updated_date: '2026-11-24T10:38:00Z'
+status: In Progress
+assignee:
+  - '@yaitorr'
+created_date: '2026-11-18T11:01:00Z'
+updated_date: '2026-12-04T14:13:31Z'
 labels:
   - d1
   - boilerplate
@@ -40,6 +41,16 @@ The d1 extra was locked but never installed or run. d1 executes code shipped wit
 - [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Layer 1: shared fetch helper (scripts/_hf_pin.py, refactor of fetch_encoder.py in its own commit), scripts/fetch_d1.py, hygiene tests parametrized over both; uv sync --extra d1 --locked from a fresh clone; fetch the pin into artifacts/models/d1-omni-600M (AC 1).
+2. Layer 2: read the five remote .py files in full before the first load, record SHA-256s and a hash test; Yai spot-checks (AC 4).
+3. Layer 3: tests/test_d1_smoke.py on synthetic cooking/weather text, loaded from the local snapshot (AC 2).
+4. Layer 4: scripts/time_d1.py, MPS fp16 vs CPU fp32 latency (AC 3).
+5. Layer 5: docs/d1-environment.md, README section, decisions, adversarial reviewers, PR.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 

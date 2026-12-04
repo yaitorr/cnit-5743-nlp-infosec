@@ -110,7 +110,7 @@ or the third-party models and libraries it uses (Sentinel is Apache-2.0; d1 is u
 | Artifact | Pin |
 |---|---|
 | Roblox Sentinel | `66c69854e806bd9f5c866379b6c75f3fcb4d2e6c` (Apache-2.0) |
-| `LiquidAI/d1-omni-600M` | `02b55d7076f15129e59ab3f94783f32c4b088674` (LFM1.0 license; runs its own code via `trust_remote_code`) |
+| `LiquidAI/d1-omni-600M` | `02b55d7076f15129e59ab3f94783f32c4b088674` (LFM1.0 license; runs its own code via `trust_remote_code`; fetched into `artifacts/models/` by `scripts/fetch_d1.py`) |
 | `sentence-transformers/all-MiniLM-L6-v2` | `1110a243fdf4706b3f48f1d95db1a4f5529b4d41` (Apache-2.0; Sentinel's encoder; fetched into `artifacts/models/` by `scripts/fetch_encoder.py`) |
 
 **Why this encoder.** Sentinel's README, tests and `from_texts` default all use `all-MiniLM-L6-v2`

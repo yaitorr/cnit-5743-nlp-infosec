@@ -25,14 +25,14 @@ def test_no_data_or_artifacts_tracked():
     assert not leaked, f"Sensitive paths are tracked in git: {leaked}"
 
 
-@pytest.fixture
-def fetch_script():
-    """scripts/ is not a package, and the script defers its heavy imports, so loading is cheap."""
-    return load_script("fetch_encoder")
+@pytest.fixture(params=["fetch_encoder", "fetch_d1"])
+def fetch_script(request):
+    """Each fetch script in turn. They defer their heavy imports, so loading is cheap."""
+    return load_script(request.param)
 
 
-def test_encoder_pin_in_readme_matches_fetch_script(fetch_script):
-    """The README's pinned-artifacts row and scripts/fetch_encoder.py must name the same commit."""
+def test_pin_in_readme_matches_fetch_script(fetch_script):
+    """The README's pinned-artifacts row and the fetch script must name the same commit."""
     assert re.fullmatch(r"[0-9a-f]{40}", fetch_script.REVISION), "REVISION must be a full SHA"
 
     readme = (REPO / "README.md").read_text(encoding="utf-8")
