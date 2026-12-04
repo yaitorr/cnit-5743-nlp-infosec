@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-04T14:13:31Z'
+updated_date: '2026-12-04T14:24:48Z'
 labels:
   - d1
   - boilerplate
@@ -56,4 +56,10 @@ The d1 extra was locked but never installed or run. d1 executes code shipped wit
 
 <!-- SECTION:NOTES:BEGIN -->
 Hand-off: trust_remote_code runs with local permissions, so read the remote code before the first load (AC #4).
+
+2026-12-04 - Written by an agent (Claude) at the assignee's direction, in layers with a checkpoint after each. Scope: environment B (d1) only.
+
+Layer 1 (2026-12-04, macOS arm64, uv 0.11.26): from a fresh clone of the branch, UV_PROJECT_ENVIRONMENT=.venv-d1 uv sync --extra d1 --locked succeeded (uv cache warm, so the ~0.5 s is not a cold-install time; AC 1). Resolved: transformers 5.23.0, torch 2.15.0, torchvision 0.29.2, pillow 13.0.0, soundfile 0.14.0, huggingface-hub 2.4.0. Shared plumbing moved to scripts/_hf_pin.py (commit e172767); fetch_encoder.py behaviour checked end to end (download, offline --check) and the existing round-trip test passes against huggingface-hub 0.36 and 2.4. scripts/fetch_d1.py downloaded all 12 files at the pin (2.35 GB weights, ~22 s) and its offline --check passes; it does not load or import the model. Deviation from the approved plan, to confirm with the assignee: the helper is two plain functions, not a PinnedSnapshot dataclass, so the scripts keep their module constants (REPO_ID, REVISION, DEST, FILES) that run_sentinel_tests.py and the Sentinel smoke test already read. Not verified: Linux, Windows, cold HF cache. Remote code not yet read in full or run (layer 2).
+
+2026-12-04: pin unification and merging the two fetch scripts is deferred to after Spike B (TASK-8; note added there). To do in Layer 5: say so under Known gaps in docs/d1-environment.md. Inline comments in scripts/_hf_pin.py, fetch_d1.py and fetch_encoder.py now say the pins mirror each environment as it stands.
 <!-- SECTION:NOTES:END -->

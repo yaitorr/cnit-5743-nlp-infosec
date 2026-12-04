@@ -5,9 +5,11 @@ into ``artifacts/models/`` and check the local copy. What they share lives here.
 in the scripts: the repo, the revision, the file list, and what "loads correctly" means.
 
 This is a module beside the scripts, not part of ``grooming_eval``, because the scripts run under
-``uv run --no-project`` (no package installed) and each one declares its own, incompatible
-``huggingface_hub`` pin in its PEP 723 header. ``huggingface_hub`` is therefore imported inside the
-functions: importing this module needs nothing, and a test can load it without the package.
+``uv run --no-project`` (no package installed). The functions work with either ``huggingface_hub``
+major. The scripts' PEP 723 headers pin different versions only because each ``check()`` imports a
+different model stack, so the pins mirror the two environments as they stand today. Whether to
+unify them (and merge the scripts) depends on Spike B (TASK-8). ``huggingface_hub`` is imported
+inside the functions, so a test can load this module without the package.
 """
 
 from __future__ import annotations

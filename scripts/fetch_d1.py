@@ -20,8 +20,9 @@ names the remote-code entry points we expect. It does **not** load the model or 
 it does not re-hash the weights: loading is what ``tests/test_d1_smoke.py`` does, after the code has
 been reviewed (see docs/d1-environment.md). It never reads or prints chat data.
 
-``huggingface_hub>=1`` matches the d1 environment (``transformers>=5.15`` requires it); environment
-A's ``scripts/fetch_encoder.py`` pins ``<1`` and so cannot share this header.
+The ``huggingface_hub>=1`` pin mirrors the d1 environment and the model-loading check that will
+follow; the download itself does not need it. ``scripts/fetch_encoder.py`` mirrors environment A the
+same way. Both pins are revisited after Spike B (TASK-8).
 """
 
 from __future__ import annotations

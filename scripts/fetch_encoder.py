@@ -18,7 +18,7 @@ not re-hash the weights. It never reads or prints chat data.
 
 The dependency pins above are environment A's (``sentence-transformers<4``, ``numpy<2``, and the
 ``huggingface_hub<1`` that ``transformers<5`` needs) so the check runs in an ephemeral environment
-and does not pre-empt ``uv sync --extra sentinel``.
+and does not pre-empt ``uv sync --extra sentinel``. They are revisited after Spike B (TASK-8).
 """
 
 from __future__ import annotations
