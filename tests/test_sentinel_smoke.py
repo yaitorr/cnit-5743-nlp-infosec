@@ -17,39 +17,12 @@ import importlib.util
 from pathlib import Path
 
 import pytest
+from synthetic_topics import COOKING, WEATHER
 
 from scripts import load_script
 
 REPO = Path(__file__).resolve().parents[1]
 
-COOKING = [
-    "Simmer the onions until they turn golden brown.",
-    "Whisk the eggs with a pinch of salt before baking.",
-    "Add two cloves of garlic to the hot olive oil.",
-    "Knead the dough for ten minutes and let it rise.",
-    "Season the roasted chicken with rosemary and thyme.",
-    "Stir the tomato sauce slowly over low heat.",
-    "Slice the carrots thinly and fry them in butter.",
-    "Preheat the oven and grease the baking tray.",
-    "Fold the flour gently into the whipped cream.",
-    "Boil the pasta until it is tender but firm.",
-    "Marinate the fish in lemon juice and fresh herbs.",
-    "Sprinkle grated cheese over the warm casserole.",
-]
-WEATHER = [
-    "Heavy rain is expected across the valley tonight.",
-    "A cold front will bring snow to the northern hills.",
-    "Strong winds and thunderstorms are forecast for Friday.",
-    "Morning fog should clear by noon with sunny skies.",
-    "Temperatures will drop below freezing after sunset.",
-    "A warm breeze and clear skies cover the coast today.",
-    "Scattered showers will move east throughout the evening.",
-    "The humidity stays high with a chance of lightning.",
-    "Clouds thicken overnight and light drizzle begins at dawn.",
-    "A heat wave pushes daytime highs above thirty degrees.",
-    "Gusty winds may knock down branches on Saturday.",
-    "Frost covers the fields before the sun comes up.",
-]
 N_INDEX = 8  # the first N_INDEX sentences of each class go into the index, the rest are held out
 INDEX_COOKING, HELD_OUT_COOKING = COOKING[:N_INDEX], COOKING[N_INDEX:]
 INDEX_WEATHER, HELD_OUT_WEATHER = WEATHER[:N_INDEX], WEATHER[N_INDEX:]
