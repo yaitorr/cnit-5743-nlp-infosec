@@ -1,15 +1,19 @@
 ---
 id: TASK-21
 title: Define the grooming-strategy taxonomy
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@dbmn2212'
 created_date: '2026-11-24T10:36:00Z'
-updated_date: '2026-11-24T10:39:00Z'
+updated_date: '2026-12-04T10:26:04Z'
 labels:
   - track-policy
   - pickup-ready
 milestone: m-1
 dependencies: []
+references:
+  - docs/grooming-taxonomy.md
+  - docs/references/README.md
 type: task
 ordinal: 21000
 ---
@@ -32,3 +36,13 @@ TASK-12 requires every d1 question to trace to a strategy in a grooming-strategy
 <!-- DOD:BEGIN -->
 - [ ] #1 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+PR #17 draft of docs/grooming-taxonomy.md (explicit vs inferred framing), written by @dbmn2212.
+After Yai's review, Claude Code (at Yai's direction) made formatting and documentation changes only: removed the empty duplicate taconomy.md, moved the file to docs/, converted the pasted Word/Docs text to clean markdown with a balanced heading hierarchy, and added a Sources section plus a Ringenberg et al. (2022) entry in docs/references/README.md. No design decisions were made by the agent.
+Open, for the assignee to decide: strategies need stable IDs, per-strategy definitions and an explicit/inferred label with its reason (AC #1, #2); how age questions are treated here versus TASK-12 (context-only, An et al. 2025); the "near-zero ambiguity" claim for Category A; whether general profanity belongs in a grooming taxonomy; what follows a Category A alert; how the split is used in evaluation.
+Citations were checked against Crossref metadata only; the papers were not read, and section-level citations are not recorded yet (AC #3 is started, not met).
+Not ticked and not the agent's to tick: AC #4 (Yai has reviewed that each strategy can become a question d1 can answer) and Definition of Done #1 (the owner can explain the decisions without help).
+<!-- SECTION:NOTES:END -->
