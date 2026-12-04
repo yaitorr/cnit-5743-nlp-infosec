@@ -46,6 +46,20 @@ used it for, so each decision can be traced to a source.
 - **Code:** `https://github.com/jinmyeongAN/SCoRL` (from the paper's footnote).
 - **Used for:** the latency-weighted F1 equations (1)-(3) as applied to turns; the PANC statistics and the
   10:1 downsampled test set; hard negatives (cybersex between adults) as the main false-positive risk.
+  Also cited in TASK-12 for treating age and location questions as context only in the d1 question set
+  (section not yet pinned down).
+
+## Grooming strategies
+
+### Ringenberg et al. (2022)
+
+- **Citation:** Tatiana R. Ringenberg, Kathryn C. Seigfried-Spellar, Julia M. Rayz, and Marcus K. Rogers.
+  2022. A scoping review of child grooming strategies: pre- and post-internet. *Child Abuse & Neglect*,
+  123:105392.
+- **DOI:** `https://doi.org/10.1016/j.chiabu.2021.105392`
+- **Used for:** the starting source for the grooming-strategy taxonomy (`docs/grooming-taxonomy.md`,
+  TASK-21) and the strategies the d1 question set targets (TASK-12). Section and table numbers not yet
+  recorded.
 
 ## Notes on use
 
