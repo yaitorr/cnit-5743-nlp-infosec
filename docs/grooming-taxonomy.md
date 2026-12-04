@@ -56,5 +56,6 @@ By framing inferred detections around cumulative, calibrated confidence scores r
 
 Full citations and what each source supports are in [`docs/references/`](references/README.md).
 
-- Ringenberg, Seigfried-Spellar, Rayz and Rogers (2022), a scoping review of child grooming strategies: the starting source for the strategies this taxonomy is built from (TASK-21).
+- Ringenberg, Seigfried-Spellar, Rayz and Rogers (2022), a scoping review of child grooming strategies: the primary source for the strategies this taxonomy is built from (TASK-21).
+- Bihani (2025), a Purdue dissertation on detecting grooming and coercive discourse: a secondary source that regroups the strategies into six categories.
 - An et al. (2025), turn-level early detection of sexual predators: cited in TASK-12 for the treatment of age and location questions in the d1 question set.

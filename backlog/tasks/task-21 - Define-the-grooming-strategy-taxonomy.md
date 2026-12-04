@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-11-24T10:36:00Z'
-updated_date: '2026-12-04T10:26:04Z'
+updated_date: '2026-12-04T11:11:15Z'
 labels:
   - track-policy
   - pickup-ready
@@ -45,4 +45,6 @@ After Yai's review, Claude Code (at Yai's direction) made formatting and documen
 Open, for the assignee to decide: strategies need stable IDs, per-strategy definitions and an explicit/inferred label with its reason (AC #1, #2); how age questions are treated here versus TASK-12 (context-only, An et al. 2025); the "near-zero ambiguity" claim for Category A; whether general profanity belongs in a grooming taxonomy; what follows a Category A alert; how the split is used in evaluation.
 Citations were checked against Crossref metadata only; the papers were not read, and section-level citations are not recorded yet (AC #3 is started, not met).
 Not ticked and not the agent's to tick: AC #4 (Yai has reviewed that each strategy can become a question d1 can answer) and Definition of Done #1 (the owner can explain the decisions without help).
+
+Update: Claude Code (at Yai's direction) read the relevant passages of Ringenberg et al. (2022), An et al. (2025, NAACL) and Bihani (2025) and recorded section pointers in docs/references/README.md; this supersedes the earlier line saying the papers were not read. The papers are Yai's local copies and are not committed. AC #3 is therefore further along but still open until the taxonomy cites the sources per strategy. Review questions for the assignee are in the PR review.
 <!-- SECTION:NOTES:END -->
