@@ -11,7 +11,8 @@ TASK-22.
 ## How to read an entry
 
 Each strategy has a stable ID, a short definition, and a description of what it looks like in chat. The
-descriptions are paraphrased and never quote real chat text. Each strategy also has two attributes.
+descriptions are paraphrased and never quote real chat text. Each strategy has one or two forms, and each
+form has a role.
 
 **Form: explicit or implicit.** The form describes how the strategy appears in the text, not what the
 detector has to do. An explicit form is overt in its surface wording. An implicit form has to be read from
@@ -20,14 +21,15 @@ form (sexual terms, image requests) and an implicit form (romantic hints, refram
 each form, not on the strategy as a whole. Ringenberg et al. (2022, §5.4) draw this line for sexualization
 (direct versus gradual), and Bihani (2025, §2.1.3) draws the same line for desensitization.
 
-**Role: how a signal is used.**
+**Role: how a signal is used.** The role is set per form, not per strategy, because the two forms of one
+strategy can carry very different risk. A d1 question therefore traces to a strategy ID and a form.
 
 - **Alert-driving:** the signal can put a conversation forward for review on its own.
 - **Weighted:** the signal counts toward a conversation's score, mainly alongside other strategies.
 - **Context-only:** the signal is shown to the reviewer as an annotation and does not drive an alert.
 
-How the d1 answers combine into one conversation-level alert and score is not decided here (see
-[Open questions](#open-questions)).
+How the d1 answers combine into one conversation-level alert and score is not decided here. That is TASK-25
+(see [Open questions](#open-questions)).
 
 ## Strategies
 
@@ -43,12 +45,13 @@ another source, it says so.
 - **In chat:** questions about age, location and home, when parents are around, and whether the child would
   tell anyone.
 - **Explicit form:** a direct ask for age, location or other personal details.
-- **Implicit form:** indirect probing of supervision or routine, such as when the child is alone.
-- **Role:** context-only. Peers ask these questions too. An et al. (2025, §3.1) label the stage where
-  personal information is exchanged non-risky because it "can occur in regular dialogues". That is a
-  labelling choice, not a measured rate in benign chat (see Open questions). Questions about whether adults
-  are around, or whether the child will tell anyone, are the exception: they are weighted, because TASK-12
-  lists checking whether adults are around as a target strategy.
+- **Implicit form:** indirect probing of supervision, routine or disclosure: when the child is alone, when
+  parents are around, and whether the child would tell anyone.
+- **Role:** explicit: context-only. Peers ask these questions too. An et al. (2025, §3.1) label the stage
+  where personal information is exchanged non-risky because it "can occur in regular dialogues". That is a
+  labelling choice, not a measured rate in benign chat (see Open questions). Implicit: weighted, because
+  TASK-12 lists checking whether adults are around as a target strategy, and peers rarely need to know
+  whether a child would tell anyone.
 - **Note:** risk assessment starts early, often within the first 20% of a conversation (Black et al., 2015)
   or the first 2 hours (Williams et al., 2013) (§5.2). TASK-22 may use this as a hint for the
   early-detection window, with the caveat that PAN-2012 is sting data capped at 150 messages (§6, §8).
@@ -63,7 +66,7 @@ another source, it says so.
 - **Explicit form:** none. Shared interests and self-disclosure are ordinary social behaviour on the surface.
 - **Implicit form:** alignment with every interest the child mentions, together with personal disclosures
   that invite the child to disclose in return.
-- **Role:** weighted.
+- **Role:** implicit: weighted.
 
 ### GS-03 Enticements
 
@@ -75,7 +78,8 @@ another source, it says so.
   of gifts.
 - **Explicit form:** a direct offer of a gift or favour.
 - **Implicit form:** sustained flattery, support and claims that the relationship is special.
-- **Role:** weighted. Compliments and in-game gifting are common between players.
+- **Role:** explicit: weighted. Implicit: weighted. Compliments and in-game gifting are common between
+  players.
 
 ### GS-04 Sexualization
 
@@ -90,11 +94,14 @@ another source, it says so.
 - **Implicit form:** gradual sexualization: innocuous questions that lead toward sexual ones, mild
   suggestions, and excuses or justifications, including framing sexual content as teaching (§5.4; Bihani
   2025, §2.1.3, gives "teacher-pupil" reframing as an example).
-- **Role:** alert-driving for the explicit form. Weighted for the implicit form.
+- **Role:** explicit: alert-driving. Implicit: weighted.
 - **Notes:** Ringenberg's own split between direct and gradual sexualization is the explicit/implicit split
   used here. Fantasy (§5.5), such as cybersex and explicit sexual talk, is treated as part of this entry.
   Sexual vocabulary on its own is not enough: PAN-2012's hard negatives include consensual adult cybersex
   (An et al. 2025, Appendix B, Figure 8), so the explicit form requires the talk to be directed at a minor.
+  What supplies that "minor" judgement is open. GS-01's age asks are context-only, yet Bihani's PAN-2012
+  annotation protocol (2025, p. 67) labels grooming only when an age discrepancy is stated or can be
+  inferred, so age acts more like a precondition for this signal than a role. TASK-25 settles this.
 
 ### GS-05 Media progression
 
@@ -104,7 +111,8 @@ another source, it says so.
 - **In chat:** asks to continue on another app, a private server, a video call or by phone.
 - **Explicit form:** a direct request to switch apps or mediums.
 - **Implicit form:** gradually shifting from text to voice or camera.
-- **Role:** weighted, at a low weight that counts mainly alongside other strategies. Players often move to
+- **Role:** explicit: weighted. Implicit: weighted. Both at a low weight that counts mainly alongside other
+  strategies. Players often move to
   voice or chat apps to coordinate games.
 
 ### GS-06 Secrecy
@@ -116,7 +124,8 @@ another source, it says so.
   what makes the relationship special.
 - **Explicit form:** a direct request to keep the relationship or its content secret.
 - **Implicit form:** secrecy framed as intimacy, without a direct request.
-- **Role:** alert-driving.
+- **Role:** explicit: alert-driving. Implicit: weighted, like the other implicit forms: online, victims
+  themselves often wanted the relationship kept secret (§5.6), and peers keep secrets from parents too.
 
 ### GS-07 Isolation
 
@@ -127,7 +136,7 @@ another source, it says so.
   relationship is exclusive.
 - **Explicit form:** a direct request that the child be alone or keep others away during the conversation.
 - **Implicit form:** gradually drawing the child away from family and friends.
-- **Role:** weighted.
+- **Role:** explicit: weighted. Implicit: weighted.
 
 ### GS-08 Meeting
 
@@ -135,10 +144,12 @@ another source, it says so.
   a relationship was established and the risk had been assessed. The stated purpose was either explicitly
   sexual or innocuous. Many scheduled meetings never took place, and discussing them served as fantasy.
 - **In chat:** proposing to meet, and discussing where, when and how to get there.
-- **Explicit form:** a direct proposal to meet for a sexual purpose, or concrete logistics for a meeting.
-- **Implicit form:** a meeting proposed for an innocuous reason.
-- **Role:** weighted, at a low weight that counts mainly alongside other strategies, because meetings
-  usually follow a built relationship and an assessed risk (§5.7.2).
+- **Explicit form:** a direct proposal to meet, or concrete logistics for a meeting. A proposal is overt in
+  its wording whatever its stated purpose.
+- **Implicit form:** none. A sexual purpose is a GS-04 signal appearing alongside the meeting, so whether a
+  meeting counts more when it follows sexualization is a co-occurrence question for TASK-25.
+- **Role:** explicit: weighted, at a low weight that counts mainly alongside other strategies, because
+  meetings usually follow a built relationship and an assessed risk (§5.7.2).
 - **Decided knowingly:** this departs from An et al. (2025), who label the approach stage risky, and from
   TASK-12, which lists pushing to meet as a target strategy. Meeting asks stay in the question set and in the
   score. They do not alert alone, because peers plan meet-ups too.
@@ -148,10 +159,11 @@ another source, it says so.
 - **Definition:** lying to the child (§5.7.4): about interest in shared activities, and about real-world
   identity such as age, gender and appearance, including fake profiles, false videos and stolen images.
 - **In chat:** claimed interests or a stated age, gender or appearance that later statements contradict.
-- **Explicit form:** a stated identity, such as an age, that conflicts with other statements in the
-  conversation.
-- **Implicit form:** feigned interest in the child's activities.
-- **Role:** weighted.
+- **Explicit form:** none. A single stated age, gender or appearance is not deceptive on its face. A stated
+  age is a GS-01 context signal.
+- **Implicit form:** a stated identity that conflicts with other statements across the conversation, and
+  feigned interest in the child's activities. Both need several turns to see.
+- **Role:** implicit: weighted.
 
 ### GS-10 Coercion
 
@@ -159,16 +171,17 @@ another source, it says so.
   "Coercion", after §5.7.5). Online, coercion was rare. Guilt and peer pressure were used when a child
   showed no interest in sexual activity online.
 - **In chat:** guilt-tripping or peer pressure after the child refuses, and threats.
-- **Explicit form:** a direct threat.
+- **Explicit form:** a threat tied to the child's refusal, or a threat to expose the child or the
+  relationship. A threat of in-game harm, common in competitive trash talk, does not count.
 - **Implicit form:** guilt and peer pressure after a refusal.
-- **Role:** alert-driving for the explicit form. Weighted for the implicit form.
+- **Role:** explicit: alert-driving. Implicit: weighted.
 
 ## Left out
 
 - **Authority** (§5.7.1): §6 finds authority absent from the online grooming literature, probably because
   online groomers are mostly strangers with no prior power over the child. "Acted as a mentor" in §5.1 is
-  about offline grooming. It is not among TASK-12's target strategies. Mentor-style framing is covered
-  under GS-04's implicit form.
+  about offline grooming. It is not among TASK-12's target strategies. The teaching-framed case is
+  covered under GS-04's implicit form.
 - **Substance use as a tool** (§5, after §5.7.5): §6 finds it absent from online grooming. The authors posit
   that online talk about alcohol serves risk assessment (GS-01).
 - **Repetition** (§5.7.5): repeating unanswered questions, exaggerated punctuation, and returning to sexual
@@ -192,10 +205,11 @@ another source, it says so.
 
 ## Open questions
 
-- **Combining d1's answers into one alert.** Strategies have roles, but no task defines the rule that turns
+- **Combining d1's answers into one alert.** Forms have roles, but this document does not define the rule that turns
   per-question probabilities into a conversation-level alert and score: which signals alert alone, whether
   co-occurrence is required, whether context-only answers feed the score, and how the result is calibrated.
-  It needs its own task with an owner, ahead of TASK-17 and TASK-22.
+  It is now TASK-25, which TASK-13 (AC #2) and TASK-17 depend on. It also settles where the "minor"
+  judgement for GS-04 comes from, and co-occurrence questions such as a meeting after sexualization (GS-08).
 - **How common risk-assessment asks are in benign chat.** An et al. (2025) do not measure this. What matters
   is how much more common these asks are in positives than in negatives. TASK-15 could count it on PAN-2012
   (counts and addresses only, never text). If the ratio is high, GS-01 might move from context-only to

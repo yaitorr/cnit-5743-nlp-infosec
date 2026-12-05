@@ -4,7 +4,7 @@ title: Write the d1 question set
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-05T10:18:58Z'
+updated_date: '2026-12-05T11:32:52Z'
 labels:
   - d1
   - track-both
@@ -28,8 +28,8 @@ d1 answers typed questions with calibrated probabilities, so the questions encod
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Question set versioned in the repo with type (yes/no, choice or score) and criteria per question
-- [ ] #2 Context-only questions are marked and excluded from alert logic
-- [ ] #3 Each question traces to a strategy in the grooming-strategy taxonomy
+- [ ] #2 Context-only questions are marked per taxonomy form and excluded from alert logic
+- [ ] #3 Each question traces to a strategy ID and form in the grooming-strategy taxonomy
 - [ ] #4 Explicit-versus-implicit framing decided by David as policy lead and written down, and Yai has reviewed that every question is answerable by d1 in its declared type (yes/no, choice or score)
 <!-- AC:END -->
 
