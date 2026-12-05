@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-11-24T10:36:00Z'
-updated_date: '2026-12-04T11:11:15Z'
+updated_date: '2026-12-05T10:18:53Z'
 labels:
   - track-policy
   - pickup-ready
@@ -27,7 +27,7 @@ TASK-12 requires every d1 question to trace to a strategy in a grooming-strategy
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Taxonomy of grooming and approach strategies versioned in the repo, each with a short definition and what it looks like in chat without quoting real chat text
-- [ ] #2 Each strategy marked as explicit or inferred, with the reason for that framing written down
+- [ ] #2 Each strategy's forms marked as explicit or implicit, with the reason for that framing written down
 - [ ] #3 Sources for the taxonomy cited (starting from Ringenberg et al., 2022)
 - [ ] #4 Yai has reviewed that each strategy can be turned into a question d1 can answer
 <!-- AC:END -->
@@ -47,4 +47,6 @@ Citations were checked against Crossref metadata only; the papers were not read,
 Not ticked and not the agent's to tick: AC #4 (Yai has reviewed that each strategy can become a question d1 can answer) and Definition of Done #1 (the owner can explain the decisions without help).
 
 Update: Claude Code (at Yai's direction) read the relevant passages of Ringenberg et al. (2022), An et al. (2025, NAACL) and Bihani (2025) and recorded section pointers in docs/references/README.md; this supersedes the earlier line saying the papers were not read. The papers are Yai's local copies and are not committed. AC #3 is therefore further along but still open until the taxonomy cites the sources per strategy. Review questions for the assignee are in the PR review.
+
+Revision after the PR 17 review: Claude Code wrote the rewrite of docs/grooming-taxonomy.md at David's direction. David chose the answer to each review item (2026-12-05): strategies rebuilt around Ringenberg et al. (2022) §5 with stable IDs GS-01 to GS-10; 'inferred' renamed 'implicit' and the label put on each form, not each strategy; roles assigned (risk-assessment asks context-only except checking for adults, which is weighted; meeting and app-switch asks low weight; explicit sexualization of a minor, image requests and secrecy alert-driving); mentor persona dropped and folded into sexualization reframing; profanity and hate speech dropped, sexual vocabulary limited to talk directed at a minor; no automatic punishment, one alert path, tag used for reporting; TASK-22 overclaim removed. Open: the rule that combines d1 answers into one alert needs its own task and owner (to propose to Yai); the base rate of risk-assessment asks in benign chat (TASK-15 could count it). Per-strategy definitions beyond the sections recorded in docs/references/README.md are paraphrased and still need checking against the paper by the assignee, so AC #3 stays open. AC #4 and Definition of Done #1 are not the agent's to tick.
 <!-- SECTION:NOTES:END -->
