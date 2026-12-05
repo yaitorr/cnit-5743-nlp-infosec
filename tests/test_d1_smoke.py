@@ -26,8 +26,8 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 import pytest
-from synthetic_topics import COOKING, WEATHER
 
+from grooming_eval.synthetic_topics import COOKING, WEATHER
 from scripts import load_script
 
 REQUIRE_D1 = os.environ.get("GROOMING_REQUIRE_D1") == "1"

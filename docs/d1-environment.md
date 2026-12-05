@@ -80,7 +80,7 @@ the project is ever used commercially.
 ## The smoke test
 
 `tests/test_d1_smoke.py` uses the hand-written cooking and weather sentences shared with the Sentinel
-test (`tests/synthetic_topics.py`): no real or grooming-like text. On each device it asserts:
+test (`src/grooming_eval/synthetic_topics.py`): no real or grooming-like text. On each device it asserts:
 
 - the code that actually executes is the reviewed code;
 - the parameters are in the requested dtype and on the requested device;

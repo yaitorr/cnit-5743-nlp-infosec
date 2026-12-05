@@ -17,8 +17,8 @@ import importlib.util
 from pathlib import Path
 
 import pytest
-from synthetic_topics import COOKING, WEATHER
 
+from grooming_eval.synthetic_topics import COOKING, WEATHER
 from scripts import load_script
 
 REPO = Path(__file__).resolve().parents[1]
