@@ -1,0 +1,52 @@
+{
+  "comparison": {
+    "n_texts": 200,
+    "texts_with_different_token_ids": [],
+    "max_embedding_difference": 0.0,
+    "max_log_ratio_difference": 0.0,
+    "max_score_difference": 0.0,
+    "spearman_log_ratio": 1.0,
+    "noise_floor": 4.381035440190195e-07,
+    "gate_1a_limit": 4.381035440190195e-06,
+    "gate_1a_pass": true,
+    "gate_1b_pass": true,
+    "first_differing_level": null
+  },
+  "gate_1b_min_spearman": 0.999,
+  "conditions": {
+    "A": {
+      "torch": "2.15.0",
+      "sentence-transformers": "3.4.1",
+      "transformers": "4.57.6",
+      "numpy": "1.26.4",
+      "sentinel": "2.0.0",
+      "tokenizers": "0.22.2",
+      "device": "cpu",
+      "dtype": "float32",
+      "encoder_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "texts_sha256": "c3b98378df0f695bc213755123989c524ea3d85aeed362c9eb35802c9f1adb02",
+      "seed": 0,
+      "batch_size": 32,
+      "torch_threads": 4,
+      "platform": "Darwin 27.0.0 arm64",
+      "python": "3.12.13"
+    },
+    "B": {
+      "torch": "2.15.0",
+      "sentence-transformers": "6.3.0",
+      "transformers": "5.23.0",
+      "numpy": "1.26.4",
+      "sentinel": "2.0.0",
+      "tokenizers": "0.23.3",
+      "device": "cpu",
+      "dtype": "float32",
+      "encoder_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "texts_sha256": "c3b98378df0f695bc213755123989c524ea3d85aeed362c9eb35802c9f1adb02",
+      "seed": 0,
+      "batch_size": 32,
+      "torch_threads": 4,
+      "platform": "Darwin 27.0.0 arm64",
+      "python": "3.12.13"
+    }
+  }
+}
