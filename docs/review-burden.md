@@ -77,16 +77,16 @@ _(Chosen by David on 2026-12-05.)_
   matching 5%. Section 4's candidate rates come from this range.
 - **Assumptions behind the numbers** (David's working assumptions, to adjust):
   - A chat review takes longer than reviewing a single post. A two-author grooming conversation in
-    PAN-2012 is 53 messages at the median (section 3), so assume about 3 to 5 minutes per review.
-  - That gives about 100 to 160 reviews per reviewer per 8-hour shift.
-  - With 2 reviewers, that is about 190 to 320 reviews a day. At 25 per 1,000, that covers roughly 7,700
-    to 12,800 conversations a day.
+    PAN-2012 is 53 messages at the median (section 3), so assume about 5 to 7 minutes per review.
+  - That gives about 70 to 95 reviews per reviewer per 8-hour shift.
+  - With 2 reviewers, that is about 140 to 190 reviews a day. At 25 per 1,000, that covers roughly 5,600
+    to 7,600 conversations a day.
 - **Sources and their limits.** Barrett (2020) reports moderator accounts from Facebook's outsourced
   review. One moderator describes a target of 30 to 60 seconds per item, or 600 to 800 items in an 8-hour
   shift. Another, on a queue that needed painstaking review in several languages, describes 60 to 80
   items a day. Facebook says its contractors do not enforce quotas. Those items are single pieces of
-  content, so a whole-chat review is closer to the painstaking end, and the assumed 100 to 160 a day
-  may be optimistic.
+  content, so a whole-chat review is closer to the painstaking end. The assumed 70 to 95 a day is set
+  cautiously to match it.
 - **Scale context.** Roblox (2025a, 2025b) reports an average of 6.1 billion chat messages a day and
   97.8 million daily active users (first quarter of 2025). Cases its Sentinel system flags are reviewed
   by trained analysts, but Roblox publishes no count of human reviews or reviewers. That is the scale a
