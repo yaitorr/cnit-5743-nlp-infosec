@@ -16,6 +16,10 @@ dependencies = [
     "numpy==1.26.4",
 ]
 
+# The root project's test tools, so its suite runs in B (uv installs the dev group by default).
+[dependency-groups]
+dev = ["hypothesis>=6", "pytest>=8"]
+
 [tool.uv]
 package = false
 # Only what can change the numbers is pinned (decision-30); everything else floats, and any drift
