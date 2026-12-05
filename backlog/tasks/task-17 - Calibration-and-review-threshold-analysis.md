@@ -4,7 +4,7 @@ title: Calibration and review-threshold analysis
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-05T11:24:45Z'
+updated_date: '2026-12-05T11:32:03Z'
 labels:
   - experiment
   - track-both
@@ -59,6 +59,15 @@ Raised in the PR 17 review (TASK-21 taxonomy), for whoever picks this up:
 6. TASK-12 justifies context-only with "common in harmless chat", which An et al. (2025) do not measure. A positives-versus-negatives count of age and location asks on PAN-2012 (counts and addresses only, no text) would show whether they help as context in a combined score.
 
 These are questions for the policy lead (David) and the TASK-17 owner; no answer is proposed here.
+
+---
+
+author: @yaitorr
+created: 2026-12-05T11:32:03Z
+
+---
+
+Correction to my earlier comment. Item 1 said no task we read defines the rule that combines d1's per-question outputs. TASK-13 AC #2 does require one ("defined and justified before looking at test results"), but only as a condition on running d1, with nobody assigned to design it. That design now has its own task, TASK-25, and this task depends on it. Two notes for whoever picks this up. First, AC #1 says "calibration measured for d1 probabilities", which can mean per question or the combined output. I read it as per question, and I think both should be calibrated for transparency: the reviewer sees the combined score, and the per-strategy contributions stay available as context for why it is what it is. I added AC #4 here for the combined score, and a matching AC on TASK-25 so the rule has to expose each strategy's contribution. Second, the review-capacity thresholds from TASK-22 do not depend on the rule, so the two can proceed in parallel until this task needs the combined score.
 
 ---
 <!-- COMMENTS:END -->
