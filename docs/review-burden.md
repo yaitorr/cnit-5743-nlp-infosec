@@ -181,24 +181,64 @@ about 95% of conversations.
 > Candidate operating thresholds proposed for TASK-15 and TASK-17 to evaluate, including candidate
 > false-positive rates (for example 1% and 5%) for the TASK-10 detection-rate curve.
 
+**Terms**
+
+- **Threshold:** the detector scores every conversation from 0 to 1. Conversations above the threshold
+  go to a human reviewer. The **operating threshold** is the one a platform would actually run with.
+- **False-positive rate (FPR):** the share of harmless conversations that are flagged anyway. At 1%, about
+  1 in every 100 harmless conversations goes to a reviewer.
+- **Detection rate:** the share of grooming conversations that are flagged.
+- **Fixed on train:** the threshold is chosen on the training split and used unchanged on the test split,
+  so results are not tuned on the data they are scored on.
+- **Detection-rate curve (TASK-10):** with the threshold fixed, the share of grooming conversations
+  flagged by message 1, 2, 3 and so on. Section 3's m = 15 says where on this curve "early" ends.
+
+Lowering the threshold catches more grooming but sends more harmless conversations to review. Raising it
+does the opposite. d1 has not been run yet, so this section proposes thresholds worth testing, and
+TASK-15 and TASK-17 measure what happens at each.
+
 **Inputs**
 
-- The capacity from section 1, turned into an FPR budget with the equation.
-- The cost framing from section 2.
-- TASK-10's curve fixes the threshold on the training split and reports the FPR reached at each message
-  count.
+- Section 1's budget of about 25 reviews per 1,000 conversations, which allows an FPR of about 2.5% at
+  real-platform prevalence.
+- Section 2's cost ratio k = 50: a missed grooming conversation is far worse than an unnecessary review.
 
-**Decision:** _________________
+**Decision:** test these false-positive rates, each fixed on train. _(Chosen by David on 2026-12-05.)_
 
-**Suggested decision points**
+| FPR | Role | Reviews per 1,000 at low prevalence |
+|---|---|---|
+| 2.5% | The floor: the section 1 budget | about 25 |
+| **5%** | **Preferred working point** | about 50 |
+| 10% | Generous upper test: is catching the last few grooming conversations worth the extra reviews? | about 100 |
+| 1% | For comparison with published results only, not a candidate to run | about 10 |
 
-- **A. The task's example values.** 1% and 5% FPR, fixed on train.
-- **B. Capacity-derived.** The FPR implied by the low and high ends of the capacity range in section 1,
-  alongside 1% and 5%.
-- **C. A review budget instead of an FPR.** Thresholds set by reviews per 1,000 conversations, which is
-  how TASK-17 reports results. This is easier for a platform to read but depends on prevalence.
+Also test the probability threshold implied by section 2's k = 50: flag when d1's probability is above
+1/(1 + k) = 1/51 ≈ 0.02. TASK-17 checks it against calibration.
 
-**Reasoning:** _________________
+TASK-15 reports false-positive rates at 2.5%, 5% and 10%. TASK-17 reports reviews per 1,000 conversations
+and missed positives at each. TASK-10 draws its detection-rate curve at 5%, with 1% alongside for
+comparison.
+
+**Preference:** at this testing stage, prefer the setting that misses fewer grooming chats: a false
+positive only sends a chat to human review. Because this is testing only and reviewers are bound by
+privacy rules, David accepts more reviews of harmless children's chats.
+
+**How this fits sections 1 and 2:** the budget of about 25 per 1,000 and k = 50 stay as they are, and they
+describe a live platform. Settings above 2.5% assume more reviewer capacity than that budget, which is
+acceptable at the testing stage.
+
+**Reasoning:**
+
+- **This is the testing stage.** A false positive only sends a conversation to human review. It triggers
+  no automatic action (see the "no automatic punishment" rule in
+  [grooming-taxonomy.md](grooming-taxonomy.md)).
+- **A miss costs more than a review.** This follows section 2's k = 50.
+- **The privacy cost is accepted for testing.** Section 2 lowered k from 100 to 50 for the privacy of
+  harmless conversations. Here, at the testing stage and with reviewers bound by privacy rules, the
+  increased review of harmless children's chats is accepted in exchange for fewer misses. On a live
+  platform, section 1's budget and the privacy limits from section 2 would apply again.
+- **No threshold guarantees zero misses.** A lower threshold reduces misses, and TASK-17 will show by how
+  much. Some grooming conversations may score low at any threshold.
 
 ## Caveats
 
