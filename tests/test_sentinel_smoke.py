@@ -3,10 +3,13 @@
 This checks the plumbing of environment A, not detection quality. The two classes are neutral
 topics (cooking vs. weather) that any working encoder separates, written by hand here: no real
 chat, nothing grooming-like. It runs only where the ``sentinel`` extra is installed and the pinned
-encoder has been fetched, and is skipped otherwise (CI never builds environment A):
+encoder has been fetched, and is skipped otherwise (CI never builds environment A). Where
+environment A is expected, set ``GROOMING_REQUIRE_SENTINEL=1`` so a missing package or encoder
+fails instead of skipping:
 
     uv run --no-project scripts/fetch_encoder.py
-    UV_PROJECT_ENVIRONMENT=.venv-sentinel uv run pytest -rs tests/test_sentinel_smoke.py
+    GROOMING_REQUIRE_SENTINEL=1 UV_PROJECT_ENVIRONMENT=.venv-sentinel uv run pytest -rs \
+        tests/test_sentinel_smoke.py
 
 Sentinel zeroes every score below ``min_score_to_consider`` (0.1), so off-topic texts tie at exactly
 0.0. The ordering assertions are therefore strict (``>``) and made on per-text scores; the aggregate
@@ -17,8 +20,9 @@ import importlib.util
 from pathlib import Path
 
 import pytest
-from synthetic_topics import COOKING, WEATHER
+from expected_env import REQUIRE_SENTINEL, skip_or_fail
 
+from grooming_eval.synthetic_topics import COOKING, WEATHER
 from scripts import load_script
 
 REPO = Path(__file__).resolve().parents[1]
@@ -40,7 +44,10 @@ def index_class():
     # Skip only when sentinel is absent. A broken install (say a missing torch) must fail here;
     # importorskip would turn that into a skip.
     if importlib.util.find_spec("sentinel") is None:
-        pytest.skip("sentinel is not installed (build environment A: uv sync --extra sentinel)")
+        skip_or_fail(
+            "sentinel is not installed (build environment A: uv sync --extra sentinel)",
+            REQUIRE_SENTINEL,
+        )
     from sentinel.sentinel_local_index import SentinelLocalIndex
 
     return SentinelLocalIndex
@@ -50,11 +57,15 @@ def index_class():
 def encoder(fetch_script, index_class):
     """The pinned encoder as the repo-relative path Sentinel is given (decision 10).
 
-    Missing is a skip (nothing to test yet); present at the wrong revision is a failure, so the
-    smoke test can never pass against an encoder other than the pinned one.
+    Missing is a skip (nothing to test yet, unless the switch says it is expected); present at the
+    wrong revision is a failure, so the smoke test can never pass against an encoder other than the
+    pinned one.
     """
     if not fetch_script.DEST.is_dir():
-        pytest.skip("encoder not fetched: run `uv run --no-project scripts/fetch_encoder.py`")
+        skip_or_fail(
+            "encoder not fetched: run `uv run --no-project scripts/fetch_encoder.py`",
+            REQUIRE_SENTINEL,
+        )
     stale = fetch_script.files_not_at_revision()
     assert not stale, f"{stale} not at pinned revision; re-run scripts/fetch_encoder.py"
     return str(fetch_script.DEST.relative_to(REPO))
