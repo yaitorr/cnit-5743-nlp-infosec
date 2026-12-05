@@ -87,6 +87,16 @@ HF_HUB_OFFLINE=1 UV_PROJECT_ENVIRONMENT=.venv-d1 uv run python scripts/time_d1.p
 The remote-code review, what each step shows and does not show, and the measured results are in
 [`docs/d1-environment.md`](docs/d1-environment.md).
 
+### Measuring Sentinel's noise floor (Spike B, step 0)
+
+Scores 200 neutral synthetic texts at batch size 1 and 32 and writes aggregates only to
+`results/sentinel_noise_floor.json`. Run it in environment A with the encoder fetched; the recorded value
+and what it gates are in [`docs/spike-b-tolerances.md`](docs/spike-b-tolerances.md).
+
+```bash
+HF_HUB_OFFLINE=1 UV_PROJECT_ENVIRONMENT=.venv-sentinel uv run python scripts/measure_sentinel_noise_floor.py
+```
+
 ## Checks
 
 Every pull request into `main` runs `.github/workflows/ci.yml` on Linux:
@@ -101,7 +111,8 @@ uv sync --locked && uv run ruff check . && uv run ruff format --check . && uv ru
 - Windows is not covered: CI runs on Linux only, so the Windows onboarding path stays untested until someone runs it.
 - The Sentinel and d1 environments are never built or run in CI (they are large, and d1 downloads model weights).
   So `tests/test_sentinel_smoke.py` and `tests/test_d1_smoke.py` are skipped there, and Sentinel's own suite
-  (`scripts/run_sentinel_tests.py`) and `scripts/time_d1.py` run only when a person runs them.
+  (`scripts/run_sentinel_tests.py`), `scripts/time_d1.py` and `scripts/measure_sentinel_noise_floor.py`
+  run only when a person runs them.
 - Nothing that needs data runs: CI has no datasets. The hygiene test only checks that none are tracked.
 - Model behavior and experiment results are not checked, only the code around them.
 - `scripts/doctor.py` is covered by its unit tests, not by running its real tool checks on the runner.
