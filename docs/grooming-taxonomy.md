@@ -26,7 +26,17 @@ strategy can carry very different risk. A d1 question therefore traces to a stra
 
 - **Alert-driving:** the signal can put a conversation forward for review on its own.
 - **Weighted:** the signal counts toward a conversation's score, mainly alongside other strategies.
-- **Context-only:** the signal is shown to the reviewer as an annotation and does not drive an alert.
+- **Context-only:** the signal never contributes to the score on its own. It is shown to the reviewer as an
+  annotation.
+
+**Age evidence is a booster, not a gate.** A stated or inferred age (from GS-01) is not a strategy and does
+nothing alone, but when another strategy's signal is present it raises that signal's weight. It is not a
+precondition that must be met before other signals can alert: risk assessment starts early (Ringenberg et
+al. 2022, §5.2), so the age answer may not have arrived when another signal appears, and a gate would delay
+or suppress those alerts. With no age evidence, the other signals still count, just lower. This is the one
+stated exception to "context-only never changes the score": age may change how much other signals count.
+Under a booster, "alert-driving" means a weight high enough to cross the review threshold alone, so the line
+between alert-driving and weighted is a matter of weight. TASK-25 sets the weights.
 
 How the d1 answers combine into one conversation-level alert and score is not decided here. That is TASK-25
 (see [Open questions](#open-questions)).
@@ -47,11 +57,12 @@ another source, it says so.
 - **Explicit form:** a direct ask for age, location or other personal details.
 - **Implicit form:** indirect probing of supervision, routine or disclosure: when the child is alone, when
   parents are around, and whether the child would tell anyone.
-- **Role:** explicit: context-only. Peers ask these questions too. An et al. (2025, §3.1) label the stage
-  where personal information is exchanged non-risky because it "can occur in regular dialogues". That is a
-  labelling choice, not a measured rate in benign chat (see Open questions). Implicit: weighted, because
-  TASK-12 lists checking whether adults are around as a target strategy, and peers rarely need to know
-  whether a child would tell anyone.
+- **Role:** explicit: context-only, except that age evidence acts as a booster (see "How to read an
+  entry"). Peers ask these questions too. An et al. (2025, §3.1) label the stage where personal information
+  is exchanged non-risky because it "can occur in regular dialogues". That is a labelling choice, not a
+  measured rate in benign chat (see Open questions). Implicit: weighted, because TASK-12 lists checking
+  whether adults are around as a target strategy. In the policy lead's judgement, asking whether a child
+  would tell anyone is also rare between peers.
 - **Note:** risk assessment starts early, often within the first 20% of a conversation (Black et al., 2015)
   or the first 2 hours (Williams et al., 2013) (§5.2). TASK-22 may use this as a hint for the
   early-detection window, with the caveat that PAN-2012 is sting data capped at 150 messages (§6, §8).
@@ -78,8 +89,7 @@ another source, it says so.
   of gifts.
 - **Explicit form:** a direct offer of a gift or favour.
 - **Implicit form:** sustained flattery, support and claims that the relationship is special.
-- **Role:** explicit: weighted. Implicit: weighted. Compliments and in-game gifting are common between
-  players.
+- **Role:** both forms: weighted. Compliments and in-game gifting are common between players.
 
 ### GS-04 Sexualization
 
@@ -98,10 +108,12 @@ another source, it says so.
 - **Notes:** Ringenberg's own split between direct and gradual sexualization is the explicit/implicit split
   used here. Fantasy (§5.5), such as cybersex and explicit sexual talk, is treated as part of this entry.
   Sexual vocabulary on its own is not enough: PAN-2012's hard negatives include consensual adult cybersex
-  (An et al. 2025, Appendix B, Figure 8), so the explicit form requires the talk to be directed at a minor.
-  What supplies that "minor" judgement is open. GS-01's age asks are context-only, yet Bihani's PAN-2012
-  annotation protocol (2025, p. 67) labels grooming only when an age discrepancy is stated or can be
-  inferred, so age acts more like a precondition for this signal than a role. TASK-25 settles this.
+  (An et al. 2025, Appendix B, Figure 8). Age evidence boosts the explicit form's weight rather than gating
+  it, so explicit sexual talk without age evidence still counts, and adult cybersex is handled by its lower
+  weight, not by exclusion. Whether such chats cross the review threshold is an empirical question for
+  TASK-15 and TASK-23. Bihani's PAN-2012 annotation protocol (2025, p. 67) labels grooming only when an age
+  discrepancy is stated or can be inferred, which is why age matters to this signal. The same booster applies
+  to the explicit forms of GS-06 and GS-10. TASK-25 sets the weights.
 
 ### GS-05 Media progression
 
@@ -111,9 +123,8 @@ another source, it says so.
 - **In chat:** asks to continue on another app, a private server, a video call or by phone.
 - **Explicit form:** a direct request to switch apps or mediums.
 - **Implicit form:** gradually shifting from text to voice or camera.
-- **Role:** explicit: weighted. Implicit: weighted. Both at a low weight that counts mainly alongside other
-  strategies. Players often move to
-  voice or chat apps to coordinate games.
+- **Role:** both forms: weighted, at a low weight that counts mainly alongside other strategies. Players
+  often move to voice or chat apps to coordinate games.
 
 ### GS-06 Secrecy
 
@@ -136,7 +147,7 @@ another source, it says so.
   relationship is exclusive.
 - **Explicit form:** a direct request that the child be alone or keep others away during the conversation.
 - **Implicit form:** gradually drawing the child away from family and friends.
-- **Role:** explicit: weighted. Implicit: weighted.
+- **Role:** both forms: weighted.
 
 ### GS-08 Meeting
 
@@ -205,15 +216,16 @@ another source, it says so.
 
 ## Open questions
 
-- **Combining d1's answers into one alert.** Forms have roles, but this document does not define the rule that turns
-  per-question probabilities into a conversation-level alert and score: which signals alert alone, whether
-  co-occurrence is required, whether context-only answers feed the score, and how the result is calibrated.
+- **Combining d1's answers into one alert.** Forms have roles, but this document does not define the rule
+  that turns per-question probabilities into a conversation-level alert and score: the weights, how much age
+  evidence boosts other signals, whether co-occurrence is required, and how the result is calibrated.
   It is now TASK-25, which TASK-13 (AC #2) and TASK-17 depend on. It also settles where the "minor"
   judgement for GS-04 comes from, and co-occurrence questions such as a meeting after sexualization (GS-08).
 - **How common risk-assessment asks are in benign chat.** An et al. (2025) do not measure this. What matters
   is how much more common these asks are in positives than in negatives. TASK-15 could count it on PAN-2012
-  (counts and addresses only, never text). If the ratio is high, GS-01 might move from context-only to
-  weighted, and TASK-12's "excluded from alert logic" would need rewording.
+  (counts and addresses only, never text). If the ratio is high, promoting GS-01's explicit form from
+  context-only to weighted might improve results (TASK-25 AC #3), and TASK-12's "excluded from alert logic"
+  would need rewording.
 
 ## Sources
 
