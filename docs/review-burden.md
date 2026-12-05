@@ -119,17 +119,34 @@ value chosen here, logging the change.
 - To avoid: m = 5, the median positive length. Speed would then measure segment length, not earliness
   (TASK-10 notes).
 
-**Decision:** m = ____
+**Decision:** a short window, m = 8 to 10 non-empty messages, for PAN-2012. _(Chosen by David on
+2026-12-05.)_
 
-**Suggested decision points**
+| m | p = ln(3)/(m − 1) |
+|---|---|
+| 8 | 0.1569 |
+| 10 | 0.1221 |
 
-| Option | m | p = ln(3)/(m − 1) | For | Against |
-|---|---|---|---|---|
-| A. Vogt's anchor | 90 | 0.0123 | Comparable with the published early-detection papers | Half of PAN-2012 positives have fewer than 6 messages, so on our data every warning falls in the flat start of the penalty |
-| B. Short window | 10 | 0.1221 | Rewards warnings in the first few turns, in line with Ringenberg on fast online grooming | Not comparable with Vogt; m = 10 needs its own justification |
-| C. Minimum filtered length | 6 | 0.2197 | Matches the shortest conversation the VTPAN and PANC filters keep | Close to the median positive length (m = 5), which TASK-10 advises against |
+Working value for TASK-10: m = 10 (p = ln(3)/9 ≈ 0.1221). _To confirm: 10 or 8. TASK-10 takes a single m,
+and could report m = 8 as a sensitivity check._
 
-**Reasoning:** _________________
+**Reasoning:**
+
+- **PAN-2012 holds abbreviated chat logs.** Its conversations are segments cut at 25-minute gaps and
+  capped at 150 messages. Positives have a median of 5 non-empty messages, and only 48.4% have 6 or more.
+  On logs this short, Vogt et al.'s m = 90 puts every warning in the flat start of the penalty, so the
+  metric cannot tell a warning at message 1 from one at message 5 (TASK-10 notes).
+- **A short window fits how online grooming unfolds.** Ringenberg et al. (2022, §5.2, §6, §8) find
+  that online grooming moves faster than offline. Risk assessment often starts in the first 20% of a
+  conversation (Black et al., 2015), and sexual content can appear early.
+- **It stays above the median positive length.** Unlike m = 5, the window does not just measure segment
+  length (TASK-10 notes).
+- **This m is for PAN-2012, not for every dataset.** Future practical testing may use more complete or
+  thorough chat logs, such as PANC, which keeps grooming chats at full length (TASK-14), or real platform
+  logs. On full-length conversations, m should be revisited, and an anchor closer to Vogt et al.'s may
+  fit better.
+- **Cost:** results with this m are not directly comparable with Vogt et al. (2021). TASK-10 can report
+  F_latency at m = 90 alongside for comparison.
 
 ## 4. Candidate operating thresholds (AC #4)
 
