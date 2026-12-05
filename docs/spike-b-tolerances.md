@@ -100,8 +100,8 @@ content.
 - **Operating threshold (gates 2 and 3).** It does not exist yet (TASK-11, TASK-22). Gates 1a and 1b
   use the log ratio, but gates 2 and 3 are about flag decisions, which depend on the scores Sentinel
   returns and on how it aggregates them per conversation. Which score the threshold is chosen on,
-  and so what gates 2 and 3 compare, is open, and has to be settled before gates 2 and 3 are evaluated (TASK-8 AC 3;
-  TASK-11 chooses the threshold). A threshold below 0.1 cannot be expressed on the returned scores.
+  and so what gates 2 and 3 compare, is open, and has to be settled before gates 2 and 3 are evaluated (TASK-26, split out of
+  TASK-8 because it needs TASK-11, which chooses the threshold). A threshold below 0.1 cannot be expressed on the returned scores.
 
 - **Gate 3 was restated on 2026-11-24** after counting positives (TASK-2; see
   `docs/pan2012-structure.md`). P = 3,737 positive test conversations (any predator author), so one
