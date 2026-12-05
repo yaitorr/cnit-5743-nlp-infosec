@@ -141,6 +141,21 @@ def test_main_maps_a_failed_precondition_to_its_own_exit_code(script, monkeypatc
     assert "FAIL: nope" in capsys.readouterr().err
 
 
+def test_main_passes_a_relative_python_as_absolute_without_following_symlinks(
+    script, monkeypatch, tmp_path
+):
+    """The suite runs from inside the checkout, so a relative path would point nowhere there; a
+    venv's python is a symlink to the base interpreter, so resolving it would leave the venv."""
+    seen = []
+    monkeypatch.setattr(script, "run", lambda python: seen.append(python) or 0)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "venv" / "bin").mkdir(parents=True)
+    (tmp_path / "venv" / "bin" / "python").symlink_to(tmp_path / "base-python")
+    monkeypatch.setattr("sys.argv", ["run_sentinel_tests.py", "--python", "venv/bin/python"])
+    assert script.main() == 0
+    assert seen == [tmp_path / "venv" / "bin" / "python"]
+
+
 def test_a_missing_interpreter_is_reported_with_the_fix_not_a_traceback(script, tmp_path):
     with pytest.raises(script.SentinelTestError, match="cannot run"):
         script.probe(tmp_path / "no" / "such" / "python")

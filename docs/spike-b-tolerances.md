@@ -64,6 +64,37 @@ float32, the configuration `noise_floor` was measured on.
 | 2 | Agreement of flag decisions at the operating threshold (chosen on A) | at least 99.5% | Confirmed (2026-11-18) |
 | 3 | Flipped decisions, A vs B, on PAN-2012 test | exactly 0 (per-conversation flag, and index of the first flagging message) | Confirmed (2026-11-24) |
 
+### Result (TASK-8): gates 1a and 1b
+
+Both pass, and A and B agree exactly at every level: the same token ids for all 200 texts, the same
+embeddings and the same log ratios (maximum difference 0.0, against a limit of 4.38e-6; Spearman
+1.0), so the returned scores agree too. Gates 2 and 3 are evaluated in TASK-26, after TASK-11 sets the
+operating threshold.
+
+| | A (`.venv-sentinel`) | B (`envs/spike-b`) |
+|---|---|---|
+| sentence-transformers | 3.4.1 | 6.3.0 |
+| transformers | 4.57.6 | 5.23.0 |
+| tokenizers | 0.22.2 | 0.23.3 |
+| huggingface-hub | 0.36.2 | 2.6.0 |
+| torch, numpy, sentinel | 2.15.0, 1.26.4, 2.0.0 | the same |
+
+Conditions, held identical and checked by the comparer against each other and against the
+`noise_floor` record: Apple M4, macOS 27.0.0, Python 3.12.13, CPU float32, 4 torch threads, batch size
+32, encoder `1110a243`, `make_texts(200, seed=0)`. Measured 2026-12-05; aggregates in
+`results/spike_b_gates_1.json`.
+
+Exact agreement is less surprising than it looks: torch, which does the arithmetic, is the same in
+both, and the newer libraries call it the same way for this encoder. It is evidence about this
+encoder on this machine on CPU, not about MPS or another model.
+
+Other evidence from the same run, in B: Sentinel's own test suite passed (114 of 114); d1's smoke
+tests passed (16 of 16); the repository's suite had one failure, because sentence-transformers 6
+refuses to load a missing relative path with `FileNotFoundError` where 3 raised `ValueError` (the load
+is still refused, which is what decision 10 needs; the test now accepts both). sentence-transformers 6
+deprecates `tokenize` in favour of `preprocess`, which `encode` uses; the comparer uses whichever the
+installed version encodes with.
+
 ## Comparison conditions
 
 A and B differ in the libraries on purpose: that is what Spike B tests. Everything else is held
@@ -100,8 +131,8 @@ content.
 - **Operating threshold (gates 2 and 3).** It does not exist yet (TASK-11, TASK-22). Gates 1a and 1b
   use the log ratio, but gates 2 and 3 are about flag decisions, which depend on the scores Sentinel
   returns and on how it aggregates them per conversation. Which score the threshold is chosen on,
-  and so what gates 2 and 3 compare, is open, and has to be settled before gates 2 and 3 are evaluated (TASK-8 AC 3;
-  TASK-11 chooses the threshold). A threshold below 0.1 cannot be expressed on the returned scores.
+  and so what gates 2 and 3 compare, is open, and has to be settled before gates 2 and 3 are evaluated (TASK-26, split out of
+  TASK-8 because it needs TASK-11, which chooses the threshold). A threshold below 0.1 cannot be expressed on the returned scores.
 
 - **Gate 3 was restated on 2026-11-24** after counting positives (TASK-2; see
   `docs/pan2012-structure.md`). P = 3,737 positive test conversations (any predator author), so one
@@ -123,3 +154,4 @@ content.
 | 2026-12-05 | Gates 1a and 1b restated to use the log ratio (Sentinel's score before its clip at zero and its 0.1 cut-off), compared on CPU float32 | The returned score hides noise: 125 of 200 texts return exactly 0.0 (94 from the clip at zero, 31 from the 0.1 cut-off), so a rank correlation would tie them and 1a cannot see their noise, and the cut-off is a cliff where one text within noise of 0.1 moves by about 0.1 (more than 20,000 x the floor). The log ratio is continuous and distinct for all 200 texts. A first draft only removed the 0.1 cut-off; review found 94 ties remained. Decided by the project owner before any comparison was run; CPU float32 is the reference (decision 20). Decision 24 |
 | 2026-12-05 | Comparison conditions fixed, and gate 1a failures read in the order token ids, embeddings, log ratios | Approved by the project owner before any comparison was run. 10x stays: loosening it on a guess would be tuning. A failure is attributed, not excused. Decision 23 |
 | 2026-12-05 | `noise_floor` = 4.381e-7 (max absolute log-ratio difference; CPU float32, 200 texts, seed 0, batch 1 vs 32, measured 2026-12-05), so gate 1a is at most 4.38e-6 | TASK-7. MPS float32 2.4e-7 and MPS float16 1.7e-4 recorded for context; no near-threshold flips occurred, and the same batch scored twice agrees exactly |
+| 2026-12-05 | Gates 1a and 1b pass with A and B identical at every level (max log-ratio difference 0.0, Spearman 1.0); the single environment is adopted provisionally, pending gates 2 and 3 (TASK-26) | TASK-8. All gates must pass, so the decision is final only once TASK-26 has evaluated gates 2 and 3. Decision 31 |

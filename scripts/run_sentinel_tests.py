@@ -258,8 +258,11 @@ def main() -> int:
         default=DEFAULT_PYTHON,
         help="Python of the environment under test (default: .venv-sentinel)",
     )
+    # Absolute, because the suite runs from inside the Sentinel checkout, where a relative path
+    # would not resolve. Not resolve(): a venv's python is a symlink, and following it would
+    # leave the venv for the base interpreter.
     try:
-        return run(parser.parse_args().python)
+        return run(parser.parse_args().python.absolute())
     except SentinelTestError as error:
         print(f"FAIL: {error}", file=sys.stderr)
         return EXIT_PRECONDITION
