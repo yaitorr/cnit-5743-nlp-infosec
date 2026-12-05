@@ -10,6 +10,11 @@ only when a tool is missing or a command fails.
 
 - Never commit anything under `data/` or `artifacts/`, raw chats, Sentinel indexes, or embeddings.
 - Never print raw chat text in a notebook, test output, or log that could be committed or published.
+  `field(repr=False)` is not enough: pytest's dataclass diff still prints the fields, so `tests/conftest.py`
+  redacts that diff for our record types. A person debugging in their own terminal can opt out with
+  `GROOMING_SHOW_CHAT=1`. **Agents never set it**, and never print real messages by any other route:
+  their command output reaches an outside service and can end up in a PR. Look at raw data through counts
+  and `(conversation id, line)` addresses, not text.
 - Commit aggregate results only. Per-conversation outputs go in `results/private/` (git-ignored).
 - Ask before pushing to GitHub or changing repository settings.
 
@@ -35,8 +40,26 @@ not for the author.
 ## Division of work
 
 Agents scaffold plumbing, tooling, and checks. The core logic (dataset loaders, metrics, and the evaluation
-harness) is designed and written by the project authors; agents explain options and review rather than
-author it unprompted.
+harness) is a different matter: the project authors own its **design** and must be able to explain and
+defend every part of it, whoever typed the code.
+
+- **An agent always works on behalf of the task's assignee.** Any proposal (a design choice, a pin, a new
+  dependency, a change to another task's notes, a change to this file) is discussed with the assignee before
+  the agent goes ahead. Nothing is settled by being written into code, Backlog or a PR first.
+- **Default:** agents explain options and review. They do not author core logic unprompted.
+- **When the task's assignee asks an agent to drive a task,** the agent may write the implementation, core
+  logic included. The assignee still sets the direction, and the agent works like this:
+  - **Decisions stay with the assignee.** Put each design choice to them with the options, the trade-offs and a
+    recommendation. Do not settle a design question silently in code.
+  - **Work in layers, and stop at a checkpoint after each** (for example contract, then tests, then
+    implementation). At each one, explain what now exists, how the pieces fit, why each choice was made, what
+    it does not protect against, and which questions the assignee should be ready to answer. Do not build the
+    next layer on a design the assignee has not understood.
+  - **Be candid about what is unverified or was wrong.** Report measured facts, not borrowed ones, and say so
+    when a first attempt was mistaken.
+  - **Record it:** note in the task's Backlog notes and in the PR description that an agent wrote the code, at
+    whose direction, and which Definition of Done items remain the owner's to attest to (for example "can
+    explain the decisions without help"). An agent never ticks those.
 
 ## Coding preferences
 
@@ -75,6 +98,13 @@ If `backlog` is not found or is too old, follow Step 1 of `ONBOARDING.md` to ins
   One assignee per task. Read `backlog instructions task-execution` before starting.
 - **Open a pull request into `main`.** Link the task and say how each Definition of Done item was met.
   The repo owner reviews and merges. Backlog changes (status, notes, final summary) travel in the same branch.
+- **Record decisions in Backlog**, not only in task notes. When a design question is settled (by the assignee, at
+  a checkpoint or in review), create a decision the same session, with its reasoning:
+  `backlog decision create "<the decision as a sentence>" -s accepted --context ... --decision ...
+  --consequences ... --alternatives ...`. Link it from the task with
+  `backlog task edit TASK-N --add-doc "backlog/decisions/<file>"`. To change one, create a new decision and
+  run `backlog decision edit decision-N -s superseded --superseded-by decision-M`, so the history stays.
+  Decisions with content need Backlog 1.57 or newer (`backlog --version`). Never paste raw chat into one.
 - **Keep commits focused**, with messages that explain why, not only what.
 - **Each contributor keeps their own local copy of the data.** Never share it through the repo, Teams, or SharePoint.
 - **Ask the repo owner** before changing repository settings, other people's tasks, or this file's rules.
@@ -85,7 +115,7 @@ If `backlog` is not found or is too old, follow Step 1 of `ONBOARDING.md` to ins
 - Deliverable exports go in `dist/` named `YYYY-MM-DD_ytorresv_CNIT-57400_<work>.<ext>`.
 
 <!-- BACKLOG.MD GUIDELINES START -->
-<!-- backlog.md-instructions-version: 1.55.3 -->
+<!-- backlog.md-instructions-version: 1.57.4 -->
 <CRITICAL_INSTRUCTION>
 
 ## Backlog.md Workflow

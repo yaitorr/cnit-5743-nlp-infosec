@@ -2,7 +2,7 @@
 
 Findings for TASK-2. Aggregate only: no message text, author id or conversation id appears here.
 Reproduce with `uv run python scripts/inspect_pan2012.py <path-to>/data/pan2012 > results/pan2012_structure.json`
-(about 10 seconds and under 100 MB of memory; stdlib only). Corpus provenance and checksums are in
+(about 10 seconds and under 100 MB of memory; no third-party dependencies). Corpus provenance and checksums are in
 `data/README.md`. Background: Inches and Crestani (2012); see Sources.
 
 ## Structure

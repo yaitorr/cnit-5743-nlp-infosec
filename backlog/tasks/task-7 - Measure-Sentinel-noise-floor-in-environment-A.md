@@ -3,8 +3,8 @@ id: TASK-7
 title: Measure Sentinel noise floor in environment A
 status: To Do
 assignee: []
-created_date: 2026-11-18 11:01
-updated_date: '2026-11-24T10:38:00Z'
+created_date: '2026-11-18T11:01:00Z'
+updated_date: '2026-12-04T14:40:19Z'
 labels:
   - sentinel
   - boilerplate
@@ -39,3 +39,9 @@ Spike B tolerances are defined as multiples of the numerical noise floor, so it 
 - [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-04 (agent, at Yai's direction, from TASK-6): an observation about d1, not Sentinel, that bears on this method. Batched and single-call answers of d1 differ by up to 6.5e-3 (probability) on MPS float16 over 24 texts, and by 7e-6 on CPU float32. So a batch-size noise floor can depend heavily on the device and dtype. Record the device and dtype Sentinel runs on when measuring the 1 vs 32 batch-size difference, and expect the number not to transfer to another device. Sentinel itself has not been measured this way yet.
+<!-- SECTION:NOTES:END -->

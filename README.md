@@ -27,6 +27,66 @@ UV_PROJECT_ENVIRONMENT=.venv-sentinel uv run pytest
 The cascade runs in two stages and hands off through files in `artifacts/`:
 Sentinel scores (sentinel env), then d1 reviews the flagged conversations (d1 env).
 
+### Verifying environment A (Sentinel)
+
+Environment A is the reference everything else is compared against, so check it end to end after
+building it. Run these from the repository root; the first run needs network access.
+
+```bash
+# 1. Build environment A (fails if uv.lock is out of date)
+UV_PROJECT_ENVIRONMENT=.venv-sentinel uv sync --extra sentinel --locked
+```
+
+```bash
+# 2. Fetch the pinned encoder into artifacts/models/, then check it offline
+uv run --no-project scripts/fetch_encoder.py
+HF_HUB_OFFLINE=1 uv run --no-project scripts/fetch_encoder.py --check
+```
+
+```bash
+# 3. Smoke test: build an index from synthetic texts and score held-out synthetic texts
+UV_PROJECT_ENVIRONMENT=.venv-sentinel uv run pytest -rs tests/test_sentinel_smoke.py
+```
+
+```bash
+# 4. Sentinel's own test suite at the pinned commit, against the installed package
+uv run --no-project scripts/run_sentinel_tests.py
+```
+
+What each step shows and does not show, how the checks work, and the last verified result are in
+[`docs/sentinel-environment.md`](docs/sentinel-environment.md).
+
+### Verifying environment B (d1)
+
+d1 runs its own code (`trust_remote_code`), so it is checked, and the code read, before experiments
+depend on it. Run these from the repository root; the first run needs network access and about
+2.4 GB of disk.
+
+```bash
+# 1. Build environment B (fails if uv.lock is out of date)
+UV_PROJECT_ENVIRONMENT=.venv-d1 uv sync --extra d1 --locked
+```
+
+```bash
+# 2. Fetch the pinned snapshot into artifacts/models/, then check it (the check uses no network)
+uv run --no-project scripts/fetch_d1.py
+uv run --no-project scripts/fetch_d1.py --check
+```
+
+```bash
+# 3. Smoke test: load the model and answer yes/no questions on synthetic text, with the network
+#    refused. GROOMING_REQUIRE_D1=1 makes a missing package or snapshot fail instead of skip.
+GROOMING_REQUIRE_D1=1 UV_PROJECT_ENVIRONMENT=.venv-d1 uv run pytest -rs tests/test_d1_smoke.py
+```
+
+```bash
+# 4. Latency on CPU float32 and MPS float16 (Apple silicon), synthetic text only
+HF_HUB_OFFLINE=1 UV_PROJECT_ENVIRONMENT=.venv-d1 uv run python scripts/time_d1.py
+```
+
+The remote-code review, what each step shows and does not show, and the measured results are in
+[`docs/d1-environment.md`](docs/d1-environment.md).
+
 ## Checks
 
 Every pull request into `main` runs `.github/workflows/ci.yml` on Linux:
@@ -40,6 +100,8 @@ uv sync --locked && uv run ruff check . && uv run ruff format --check . && uv ru
 
 - Windows is not covered: CI runs on Linux only, so the Windows onboarding path stays untested until someone runs it.
 - The Sentinel and d1 environments are never built or run in CI (they are large, and d1 downloads model weights).
+  So `tests/test_sentinel_smoke.py` and `tests/test_d1_smoke.py` are skipped there, and Sentinel's own suite
+  (`scripts/run_sentinel_tests.py`) and `scripts/time_d1.py` run only when a person runs them.
 - Nothing that needs data runs: CI has no datasets. The hygiene test only checks that none are tracked.
 - Model behavior and experiment results are not checked, only the code around them.
 - `scripts/doctor.py` is covered by its unit tests, not by running its real tool checks on the runner.
@@ -79,4 +141,19 @@ or the third-party models and libraries it uses (Sentinel is Apache-2.0; d1 is u
 | Artifact | Pin |
 |---|---|
 | Roblox Sentinel | `66c69854e806bd9f5c866379b6c75f3fcb4d2e6c` (Apache-2.0) |
-| `LiquidAI/d1-omni-600M` | `02b55d7076f15129e59ab3f94783f32c4b088674` (LFM1.0 license; runs its own code via `trust_remote_code`) |
+| `LiquidAI/d1-omni-600M` | `02b55d7076f15129e59ab3f94783f32c4b088674` (LFM1.0 license; runs its own code via `trust_remote_code`; fetched into `artifacts/models/` by `scripts/fetch_d1.py`) |
+| `sentence-transformers/all-MiniLM-L6-v2` | `1110a243fdf4706b3f48f1d95db1a4f5529b4d41` (Apache-2.0; Sentinel's encoder; fetched into `artifacts/models/` by `scripts/fetch_encoder.py`) |
+
+**Why this encoder.** Sentinel's README, tests and `from_texts` default all use `all-MiniLM-L6-v2`
+(384-d), so using it keeps environment A faithful to what the library was written and tested against.
+Sentinel cannot take a `revision=` and a Hub name resolves to the repo's current head, so the encoder is
+pinned by downloading the exact revision into `artifacts/models/` and loading it by path. Run
+`uv run --no-project scripts/fetch_encoder.py` once (needs network), then
+`HF_HUB_OFFLINE=1 uv run --no-project scripts/fetch_encoder.py --check` to verify the local copy is at the
+pinned revision and loads. Saved indexes record that relative path, so load them from the repo root.
+
+For the planned embedding-inversion test (TASK-16), an inversion model for this encoder exists
+(`vec2text/sbert-L6-128-noise-0.00001`, trained against it), but its model card is blank and its
+provenance is unverified, so TASK-16 must validate it on synthetic text before any privacy claim rests on it.
+If it proves unusable, `gtr-t5-base` with the published `ielabgroup/vec2text_gtr-base-st_*` models is the
+fallback. Reasoning: decisions 9 and 10 in `backlog/decisions/`.

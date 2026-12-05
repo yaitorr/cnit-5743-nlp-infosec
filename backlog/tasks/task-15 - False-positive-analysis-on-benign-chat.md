@@ -3,8 +3,8 @@ id: TASK-15
 title: False-positive analysis on benign chat
 status: To Do
 assignee: []
-created_date: 2026-11-18 11:01
-updated_date: '2026-11-24T12:16:00Z'
+created_date: '2026-11-18T11:01:00Z'
+updated_date: '2026-11-30T19:04:22Z'
 labels:
   - bias
   - experiment
@@ -16,6 +16,10 @@ dependencies:
   - TASK-22
 references:
   - https://doi.org/10.48550/arXiv.2106.06213
+documentation:
+  - >-
+    backlog/decisions/decision-6 -
+    Mojibake-is-recorded-as-a-shortcut-not-repaired-by-the-cleaner.md
 type: task
 ordinal: 15000
 ---
@@ -47,4 +51,6 @@ Bias focus area: which harmless conversations trip each detector? CONDA adds Dot
 
 <!-- SECTION:NOTES:BEGIN -->
 Input from TASK-2 (see docs/pan2012-structure.md). Check whether detectors rely on shortcuts: test positives average 33.5 non-empty messages vs 12.7 for negatives, and 50.5% of positives have exactly two authors vs 68.7% of negatives. Source (Omegle, IRC, Perverted-Justice) is not labelled in the data, so author count and length are only rough proxies. Hard negatives per the literature: sexual chat between consenting adults (Omegle). Evaluate on the full split and on the >=6 messages / >=2 authors flagged slice.
+
+Input from TASK-3 (see docs/dataset-interface.md, scripts/probe_mojibake.py): encoding damage (mojibake) occurs ONLY in negative conversations. ftfy.badness.is_bad flags 0 of 78,824 train and 0 of 125,259 test positive messages, versus 3,519 of 821,807 train (0.43%) and 7,595 of 1,927,069 test (0.39%) negative messages; 1.85% of train and 1.94% of test negative conversations contain one. A detector could use it as a source shortcut. Suggested here: add a CLEANER ABLATION to the shortcut analysis (default cleaner vs an ftfy-based cleaner doing encoding repair only, with quote and normalisation fixes off), reporting the change in false-positive rate and in first-flag position on the affected conversations and on the rest. The loader takes the cleaner as a constructor argument (Pan2012(root, clean=...)), so no loader change is needed. Note ftfy is not a project dependency (probe runs via uv run --with ftfy); adding it for the ablation is a decision for this task. The default cleaner is otherwise minimal: it decodes only entities ending in ';', collapses whitespace, and leaves case and punctuation alone.
 <!-- SECTION:NOTES:END -->
