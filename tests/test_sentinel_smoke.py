@@ -159,9 +159,12 @@ def test_saved_index_keeps_the_plaintext_corpus(index, encoder, tmp_path):
 def test_saved_index_does_not_load_from_another_directory(
     index, encoder, index_class, tmp_path, monkeypatch
 ):
-    """Decision 10: the saved encoder path is relative, so loading only works from the repo root."""
+    """Decision 10: the saved encoder path is relative, so loading only works from the repo root.
+
+    sentence-transformers 3 refuses with ValueError, 6 with FileNotFoundError (Spike B, TASK-8);
+    both say "not found", and either way the load is refused, which is what decision 10 needs."""
     saved = tmp_path / "index"
     index.save(str(saved), encoder_model_name_or_path=encoder)
     monkeypatch.chdir(tmp_path)
-    with pytest.raises(ValueError, match="not found"):
+    with pytest.raises((ValueError, FileNotFoundError), match="not found"):
         index_class.load(str(saved), negative_to_positive_ratio=None)

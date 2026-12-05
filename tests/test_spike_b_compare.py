@@ -522,7 +522,7 @@ def test_token_ids_are_the_encoders_own_untruncated_tokens(script, run):
     model = index.sentence_model
     texts = make_texts(script.N_TEXTS, seed=script.SEED)
     for i in (0, int(np.argmax(run.n_tokens)), script.N_TEXTS - 1):
-        alone = model.tokenize([texts[i]])["input_ids"][0].tolist()
+        alone = script.encoder_inputs(model, [texts[i]])["input_ids"][0].tolist()
         assert run.token_ids[i, : run.n_tokens[i]].tolist() == alone, i
     for i, n in enumerate(run.n_tokens):
         assert (run.token_ids[i, :n] >= 0).all() and (run.token_ids[i, n:] == -1).all()

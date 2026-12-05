@@ -98,6 +98,24 @@ and what it gates are in [`docs/spike-b-tolerances.md`](docs/spike-b-tolerances.
 HF_HUB_OFFLINE=1 UV_PROJECT_ENVIRONMENT=.venv-sentinel uv run python scripts/measure_sentinel_noise_floor.py
 ```
 
+### Comparing Sentinel in A and in the single environment B (Spike B, gates 1a and 1b)
+
+Environment B is its own uv project in `envs/spike-b/` (environment at `envs/spike-b/.venv`). Each
+environment scores the same synthetic texts into `artifacts/spike-b/`; the comparison writes
+aggregates only to `results/spike_b_gates_1.json`. The result is in
+[`docs/spike-b-tolerances.md`](docs/spike-b-tolerances.md).
+
+```bash
+uv sync --project envs/spike-b --locked
+HF_HUB_OFFLINE=1 UV_PROJECT_ENVIRONMENT=.venv-sentinel uv run --extra sentinel --locked \
+    python scripts/spike_b_compare.py score --label A
+HF_HUB_OFFLINE=1 uv run --project envs/spike-b --locked python scripts/spike_b_compare.py score --label B
+uv run python scripts/spike_b_compare.py compare
+```
+
+Sentinel's own suite in B (the path must be absolute or relative to the repo root):
+`uv run --no-project scripts/run_sentinel_tests.py --python envs/spike-b/.venv/bin/python`.
+
 ## Checks
 
 Every pull request into `main` runs `.github/workflows/ci.yml` on Linux:
