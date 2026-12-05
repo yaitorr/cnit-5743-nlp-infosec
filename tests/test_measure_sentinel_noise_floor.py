@@ -2,10 +2,11 @@
 
 The first two groups run everywhere: pure helpers, and the bookkeeping of ``measure`` on a fake
 index whose outputs are chosen. The third needs environment A (the ``sentinel`` extra) and the
-fetched, pinned encoder, and is skipped otherwise, like the smoke test:
+fetched, pinned encoder, and is skipped otherwise, like the smoke test. Where environment A is
+expected, ``GROOMING_REQUIRE_SENTINEL=1`` turns those skips into failures:
 
     uv run --no-project scripts/fetch_encoder.py
-    UV_PROJECT_ENVIRONMENT=.venv-sentinel uv run pytest -rs \
+    GROOMING_REQUIRE_SENTINEL=1 UV_PROJECT_ENVIRONMENT=.venv-sentinel uv run pytest -rs \
         tests/test_measure_sentinel_noise_floor.py
 
 What the third group guards against is a measurement that cannot fail: if both "batch sizes" were
@@ -20,6 +21,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from expected_env import REQUIRE_SENTINEL, skip_or_fail
 
 from grooming_eval.synthetic_topics import make_texts
 from scripts import load_script
@@ -258,7 +260,10 @@ def test_duplicate_texts_are_refused(fake_script):
 def index_class():
     # Skip only when sentinel is absent; a broken install must fail, not skip.
     if importlib.util.find_spec("sentinel") is None:
-        pytest.skip("sentinel is not installed (build environment A: uv sync --extra sentinel)")
+        skip_or_fail(
+            "sentinel is not installed (build environment A: uv sync --extra sentinel)",
+            REQUIRE_SENTINEL,
+        )
     from sentinel.sentinel_local_index import SentinelLocalIndex
 
     return SentinelLocalIndex
@@ -269,7 +274,10 @@ def encoder(index_class):
     """The pinned encoder as the repo-relative path Sentinel is given (decision 10)."""
     fetch = load_script("fetch_encoder")
     if not fetch.DEST.is_dir():
-        pytest.skip("encoder not fetched: run `uv run --no-project scripts/fetch_encoder.py`")
+        skip_or_fail(
+            "encoder not fetched: run `uv run --no-project scripts/fetch_encoder.py`",
+            REQUIRE_SENTINEL,
+        )
     stale = fetch.files_not_at_revision()
     assert not stale, f"{stale} not at pinned revision; re-run scripts/fetch_encoder.py"
     return str(fetch.DEST.relative_to(REPO))
