@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-11-24T10:36:00Z'
-updated_date: '2026-12-05T11:32:53Z'
+updated_date: '2026-12-05T12:17:16Z'
 labels:
   - track-policy
   - pickup-ready
@@ -29,7 +29,7 @@ TASK-12 requires every d1 question to trace to a strategy in a grooming-strategy
 - [ ] #1 Taxonomy of grooming and approach strategies versioned in the repo, each with a short definition and what it looks like in chat without quoting real chat text
 - [ ] #2 Each strategy's forms marked as explicit or implicit, with the reason for that framing written down
 - [ ] #3 Sources for the taxonomy cited (starting from Ringenberg et al., 2022)
-- [ ] #4 Yai has reviewed that each strategy can be turned into a question d1 can answer
+- [x] #4 Yai has reviewed that each strategy can be turned into a question d1 can answer
 <!-- AC:END -->
 
 ## Definition of Done
@@ -53,4 +53,6 @@ Revision after the PR 17 review: Claude Code wrote the rewrite of docs/grooming-
 Definitions checked against the full text of Ringenberg et al. (2022), read 2026-12-05 at David's request, and corrected: every strategy entry now cites its section. Corrections from that check: compliments, flattery and exclusivity are enticements (5.1), not trust; trust is shared interests and self-disclosure (5.3); image requests belong to sexualization (5.4), whose direct-versus-gradual split matches the explicit/implicit forms; moving to other apps is media progression (5.7.3), not isolation; isolation is the child isolating themselves while talking (5.7); coercion online is guilt and peer pressure, not threats to share images; fantasy folded into sexualization; repetition and substance use left out with reasons. AC #3 is now met in the agent's reading, but ticking it is the assignee's call.
 
 Second review of PR 17 (Yai, 2026-12-05) addressed at David's direction, written by Claude Code: role set per form throughout (GS-01 explicit context-only, implicit weighted); GS-08 reduced to one overt form with purpose left to TASK-25 as co-occurrence; GS-09 contradiction case moved to the implicit form; GS-04 notes that the 'minor' judgement is open for TASK-25; GS-06 implicit form made weighted; GS-10 explicit form limited to threats tied to a refusal or to exposure; combination rule now points to TASK-25; TASK-12 AC #2 and #3 reworded to strategy ID and form.
+
+AC #4 ticked 2026-12-05 by Yai (the reviewer), after three rounds of review on PR 17: every strategy form now has a role and traces to a strategy ID and form, so it can become a d1 question. Whether each question is answerable by d1 in its declared type is checked per question in TASK-12 AC #4. Definition of Done #1 stays unticked for the assignee.
 <!-- SECTION:NOTES:END -->
