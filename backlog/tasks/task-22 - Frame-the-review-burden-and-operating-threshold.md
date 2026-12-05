@@ -5,12 +5,14 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-11-24T10:36:00Z'
-updated_date: '2026-12-05T10:49:08Z'
+updated_date: '2026-12-05T12:27:20Z'
 labels:
   - track-policy
   - pickup-ready
 milestone: m-1
 dependencies: []
+references:
+  - docs/review-burden.md
 type: task
 ordinal: 22000
 ---
@@ -33,3 +35,20 @@ Several tasks need a threshold or a notion of early detection that technical res
 <!-- DOD:BEGIN -->
 - [ ] #1 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Skeleton docs/review-burden.md: review-burden equation, inputs per criterion, each decision left blank with suggested options.
+2. Criterion #3 (what counts as early, m) first, since TASK-10 uses it.
+3. Criterion #1: review capacity range with sources and stated assumptions.
+4. Criterion #2: cost ratio of a missed positive versus an unnecessary review.
+5. Criterion #4: candidate operating thresholds and false-positive rates.
+6. Record decisions with backlog decision create, then open a PR for review.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Claude Code drafted the structure, arithmetic and evidence in docs/review-burden.md at David's direction (2026-12-05); David made every decision: review capacity 10 to 50 per 1,000 conversations (working value 25; assumptions 5 to 7 minutes per review, 2 reviewers; sources Barrett 2020 and Roblox 2025), cost ratio k = 50 (lowered from 100 for privacy and workload), early anchor m = 15 (p = ln(3)/14, from aggregate counts on the PAN-2012 training split only), and thresholds option B (FPR 2.5%, 5% preferred, 10%, with 1% for comparison only). Acceptance criteria and Definition of Done are not ticked; that is the assignee's call. Still to do: record the decisions with backlog decision create, and open a PR.
+<!-- SECTION:NOTES:END -->
