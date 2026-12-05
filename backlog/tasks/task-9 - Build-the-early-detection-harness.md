@@ -1,11 +1,11 @@
 ---
 id: TASK-9
 title: Build the early-detection harness
-status: In Progress
+status: Done
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-05T21:31:51Z'
+updated_date: '2026-12-05T21:33:35Z'
 labels:
   - harness
   - metrics
@@ -52,7 +52,7 @@ The core question is how many messages into a conversation each detector first f
 <!-- DOD:BEGIN -->
 - [x] #1 If code changed: ruff check and pytest pass
 - [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
-- [ ] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
+- [x] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
 - [x] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [x] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
@@ -89,4 +89,12 @@ The core question is how many messages into a conversation each detector first f
 - Reviews: architectural, quality and code reviewer sub-agents; the last quality review found two tests whose data could not catch the bugs they named (answers given to the wrong prefix; label and has_multiple_authors swapped), both fixed.
 - Verification: ruff check and format clean; scripts/test_envs.py A 450 passed / 30 skipped, B 476 passed / 4 skipped (PAN-2012 data not present).
 - An agent (Claude) wrote this code at Yai's direction. Left for Yai to attest: DoD #5 (can explain the decisions without help); DoD #3 does not apply (no rendered output; the doc is markdown).
+
+2026-12-05: DoD #3 ticked as not applicable at Yai's direction: TASK-9 produced no table, figure or page; docs/early-detection-harness.md is markdown read in the PR. Marked Done at Yai's direction before PR #23 merged.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Built the early-detection harness. A detector scores every prefix of a conversation at once (prefix_scores, decision-33); score_conversations streams ScoredConversation(id, split, label, has_multiple_authors, scores) and first_flag returns the first 1-based message index with score >= threshold, or None. Sentinel wrapper: every position counts, aggregated over every message so far, with skewness and top_k_mean (k=3) configurations (decision-34). d1 wrapper: questions, combine and render are arguments, with an optional window and a token-length check before any model call (decision-36). Both pass the same behaviour checks (no look-ahead, within batch noise per decision-35; higher means more suspicious). GROOMING_SHOW_CHAT is read only through grooming_eval.show_chat (decision-37). Verification: ruff clean; scripts/test_envs.py A 450 passed / 30 skipped, B 476 passed / 4 skipped; synthetic conversations only. Risks and follow-ups: real d1 tested on CPU float32 only; d1 dilutes a single on-topic message (TASK-12/13); run-scale points noted on TASK-11 and the threshold tie rule on TASK-10. Code written by an agent (Claude) at Yai's direction; PR #23.
+<!-- SECTION:FINAL_SUMMARY:END -->
