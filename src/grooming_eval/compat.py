@@ -20,4 +20,4 @@ def encoder_inputs(model, texts: list[str]) -> dict:
     that calls it with the same arguments); version 3 has no ``preprocess`` and encodes through
     ``tokenize``. In B alone this is ``model.preprocess(texts)``.
     """
-    return (model.preprocess if hasattr(model, "preprocess") else model.tokenize)(texts)
+    return (getattr(model, "preprocess", None) or model.tokenize)(texts)

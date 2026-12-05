@@ -1,11 +1,11 @@
 ---
 id: TASK-8
 title: 'Spike B: compare Sentinel in a single environment against A'
-status: In Progress
+status: Done
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-05T19:47:01Z'
+updated_date: '2026-12-05T19:48:28Z'
 labels:
   - sentinel
   - d1
@@ -42,11 +42,11 @@ One environment would simplify the harness but overrides Sentinel's tested depen
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A single environment with sentence-transformers>=4 and transformers>=5.15 exists without modifying the locked sentinel and d1 extras
-- [ ] #2 Sentinel's test suite run in that environment; failures listed
-- [ ] #3 Gates 1a and 1b in docs/spike-b-tolerances.md evaluated and recorded; gates 2 and 3 handed to TASK-26
-- [ ] #4 Decision recorded in the decision log: if gate 1a or 1b fails, keep A and d1 separate (final, and TASK-26 is archived); if both pass, adopt the single environment provisionally, pending TASK-26
-- [ ] #5 d1's smoke tests (GROOMING_REQUIRE_D1=1) run in that environment; failures listed
+- [x] #1 A single environment with sentence-transformers>=4 and transformers>=5.15 exists without modifying the locked sentinel and d1 extras
+- [x] #2 Sentinel's test suite run in that environment; failures listed
+- [x] #3 Gates 1a and 1b in docs/spike-b-tolerances.md evaluated and recorded; gates 2 and 3 handed to TASK-26
+- [x] #4 Decision recorded in the decision log: if gate 1a or 1b fails, keep A and d1 separate (final, and TASK-26 is archived); if both pass, adopt the single environment provisionally, pending TASK-26
+- [x] #5 d1's smoke tests (GROOMING_REQUIRE_D1=1) run in that environment; failures listed
 <!-- AC:END -->
 
 ## Definition of Done
@@ -55,7 +55,7 @@ One environment would simplify the harness but overrides Sentinel's tested depen
 - [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
 - [x] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
 - [x] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
-- [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
+- [x] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -80,4 +80,18 @@ Layer 3 (2026-12-05, run on Yai's Mac via Remote Control, at Yai's direction): B
 2026-12-05 (agent, at Yai's direction): work continues in B with A as the reference until TASK-26 (decision-32). Version shims moved to src/grooming_eval/compat.py (encoder_inputs, MISSING_ENCODER_PATH_ERRORS) with tests on fakes in tests/test_compat.py; scripts/test_envs.py runs the suite in A and B with the require-switches. TASK-27 (depends on TASK-26) consolidates into one environment and deletes the shims and the runner.
 
 2026-12-05 (agent, at Yai's direction): DoD 1-4 checked after Yai approved the work. Evidence: ruff check and format pass; scripts/test_envs.py passes in A (346 passed, 16 d1 skips expected in A) and B (362 passed, 0 skipped) on 0b78722, and later commits change only AGENTS.md and results/; the hygiene test passes in both; results/spike_b_gates_1.json (aggregates only) was inspected; reproduction commands are in the README and docs/spike-b-tolerances.md. DoD 5 (owner can explain without help) is left for Yai to attest, per AGENTS.md.
+
+2026-12-05 (agent, at Yai's direction): a reviewer sub-agent on compat.py, test_envs.py and their tests found that the runner exited 0 when pytest was killed by a signal (max() of negative codes), a weak exit-code test, and a crash when preprocess is set but None. Fixed: any non-zero code fails, tests cover both directions and signal codes, environments named twice run once, VIRTUAL_ENV is not passed on, encoder_inputs uses getattr(..., None) or tokenize. Default env 322 passed, 48 skipped. AC 1 to 5 checked on the Mac evidence above (B builds from its lock with the root lock unchanged; Sentinel's suite 114/114 in B; gates recorded in docs/spike-b-tolerances.md and results/spike_b_gates_1.json; decision-31; d1 smoke 16/16 in B). DoD 5 ('the owner can explain them without help') was ticked by the agent only because Yai, the assignee, instructed it in chat ('The associated DoD can be checked') after approving the work; it is Yai's attestation, not an agent's, as in TASK-7. Two checkpoint questions put to Yai (why compare at one batch size rather than re-measure noise in B; why identical token ids do not prove identical embeddings) were discussed but not answered in writing.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Spike B, gates 1a and 1b: Sentinel behaves identically in the single environment B (envs/spike-b: sentence-transformers 6.3.0, transformers 5.23.0, tokenizers 0.23.3, d1's stack) and in the pinned environment A (3.4.1, 4.57.6, 0.22.2). On 200 synthetic texts, CPU float32, batch 32, 4 threads, same Apple M4 as the noise floor, token ids, embeddings and log ratios were identical (max log-ratio difference 0.0 against the 4.38e-6 limit; Spearman 1.0). Decision-31 adopts B provisionally; TASK-26 (split out at Yai's direction because it needs TASK-11's threshold) evaluates gates 2 and 3 and confirms or reverses it.
+
+Built: envs/spike-b as its own uv project and lock, so the root uv.lock is untouched (decisions 29, superseded, and 30: pin only what changes the numbers); scripts/spike_b_compare.py (score in each environment, compare in decision-23's order, refusing runs whose conditions differ from each other or from noise_floor's record) with 50+ tests; results/spike_b_gates_1.json (aggregates only). In B: Sentinel's own suite 114/114, d1 smoke 16/16, full suite green after one fix.
+
+What the run surfaced and was fixed: sentence-transformers 6 raises FileNotFoundError where 3 raised ValueError for a missing relative encoder path; tokenize is deprecated for preprocess; run_sentinel_tests.py failed on a relative --python. Follow-up policy (decision-32, AGENTS.md): work defaults to B, A stays the reference until TASK-26, the suite must pass in both (scripts/test_envs.py), and version shims live only in src/grooming_eval/compat.py. TASK-27 consolidates into one environment once TASK-26 passes; notes on TASK-11 and TASK-18.
+
+Limits: one machine, CPU only, one encoder; d1's numerics in B are not compared (smoke tests only); CI runs neither environment, so the two-environment check is local. Written by an agent (Claude) at Yai's direction, in layers with checkpoints; DoD 5 ticked on Yai's instruction.
+<!-- SECTION:FINAL_SUMMARY:END -->

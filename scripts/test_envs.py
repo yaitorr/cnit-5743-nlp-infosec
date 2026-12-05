@@ -48,25 +48,27 @@ def command(name: str, pytest_args: list[str]) -> tuple[list[str], dict[str, str
     return [*prefix, *pytest_args], COMMON | variables
 
 
+def status(code: int) -> str:
+    return "ok" if code == 0 else f"FAILED ({code})"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--env", choices=sorted(ENVIRONMENTS), action="append")
-    parser.add_argument("pytest_args", nargs="*", help="passed to pytest (after --)")
+    parser.add_argument("pytest_args", nargs="*", help="passed to pytest; put them after --")
     args = parser.parse_args(argv)
 
     results = {}
-    for name in args.env or list(ENVIRONMENTS):
+    for name in dict.fromkeys(args.env or ENVIRONMENTS):  # in order, each once
         cmd, variables = command(name, args.pytest_args or ["-q", "-rs"])
         print(f"\n=== environment {name}: {' '.join(cmd)}", flush=True)
-        results[name] = subprocess.run(cmd, cwd=REPO_ROOT, env=os.environ | variables).returncode
+        # Drop the runner's own throwaway venv, or uv warns that it is not the project environment.
+        env = {k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"} | variables
+        results[name] = subprocess.run(cmd, cwd=REPO_ROOT, env=env).returncode
 
-    print(
-        "\n"
-        + "  ".join(
-            f"{name}: {'ok' if code == 0 else f'FAILED ({code})'}" for name, code in results.items()
-        )
-    )
-    return max(results.values())
+    print("\n" + "  ".join(f"{name}: {status(code)}" for name, code in results.items()))
+    # Any non-zero code fails the run; a pytest killed by a signal returns a negative one.
+    return int(any(results.values()))
 
 
 if __name__ == "__main__":

@@ -33,6 +33,17 @@ def test_encoder_inputs_uses_the_method_encode_uses(encoder, via):
     assert encoder_inputs(encoder, ["a", "b"]) == {"via": via, "texts": ["a", "b"]}
 
 
+def test_a_preprocess_attribute_that_is_not_set_falls_back_to_tokenize():
+    encoder = EncoderV3()
+    encoder.preprocess = None
+    assert encoder_inputs(encoder, ["a"])["via"] == "tokenize"
+
+
+def test_an_object_that_is_no_encoder_is_refused_loudly():
+    with pytest.raises(AttributeError, match="tokenize"):
+        encoder_inputs(object(), ["a"])
+
+
 @pytest.mark.parametrize("error", [ValueError, FileNotFoundError])
 def test_both_versions_missing_path_errors_are_covered(error):
     with pytest.raises(MISSING_ENCODER_PATH_ERRORS):
