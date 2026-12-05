@@ -32,9 +32,12 @@ not for the author.
 
 ## Environments
 
-- Sentinel and d1 need incompatible dependency versions, so they are separate uv extras (`sentinel`, `d1`)
-  with separate virtualenvs. Do not merge them into one environment without the equivalence check described
-  in the project notes.
+- **Implement and test in environment B by default** (`envs/spike-b`, Sentinel and d1 together). Spike B
+  showed Sentinel behaves identically there (decision-31). Environment A (the `sentinel` extra,
+  `.venv-sentinel`) is kept as the reference until TASK-26, so every change must also pass in A: run
+  `uv run --no-project scripts/test_envs.py` before review. Code that bridges the two library versions goes
+  only in the backward-compatibility layer `src/grooming_eval/compat.py`, never inline. See decision-32.
+  The `d1` extra and `.venv-d1` remain until TASK-27 consolidates everything into one environment.
 - Third-party code is pinned to exact versions/commits (see the README). d1 runs its own code on load.
 
 ## Division of work
