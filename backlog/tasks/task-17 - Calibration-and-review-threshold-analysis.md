@@ -4,7 +4,7 @@ title: Calibration and review-threshold analysis
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-05T11:13:44Z'
+updated_date: '2026-12-05T11:24:45Z'
 labels:
   - experiment
   - track-both
@@ -29,6 +29,7 @@ Calibration results tell a platform what a review threshold costs: how many conv
 - [ ] #1 Calibration measured for d1 probabilities and, where meaningful, Sentinel scores
 - [ ] #2 For several thresholds: reviews per N conversations and missed positives, with caveats about PAN-2012 class balance
 - [ ] #3 Presented in a form the policy lead can use directly
+- [ ] #4 Calibration is also measured for the combined score the reviewer sees (the output of the TASK-25 rule), in addition to the per-question calibration in #1; the per-strategy contributions stay available as context
 <!-- AC:END -->
 
 ## Definition of Done

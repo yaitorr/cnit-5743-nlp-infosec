@@ -4,6 +4,7 @@ title: Define how strategy signals combine into a conversation-level alert
 status: To Do
 assignee: []
 created_date: '2026-12-05T11:13:40Z'
+updated_date: '2026-12-05T11:24:45Z'
 labels:
   - d1
   - track-both
@@ -29,6 +30,7 @@ d1 answers one question at a time, and the taxonomy (docs/grooming-taxonomy.md, 
 - [ ] #3 The rule says whether context-only answers feed the score or only annotate it for the reviewer, and names the ablation (with versus without them) that will test that choice
 - [ ] #4 The rule uses only the messages seen so far, so it can be scored on every prefix for TASK-10, and says how weights are set given that PAN-2012 has no strategy labels (set by hand, or fit on train from conversation-level labels)
 - [ ] #5 The rule is written and committed before any d1 test result is seen, as TASK-13 AC #2 requires, and reviewed by the author who did not write it
+- [ ] #6 The rule's output exposes each strategy's contribution to the combined score on every prefix (so the rule has to be decomposable), so a reviewer sees the combined score and which strategies drove it
 <!-- AC:END -->
 
 ## Definition of Done
