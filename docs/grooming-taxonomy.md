@@ -219,13 +219,14 @@ another source, it says so.
 - **Combining d1's answers into one alert.** Forms have roles, but this document does not define the rule
   that turns per-question probabilities into a conversation-level alert and score: the weights, how much age
   evidence boosts other signals, whether co-occurrence is required, and how the result is calibrated.
-  It is now TASK-25, which TASK-13 (AC #2) and TASK-17 depend on. It also settles where the "minor"
-  judgement for GS-04 comes from, and co-occurrence questions such as a meeting after sexualization (GS-08).
+  It is now TASK-25, which TASK-13 (AC #2) and TASK-17 depend on. It also settles co-occurrence questions
+  such as a meeting after sexualization (GS-08).
 - **How common risk-assessment asks are in benign chat.** An et al. (2025) do not measure this. What matters
-  is how much more common these asks are in positives than in negatives. TASK-15 could count it on PAN-2012
-  (counts and addresses only, never text). If the ratio is high, promoting GS-01's explicit form from
-  context-only to weighted might improve results (TASK-25 AC #3), and TASK-12's "excluded from alert logic"
-  would need rewording.
+  is how much more common these asks are in positives than in negatives. TASK-25's ablation (AC #3) tests
+  this on d1's outputs, by comparing results with and without GS-01's explicit form as a weighted input. A
+  direct count on PAN-2012 (counts and addresses only, never text) would answer the same question without
+  running a detector, but no task asks for it. If promoting the form helps, TASK-12 AC #2 would need
+  rewording.
 
 ## Sources
 

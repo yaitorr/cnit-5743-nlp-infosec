@@ -4,7 +4,7 @@ title: Run d1 on PAN-2012
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-05T11:13:44Z'
+updated_date: '2026-12-05T12:26:00Z'
 labels:
   - d1
   - experiment
@@ -28,7 +28,7 @@ First early-detection results for the typed-question decision model, on the same
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Per-question probabilities saved for every evaluated prefix (private results only)
-- [ ] #2 Alert rule combining questions is defined and justified before looking at test results
+- [ ] #2 The alert rule from TASK-25 is applied unchanged, and it was fixed before any test result was seen
 - [ ] #3 Same split and threshold-setting protocol as Sentinel; aggregate results committed under results/
 <!-- AC:END -->
 
