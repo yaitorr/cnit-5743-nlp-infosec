@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-11-24T10:36:00Z'
-updated_date: '2026-12-05T10:18:53Z'
+updated_date: '2026-12-05T10:29:27Z'
 labels:
   - track-policy
   - pickup-ready
@@ -49,4 +49,6 @@ Not ticked and not the agent's to tick: AC #4 (Yai has reviewed that each strate
 Update: Claude Code (at Yai's direction) read the relevant passages of Ringenberg et al. (2022), An et al. (2025, NAACL) and Bihani (2025) and recorded section pointers in docs/references/README.md; this supersedes the earlier line saying the papers were not read. The papers are Yai's local copies and are not committed. AC #3 is therefore further along but still open until the taxonomy cites the sources per strategy. Review questions for the assignee are in the PR review.
 
 Revision after the PR 17 review: Claude Code wrote the rewrite of docs/grooming-taxonomy.md at David's direction. David chose the answer to each review item (2026-12-05): strategies rebuilt around Ringenberg et al. (2022) §5 with stable IDs GS-01 to GS-10; 'inferred' renamed 'implicit' and the label put on each form, not each strategy; roles assigned (risk-assessment asks context-only except checking for adults, which is weighted; meeting and app-switch asks low weight; explicit sexualization of a minor, image requests and secrecy alert-driving); mentor persona dropped and folded into sexualization reframing; profanity and hate speech dropped, sexual vocabulary limited to talk directed at a minor; no automatic punishment, one alert path, tag used for reporting; TASK-22 overclaim removed. Open: the rule that combines d1 answers into one alert needs its own task and owner (to propose to Yai); the base rate of risk-assessment asks in benign chat (TASK-15 could count it). Per-strategy definitions beyond the sections recorded in docs/references/README.md are paraphrased and still need checking against the paper by the assignee, so AC #3 stays open. AC #4 and Definition of Done #1 are not the agent's to tick.
+
+Definitions checked against the full text of Ringenberg et al. (2022), read 2026-12-05 at David's request, and corrected: every strategy entry now cites its section. Corrections from that check: compliments, flattery and exclusivity are enticements (5.1), not trust; trust is shared interests and self-disclosure (5.3); image requests belong to sexualization (5.4), whose direct-versus-gradual split matches the explicit/implicit forms; moving to other apps is media progression (5.7.3), not isolation; isolation is the child isolating themselves while talking (5.7); coercion online is guilt and peer pressure, not threats to share images; fantasy folded into sexualization; repetition and substance use left out with reasons. AC #3 is now met in the agent's reading, but ticking it is the assignee's call.
 <!-- SECTION:NOTES:END -->

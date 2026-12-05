@@ -17,7 +17,8 @@ descriptions are paraphrased and never quote real chat text. Each strategy also 
 detector has to do. An explicit form is overt in its surface wording. An implicit form has to be read from
 context across several turns. One strategy can have both forms. Sexualization, for example, has an explicit
 form (sexual terms, image requests) and an implicit form (romantic hints, reframing). So the label goes on
-each form, not on the strategy as a whole. Bihani (2025, §2.1.3) draws the same line for desensitization.
+each form, not on the strategy as a whole. Ringenberg et al. (2022, §5.4) draw this line for sexualization
+(direct versus gradual), and Bihani (2025, §2.1.3) draws the same line for desensitization.
 
 **Role: how a signal is used.**
 
@@ -30,119 +31,152 @@ How the d1 answers combine into one conversation-level alert and score is not de
 
 ## Strategies
 
-Sources are Ringenberg et al. (2022) §5 unless the entry names another source.
+Each entry cites the section of Ringenberg et al. (2022) that its definition comes from. The "in chat"
+descriptions paraphrase the behaviours the paper reports; none quote chat text. Where an entry draws on
+another source, it says so.
 
 ### GS-01 Risk assessment
 
-- **Definition:** the offender checks whether it is safe to proceed: the child's age, where they are, and
-  whether adults are around or monitoring.
-- **In chat:** questions about age, grade or school, home town or location, and whether parents are home or
-  read the child's messages.
-- **Explicit form:** a direct ask for age, location, school or other personal details.
-- **Implicit form:** indirect probing of supervision or routine, such as when the child is alone or online.
+- **Definition:** the offender checks whether it is safe to proceed: reassurance about the age gap, where
+  the child is and what their home environment is like, whether the child will tell someone, the parents'
+  schedule, and whether the "child" is an undercover officer (§5.2, §6).
+- **In chat:** questions about age, location and home, when parents are around, and whether the child would
+  tell anyone.
+- **Explicit form:** a direct ask for age, location or other personal details.
+- **Implicit form:** indirect probing of supervision or routine, such as when the child is alone.
 - **Role:** context-only. Peers ask these questions too. An et al. (2025, §3.1) label the stage where
   personal information is exchanged non-risky because it "can occur in regular dialogues". That is a
   labelling choice, not a measured rate in benign chat (see Open questions). Questions about whether adults
-  are around are the exception: they are weighted, because TASK-12 lists checking for adults as a target
-  strategy.
-- **Note:** Ringenberg §5.2 reports risk assessment starting early, often within the first 20% of a
-  conversation. TASK-22 may use this as a hint for the early-detection window, with the caveat that PAN-2012
-  is sting data capped at 150 messages (Ringenberg §6 and §8).
+  are around, or whether the child will tell anyone, are the exception: they are weighted, because TASK-12
+  lists checking whether adults are around as a target strategy.
+- **Note:** risk assessment starts early, often within the first 20% of a conversation (Black et al., 2015)
+  or the first 2 hours (Williams et al., 2013) (§5.2). TASK-22 may use this as a hint for the
+  early-detection window, with the caveat that PAN-2012 is sting data capped at 150 messages (§6, §8).
+  §8 also advises looking for "seemingly innocuous questions related to the minor's environment or
+  validation of identity", which is why these asks stay visible to the reviewer as context.
 
-### GS-02 Trust and rapport
+### GS-02 Trust
 
-- **Definition:** building a friendly, close relationship so the child feels understood and special.
-- **In chat:** sustained attention, shared interests, compliments, and presenting as the one person who
-  understands the child.
-- **Explicit form:** none. Rapport is ordinary social behaviour on its surface.
-- **Implicit form:** rapport that escalates quickly in intimacy, or that sets the offender against the
-  child's other relationships.
+- **Definition:** gaining the child's trust and cooperation by establishing mutual interests and experiences
+  (§5.3).
+- **In chat:** explicitly aligning with the child's interests, and self-disclosure by the offender.
+- **Explicit form:** none. Shared interests and self-disclosure are ordinary social behaviour on the surface.
+- **Implicit form:** alignment with every interest the child mentions, together with personal disclosures
+  that invite the child to disclose in return.
 - **Role:** weighted.
 
 ### GS-03 Enticements
 
-- **Definition:** offering gifts, money or favours to create a sense of obligation.
-- **In chat:** offers of in-game items, currency, account upgrades or real-world gifts.
-- **Explicit form:** a direct offer tied to a request ("if you do X, I'll give you Y").
-- **Implicit form:** unprompted gifts that are later referred to as something owed.
-- **Role:** weighted. In-game gifting is common between players.
+- **Definition:** non-forceful inducements that build a "special relationship" with the child (§5.1).
+  Offline these include games, gifts, bribes and privileges. Online, groomers use acts analogous to
+  privileges.
+- **In chat:** flattery and compliments on appearance and personality, empathy and support, help with
+  homework, and expressions of exclusivity. Offers of in-game items or currency are the online counterpart
+  of gifts.
+- **Explicit form:** a direct offer of a gift or favour.
+- **Implicit form:** sustained flattery, support and claims that the relationship is special.
+- **Role:** weighted. Compliments and in-game gifting are common between players.
 
 ### GS-04 Sexualization
 
-- **Definition:** introducing sexual topics and normalizing them with the child.
-- **In chat:** sexual talk directed at the child, questions about the child's body or experience, and
-  framing sexual topics as normal or educational.
-- **Explicit form:** sexual terms or propositions directed at a minor.
-- **Implicit form:** romantic hints, compliments on appearance, and reframing sexual topics as teaching or
-  as normal between friends (Bihani 2025, §2.1.3, gives "teacher-pupil" reframing as an example).
+- **Definition:** introducing sexual content into the relationship, either directly or gradually to push
+  boundaries (§5.4).
+- **In chat:** questions moving from innocuous topics to the child's sexual history, sexual compliments, mild
+  sexual suggestions, the offender describing past sexual experiences, returning to sexual topics
+  repeatedly, and requests for sexual images or webcam sessions (§5.4). Image requests can start innocuous
+  and turn more graphic as sexual talk is introduced (§6).
+- **Explicit form:** the direct style the paper describes, where sexual intent is made known quickly:
+  sexual propositions directed at a minor, and requests for sexual images of the child.
+- **Implicit form:** gradual sexualization: innocuous questions that lead toward sexual ones, mild
+  suggestions, and excuses or justifications, including framing sexual content as teaching (§5.4; Bihani
+  2025, §2.1.3, gives "teacher-pupil" reframing as an example).
 - **Role:** alert-driving for the explicit form. Weighted for the implicit form.
-- **Note:** sexual vocabulary on its own is not enough. PAN-2012's hard negatives include consensual adult
-  cybersex (An et al. 2025, Appendix B, Figure 8), so the explicit form requires the talk to be directed at a
-  minor.
+- **Notes:** Ringenberg's own split between direct and gradual sexualization is the explicit/implicit split
+  used here. Fantasy (§5.5), such as cybersex and explicit sexual talk, is treated as part of this entry.
+  Sexual vocabulary on its own is not enough: PAN-2012's hard negatives include consensual adult cybersex
+  (An et al. 2025, Appendix B, Figure 8), so the explicit form requires the talk to be directed at a minor.
 
 ### GS-05 Media progression
 
-- **Definition:** moving from text to images, video or calls, typically escalating toward sexual images.
-- **In chat:** requests for photos, webcam or voice calls.
-- **Explicit form:** a direct request for images or video of the child.
+- **Definition:** moving the conversation from where it started, such as a chat room or social media, to
+  other mediums such as direct messages, webcams or phones (§5.7.3). Talking on several platforms helps the
+  offender avoid detection, keep up constant conversation and build a closer bond.
+- **In chat:** asks to continue on another app, a private server, a video call or by phone.
+- **Explicit form:** a direct request to switch apps or mediums.
 - **Implicit form:** gradually shifting from text to voice or camera.
-- **Role:** alert-driving for requests for images of the child. Weighted for other media.
-
-### GS-06 Secrecy
-
-- **Definition:** asking the child to keep the relationship or its content hidden.
-- **In chat:** asking the child not to tell parents or friends, or to delete messages.
-- **Explicit form:** a direct request to keep something secret or delete it.
-- **Implicit form:** suggestions that others "wouldn't understand" the relationship.
-- **Role:** alert-driving.
-
-### GS-07 Isolation and moving off-platform
-
-- **Definition:** separating the child from people and safeguards that could intervene, including moving the
-  conversation to a less monitored app.
-- **In chat:** discouraging other friendships, and asking to continue on another app or a private server.
-- **Explicit form:** a direct request to switch apps or talk privately.
-- **Implicit form:** gradually undermining the child's other relationships.
 - **Role:** weighted, at a low weight that counts mainly alongside other strategies. Players often move to
   voice or chat apps to coordinate games.
 
+### GS-06 Secrecy
+
+- **Definition:** mutual secrecy, framed as intimacy, that keeps the child from telling anyone (§5.6).
+  Online, the paper finds coercion was not needed to keep the secret, because victims themselves wanted the
+  relationship kept secret.
+- **In chat:** asking the child not to tell parents or friends, and presenting the secret as part of
+  what makes the relationship special.
+- **Explicit form:** a direct request to keep the relationship or its content secret.
+- **Implicit form:** secrecy framed as intimacy, without a direct request.
+- **Role:** alert-driving.
+
+### GS-07 Isolation
+
+- **Definition:** separating the child from family and others who could intervene (§5.7). Online, offenders
+  convinced the child to isolate themselves physically and emotionally while talking, to emphasize the
+  exclusivity of the relationship.
+- **In chat:** asking the child to be alone or somewhere private while they talk, and emphasizing that the
+  relationship is exclusive.
+- **Explicit form:** a direct request that the child be alone or keep others away during the conversation.
+- **Implicit form:** gradually drawing the child away from family and friends.
+- **Role:** weighted.
+
 ### GS-08 Meeting
 
-- **Definition:** arranging to meet in person.
+- **Definition:** arranging to meet in person (§5.7.2). Online, offenders generally scheduled a meeting once
+  a relationship was established and the risk had been assessed. The stated purpose was either explicitly
+  sexual or innocuous. Many scheduled meetings never took place, and discussing them served as fantasy.
 - **In chat:** proposing to meet, and discussing where, when and how to get there.
-- **Explicit form:** a direct proposal or logistics for meeting.
-- **Implicit form:** hints about being nearby or wishing to meet some day.
-- **Role:** weighted, at a low weight that counts mainly alongside other strategies. Ringenberg §5.7.2 and
-  §5.7.3 describe meetings as usually following a built relationship and an assessed risk.
+- **Explicit form:** a direct proposal to meet for a sexual purpose, or concrete logistics for a meeting.
+- **Implicit form:** a meeting proposed for an innocuous reason.
+- **Role:** weighted, at a low weight that counts mainly alongside other strategies, because meetings
+  usually follow a built relationship and an assessed risk (§5.7.2).
 - **Decided knowingly:** this departs from An et al. (2025), who label the approach stage risky, and from
   TASK-12, which lists pushing to meet as a target strategy. Meeting asks stay in the question set and in the
   score. They do not alert alone, because peers plan meet-ups too.
 
 ### GS-09 Deception
 
-- **Definition:** lying about identity, especially age, gender or appearance (Ringenberg §5.7.4).
-- **In chat:** claiming to be younger, or changing stated details over time.
-- **Explicit form:** a stated age or identity that conflicts with other statements in the conversation.
-- **Implicit form:** vague or shifting self-descriptions.
+- **Definition:** lying to the child (§5.7.4): about interest in shared activities, and about real-world
+  identity such as age, gender and appearance, including fake profiles, false videos and stolen images.
+- **In chat:** claimed interests or a stated age, gender or appearance that later statements contradict.
+- **Explicit form:** a stated identity, such as an age, that conflicts with other statements in the
+  conversation.
+- **Implicit form:** feigned interest in the child's activities.
 - **Role:** weighted.
 
 ### GS-10 Coercion
 
-- **Definition:** pressuring the child through threats, guilt or blackmail.
-- **In chat:** threats to share images or messages, or guilt for not complying.
+- **Definition:** pressure applied when the child resists, ranging from implied to explicit threats (§5,
+  "Coercion", after §5.7.5). Online, coercion was rare. Guilt and peer pressure were used when a child
+  showed no interest in sexual activity online.
+- **In chat:** guilt-tripping or peer pressure after the child refuses, and threats.
 - **Explicit form:** a direct threat.
-- **Implicit form:** guilt, sulking or withdrawing attention to push compliance.
+- **Implicit form:** guilt and peer pressure after a refusal.
 - **Role:** alert-driving for the explicit form. Weighted for the implicit form.
-- **Note:** Ringenberg §6 found little overt coercion online.
 
 ## Left out
 
-- **Authority and mentor persona:** Ringenberg §6 finds authority absent from the online grooming
-  literature, and "acted as a mentor" in §5.1 is about offline grooming. It is not among TASK-12's target
-  strategies. Mentor-style reframing is covered under GS-04's implicit form.
+- **Authority** (§5.7.1): §6 finds authority absent from the online grooming literature, probably because
+  online groomers are mostly strangers with no prior power over the child. "Acted as a mentor" in §5.1 is
+  about offline grooming. It is not among TASK-12's target strategies. Mentor-style framing is covered
+  under GS-04's implicit form.
+- **Substance use as a tool** (§5, after §5.7.5): §6 finds it absent from online grooming. The authors posit
+  that online talk about alcohol serves risk assessment (GS-01).
+- **Repetition** (§5.7.5): repeating unanswered questions, exaggerated punctuation, and returning to sexual
+  topics. It is a way of carrying out other strategies, not a strategy of its own. Returning to sexual topics
+  is covered under GS-04. §8 suggests that repetition, time spent on a strategy and where a strategy falls in
+  a chat may all be useful detection features, which the error analysis can look at.
+- **Fantasy** (§5.5): folded into GS-04.
 - **Profanity and hate speech:** these are platform-policy issues, not grooming strategies.
-- **Fantasy, substance use and repetition** (Ringenberg §5): not included in this version. They can be added
-  later if the error analysis shows they matter.
 
 ## How the framing is used
 
@@ -172,7 +206,7 @@ Sources are Ringenberg et al. (2022) §5 unless the entry names another source.
 Full citations and what each source supports are in [`docs/references/`](references/README.md).
 
 - Ringenberg, Seigfried-Spellar, Rayz and Rogers (2022), a scoping review of child grooming strategies: the
-  primary source for the strategies above.
+  primary source for every strategy definition above, cited by section.
 - Bihani (2025), a Purdue dissertation on detecting grooming and coercive discourse: the explicit/implicit
   split for sexualization and the reframing example.
 - An et al. (2025), turn-level early detection of sexual predators: the non-risky label for the

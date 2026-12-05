@@ -62,6 +62,8 @@ used it for, so each decision can be traced to a source.
   2022. A scoping review of child grooming strategies: pre- and post-internet. *Child Abuse & Neglect*,
   123:105392.
 - **DOI:** `https://doi.org/10.1016/j.chiabu.2021.105392`
+- **Where to obtain:** the first author's publications page, `https://tringenb.me/publications/`, or through a
+  university library. The PDF is not committed.
 - **Used for:** the primary source for the grooming-strategy taxonomy (`docs/grooming-taxonomy.md`, TASK-21)
   and the strategies the d1 question set targets (TASK-12).
   - Section 5 lists the post-Internet strategies: enticements, risk assessment, trust, sexualization, fantasy,
@@ -74,6 +76,12 @@ used it for, so each decision can be traced to a source.
   - Section 6: authority is not present in the online grooming literature, and little overt coercion was
     found online.
   - Sections 6 and 8: internet sting datasets may not represent real grooming, so compare with caution.
+  - Strategy definitions used in the taxonomy (read 2026-12-05): enticements 5.1, trust 5.3, sexualization
+    5.4 (direct versus gradual), fantasy 5.5, secrecy 5.6, isolation 5.7, authority 5.7.1, meeting 5.7.2,
+    media progression 5.7.3 (moving to other platforms or mediums), repetition 5.7.5; substance use and
+    coercion are unnumbered paragraphs after 5.7.5. Section 6: substance use absent online; coercion rare
+    online (guilt and peer pressure). Section 8: repetition, time on a strategy and its position in a chat as
+    possible detection features.
 
 ### Bihani (2025)
 
