@@ -52,12 +52,11 @@ rate, sets the review burden.
 **Inputs**
 
 - The equation above, which turns a capacity into an FPR budget.
-- Sources to find: platform transparency reports and trust-and-safety literature on moderator workload
-  and review rates. _To do: no source collected yet._
+- Moderator workload: Barrett (2020), the only source collected so far.
 - Assumptions to state: time per review, reviewer staffing, conversations per day, and platform size.
 
-**Decision:** Moderate budget: about 25 reviews per 1,000 conversations. _(Chosen by David on 2026-12-05.
-The figure is a working value with no source yet.)_
+**Decision:** a range of 10 to 50 reviews per 1,000 conversations, with a working value of about 25.
+_(Chosen by David on 2026-12-05.)_
 
 **What it allows**, from the equation:
 
@@ -65,8 +64,30 @@ The figure is a working value with no source yet.)_
 - At PAN-2012's 2.4% prevalence, a perfect detector already uses about 24 of the 25 reviews on true
   positives. That leaves 1 review for the 976 negatives, an FPR of only about 0.1%.
 
-**Reasoning:** _To write: why moderate, and the source or assumption behind each end of the range (the
-criterion asks for a range)._
+**Reasoning:**
+
+- **Platform pictured.** A small platform with only a few human reviewers during the testing phase. The
+  design should still scale: if testing succeeds, a larger trust-and-safety team could take on more
+  reviews later.
+- **Why the middle of the range.** The middle value balances false positives against false negatives.
+  It is sensitive enough to spot and assess grooming, without being so sensitive that it sends nearly
+  every chat to human review.
+- **The ends of the range.** 10 per 1,000 is what a very small team could absorb, matching a 1%
+  false-positive rate at low prevalence. 50 per 1,000 is what a team with more reviewers could absorb,
+  matching 5%. Section 4's candidate rates come from this range.
+- **Assumptions behind the numbers** (David's working assumptions, to adjust):
+  - A chat review takes longer than reviewing a single post. A two-author grooming conversation in
+    PAN-2012 is 53 messages at the median (section 3), so assume about 3 to 5 minutes per review.
+  - That gives about 100 to 160 reviews per reviewer per 8-hour shift.
+  - With 2 reviewers, that is about 190 to 320 reviews a day. At 25 per 1,000, that covers roughly 7,700
+    to 12,800 conversations a day.
+- **Sources and their limits.** Barrett (2020) reports moderator accounts from Facebook's outsourced
+  review. One moderator describes a target of 30 to 60 seconds per item, or 600 to 800 items in an 8-hour
+  shift. Another, on a queue that needed painstaking review in several languages, describes 60 to 80
+  items a day. Facebook says its contractors do not enforce quotas. Those items are single pieces of
+  content, so a whole-chat review is closer to the painstaking end, and the assumed 100 to 160 a day
+  may be optimistic. No source gives reviews per 1,000 conversations directly, so the range rests on the
+  assumptions above.
 
 ## 2. Cost of a missed positive versus an unnecessary review (AC #2)
 
@@ -94,9 +115,27 @@ If d1's probabilities are calibrated (TASK-17), the cost-minimising rule is to f
 exceeds 1/(1 + k) = 1/51 ≈ 0.0196 (about 2%). Section 4 takes the stricter of the two: the threshold from
 k, or the one the section 1 budget allows.
 
-**Reasoning:** _To write: why a miss is worth about 50 unnecessary reviews, and why 100 was too high. The
-reason given so far is privacy: every needless review exposes an innocent child's conversation to a
-reviewer. Reviewer time and alert fatigue also belong here._
+**Reasoning:**
+
+- **The cost of a miss.** A missed grooming conversation can move off-platform, where the platform can no
+  longer see it or intervene (media progression, GS-05; Ringenberg et al., 2022, §5.7.3). That raises the
+  risk of child endangerment and exploitation. If testing succeeds, the same review pipeline could later
+  serve other harms, which are outside this project's scope.
+- **The cost of an unnecessary review.**
+  - Reviewer time, which a small testing team has little of.
+  - Privacy intrusion into a harmless child's chat.
+  - Alert fatigue, which lowers review quality.
+- **Why not 100.** k = 100 was too high for both privacy and reviewer workload. The resulting review
+  numbers must stay manageable for a small team of human reviewers during testing.
+- **Why not much lower, such as 10.** If flagging stops even one child from being groomed, preventing
+  that child's endangerment is worth the cost of the reviews. A low k would give that up to save
+  reviewer time.
+- **Safeguards that lower the cost of a needless review** (proposed policy for a live deployment, not
+  current practice):
+  - No personal or invasive data is collected unless a human reviewer judges it necessary.
+  - Reviewed false positives are deleted after use.
+- **How k and the budget fit together.** The moral argument above would push k ever higher. k = 50 stays
+  finite because the reviewers are a small team, and section 1's budget is the practical limit.
 
 ## 3. What counts as early (AC #3)
 
@@ -255,4 +294,6 @@ acceptable at the testing stage.
   <https://doi.org/10.1016/j.chiabu.2021.105392>
 - Vogt, M., Leser, U., & Akbik, A. (2021). Early detection of sexual predators in chats. *ACL 2021*.
   <https://doi.org/10.18653/v1/2021.acl-long.386>
-- Review capacity sources: _to do_.
+- Barrett, P. M. (2020). *Who moderates the social media giants? A call to end outsourcing*. NYU Stern
+  Center for Business and Human Rights.
+  <https://bhr.stern.nyu.edu/publication/who-moderates-the-social-media-giants-a-call-to-end-outsourcing/>
