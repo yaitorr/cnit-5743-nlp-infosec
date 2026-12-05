@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-05T21:23:17Z'
+updated_date: '2026-12-05T21:31:51Z'
 labels:
   - harness
   - metrics
@@ -54,7 +54,7 @@ The core question is how many messages into a conversation each detector first f
 - [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
 - [ ] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
 - [x] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
-- [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
+- [x] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
 ## Implementation Plan
