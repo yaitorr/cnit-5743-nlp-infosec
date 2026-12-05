@@ -4,18 +4,21 @@
 Two steps, because environments A and B cannot be loaded into one process:
 
     # 1. In each environment, on the same machine, offline (writes artifacts/spike-b/<label>.npz)
-    HF_HUB_OFFLINE=1 UV_PROJECT_ENVIRONMENT=.venv-sentinel uv run python \\
-        scripts/spike_b_compare.py score --label A
-    HF_HUB_OFFLINE=1 UV_PROJECT_ENVIRONMENT=.venv-spike-b uv run --project envs/spike-b python \\
-        scripts/spike_b_compare.py score --label B
+    HF_HUB_OFFLINE=1 UV_PROJECT_ENVIRONMENT=.venv-sentinel uv run --extra sentinel --locked \\
+        python scripts/spike_b_compare.py score --label A
+    HF_HUB_OFFLINE=1 uv run --project envs/spike-b --locked \\
+        python scripts/spike_b_compare.py score --label B
 
-    # 2. In either environment (needs only numpy and scipy)
+    # 2. In any environment of the repo (needs only numpy and scipy)
     uv run python scripts/spike_b_compare.py compare
+
+Environment B lives at ``envs/spike-b/.venv`` (uv's default for that project).
 
 ``score`` builds the same index as the noise-floor measurement (TASK-7) and records, for the same
 generated texts, the three levels of decision-23: token ids, raw embeddings and log ratios, plus
 the returned scores and the conditions the run was made under. ``compare`` refuses to compare two
-runs whose conditions differ (docs/spike-b-tolerances.md, "Comparison conditions"), then reports
+runs whose conditions differ (docs/spike-b-tolerances.md, "Comparison conditions"), or whose
+conditions differ from the ones ``noise_floor`` was measured under, then reports
 each level and evaluates gates 1a and 1b against the committed ``noise_floor``.
 
 The per-text arrays stay under ``artifacts/`` (git-ignored); only the aggregate comparison is
@@ -44,18 +47,19 @@ RUNS = REPO_ROOT / "artifacts" / "spike-b"
 RESULT = REPO_ROOT / "results" / "spike_b_gates_1.json"
 NOISE_FLOOR = REPO_ROOT / "results" / "sentinel_noise_floor.json"
 
-SEED = 0
-N_TEXTS = 200
+SEED, N_TEXTS = floor.SEED, floor.N_TEXTS  # the noise floor's texts
 DEVICE, DTYPE = "cpu", "float32"  # the configuration noise_floor was measured on (decision-24)
 BATCH_SIZE = 32  # one of the two batch sizes of the noise floor, so its noise is already known
-TORCH_THREADS = 4  # what the noise-floor run had (results/sentinel_noise_floor.json)
+# What the noise-floor run had. Recorded as torch reports it after setting it, so the record shows
+# the setting took, not that two machines agree; main() checks it against the floor's own record.
+TORCH_THREADS = 4
 
 GATE_1A_MULTIPLE = 10  # gate 1a: max |log-ratio difference| <= 10 x noise_floor
 GATE_1B_MIN_SPEARMAN = 0.999  # gate 1b: Spearman rank correlation of log ratios >= 0.999
 
 ARRAY_FIELDS = ("token_ids", "n_tokens", "embeddings", "log_ratios", "scores")
 # Recorded in every run; the last three are the libraries under test.
-PACKAGES = ("torch", "numpy", "sentinel", "sentence-transformers", "transformers", "tokenizers")
+PACKAGES = (*floor.PACKAGES, "tokenizers")
 
 # Held identical between A and B; a run that differs on any of these is not compared.
 # sentence-transformers, transformers and tokenizers are not here: they are what Spike B tests.
@@ -73,6 +77,10 @@ CONDITION_KEYS = (
     "platform",
     "python",
 )
+# The run conditions results/sentinel_noise_floor.json records, by that file's own key. A run made
+# under other conditions would be judged against a floor that does not describe it.
+FLOOR_CONDITION_KEYS = ("torch", "numpy", "sentinel", "encoder_revision", "seed")
+FLOOR_MACHINE_KEYS = ("platform", "python", "torch_threads")
 
 
 @dataclass(frozen=True)
@@ -146,13 +154,16 @@ def compare(a: Run, b: Run, noise_floor: float) -> Comparison:
     """Compare two runs level by level and evaluate gates 1a and 1b.
 
     Raises ``ConditionMismatch`` (naming the keys) if ``conditions_mismatch`` is non-empty, and
-    ``ValueError`` if the runs do not cover the same number of texts. Gate 1a passes when the
-    maximum absolute log-ratio difference is at most ``GATE_1A_MULTIPLE * noise_floor``; gate 1b
-    when the Spearman correlation of the log ratios is at least ``GATE_1B_MIN_SPEARMAN``. A NaN
+    ``ValueError`` if the runs share a label or do not cover the same number of texts. Gate 1a
+    passes when the maximum absolute log-ratio difference is at most
+    ``GATE_1A_MULTIPLE * noise_floor``; gate 1b when the Spearman correlation of the log ratios is
+    at least ``GATE_1B_MIN_SPEARMAN``. A NaN
     anywhere fails the gate it reaches rather than passing silently.
     """
-    from scipy.stats import spearmanr
+    from scipy.stats import spearmanr  # scipy arrives through scikit-learn in every environment
 
+    if a.label == b.label:
+        raise ValueError(f"both runs are labelled {a.label!r}")
     if mismatch := conditions_mismatch(a.conditions, b.conditions):
         raise ConditionMismatch(f"conditions differ, not comparing: {mismatch}")
     if len(a.log_ratios) != len(b.log_ratios):
@@ -186,9 +197,10 @@ def score_run(label: str, seed: int = SEED) -> Run:
     """Score ``make_texts(N_TEXTS, seed)`` with Sentinel in the current environment.
 
     Sets ``torch.set_num_threads(TORCH_THREADS)``, builds the index with the noise-floor script's
-    ``build_index`` on ``DEVICE``/``DTYPE``, tokenizes with the encoder's own tokenizer and
-    truncation, and scores once at ``BATCH_SIZE`` with that script's ``score``, so A and B run the
-    exact code that measured the floor.
+    ``build_index`` on ``DEVICE``/``DTYPE``, and scores once at ``BATCH_SIZE`` with that script's
+    ``score``, so A and B run the exact code that measured the floor. Token ids come from the
+    model's own ``tokenize``, the step ``encode`` runs, so they include whatever that library
+    version does to the text first (sentence-transformers 3 strips it; 6 does not).
     """
     import torch
     from sentinel.sentinel_local_index import SentinelLocalIndex
@@ -199,11 +211,10 @@ def score_run(label: str, seed: int = SEED) -> Run:
     texts = make_texts(N_TEXTS, seed=seed)
     index = floor.build_index(SentinelLocalIndex, str(fetch_encoder.DEST), DEVICE, DTYPE)
     model = index.sentence_model
-    ids = model.tokenizer(texts, truncation=True, max_length=model.max_seq_length)["input_ids"]
-    n_tokens = np.array([len(row) for row in ids], dtype=np.int64)
-    token_ids = np.full((len(ids), n_tokens.max()), -1, dtype=np.int64)
-    for row, seq in zip(token_ids, ids, strict=True):
-        row[: len(seq)] = seq
+    features = model.tokenize(texts)
+    mask = features["attention_mask"].numpy().astype(bool)
+    n_tokens = mask.sum(axis=1).astype(np.int64)
+    token_ids = np.where(mask, features["input_ids"].numpy(), -1).astype(np.int64)
     embeddings, scores, log_ratios = floor.score(index, texts, BATCH_SIZE)
     return Run(
         label=label,
@@ -246,6 +257,21 @@ def load_run(path: Path) -> Run:
         )
 
 
+def floor_mismatch(run: Run, floor_record: dict) -> dict[str, tuple]:
+    """Conditions of ``run`` that differ from those ``noise_floor`` was measured under."""
+    measured = {
+        **{key: floor_record["packages"].get(key) for key in FLOOR_CONDITION_KEYS[:3]},
+        **{key: floor_record.get(key) for key in FLOOR_CONDITION_KEYS[3:] + FLOOR_MACHINE_KEYS},
+        "device": floor_record["noise_floor"]["device"],
+        "dtype": floor_record["noise_floor"]["dtype"],
+    }
+    return {
+        key: (value, run.conditions.get(key))
+        for key, value in measured.items()
+        if run.conditions.get(key) != value
+    }
+
+
 def json_safe(value):
     """NaN as ``null``: JSON has no NaN, and a NaN must be reported, not crash the report."""
     return None if isinstance(value, float) and math.isnan(value) else value
@@ -271,10 +297,13 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     a, b = load_run(args.a), load_run(args.b)
-    noise_floor = json.loads(NOISE_FLOOR.read_text())["noise_floor"]["value"]
-    c = compare(a, b, noise_floor)
+    floor_record = json.loads(NOISE_FLOOR.read_text())
+    if mismatch := floor_mismatch(a, floor_record):
+        raise ConditionMismatch(f"runs not made under the noise floor's conditions: {mismatch}")
+    c = compare(a, b, floor_record["noise_floor"]["value"])
     result = {
         "comparison": {key: json_safe(value) for key, value in asdict(c).items()},
+        "gate_1b_min_spearman": GATE_1B_MIN_SPEARMAN,
         "conditions": {a.label: a.conditions, b.label: b.conditions},
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)

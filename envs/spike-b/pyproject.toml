@@ -3,7 +3,7 @@
 # A separate uv project, so the root uv.lock (and its locked `sentinel` and `d1` extras) stays
 # byte-identical: override-dependencies in the root project would bend the `sentinel` extra too.
 #
-#   UV_PROJECT_ENVIRONMENT=.venv-spike-b uv sync --project envs/spike-b --locked
+#   uv sync --project envs/spike-b --locked     (the environment is envs/spike-b/.venv)
 [project]
 name = "spike-b-env"
 version = "0"

@@ -14,6 +14,8 @@ run that does not survive the trip through disk.
 
 import dataclasses
 import importlib.util
+import json
+import math
 from pathlib import Path
 
 import numpy as np
@@ -82,8 +84,6 @@ def test_the_libraries_under_test_are_not_held_fixed(script):
 
 def test_run_settings_match_the_noise_floor_run(script):
     """The floor was measured at these settings; comparing at others would not inherit it."""
-    import json
-
     floor = json.loads(script.NOISE_FLOOR.read_text())
     assert script.TORCH_THREADS == floor["torch_threads"]
     assert script.SEED == floor["seed"] and script.N_TEXTS == floor["n_texts"]
@@ -118,6 +118,13 @@ def test_a_missing_condition_is_a_mismatch_not_a_pass(script):
     assert set(script.conditions_mismatch(a, b)) == {"encoder_revision"}
 
 
+def test_a_condition_neither_run_recorded_is_still_a_mismatch(script):
+    """Absent on both sides is not 'held identical': nothing shows it was held at all."""
+    a, b = conditions(script), conditions(script)
+    del a["platform"], b["platform"]
+    assert script.conditions_mismatch(a, b) == {"platform": (None, None)}
+
+
 def test_libraries_under_test_may_differ(script):
     a = conditions(script)
     b = conditions(script, transformers="5.23.0", **{"sentence-transformers": "6.3.0"})
@@ -133,14 +140,17 @@ def test_compare_refuses_runs_made_under_different_conditions(script):
 
 def test_compare_refuses_runs_of_different_length(script):
     a = make_run(script)
-    b = make_run(script, label="B")
-    b = with_changes(
-        b,
-        **{f: getattr(b, f)[:-1] for f in ("token_ids", "n_tokens", "embeddings", "log_ratios")},
-        scores=b.scores[:-1],
-    )
-    with pytest.raises(ValueError):
+    b = with_changes(a, label="B", log_ratios=a.log_ratios[:-1], scores=a.scores[:-1])
+    with pytest.raises(ValueError, match=f"{N} texts vs {N - 1}") as refused:
         script.compare(a, b, FLOOR)
+    assert not isinstance(refused.value, script.ConditionMismatch)
+
+
+def test_compare_refuses_two_runs_with_the_same_label(script):
+    """The report keys conditions by label; a shared label would silently drop one run's."""
+    a = make_run(script)
+    with pytest.raises(ValueError, match="both runs are labelled"):
+        script.compare(a, a, FLOOR)
 
 
 # --- levels and gates --------------------------------------------------------------------------
@@ -313,6 +323,33 @@ def test_embeddings_are_the_first_level_when_token_ids_agree(script):
     assert c.max_embedding_difference == float(emb[9, 3]) - float(a.embeddings[9, 3])
 
 
+def test_embeddings_of_different_width_are_refused_not_broadcast(script):
+    a = make_run(script)
+    wider = np.zeros((N, a.embeddings.shape[1] + 1), dtype=np.float32)
+    with pytest.raises(ValueError, match="shapes differ"):
+        script.compare(a, with_changes(a, label="B", embeddings=wider), FLOOR)
+
+
+def test_a_nan_embedding_counts_as_a_difference_even_in_both_runs(script):
+    """NaN never equals NaN: a broken embedding must not read as 'identical'."""
+    a = make_run(script)
+    emb = a.embeddings.copy()
+    emb[0, 0] = np.nan
+    a = with_changes(a, embeddings=emb)
+    c = script.compare(a, with_changes(a, label="B"), FLOOR)
+    assert c.first_differing_level == "embeddings"
+    assert math.isnan(c.max_embedding_difference)
+
+
+def test_constant_log_ratios_fail_1b_rather_than_pass(script):
+    """Spearman is undefined (NaN) without spread; that is no evidence of agreement."""
+    a = make_run(script)
+    a = with_changes(a, log_ratios=np.zeros(N))
+    with pytest.warns(Warning):
+        c = script.compare(a, with_changes(a, label="B"), FLOOR)
+    assert not c.gate_1b_pass
+
+
 def test_the_level_attributes_but_never_changes_a_verdict(script):
     """A tokenizer change that leaves log ratios within the limit still passes 1a."""
     a = make_run(script)
@@ -330,6 +367,7 @@ def test_returned_scores_are_reported_but_gate_nothing(script):
     c = script.compare(a, with_changes(a, label="B", scores=scores), FLOOR)
     assert c.max_score_difference == pytest.approx(0.1)
     assert c.gate_1a_pass and c.gate_1b_pass
+    assert c.first_differing_level is None  # scores follow from log ratios; not a level
 
 
 def test_a_comparison_is_immutable(script):
@@ -359,7 +397,85 @@ def test_a_saved_run_holds_no_pickled_objects(script, tmp_path):
     path = tmp_path / "A.npz"
     script.save_run(make_run(script), path)
     with np.load(path, allow_pickle=False) as archive:
-        assert set(archive.files) >= {"token_ids", "n_tokens", "embeddings", "log_ratios"}
+        assert set(archive.files) >= set(script.ARRAY_FIELDS) | {"label", "conditions"}
+        for key in archive.files:
+            assert archive[key].dtype != object, key  # loading it would need pickle
+        assert archive["conditions"].dtype.kind == "U"
+
+
+def test_a_loaded_run_compares_cleanly_with_one_still_in_memory(script, tmp_path):
+    """Condition values must survive JSON with their types, or A-from-disk vs A would mismatch."""
+    run = make_run(script, conditions=conditions(script, seed=0, torch_threads=4, batch_size=32))
+    script.save_run(run, tmp_path / "A.npz")
+    c = script.compare(script.load_run(tmp_path / "A.npz"), with_changes(run, label="B"), FLOOR)
+    assert c.first_differing_level is None
+
+
+# --- the command line: what gets committed --------------------------------------------------
+
+
+def floor_record(script):
+    return json.loads(script.NOISE_FLOOR.read_text())
+
+
+def floor_conditions(script, **changes):
+    """Conditions that match the committed noise-floor record, as a real run in A would have."""
+    record = floor_record(script)
+    return (
+        conditions(
+            script,
+            **{key: record["packages"][key] for key in ("torch", "numpy", "sentinel")},
+            encoder_revision=record["encoder_revision"],
+            seed=record["seed"],
+            platform=record["platform"],
+            python=record["python"],
+            torch_threads=record["torch_threads"],
+            device="cpu",
+            dtype="float32",
+        )
+        | changes
+    )
+
+
+def run_compare(script, tmp_path, a, b):
+    script.save_run(a, tmp_path / "A.npz")
+    script.save_run(b, tmp_path / "B.npz")
+    out = tmp_path / "out.json"
+    argv = ["compare", "--a", str(tmp_path / "A.npz"), "--b", str(tmp_path / "B.npz")]
+    assert script.main([*argv, "--output", str(out)]) == 0
+    return json.loads(out.read_text())
+
+
+def test_the_report_uses_the_committed_noise_floor_and_records_both_gates(script, tmp_path):
+    a = make_run(script, conditions=floor_conditions(script))
+    b = with_changes(a, label="B", log_ratios=a.log_ratios + 1e-6)
+    report = run_compare(script, tmp_path, a, b)
+    value = floor_record(script)["noise_floor"]["value"]
+    comparison = report["comparison"]
+    assert comparison["noise_floor"] == value
+    assert comparison["gate_1a_limit"] == pytest.approx(10 * value)
+    assert comparison["gate_1a_pass"] is True and comparison["gate_1b_pass"] is True
+    assert report["gate_1b_min_spearman"] == 0.999
+    assert set(report["conditions"]) == {"A", "B"}
+
+
+def test_a_nan_is_reported_as_null_and_fails_its_gates_instead_of_crashing(script, tmp_path):
+    a = make_run(script, conditions=floor_conditions(script))
+    nan = a.log_ratios.copy()
+    nan[0] = np.nan
+    report = run_compare(script, tmp_path, a, with_changes(a, label="B", log_ratios=nan))
+    comparison = report["comparison"]
+    assert comparison["max_log_ratio_difference"] is None
+    assert comparison["spearman_log_ratio"] is None
+    assert comparison["gate_1a_pass"] is False and comparison["gate_1b_pass"] is False
+
+
+@pytest.mark.parametrize("key", ["platform", "torch_threads", "encoder_revision", "torch"])
+def test_runs_not_made_under_the_noise_floors_conditions_are_refused(script, tmp_path, key):
+    """A and B can agree with each other on another machine; the floor still would not apply."""
+    a = make_run(script, conditions=floor_conditions(script, **{key: "elsewhere"}))
+    with pytest.raises(script.ConditionMismatch, match=key):
+        run_compare(script, tmp_path, a, with_changes(a, label="B"))
 
 
 # --- with Sentinel (environment A or B): skipped elsewhere -------------------------------------
@@ -396,10 +512,21 @@ def test_a_run_has_one_row_per_text(script, run):
 
 
 def test_token_ids_are_the_encoders_own_untruncated_tokens(script, run):
-    """Padding is -1 only past each text's length, and no text reached the encoder's limit."""
+    """The recorded ids are what the encoder's tokenize gives each text alone, padding is -1 only
+    past each text's length, and no text reached the encoder's limit (so none was cut)."""
+    from sentinel.sentinel_local_index import SentinelLocalIndex
+
+    index = load_script("measure_sentinel_noise_floor").build_index(
+        SentinelLocalIndex, str(load_script("fetch_encoder").DEST), "cpu", "float32"
+    )
+    model = index.sentence_model
+    texts = make_texts(script.N_TEXTS, seed=script.SEED)
+    for i in (0, int(np.argmax(run.n_tokens)), script.N_TEXTS - 1):
+        alone = model.tokenize([texts[i]])["input_ids"][0].tolist()
+        assert run.token_ids[i, : run.n_tokens[i]].tolist() == alone, i
     for i, n in enumerate(run.n_tokens):
         assert (run.token_ids[i, :n] >= 0).all() and (run.token_ids[i, n:] == -1).all()
-    assert run.n_tokens.max() < 256
+    assert run.n_tokens.max() < model.max_seq_length
 
 
 def test_log_ratios_are_the_noise_floor_scripts_at_the_same_batch_size(script, run):
@@ -411,9 +538,10 @@ def test_log_ratios_are_the_noise_floor_scripts_at_the_same_batch_size(script, r
     fetch = load_script("fetch_encoder")
     torch.set_num_threads(script.TORCH_THREADS)
     index = floor_script.build_index(SentinelLocalIndex, str(fetch.DEST), "cpu", "float32")
-    _, scores, log_ratios = floor_script.score(
+    embeddings, scores, log_ratios = floor_script.score(
         index, make_texts(script.N_TEXTS, seed=script.SEED), script.BATCH_SIZE
     )
+    np.testing.assert_array_equal(run.embeddings, embeddings)
     np.testing.assert_array_equal(run.log_ratios, log_ratios)
     np.testing.assert_array_equal(run.scores, scores)
 
