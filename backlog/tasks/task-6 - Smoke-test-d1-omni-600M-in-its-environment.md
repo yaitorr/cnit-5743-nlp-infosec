@@ -5,11 +5,10 @@ status: Done
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-04T15:14:35Z'
+updated_date: '2026-12-05T12:26:01Z'
 labels:
   - d1
   - boilerplate
-  - pickup-ready
   - track-tech
 milestone: m-0
 dependencies: []

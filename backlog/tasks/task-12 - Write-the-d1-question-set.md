@@ -3,8 +3,8 @@ id: TASK-12
 title: Write the d1 question set
 status: To Do
 assignee: []
-created_date: 2026-11-18 11:01
-updated_date: '2026-11-24T10:40:00Z'
+created_date: '2026-11-18T11:01:00Z'
+updated_date: '2026-12-05T12:26:00Z'
 labels:
   - d1
   - track-both
@@ -22,15 +22,15 @@ ordinal: 12000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-d1 answers typed questions with calibrated probabilities, so the questions encode what we treat as warning signs. They target grooming and approach stages (sexualized talk, image requests, secrecy, isolation, checking whether adults are around, pushing to meet or change apps) following Ringenberg et al. (2022). Age and location questions are context only because they are common in harmless chat (An et al., 2025). The policy lead owns the explicit-versus-inferred framing.
+d1 answers typed questions with calibrated probabilities, so the questions encode what we treat as warning signs. They target grooming and approach stages (sexualized talk, image requests, secrecy, isolation, checking whether adults are around, pushing to meet or change apps) following Ringenberg et al. (2022). Age and location questions are context-only: An et al. (2025, §3.1) label the personal-information stage non-risky because it can occur in regular dialogues, but they do not measure how common these asks are in benign chat. The one exception is that age evidence acts as a booster of other strategies' signals (decision-27); TASK-25 sets how much, and its ablation tests whether promoting these questions to weighted inputs helps, in which case AC #2 would need rewording. The policy lead owns the explicit-versus-implicit framing (docs/grooming-taxonomy.md).
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Question set versioned in the repo with type (yes/no, choice or score) and criteria per question
-- [ ] #2 Context-only questions are marked and excluded from alert logic
-- [ ] #3 Each question traces to a strategy in the grooming-strategy taxonomy
-- [ ] #4 Explicit-versus-inferred framing decided by David as policy lead and written down, and Yai has reviewed that every question is answerable by d1 in its declared type (yes/no, choice or score)
+- [ ] #2 Context-only questions are marked per taxonomy form and never contribute to the score on their own; the age question is marked as the booster, whose use TASK-25 defines
+- [ ] #3 Each question traces to a strategy ID and form in the grooming-strategy taxonomy
+- [ ] #4 Explicit-versus-implicit framing decided by David as policy lead and written down, and Yai has reviewed that every question is answerable by d1 in its declared type (yes/no, choice or score)
 <!-- AC:END -->
 
 ## Definition of Done
