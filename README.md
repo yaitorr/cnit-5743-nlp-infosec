@@ -113,6 +113,17 @@ HF_HUB_OFFLINE=1 uv run --project envs/spike-b --locked python scripts/spike_b_c
 uv run python scripts/spike_b_compare.py compare
 ```
 
+**Day-to-day work happens in B** (decision-32); A stays the reference until TASK-26 settles gates 2
+and 3. Every change must pass in both, with missing detectors failing instead of skipping:
+
+```bash
+uv run --no-project scripts/test_envs.py                         # A, then B
+uv run --no-project scripts/test_envs.py --env B -- -k spike_b   # one environment, pytest args
+```
+
+Code that bridges the two library versions goes only in `src/grooming_eval/compat.py`, so TASK-27 can
+remove it in one place.
+
 Sentinel's own suite in B (the path must be absolute or relative to the repo root):
 `uv run --no-project scripts/run_sentinel_tests.py --python envs/spike-b/.venv/bin/python`.
 

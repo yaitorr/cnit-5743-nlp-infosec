@@ -4,7 +4,7 @@ title: Run Sentinel on PAN-2012
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-05T11:48:54Z'
+updated_date: '2026-12-05T19:40:58Z'
 labels:
   - sentinel
   - experiment
@@ -47,4 +47,6 @@ First early-detection results for index matching. The default aggregator has a 1
 2026-12-05 (agent, at Yai's direction, from TASK-7): choose the operating threshold on Sentinel's unclamped scores (min_score_to_consider=-inf). Sentinel zeroes every score below 0.1, so a threshold below 0.1 cannot be expressed on the returned scores, and Spike B gates 1a, 1b, 2 and 3 are defined on unclamped scores (decision-22, docs/spike-b-tolerances.md).
 
 Correction (2026-12-05, agent, at Yai's direction, from TASK-7): the note above that the operating threshold is chosen on unclamped scores is withdrawn. Which score the threshold is chosen on is open and belongs to this task: Sentinel zeroes every score whose log ratio is at most zero and every score below 0.1, so a threshold below 0.1 cannot be expressed on the returned scores. Spike B gates 2 and 3 compare flag decisions at that threshold, so it has to be settled before TASK-8 evaluates them (docs/spike-b-tolerances.md, Open items; decision-24).
+
+2026-12-05 (agent, at Yai's direction, from TASK-8): the operating threshold is still chosen on environment A (A is TASK-26's reference, decision-32); day-to-day work is in B, and code must pass in both (scripts/test_envs.py).
 <!-- SECTION:NOTES:END -->

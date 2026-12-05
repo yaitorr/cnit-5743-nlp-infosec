@@ -193,27 +193,19 @@ def compare(a: Run, b: Run, noise_floor: float) -> Comparison:
     )
 
 
-def encoder_inputs(model, texts: list[str]) -> dict:
-    """What ``model.encode`` feeds the network for ``texts``.
-
-    sentence-transformers 6 encodes through ``preprocess`` (its ``tokenize`` is a deprecated alias
-    that calls it); version 3 has no ``preprocess`` and encodes through ``tokenize``.
-    """
-    return (model.preprocess if hasattr(model, "preprocess") else model.tokenize)(texts)
-
-
 def score_run(label: str, seed: int = SEED) -> Run:
     """Score ``make_texts(N_TEXTS, seed)`` with Sentinel in the current environment.
 
     Sets ``torch.set_num_threads(TORCH_THREADS)``, builds the index with the noise-floor script's
     ``build_index`` on ``DEVICE``/``DTYPE``, and scores once at ``BATCH_SIZE`` with that script's
     ``score``, so A and B run the exact code that measured the floor. Token ids come from the step
-    ``encode`` runs (``encoder_inputs``), so they include whatever that library version does to the
-    text first (sentence-transformers 3 strips it; 6 does not).
+    ``encode`` runs (``grooming_eval.compat.encoder_inputs``), so they include whatever that
+    library version does to the text first (sentence-transformers 3 strips it; 6 does not).
     """
     import torch
     from sentinel.sentinel_local_index import SentinelLocalIndex
 
+    from grooming_eval.compat import encoder_inputs
     from grooming_eval.synthetic_topics import make_texts
 
     torch.set_num_threads(TORCH_THREADS)

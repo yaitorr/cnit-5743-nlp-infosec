@@ -3,8 +3,8 @@ id: TASK-18
 title: Evaluate the Sentinel-to-d1 cascade
 status: To Do
 assignee: []
-created_date: 2026-11-18 11:01
-updated_date: '2026-11-24T10:38:00Z'
+created_date: '2026-11-18T11:01:00Z'
+updated_date: '2026-12-05T19:40:58Z'
 labels:
   - experiment
   - cascade
@@ -38,3 +38,9 @@ Sentinel screens everything and d1 takes a closer look at what Sentinel flags. T
 - [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 (agent, at Yai's direction, from TASK-8): AC 1's two-stage file handoff exists because Sentinel and d1 lived in separate environments. Spike B found them compatible in one environment (decision-31, provisional on TASK-26), and TASK-27 consolidates into it. If TASK-26 passes before this task starts, the cascade can run in one process and AC 1 should be revised with the owner first.
+<!-- SECTION:NOTES:END -->

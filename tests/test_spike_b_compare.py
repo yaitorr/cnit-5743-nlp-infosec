@@ -23,6 +23,7 @@ import pytest
 from expected_env import REQUIRE_SENTINEL, skip_or_fail
 from test_synthetic_topics import GOLDEN_SHA256
 
+from grooming_eval.compat import encoder_inputs
 from grooming_eval.synthetic_topics import make_texts
 from scripts import load_script
 
@@ -522,7 +523,7 @@ def test_token_ids_are_the_encoders_own_untruncated_tokens(script, run):
     model = index.sentence_model
     texts = make_texts(script.N_TEXTS, seed=script.SEED)
     for i in (0, int(np.argmax(run.n_tokens)), script.N_TEXTS - 1):
-        alone = script.encoder_inputs(model, [texts[i]])["input_ids"][0].tolist()
+        alone = encoder_inputs(model, [texts[i]])["input_ids"][0].tolist()
         assert run.token_ids[i, : run.n_tokens[i]].tolist() == alone, i
     for i, n in enumerate(run.n_tokens):
         assert (run.token_ids[i, :n] >= 0).all() and (run.token_ids[i, n:] == -1).all()

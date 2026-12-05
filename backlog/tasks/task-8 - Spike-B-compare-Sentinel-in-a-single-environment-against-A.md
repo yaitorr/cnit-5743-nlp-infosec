@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-05T19:28:33Z'
+updated_date: '2026-12-05T19:40:57Z'
 labels:
   - sentinel
   - d1
@@ -27,6 +27,9 @@ documentation:
   - >-
     backlog/decisions/decision-31 -
     Spike-B-adopts-the-single-environment-provisionally-gates-1a-and-1b-pass-with-A-and-B-identical-pending-gates-2-and-3-in-TASK-26.md
+  - >-
+    backlog/decisions/decision-32 -
+    Work-continues-in-environment-B-A-stays-the-reference-and-the-suite-must-pass-in-both-until-TASK-26.md
 type: spike
 ordinal: 8000
 ---
@@ -73,4 +76,6 @@ Correction (2026-12-05, agent, at Yai's direction, from TASK-7): gates 1a and 1b
 Layer 2 (2026-12-05, agent, at Yai's direction): scripts/spike_b_compare.py (score in each environment to artifacts/spike-b/<label>.npz; compare writes results/spike_b_gates_1.json, aggregates only) and tests/test_spike_b_compare.py. Contract first, then tests (31 red against stubs), then bodies. Run settings: CPU float32, batch size 32, 4 torch threads, make_texts(200, seed 0). compare refuses runs whose held conditions differ from each other or from the conditions noise_floor was measured under (packages torch/numpy/sentinel, encoder revision, seed, platform, python, threads, device, dtype). Levels are compared exactly in decision-23's order; gate 1a is <= 10 x noise_floor (read from results/sentinel_noise_floor.json), gate 1b Spearman >= 0.999; NaN fails both and is reported as null. Token ids come from the model's own tokenize (the step encode runs), because sentence-transformers 3 strips texts before tokenizing and 6 does not. Quality and code reviewer sub-agents ran (code only); every finding was fixed: untested main/json_safe, a length test passing for the wrong reason, a condition missing from both runs, a vacuous no-pickle test, level order with scores only, embedding NaN and width, constant log ratios, loaded-vs-in-memory types, equal labels, the floor-conditions check, DRY with the floor script's constants, the env-B command path (envs/spike-b/.venv), and tests/scripts.py now unloads sibling modules a script imports. Mutation checks: 14 mutations of the comparer, all caught. Default env 304 passed, 48 skipped. Unverified until Layer 3: the 5 Sentinel tests (never run yet), and that sentence-transformers 6.3 / transformers 5.23 load the encoder offline and that tokenize returns tensors there.
 
 Layer 3 (2026-12-05, run on Yai's Mac via Remote Control, at Yai's direction): B built from envs/spike-b/uv.lock (sentence-transformers 6.3.0, transformers 5.23.0, tokenizers 0.23.3, huggingface-hub 2.6.0; torch 2.15.0, numpy 1.26.4, sentinel 2.0.0, Python 3.12.13 as in A); root uv.lock unchanged vs origin/main. Sentinel's suite in B (scripts/run_sentinel_tests.py, pin 66c69854, install identical to checkout, encoder ref at pin): 114 passed, 0 failed. d1 smoke in B (GROOMING_REQUIRE_D1=1): 16 passed. tests/test_spike_b_compare.py with GROOMING_REQUIRE_SENTINEL=1: 52 passed in A, 52 in B. Full suite in B: 351 passed, 1 failed (test_saved_index_does_not_load_from_another_directory: sentence-transformers 6.3 raises FileNotFoundError where 3.4 raised ValueError; load still refused). Compare: gate 1a PASS (max log-ratio diff 0.0, limit 4.381e-6), gate 1b PASS (Spearman 1.0), first differing level None, 0 texts with different token ids, embedding and returned-score differences 0.0. The encoder and d1 had not been fetched in that checkout; both were fetched at their pins into artifacts/models/. Layer 4 fixes at Yai's direction: the smoke test accepts either exception (both say 'not found'); scripts/run_sentinel_tests.py makes --python absolute (not resolved, so a venv's symlinked python stays in its venv), since a relative path failed from inside the Sentinel checkout; the comparer reads token ids through preprocess where sentence-transformers has it (6.x, where tokenize is a deprecated alias that calls preprocess with the same arguments, so the committed B run is unaffected) and tokenize otherwise. Decision-31: adopt the single environment provisionally, pending TASK-26. Result recorded in docs/spike-b-tolerances.md and README.
+
+2026-12-05 (agent, at Yai's direction): work continues in B with A as the reference until TASK-26 (decision-32). Version shims moved to src/grooming_eval/compat.py (encoder_inputs, MISSING_ENCODER_PATH_ERRORS) with tests on fakes in tests/test_compat.py; scripts/test_envs.py runs the suite in A and B with the require-switches. TASK-27 (depends on TASK-26) consolidates into one environment and deletes the shims and the runner.
 <!-- SECTION:NOTES:END -->
