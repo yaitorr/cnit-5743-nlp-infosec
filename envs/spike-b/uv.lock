@@ -8,6 +8,7 @@ resolution-markers = [
 ]
 
 [manifest]
+constraints = [{ name = "tokenizers", specifier = "==0.23.3" }]
 overrides = [
     { name = "sentence-transformers", specifier = ">=4" },
     { name = "transformers", specifier = "==5.23.0" },

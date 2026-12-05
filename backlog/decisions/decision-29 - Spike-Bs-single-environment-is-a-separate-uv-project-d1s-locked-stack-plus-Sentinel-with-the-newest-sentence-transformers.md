@@ -1,10 +1,12 @@
 ---
+superseded_by: decision-30
+updated_date: '2026-12-05T12:48:53Z'
 id: decision-29
 title: >-
   Spike B's single environment is a separate uv project, d1's locked stack plus
   Sentinel, with the newest sentence-transformers
 date: '2026-12-05T12:42:32Z'
-status: accepted
+status: superseded
 ---
 ## Context
 

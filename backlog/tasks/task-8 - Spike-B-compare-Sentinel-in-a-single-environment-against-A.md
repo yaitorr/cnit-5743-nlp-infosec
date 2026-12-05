@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-05T12:42:40Z'
+updated_date: '2026-12-05T12:48:53Z'
 labels:
   - sentinel
   - d1
@@ -21,6 +21,9 @@ documentation:
   - >-
     backlog/decisions/decision-29 -
     Spike-Bs-single-environment-is-a-separate-uv-project-d1s-locked-stack-plus-Sentinel-with-the-newest-sentence-transformers.md
+  - >-
+    backlog/decisions/decision-30 -
+    Spike-Bs-single-environment-pins-only-what-can-change-Sentinels-numbers-d1s-smoke-tests-also-run-in-it.md
 type: spike
 ordinal: 8000
 ---
@@ -37,6 +40,7 @@ One environment would simplify the harness but overrides Sentinel's tested depen
 - [ ] #2 Sentinel's test suite run in that environment; failures listed
 - [ ] #3 Gates 1a and 1b in docs/spike-b-tolerances.md evaluated and recorded; gates 2 and 3 handed to TASK-26
 - [ ] #4 Decision recorded in the decision log: if gate 1a or 1b fails, keep A and d1 separate (final, and TASK-26 is archived); if both pass, adopt the single environment provisionally, pending TASK-26
+- [ ] #5 d1's smoke tests (GROOMING_REQUIRE_D1=1) run in that environment; failures listed
 <!-- AC:END -->
 
 ## Definition of Done
@@ -60,4 +64,6 @@ One environment would simplify the harness but overrides Sentinel's tested depen
 Correction (2026-12-05, agent, at Yai's direction, from TASK-7): gates 1a and 1b compare the log ratio, not unclamped scores, and noise_floor = 4.381e-7 on CPU float32 (limit 4.38e-6); see decision-24 and docs/spike-b-tolerances.md. Read the log ratio out in both environments with calculate_rare_class_affinity(similarity_formula=<third value of sentinel.score_formulae.contrastive_components>, min_score_to_consider=-inf), as scripts/measure_sentinel_noise_floor.py does. The comparison levels are token ids, then embeddings, then log ratios. This replaces the line above that says gates 1a and 1b use unclamped scores (decision-22) and the 3.941e-7 floor.
 
 2026-12-05 (agent, at Yai's direction): scope split. Gates 2 and 3 need the operating threshold chosen on A and a full PAN-2012 test scoring, which TASK-11 produces (through TASK-9 and TASK-10). So TASK-8 now evaluates gates 1a and 1b and runs the test suite, and closes with a decision that is final if either gate fails and provisional if both pass; TASK-26 (depends on TASK-8 and TASK-11) evaluates gates 2 and 3 and confirms or reverses it. AC 3 and AC 4 reworded accordingly. Environment design agreed with Yai: a separate uv project in envs/spike-b/ with its own lock (root uv.lock untouched, so AC 1 is checkable by diff); transformers pinned to .venv-d1's lock (5.23.0) so B is d1's environment plus Sentinel; sentence-transformers floats to the newest (6.3.0 at the 2026-12-05 resolve); torch 2.15.0 and numpy 1.26.4 held identical to A.
+
+2026-12-05 (agent, at Yai's direction): environment B pins only what can change the numbers (torch, numpy as A; transformers, tokenizers as .venv-d1); everything else floats, since drift that matters to Sentinel shows up in gates 1a and 1b. decision-30 supersedes decision-29. AC 5 added at Yai's agreement: adopting B means d1 runs there too, so d1's smoke tests run in B as well.
 <!-- SECTION:NOTES:END -->
