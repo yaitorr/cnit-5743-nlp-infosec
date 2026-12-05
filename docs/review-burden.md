@@ -56,18 +56,17 @@ rate, sets the review burden.
   and review rates. _To do: no source collected yet._
 - Assumptions to state: time per review, reviewer staffing, conversations per day, and platform size.
 
-**Decision:** _________________
+**Decision:** Moderate budget: about 25 reviews per 1,000 conversations. _(Chosen by David on 2026-12-05.
+The figure is a working value with no source yet.)_
 
-**Suggested decision points**
+**What it allows**, from the equation:
 
-- **A. A sourced range per 1,000 conversations.** Take the published moderator workload and conversation
-  volumes, and turn them into reviews per 1,000 conversations, low to high.
-- **B. Two scenarios.** State capacity separately for a small platform with a few reviewers and a large
-  one with a dedicated trust-and-safety team. The thresholds in section 4 are then given per scenario.
-- **C. Capacity stated as an FPR budget.** Skip absolute reviewer numbers and state the highest FPR
-  reviewers could absorb. Simpler, but it moves the uncertainty into the prevalence assumption.
+- At low, real-platform prevalence, reviews ≈ FPR × N, so 25 per 1,000 allows an FPR of about 2.5%.
+- At PAN-2012's 2.4% prevalence, a perfect detector already uses about 24 of the 25 reviews on true
+  positives. That leaves 1 review for the 976 negatives, an FPR of only about 0.1%.
 
-**Reasoning:** _________________
+**Reasoning:** _To write: why moderate, and the source or assumption behind each end of the range (the
+criterion asks for a range)._
 
 ## 2. Cost of a missed positive versus an unnecessary review (AC #2)
 
