@@ -119,34 +119,62 @@ value chosen here, logging the change.
 - To avoid: m = 5, the median positive length. Speed would then measure segment length, not earliness
   (TASK-10 notes).
 
-**Decision:** a short window, m = 8 to 10 non-empty messages, for PAN-2012. _(Chosen by David on
-2026-12-05.)_
+**Decision:** m = 15 non-empty messages, so p = ln(3)/14 ≈ 0.0785. _(Chosen by David on 2026-12-05. It
+replaces the earlier working range of 8 to 10 after the aggregate count below.)_
 
-| m | p = ln(3)/(m − 1) |
-|---|---|
-| 8 | 0.1569 |
-| 10 | 0.1221 |
+**Evidence.** These are aggregate counts on the PAN-2012 training split only, so the choice is not tuned on
+test data. Positions are non-empty messages. Times come from the logs' HH:MM stamps, at one-minute
+resolution. About 5% of conversations were skipped for missing or backwards times.
 
-Working value for TASK-10: m = 10 (p = ln(3)/9 ≈ 0.1221). _To confirm: 10 or 8. TASK-10 takes a single m,
-and could report m = 8 as a sensitivity check._
+- **The median of 5 is misleading.** 923 of the 2,016 training positives (46%) have a single author: only
+  the offender's side of the chat, often one message. Earliness means little there. So m is set on the
+  1,088 two-author positives. TASK-10 already reports a slice with at least 6 messages and two authors.
+
+| Train split | Count | p25 | Median | p75 | p90 |
+|---|---|---|---|---|---|
+| All positives, length in messages | 2,016 | 1 | 5 | 59 | 114 |
+| Two-author positives, length in messages | 1,088 | 19 | 53 | 101 | 133 |
+| Two-author positives, duration in minutes | those with usable times | 10 | 24 | 47 | 71 |
+| Negatives, length in messages | 64,911 | 3 | 4 | 6 | 35 |
+
+| Share reaching message m | 6 | 8 | 10 | 15 | 20 | 30 |
+|---|---|---|---|---|---|---|
+| All positives | 50% | 47% | 46% | 43% | 41% | 35% |
+| Two-author positives | 89% | 86% | 84% | 79% | 75% | 65% |
+| Negatives | 25% | 24% | 23% | 21% | 19% | 12% |
+
+| Two-author positives: minutes to reach message m | p10 | p25 | Median | p75 | p90 |
+|---|---|---|---|---|---|
+| m = 10 | 1 | 2 | 3 | 5 | 13 |
+| m = 15 | 2 | 3 | 5 | 8 | 17 |
+| m = 20 | 3 | 5 | 7 | 11 | 21 |
+| m = 30 | 6 | 7 | 11 | 17 | 27 |
 
 **Reasoning:**
 
-- **PAN-2012 holds abbreviated chat logs.** Its conversations are segments cut at 25-minute gaps and
-  capped at 150 messages. Positives have a median of 5 non-empty messages, and only 48.4% have 6 or more.
-  On logs this short, Vogt et al.'s m = 90 puts every warning in the flat start of the penalty, so the
-  metric cannot tell a warning at message 1 from one at message 5 (TASK-10 notes).
-- **A short window fits how online grooming unfolds.** Ringenberg et al. (2022, §5.2, §6, §8) find
-  that online grooming moves faster than offline. Risk assessment often starts in the first 20% of a
-  conversation (Black et al., 2015), and sexual content can appear early.
-- **It stays above the median positive length.** Unlike m = 5, the window does not just measure segment
-  length (TASK-10 notes).
-- **This m is for PAN-2012, not for every dataset.** Future practical testing may use more complete or
-  thorough chat logs, such as PANC, which keeps grooming chats at full length (TASK-14), or real platform
-  logs. On full-length conversations, m should be revisited, and an anchor closer to Vogt et al.'s may
-  fit better.
-- **Cost:** results with this m are not directly comparable with Vogt et al. (2021). TASK-10 can report
-  F_latency at m = 90 alongside for comparison.
+- **Balancing chat length.** The point 20% of the way through a two-author positive (the "first 20%" in
+  which risk assessment often starts, per Black et al., 2015, via Ringenberg et al., 2022, §5.2) falls at
+  message 10 at the median, with an interquartile range of 4 to 20. m = 15 sits between the median and the
+  75th percentile. So a warning at a typical conversation's 20% point gets at least half credit, and long
+  conversations are not penalised for being long.
+- **Balancing chat speed.** The same message count means different times in fast and slow chats: message
+  10 comes after 1 minute in a fast chat and after 13 in a slow one. Message 15 is about 5 minutes in at
+  the median (interquartile range 3 to 8), close to 20% of a typical 24-minute chat. m = 10 (about 3
+  minutes) favours fast chats, and m = 20 (about 7 minutes) is lenient on slow ones.
+- **Reachable.** 79% of two-author positives reach message 15, so on PAN-2012 the anchor sits inside the
+  segments, unlike Vogt et al.'s m = 90.
+- **PAN-2012 holds abbreviated chat logs.** Conversations are segments cut at 25-minute gaps and capped at
+  150 messages. Vogt et al.'s m = 90, set on full-length chats, would put most warnings in the flat start
+  of the penalty, where early and late warnings look the same.
+- **Scoped to PAN-2012.** Future practical testing may use more complete or thorough chat logs, such as
+  PANC, which keeps grooming chats at full length (TASK-14), or real platform logs. On those, m should be
+  revisited, possibly toward an anchor closer to Vogt et al.'s.
+- **Cost:** results are not directly comparable with Vogt et al. (2021). TASK-10 can report F_latency at
+  m = 90 alongside for comparison.
+
+**Open suggestion, not decided:** a message count cannot separate fast chats from slow ones. TASK-10 could
+also report time to warning in minutes as a secondary measure. PAN-2012's minute stamps allow it for
+about 95% of conversations.
 
 ## 4. Candidate operating thresholds (AC #4)
 
