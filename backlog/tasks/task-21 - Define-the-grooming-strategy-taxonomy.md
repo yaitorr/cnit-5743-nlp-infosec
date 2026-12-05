@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-11-24T10:36:00Z'
-updated_date: '2026-12-05T12:26:13Z'
+updated_date: '2026-12-05T12:32:50Z'
 labels:
   - track-policy
 milestone: m-1
@@ -38,9 +38,9 @@ TASK-12 requires every d1 question to trace to a strategy in a grooming-strategy
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Taxonomy of grooming and approach strategies versioned in the repo, each with a short definition and what it looks like in chat without quoting real chat text
-- [ ] #2 Each strategy's forms marked as explicit or implicit, with the reason for that framing written down
-- [ ] #3 Sources for the taxonomy cited (starting from Ringenberg et al., 2022)
+- [x] #1 Taxonomy of grooming and approach strategies versioned in the repo, each with a short definition and what it looks like in chat without quoting real chat text
+- [x] #2 Each strategy's forms marked as explicit or implicit, with the reason for that framing written down
+- [x] #3 Sources for the taxonomy cited (starting from Ringenberg et al., 2022)
 - [x] #4 Yai has reviewed that each strategy can be turned into a question d1 can answer
 <!-- AC:END -->
 
@@ -69,4 +69,6 @@ Second review of PR 17 (Yai, 2026-12-05) addressed at David's direction, written
 AC #4 ticked 2026-12-05 by Yai (the reviewer), after three rounds of review on PR 17: every strategy form now has a role and traces to a strategy ID and form, so it can become a d1 question. Whether each question is answerable by d1 in its declared type is checked per question in TASK-12 AC #4. Definition of Done #1 stays unticked for the assignee.
 
 Decisions from the PR 17 review rounds are recorded as decision-25 (taxonomy built on Ringenberg section 5 strategies with IDs; explicit or implicit is a form), decision-26 (roles per form), decision-27 (age evidence is a booster, not a gate) and decision-28 (one alert path, every alert reviewed by a human). Housekeeping on 2026-12-05 at Yai's direction: TASK-12 AC #2 and description reworded for the booster, TASK-13 AC #2 now applies the TASK-25 rule, stale pickup-ready labels removed (TASK-4, TASK-6, TASK-21), and the taxonomy's base-rate item points to the TASK-25 ablation, not TASK-15.
+
+AC #1 to #3 ticked 2026-12-05 at Yai's direction (repo owner), on this evidence: docs/grooming-taxonomy.md gives GS-01 to GS-10 each a section-cited definition and an in-chat description with no chat text (#1); each strategy's forms are marked explicit or implicit, with the reason in the intro and decision-25 (#2); every definition cites its Ringenberg et al. (2022) section and the sources are listed in docs/references/README.md (#3). Definition of Done #1 stays unticked: only David, as the owner, can attest he can explain the decisions without help.
 <!-- SECTION:NOTES:END -->
