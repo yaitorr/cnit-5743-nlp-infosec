@@ -1,10 +1,11 @@
 ---
 id: TASK-22
 title: Frame the review burden and operating threshold
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@dbmn2212'
 created_date: '2026-11-24T10:36:00Z'
-updated_date: '2026-11-25T00:02:00Z'
+updated_date: '2026-12-05T10:49:08Z'
 labels:
   - track-policy
   - pickup-ready
