@@ -57,8 +57,9 @@ def index_class():
 def encoder(fetch_script, index_class):
     """The pinned encoder as the repo-relative path Sentinel is given (decision 10).
 
-    Missing is a skip (nothing to test yet); present at the wrong revision is a failure, so the
-    smoke test can never pass against an encoder other than the pinned one.
+    Missing is a skip (nothing to test yet, unless the switch says it is expected); present at the
+    wrong revision is a failure, so the smoke test can never pass against an encoder other than the
+    pinned one.
     """
     if not fetch_script.DEST.is_dir():
         skip_or_fail(

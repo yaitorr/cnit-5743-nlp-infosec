@@ -114,8 +114,9 @@ uv sync --locked && uv run ruff check . && uv run ruff format --check . && uv ru
   So `tests/test_sentinel_smoke.py` and `tests/test_d1_smoke.py` are skipped there, and Sentinel's own suite
   (`scripts/run_sentinel_tests.py`), `scripts/time_d1.py` and `scripts/measure_sentinel_noise_floor.py`
   run only when a person runs them. The skips are silent, so on a machine that has the environment set
-  `GROOMING_REQUIRE_SENTINEL=1` or `GROOMING_REQUIRE_D1=1`: a missing environment then fails the tests
-  instead of skipping them. CI sets neither.
+  `GROOMING_REQUIRE_SENTINEL=1` (the Sentinel smoke test and the noise-floor test) or
+  `GROOMING_REQUIRE_D1=1` (the d1 smoke test): a missing environment then fails those tests instead of
+  skipping them. CI sets neither. Other tests that need a fetched snapshot still skip.
 - Nothing that needs data runs: CI has no datasets. The hygiene test only checks that none are tracked.
 - Model behavior and experiment results are not checked, only the code around them.
 - `scripts/doctor.py` is covered by its unit tests, not by running its real tool checks on the runner.

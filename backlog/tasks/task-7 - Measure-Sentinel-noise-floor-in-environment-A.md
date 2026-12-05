@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-05T11:55:23Z'
+updated_date: '2026-12-05T12:04:55Z'
 labels:
   - sentinel
   - boilerplate
@@ -89,7 +89,7 @@ Measured Sentinel's batch-size noise floor in environment A: noise_floor = 4.381
 
 Why the log ratio and not the returned score: Sentinel zeroes every score whose log ratio is at most zero and every score below 0.1, so 125 of 200 texts return exactly 0.0 and a rank correlation would tie them, and the 0.1 cut-off is a cliff. Decision-24 (supersedes decision-22) has gates 1a and 1b use the log ratio; decision-23 fixes the comparison conditions and the order in which a gate 1a failure is read (token ids, embeddings, log ratios).
 
-Code: make_texts and the neutral sentences moved to src/grooming_eval/synthetic_topics.py (a golden SHA-256 pins the texts across environments); scripts/measure_sentinel_noise_floor.py; tests/test_synthetic_topics.py and tests/test_measure_sentinel_noise_floor.py. Verification: ruff clean; default env 250 passed, 42 skipped; environment A 272 passed, 20 skipped; eleven mutations of the script and generator, all caught; two full runs gave identical JSON. Reviewed by a quality and a code reviewer sub-agent (code and aggregates only).
+Code: make_texts and the neutral sentences moved to src/grooming_eval/synthetic_topics.py (a golden SHA-256 pins the texts across environments); scripts/measure_sentinel_noise_floor.py; tests/test_synthetic_topics.py and tests/test_measure_sentinel_noise_floor.py; tests/expected_env.py, which adds GROOMING_REQUIRE_SENTINEL=1 so that on a machine meant to have environment A a missing package or encoder fails instead of skipping (the Sentinel smoke test uses it too; CI sets nothing and behaves as before). Verification: ruff clean; default env 258 passed, 42 skipped; environment A 280 passed, 20 skipped, and 47 of 47 Sentinel-related tests pass with the switch on; eleven mutations of the script and generator and four of the switch helper, all caught; two full runs gave identical JSON. Reviewed by quality and code reviewer sub-agents (code and aggregates only).
 
-Limits and follow-ups: one machine (Apple M4) and 200 texts; MPS rows run only the encoder on MPS; the 4.38e-6 limit is tight, and the attention-kernel and thread-count effects in A are not measured; the eleven environment-A tests are skipped silently in CI (an env var could turn the skips into failures); which score the operating threshold is chosen on is open (TASK-11) and gates 2 and 3 depend on it. Written by an agent at Yai's direction; DoD 5 was ticked on Yai's instruction in chat.
+Limits and follow-ups: one machine (Apple M4) and 200 texts; MPS rows run only the encoder on MPS; the 4.38e-6 limit is tight, and the attention-kernel and thread-count effects in A are not measured; CI still skips the environment-A tests, since it has no Sentinel; the four call sites of the switch are verified by running both ways, not by an automated test; tests/test_d1_smoke.py keeps its own copy of skip_or_fail (could use tests/expected_env.py, a TASK-6 file) and tests/test_fetch_d1.py still skips plainly; which score the operating threshold is chosen on is open (TASK-11) and gates 2 and 3 depend on it. Written by an agent at Yai's direction; DoD 5 was ticked on Yai's instruction in chat.
 <!-- SECTION:FINAL_SUMMARY:END -->
