@@ -81,18 +81,17 @@ criterion asks for a range)._
 - The taxonomy's "no automatic punishment, one alert path" rule: every alert goes to a human, so an
   unnecessary review costs time and privacy, not a wrongful sanction.
 
-**Decision:** _________________
+**Decision:** Cost ratio k = 100: one missed positive costs as much as about 100 unnecessary reviews.
+_(Chosen by David on 2026-12-05.)_
 
-**Suggested decision points**
+**What it implies:** catching grooming dominates. Minimising total cost would accept up to about 100
+extra reviews to catch one more positive, far more than the about 25 reviews per 1,000 conversations
+from section 1 allow. So the review budget in section 1 becomes the binding limit: in practice, catch as
+many positives as possible within that budget. TASK-17 can use k = 100 to pick a threshold, but should
+expect the budget to stop it first.
 
-- **A. A stated cost ratio.** "One missed positive is worth k unnecessary reviews", with k argued from
-  the costs above. TASK-17 can then pick the threshold that minimises total cost.
-- **B. Capacity-constrained.** No ratio: catch as many positives as possible within the review capacity
-  from section 1.
-- **C. Recall floor.** Set a minimum share of positives that must be caught, then minimise reviews
-  subject to it.
-
-**Reasoning:** _________________
+**Reasoning:** _To write: why a miss is worth about 100 unnecessary reviews, weighing the harm of a
+missed case against reviewer time, privacy intrusion and alert fatigue._
 
 ## 3. What counts as early (AC #3)
 
