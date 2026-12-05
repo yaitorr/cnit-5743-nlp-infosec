@@ -1,11 +1,11 @@
 ---
 id: TASK-7
 title: Measure Sentinel noise floor in environment A
-status: In Progress
+status: Done
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-05T12:04:55Z'
+updated_date: '2026-12-05T12:26:37Z'
 labels:
   - sentinel
   - boilerplate
