@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-05T19:40:57Z'
+updated_date: '2026-12-05T19:47:01Z'
 labels:
   - sentinel
   - d1
@@ -51,10 +51,10 @@ One environment would simplify the harness but overrides Sentinel's tested depen
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 If code changed: ruff check and pytest pass
-- [ ] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
-- [ ] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
-- [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
+- [x] #1 If code changed: ruff check and pytest pass
+- [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
+- [x] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
+- [x] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
@@ -78,4 +78,6 @@ Layer 2 (2026-12-05, agent, at Yai's direction): scripts/spike_b_compare.py (sco
 Layer 3 (2026-12-05, run on Yai's Mac via Remote Control, at Yai's direction): B built from envs/spike-b/uv.lock (sentence-transformers 6.3.0, transformers 5.23.0, tokenizers 0.23.3, huggingface-hub 2.6.0; torch 2.15.0, numpy 1.26.4, sentinel 2.0.0, Python 3.12.13 as in A); root uv.lock unchanged vs origin/main. Sentinel's suite in B (scripts/run_sentinel_tests.py, pin 66c69854, install identical to checkout, encoder ref at pin): 114 passed, 0 failed. d1 smoke in B (GROOMING_REQUIRE_D1=1): 16 passed. tests/test_spike_b_compare.py with GROOMING_REQUIRE_SENTINEL=1: 52 passed in A, 52 in B. Full suite in B: 351 passed, 1 failed (test_saved_index_does_not_load_from_another_directory: sentence-transformers 6.3 raises FileNotFoundError where 3.4 raised ValueError; load still refused). Compare: gate 1a PASS (max log-ratio diff 0.0, limit 4.381e-6), gate 1b PASS (Spearman 1.0), first differing level None, 0 texts with different token ids, embedding and returned-score differences 0.0. The encoder and d1 had not been fetched in that checkout; both were fetched at their pins into artifacts/models/. Layer 4 fixes at Yai's direction: the smoke test accepts either exception (both say 'not found'); scripts/run_sentinel_tests.py makes --python absolute (not resolved, so a venv's symlinked python stays in its venv), since a relative path failed from inside the Sentinel checkout; the comparer reads token ids through preprocess where sentence-transformers has it (6.x, where tokenize is a deprecated alias that calls preprocess with the same arguments, so the committed B run is unaffected) and tokenize otherwise. Decision-31: adopt the single environment provisionally, pending TASK-26. Result recorded in docs/spike-b-tolerances.md and README.
 
 2026-12-05 (agent, at Yai's direction): work continues in B with A as the reference until TASK-26 (decision-32). Version shims moved to src/grooming_eval/compat.py (encoder_inputs, MISSING_ENCODER_PATH_ERRORS) with tests on fakes in tests/test_compat.py; scripts/test_envs.py runs the suite in A and B with the require-switches. TASK-27 (depends on TASK-26) consolidates into one environment and deletes the shims and the runner.
+
+2026-12-05 (agent, at Yai's direction): DoD 1-4 checked after Yai approved the work. Evidence: ruff check and format pass; scripts/test_envs.py passes in A (346 passed, 16 d1 skips expected in A) and B (362 passed, 0 skipped) on 0b78722, and later commits change only AGENTS.md and results/; the hygiene test passes in both; results/spike_b_gates_1.json (aggregates only) was inspected; reproduction commands are in the README and docs/spike-b-tolerances.md. DoD 5 (owner can explain without help) is left for Yai to attest, per AGENTS.md.
 <!-- SECTION:NOTES:END -->
