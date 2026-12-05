@@ -81,21 +81,22 @@ criterion asks for a range)._
 - The taxonomy's "no automatic punishment, one alert path" rule: every alert goes to a human, so an
   unnecessary review costs time and privacy, not a wrongful sanction.
 
-**Decision:** Cost ratio k = 100: one missed positive costs as much as about 100 unnecessary reviews.
-_(Chosen by David on 2026-12-05.)_
+**Decision:** Cost ratio k = 50: one missed positive costs as much as about 50 unnecessary reviews.
+_(Chosen by David on 2026-12-05, lowered from k = 100 to give more weight to the privacy cost of needless
+reviews.)_
 
-**What it implies:** catching grooming dominates. Minimising total cost would accept up to about 100
-extra reviews to catch one more positive, far more than the about 25 reviews per 1,000 conversations
-from section 1 allow. So the review budget in section 1 becomes the binding limit: in practice, catch as
-many positives as possible within that budget.
+**What it implies:** catching grooming still dominates. Minimising total cost would accept up to about 50
+extra reviews to catch one more positive, which is more than the about 25 reviews per 1,000 conversations
+from section 1 allow. So the review budget in section 1 may still be the binding limit, and TASK-17 will
+show whether it is.
 
 If d1's probabilities are calibrated (TASK-17), the cost-minimising rule is to flag when the probability
-exceeds 1/(1 + k) = 1/101 ≈ 0.0099. A threshold that low is likely to flag more than 25 conversations per
-1,000 (TASK-17 will show how many), so section 4 should take the stricter of the two: the threshold from k, or the one the section 1
-budget allows.
+exceeds 1/(1 + k) = 1/51 ≈ 0.0196 (about 2%). Section 4 takes the stricter of the two: the threshold from
+k, or the one the section 1 budget allows.
 
-**Reasoning:** _To write: why a miss is worth about 100 unnecessary reviews, including the privacy cost of
-a needless review, reviewer time and alert fatigue._
+**Reasoning:** _To write: why a miss is worth about 50 unnecessary reviews, and why 100 was too high. The
+reason given so far is privacy: every needless review exposes an innocent child's conversation to a
+reviewer. Reviewer time and alert fatigue also belong here._
 
 ## 3. What counts as early (AC #3)
 
