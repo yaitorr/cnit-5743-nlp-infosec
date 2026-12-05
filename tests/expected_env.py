@@ -3,8 +3,7 @@
 A test that needs Sentinel (environment A) cannot run in CI or in the default environment, so it
 skips there. On a machine that *is* meant to have environment A, a skip hides a broken install: the
 suite ends green and nothing was checked. Setting ``GROOMING_REQUIRE_SENTINEL=1`` there turns those
-skips into failures. It mirrors ``GROOMING_REQUIRE_D1``, which ``test_d1_smoke.py`` implements
-itself.
+skips into failures. ``GROOMING_REQUIRE_D1=1`` does the same for the d1 environment.
 
 Hardware that a machine may simply lack (MPS, say) is not an environment and stays a plain skip.
 """
@@ -15,6 +14,7 @@ from typing import NoReturn
 import pytest
 
 REQUIRE_SENTINEL = "GROOMING_REQUIRE_SENTINEL"
+REQUIRE_D1 = "GROOMING_REQUIRE_D1"
 
 
 def skip_or_fail(reason: str, variable: str) -> NoReturn:
