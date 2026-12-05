@@ -1,7 +1,9 @@
 """The switch that turns a skipped environment-A test into a failure where A is expected."""
 
 import pytest
-from expected_env import REQUIRE_SENTINEL, skip_or_fail
+from expected_env import REQUIRE_D1, REQUIRE_SENTINEL, skip_or_fail
+
+SWITCHES = pytest.mark.parametrize("variable", [REQUIRE_SENTINEL, REQUIRE_D1])
 
 
 def outcome(variable: str) -> str:
@@ -23,14 +25,16 @@ def outcome(variable: str) -> str:
     return "returned"
 
 
-def test_it_skips_when_the_variable_is_not_set(monkeypatch):
-    monkeypatch.delenv(REQUIRE_SENTINEL, raising=False)
-    assert outcome(REQUIRE_SENTINEL) == "skipped"
+@SWITCHES
+def test_it_skips_when_the_variable_is_not_set(monkeypatch, variable):
+    monkeypatch.delenv(variable, raising=False)
+    assert outcome(variable) == "skipped"
 
 
-def test_it_fails_when_the_variable_is_one(monkeypatch):
-    monkeypatch.setenv(REQUIRE_SENTINEL, "1")
-    assert outcome(REQUIRE_SENTINEL) == "failed"
+@SWITCHES
+def test_it_fails_when_the_variable_is_one(monkeypatch, variable):
+    monkeypatch.setenv(variable, "1")
+    assert outcome(variable) == "failed"
 
 
 @pytest.mark.parametrize("value", ["", "0", "true", "yes"])

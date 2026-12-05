@@ -14,15 +14,14 @@ debugging in their own terminal can opt out explicitly:
 Coding agents must not set it.
 """
 
-import os
-
 from grooming_eval.data import Conversation, Message
+from grooming_eval.show_chat import show_chat
 
 REDACTED = "<chat content redacted; GROOMING_SHOW_CHAT=1 shows it, for people at a terminal only>"
 
 
 def explain(op: str, left: object, right: object) -> list[str] | None:
-    if os.environ.get("GROOMING_SHOW_CHAT") == "1":
+    if show_chat():
         return None
     if op == "==" and isinstance(left, (Message, Conversation)) and type(left) is type(right):
         return [f"{type(left).__name__} == {type(right).__name__}: records differ", REDACTED]

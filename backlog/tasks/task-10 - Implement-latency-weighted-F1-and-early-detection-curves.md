@@ -3,8 +3,8 @@ id: TASK-10
 title: Implement latency-weighted F1 and early-detection curves
 status: To Do
 assignee: []
-created_date: 2026-11-18 11:01
-updated_date: '2026-11-25T00:08:00Z'
+created_date: '2026-11-18T11:01:00Z'
+updated_date: '2026-12-05T21:18:13Z'
 labels:
   - metrics
   - track-tech
@@ -52,4 +52,6 @@ Decision (from the TASK-10 latency penalty options doc, 2026-11-24):
 Policy input: TASK-22 recommends what counts as early (how many messages in) and candidate false-positive rates for the curve. Read it when setting p and the curve's operating point. This is a recommendation, not a dependency; TASK-10 does not wait on it.
 
 Input from TASK-2 (see docs/pan2012-structure.md). Position unit is non-empty messages. Median conversation is 4 non-empty messages (positives: median 5, mean 33.5). Spike B gate 3 is zero flipped decisions, which the metric's median-based speed term makes hard to bound otherwise. Open: whether single-author conversations stay in the evaluation (changes both metrics).
+
+2026-12-05 (agent, at Yai's direction, from TASK-9): the harness (grooming_eval.harness) gives ScoredConversation(id, split, label, has_multiple_authors, scores) records and first_flag(scores, threshold), which flags at score >= threshold. A helper that picks the threshold at a fixed false-positive rate must use the same >= rule and handle ties: many negatives score exactly 0.0 (Sentinel clips, and skewness is 0.0 below 10 messages), so the rate reachable just above a tied value can jump. Acceptance criteria unchanged.
 <!-- SECTION:NOTES:END -->

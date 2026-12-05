@@ -44,6 +44,12 @@ WEATHER = [
 MAX_SENTENCES = 20
 
 
+INDEX_SIZE = 8
+"""How many sentences of each topic the detector tests put in an index; the rest are held out."""
+INDEX_COOKING, HELD_OUT_COOKING = COOKING[:INDEX_SIZE], COOKING[INDEX_SIZE:]
+INDEX_WEATHER, HELD_OUT_WEATHER = WEATHER[:INDEX_SIZE], WEATHER[INDEX_SIZE:]
+
+
 def make_texts(n: int, seed: int = 0) -> list[str]:
     """``n`` unique, neutral texts of every length from one sentence to ``MAX_SENTENCES``.
 

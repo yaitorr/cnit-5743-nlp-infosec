@@ -1,10 +1,12 @@
 ---
+superseded_by: decision-37
+updated_date: '2026-12-05T21:10:34Z'
 id: decision-7
 title: >-
   Real chat text never reaches test output; the redaction opt-out is for people
   only
 date: '2026-11-30T19:03:46Z'
-status: accepted
+status: superseded
 ---
 ## Context
 
