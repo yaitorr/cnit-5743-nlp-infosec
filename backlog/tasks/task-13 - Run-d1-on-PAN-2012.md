@@ -3,8 +3,8 @@ id: TASK-13
 title: Run d1 on PAN-2012
 status: To Do
 assignee: []
-created_date: 2026-11-18 11:01
-updated_date: '2026-11-24T10:38:00Z'
+created_date: '2026-11-18T11:01:00Z'
+updated_date: '2026-12-05T11:13:44Z'
 labels:
   - d1
   - experiment
@@ -14,6 +14,7 @@ dependencies:
   - TASK-9
   - TASK-10
   - TASK-12
+  - TASK-25
 type: task
 ordinal: 13000
 ---
