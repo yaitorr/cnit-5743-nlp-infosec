@@ -52,7 +52,7 @@ rate, sets the review burden.
 **Inputs**
 
 - The equation above, which turns a capacity into an FPR budget.
-- Moderator workload: Barrett (2020), the only source collected so far.
+- Moderator workload: Barrett (2020). Platform scale: Roblox (2025a, 2025b).
 - Assumptions to state: time per review, reviewer staffing, conversations per day, and platform size.
 
 **Decision:** a range of 10 to 50 reviews per 1,000 conversations, with a working value of about 25.
@@ -86,7 +86,12 @@ _(Chosen by David on 2026-12-05.)_
   shift. Another, on a queue that needed painstaking review in several languages, describes 60 to 80
   items a day. Facebook says its contractors do not enforce quotas. Those items are single pieces of
   content, so a whole-chat review is closer to the painstaking end, and the assumed 100 to 160 a day
-  may be optimistic. No source gives reviews per 1,000 conversations directly, so the range rests on the
+  may be optimistic.
+- **Scale context.** Roblox (2025a, 2025b) reports an average of 6.1 billion chat messages a day and
+  97.8 million daily active users (first quarter of 2025). Cases its Sentinel system flags are reviewed
+  by trained analysts, but Roblox publishes no count of human reviews or reviewers. That is the scale a
+  successful system might eventually face, far beyond a small testing team.
+- **No direct source.** No source gives reviews per 1,000 conversations, so the range rests on the
   assumptions above.
 
 ## 2. Cost of a missed positive versus an unnecessary review (AC #2)
@@ -297,3 +302,7 @@ acceptable at the testing stage.
 - Barrett, P. M. (2020). *Who moderates the social media giants? A call to end outsourcing*. NYU Stern
   Center for Business and Human Rights.
   <https://bhr.stern.nyu.edu/publication/who-moderates-the-social-media-giants-a-call-to-end-outsourcing/>
+- Roblox. (2025a, July 9). *How Roblox uses AI to moderate content on a massive scale*. Roblox newsroom.
+  <https://about.roblox.com/newsroom/2025/07/roblox-ai-moderation-massive-scale>
+- Roblox. (2025b, August 7). *Open sourcing Roblox Sentinel: Our approach to preemptive risk detection*.
+  Roblox newsroom. <https://about.roblox.com/newsroom/2025/08/open-sourcing-roblox-sentinel-preemptive-risk-detection>
