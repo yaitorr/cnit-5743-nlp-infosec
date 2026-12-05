@@ -87,11 +87,15 @@ _(Chosen by David on 2026-12-05.)_
 **What it implies:** catching grooming dominates. Minimising total cost would accept up to about 100
 extra reviews to catch one more positive, far more than the about 25 reviews per 1,000 conversations
 from section 1 allow. So the review budget in section 1 becomes the binding limit: in practice, catch as
-many positives as possible within that budget. TASK-17 can use k = 100 to pick a threshold, but should
-expect the budget to stop it first.
+many positives as possible within that budget.
 
-**Reasoning:** _To write: why a miss is worth about 100 unnecessary reviews, weighing the harm of a
-missed case against reviewer time, privacy intrusion and alert fatigue._
+If d1's probabilities are calibrated (TASK-17), the cost-minimising rule is to flag when the probability
+exceeds 1/(1 + k) = 1/101 ≈ 0.0099. A threshold that low is likely to flag more than 25 conversations per
+1,000 (TASK-17 will show how many), so section 4 should take the stricter of the two: the threshold from k, or the one the section 1
+budget allows.
+
+**Reasoning:** _To write: why a miss is worth about 100 unnecessary reviews, including the privacy cost of
+a needless review, reviewer time and alert fatigue._
 
 ## 3. What counts as early (AC #3)
 
