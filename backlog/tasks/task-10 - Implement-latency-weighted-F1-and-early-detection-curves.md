@@ -1,10 +1,11 @@
 ---
 id: TASK-10
 title: Implement latency-weighted F1 and early-detection curves
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-05T21:18:13Z'
+updated_date: '2026-12-06T21:54:39Z'
 labels:
   - metrics
   - track-tech
@@ -39,6 +40,17 @@ Latency-weighted F1 (Vogt et al., 2021) is the main metric because it discounts 
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Agent drives at Yai's direction (AGENTS.md, decision-8), in layers with a checkpoint after each.
+1. Contract: src/grooming_eval/metrics/latency.py, pure Python. DEFAULT_P = ln(3)/89, p_from_anchor(m), latency_penalty(l, p), speed(latencies, p) (None if empty), latency_f1(labels, flagged_at, *, p) -> LatencyF1(tp, fp, fn, precision, recall, f1, speed, f_latency), threshold_at_fpr(negative_scores, max_fpr) -> OperatingPoint(threshold, fpr, n_flagged, n_negatives), flag_rate_by_k(flagged_at, max_messages) -> FlagRates, detection_curve(labels, flagged_at) -> DetectionCurve(positives, negatives). Checkpoint: walk through the penalty, speed and F_latency calculation together.
+2. Tests: tests/test_latency_metrics.py (AC1 hand example and edges, tie handling at the threshold, curve properties, validation). Checkpoint: the hand example together.
+3. Implementation until ruff, pytest and scripts/test_envs.py pass in A and B. Checkpoint.
+4. docs/latency-metrics.md, Backlog decisions, adversarial reviewers, PR (ask before pushing).
+Settled with Yai 2026-12-06: plain-value inputs; curve denominator is all positives; threshold is the lowest with train FPR <= target and reports the FPR reached; speed None without TPs; PANC assumed unavailable; counts reported with rates; flag_rate_by_k public. Formulas checked against Vogt et al. (2021) Sec. 3.1, 3.2.2, 5.1.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
@@ -54,4 +66,6 @@ Policy input: TASK-22 recommends what counts as early (how many messages in) and
 Input from TASK-2 (see docs/pan2012-structure.md). Position unit is non-empty messages. Median conversation is 4 non-empty messages (positives: median 5, mean 33.5). Spike B gate 3 is zero flipped decisions, which the metric's median-based speed term makes hard to bound otherwise. Open: whether single-author conversations stay in the evaluation (changes both metrics).
 
 2026-12-05 (agent, at Yai's direction, from TASK-9): the harness (grooming_eval.harness) gives ScoredConversation(id, split, label, has_multiple_authors, scores) records and first_flag(scores, threshold), which flags at score >= threshold. A helper that picks the threshold at a fixed false-positive rate must use the same >= rule and handle ties: many negatives score exactly 0.0 (Sentinel clips, and skewness is 0.0 below 10 messages), so the rate reachable just above a tied value can jump. Acceptance criteria unchanged.
+
+2026-12-06 (agent, at Yai's direction): layers 1-3 done. src/grooming_eval/metrics/latency.py implements the contract; tests/test_latency_metrics.py has 64 tests (AC1 hand example 6 TPs at 1,1,45,45,90,90 + FN 1 + FP 2 at message 1 gives F1 0.8, speed 0.7349, F_latency 0.5879). ruff and pytest pass; scripts/test_envs.py passes in A and B (540 passed, 4 skipped: no PAN-2012 data in the worktree). One-off check, not in the suite: 10 deliberate bugs, 9 caught; the survivor (F_latency = F1 when speed is None) is equivalent, since F1 is 0 without true positives. Formulas checked against Vogt et al. (2021) Sec. 3.1, 3.2.2, 5.1.
 <!-- SECTION:NOTES:END -->
