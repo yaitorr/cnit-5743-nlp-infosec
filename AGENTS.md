@@ -59,6 +59,12 @@ defend every part of it, whoever typed the code.
 - **An agent always works on behalf of the task's assignee.** Any proposal (a design choice, a pin, a new
   dependency, a change to another task's notes, a change to this file) is discussed with the assignee before
   the agent goes ahead. Nothing is settled by being written into code, Backlog or a PR first.
+- **Check every task plan against the project brief before proposing it.** The brief
+  ([Project brief: catching grooming early](https://claude.ai/artifact/A7Gyv4UFcm1QrJzwdU8foy)) sets the
+  project's questions: how early, who is wrongly flagged, and what is retained. Say which of them the plan
+  serves, what later tasks will reuse from it, and anything the brief asks for that no task covers (propose a
+  task for it; do not widen the current one). The brief predates later decisions; where they differ, Backlog
+  decisions win, and the plan says so.
 - **Default:** agents explain options and review. They do not author core logic unprompted.
 - **When the task's assignee asks an agent to drive a task,** the agent may write the implementation, core
   logic included. The assignee still sets the direction, and the agent works like this:
