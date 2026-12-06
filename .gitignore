@@ -28,7 +28,7 @@ artifacts/*
 # Per-conversation outputs go under results/private/.
 results/private/
 
-# Local build of the static results site (published from CI to the gh-pages branch).
+# Local build of the static results site (CI deploys it with the GitHub Pages actions).
 site/
 __marimo__/
 

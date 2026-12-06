@@ -38,7 +38,13 @@ def _():
 
     # results/ sits next to notebooks/; resolve from this file so cwd doesn't matter.
     results_dir = Path(__file__).resolve().parents[1] / "results"
-    result_files = sorted(results_dir.glob("*.csv"))
+    # Aggregates are committed as JSON or CSV. Only top-level files count, so
+    # nothing inside results/private/ is ever listed.
+    result_files = sorted(
+        path
+        for path in results_dir.iterdir()
+        if path.is_file() and path.suffix in {".csv", ".json"}
+    )
     return (result_files,)
 
 
