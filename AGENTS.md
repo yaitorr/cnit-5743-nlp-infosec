@@ -15,7 +15,17 @@ only when a tool is missing or a command fails.
   `GROOMING_SHOW_CHAT=1`. **Agents never set it**, and never print real messages by any other route:
   their command output reaches an outside service and can end up in a PR. Look at raw data through counts
   and `(conversation id, line)` addresses, not text.
-- Commit aggregate results only. Per-conversation outputs go in `results/private/` (git-ignored).
+- Commit statistics over conversations at any granularity: counts, rates, curves and score distributions,
+  including ROC or precision-recall curves drawn at the observed scores, as long as they are not in dataset
+  order and carry no other per-conversation attribute.
+- A row per conversation, message or author is per-conversation output, with or without an id (for example a
+  score per conversation in dataset order, a prefix-by-prefix score trajectory, or a row with a conversation's
+  length or timestamps). It goes in `results/private/` (git-ignored).
+- No committed file, aggregate or not, contains text, tokens or author names from the chats, so no n-gram,
+  vocabulary or top-token tables.
+- Why: the datasets have no license to redistribute and may contain real minors' conversations
+  (`data/README.md`), so they and anything that can reconstruct them (embeddings, indexes) stay out.
+  Statistics over conversations neither redistribute the corpus nor expose its text.
 - Ask before pushing to GitHub or changing repository settings.
 
 ## Notebooks and the published results site

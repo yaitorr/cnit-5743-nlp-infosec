@@ -4,7 +4,7 @@ title: Evaluate the Sentinel-to-d1 cascade
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-05T19:40:58Z'
+updated_date: '2026-12-06T21:45:49Z'
 labels:
   - experiment
   - cascade
@@ -43,4 +43,6 @@ Sentinel screens everything and d1 takes a closer look at what Sentinel flags. T
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-05 (agent, at Yai's direction, from TASK-8): AC 1's two-stage file handoff exists because Sentinel and d1 lived in separate environments. Spike B found them compatible in one environment (decision-31, provisional on TASK-26), and TASK-27 consolidates into it. If TASK-26 passes before this task starts, the cascade can run in one process and AC 1 should be revised with the owner first.
+
+2026-12-06 (agent, at Yai's direction): report aggregate results in the sweep file format TASK-11 sets, so notebooks/overview.py can compare detectors on the same grid (decision-39).
 <!-- SECTION:NOTES:END -->
