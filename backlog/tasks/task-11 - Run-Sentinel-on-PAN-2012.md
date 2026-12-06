@@ -4,7 +4,7 @@ title: Run Sentinel on PAN-2012
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-06T21:35:32Z'
+updated_date: '2026-12-06T21:52:23Z'
 labels:
   - sentinel
   - experiment
@@ -35,8 +35,8 @@ First early-detection results for index matching. The default aggregator has a 1
 - [ ] #3 Operating threshold set at a fixed low false-positive rate using train or validation data only
 - [ ] #4 Aggregate results committed under results/; per-conversation scores only under results/private/
 - [ ] #5 Sweep grid (parameters and values) recorded in the task notes before the first run, with values fixed in advance rather than taken from observed scores
-- [ ] #6 Aggregate metrics over that grid committed under results/, in a file format documented for TASK-13 and TASK-18 to reuse
-- [ ] #7 Default and top_k_mean results, read from the committed sweep, shown in notebooks/overview.py, with test-set exploration kept visibly apart from the reported operating point
+- [ ] #6 Aggregate metrics over that grid committed under results/, each with its n (denominator) and numerator, in a file format documented for TASK-13 and TASK-18 to reuse
+- [ ] #7 Default and top_k_mean results, read from the committed sweep, shown in notebooks/overview.py, with values over fewer than 10 conversations greyed out and labelled, and test-set exploration kept visibly apart from the reported operating point
 <!-- AC:END -->
 
 ## Definition of Done
