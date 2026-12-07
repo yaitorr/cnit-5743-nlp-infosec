@@ -99,9 +99,11 @@ This section is analysis, not settled law. Each point says what it rests on.
     - **So:** as far as we can find, a mistaken report cannot be withdrawn or corrected at NCMEC once sent. That makes accuracy before sending the main protection, which supports keeping human review and the k = 50 review cost (section 2).
 
 **Is the information deleted?** Not by default.
-- No law requires a platform to delete a cleared false positive promptly.
-- COPPA (users under 13) requires deletion once the data is no longer reasonably necessary, on the timeframe in the operator's posted policy. That is not immediate.
-- For users 13 and over, no federal rule requires it. Some state privacy laws give a right to delete on request, but a person who was never told they were flagged will not ask. *Which states, and whether moderation records are exempt, is still to check.*
+- None of the rules we checked sets a deadline for deleting a cleared false positive. They set a standard ("no longer than reasonably necessary") and leave the timeframe to the platform:
+  - **COPPA (users under 13).** A child's information may be kept only as long as reasonably necessary for the purpose it was collected for, and "may not be retained indefinitely". The operator writes its own retention policy, with the deletion timeframe, and posts it. *(16 C.F.R. 312.10, eCFR, read 2026-12-07.)*
+  - **California (CCPA, users of any age).** A business must disclose how long it keeps each category of personal information, and "shall not retain" it longer than reasonably necessary for the disclosed purpose. Collection, use and retention must be "reasonably necessary and proportionate". *(Cal. Civ. Code 1798.100(a)(3) and (c), CCPA text as published by Sidley, read 2026-12-07.)* A consumer may ask for deletion, but the business may refuse where it needs the data for security and integrity or to comply with a legal obligation (1798.105(d)). A child-safety review plausibly falls under security, though we found no ruling on that. And a person who was never told they were flagged will not ask.
+  - **The reporting statute** sets a minimum for *reported* content (kept at least a year, 18 U.S.C. 2258A(h) as amended by the REPORT Act), not a maximum. It says nothing about content that was reviewed and never reported.
+  - The United States has no general federal privacy law with a retention limit for users 13 and over. *Other states' laws (Virginia, Colorado, and so on) are not yet checked.*
 - Logs, backups and any index or training set the chat entered can outlive the platform's main copy.
 - A reported chat is kept at least a year, and copies with NCMEC and law enforcement follow their own rules.
 
@@ -162,6 +164,8 @@ This section is analysis, not settled law. Each point says what it rests on.
 - Courthouse News, Roblox $12.2M Alabama settlement (2026-04).
 - Reclaim The Net, KOSA tracker (updated 2026-11-04). Advocacy site.
 - 18 U.S.C. 2258A (as amended by the REPORT Act), uscode.house.gov / govinfo.gov.
+- 16 C.F.R. 312.10, eCFR (current text).
+- Cal. Civ. Code 1798.100, 1798.105 (CCPA as amended by the CPRA), text as published by Sidley Austin; official text at leginfo.legislature.ca.gov.
 - NCMEC, CyberTipline Reporting API technical documentation, report.cybertip.org/ispws/documentation.
 - Perkins Coie, "Can providers be sued for mistaken CSAM reports? Maybe, says new ruling" (2025), on *Lawshe v. Verizon*, No. 24-137 (M.D. Fla. 2025-02-28). Read the opinion before citing.
 - Spodek Law Group, "Can a CyberTipline report be removed from federal databases?" (undated). Defence firm's marketing page; pointer only.
