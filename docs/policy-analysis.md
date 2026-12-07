@@ -186,7 +186,7 @@ This section is analysis, not settled law. Each point says what it rests on.
 **What it means for us:**
 - A platform age signal could replace d1's age-evidence question (q01), which is the booster in our alert rule (decision-27). That would trade inference from chat for a stored age check, a privacy cost of its own.
 - Age bands change the threat model. A groomer now has to pass as a near-peer, or move the child to another app. That makes media progression (GS-05) more important than our low weight (decision-66) assumes. **Worth raising:** keep the weight and note it as a limitation, or test it in an ablation.
-  - **Decided (David, 2026-12-07):** test it and note it as a limitation. Added to the alert rule as ablation 3 (q08 at 0.3 instead of 0.1) and to its limitations (PR 33). *Caveat:* the rule allows one weight revision on validation data before the test, then fixes the weights (decision-54, 67). A weight change suggested by test results goes to a later version, so it is not tuned on the test set.
+  - **Decided (David, 2026-12-07):** test it and note it as a limitation. Added to the alert rule as ablation 3 (q08 at 0.3 instead of 0.1) and to its limitations (PR 33). *Caveat:* the rule allows one weight revision on validation data before the test, then fixes the weights (docs/alert-rule.md, the alert-alone check). A weight change suggested by test results goes to a later version, so it is not tuned on the test set.
 - PAN-2012 predates all of this, so our results describe chat without age gates.
 
 ## 5. Draft recommendations (for David to accept, change or drop)
