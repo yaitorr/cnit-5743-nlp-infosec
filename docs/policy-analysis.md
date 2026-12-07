@@ -1,0 +1,91 @@
+# Policy analysis: COPPA, the Roblox litigation, age assurance and NCMEC reporting (draft outline)
+
+**Status:** first-pass outline. Claude Code wrote it on 2026-12-07 at David's direction (policy lead). The analysis and every recommendation are David's to make. Facts carry a source and the date it was read. Where a source is secondary or partisan, the text says so. Nothing here is legal advice.
+
+**Why this exists:** the project brief gives David the policy analysis (COPPA, the Roblox litigation, age-assurance mandates, NCMEC reporting) and asks what a review threshold means "for kids, for the people wrongly flagged, and under the law". No Backlog task covers it yet.
+
+**Brief questions served:**
+- **What is retained:** COPPA retention limits and the REPORT Act's preservation rule.
+- **Who is wrongly flagged:** the review threshold, and what follows from a report.
+- **How early:** the reporting trigger, and what early detection is worth to a platform under legal pressure.
+
+## 1. The legal pressure on platforms (why detection matters now)
+
+- **MDL 3166**, *In re Roblox Corporation Child Sexual Exploitation and Assault Litigation*. N.D. Cal., Judge Richard Seeborg, centralized December 12, 2025.
+  - Per a secondary tracker updated 2026-12-01: about 203 cases pending, no motion-to-dismiss ruling, and no bellwether trial scheduled.
+  - Roblox and Discord moved to compel arbitration, with a hearing set for 2027-01-13. Separately, the Ninth Circuit held (2026-09-03) that Roblox waived arbitration in a parent's class action.
+  - *Source: mdlupdate.com, a law-firm marketing site. Verify against the docket before citing figures.*
+- **State attorneys general** have sued in 11 states, and two counties have sued.
+  - Suing states: Louisiana, Kentucky, Texas, Florida, Iowa, Tennessee, Nebraska, Oklahoma, Indiana, Arkansas, New Hampshire.
+  - Suing counties: Los Angeles and San Diego.
+  - Several states have settled with payments to the state, among them Nevada ($10M), Alabama ($12.2M, also reported by Courthouse News) and Mississippi ($9M plus $5M). *Same secondary source. Only the Alabama figure has a news source so far.*
+- **The platform's response:**
+  - Roblox open-sourced Sentinel (2025-08-07). It says Sentinel helped it submit about 1,200 reports to NCMEC in the first half of 2025, and that analysts review flagged cases.
+  - Since January 2026, Roblox requires facial age estimation (Persona) or ID to use chat. Chat is limited to the user's own age band and the bands next to it.
+  - *Sources: Roblox newsroom, 2025-08-07; TechCrunch, 2026-01-07.*
+- **For our project:** detection is partly a liability defense, which pushes toward more alerts and more stored evidence. Our offline evaluation should not inherit that bias without saying so.
+
+## 2. NCMEC reporting (18 U.S.C. § 2258A, as amended by the REPORT Act, Pub. L. 118-59, 2024)
+
+- **What must be reported.** Providers with actual knowledge must report apparent child sexual abuse material. Since 2024 that also covers apparent child sex trafficking (§ 1591, involving a minor) and **online enticement of a minor (§ 2422(b))**. Grooming that reaches enticement is now a mandatory report. *Source: Pub. L. 118-59 § 4(a)(1), read 2026-11-29.*
+- **Preservation.** Reported content must be kept for **1 year** (it was 90 days), may be kept longer voluntarily, and must be stored securely in line with NIST practice. *Source: § 3.*
+- **Penalties.** Failing to report can cost up to $850,000 for a first offence and $1,000,000 for a later one at providers with 100M+ monthly users ($600,000 and $850,000 below that). *Source: § 4(a)(2). The trigger for each tier should be checked in § 2258A(e).*
+- **No duty to search.** § 2258A(f) says the statute does not require a provider to monitor users or content. *To verify against the current U.S. Code text.*
+- **Scale.** NCMEC received 21.3M CyberTipline reports in 2025. Online enticement reports reached 1.4M, up 156% from 2024. *Source: NCMEC, 2026-03-31.*
+
+**Questions for David** (these tie to decisions 28 and 54 and to TASK-25):
+1. A detector score is suspicion, not "actual knowledge". The human review that decision-28 requires is the point where a platform gains knowledge and a reporting duty starts. Does a lower review threshold therefore create more reporting obligations, as well as more reviews?
+2. A report brings one year of preservation. Every true positive at review means a minor's conversation kept for at least a year. How does that weigh against COPPA's retention limits (section 3)?
+3. A wrongful report is a false accusation sent to law enforcement. Is the false-positive cost to a person (TASK-23) higher than the review cost k = 50 assumed (decision-52)?
+
+## 3. COPPA (16 C.F.R. Part 312, amended 2025)
+
+- **Dates.** The amendments were published 2025-04-22 and took effect 2025-06-23. Operators had to comply by **2026-04-22**. The FTC has said it is eager to enforce them.
+- **Retention.** Children's personal information may be kept only as long as reasonably necessary for the purpose it was collected for, then deleted. Indefinite retention is banned. Operators must post a written retention policy giving the purpose, the business need and a deletion timeframe.
+- **Security.** Operators need a written information-security program with annual risk assessments.
+- **Third parties.** Disclosing children's data to third parties needs separate parental consent. The FTC says AI training is not "integral" to the service.
+- **Age verification.** An FTC policy statement (2026-02-25) limits enforcement when children's data is used only for age verification without parental consent. A rulemaking on age-verification mechanisms is planned.
+- *Sources: Davis Polk client update, read 2026-12-07; Federal Register 90 FR 16918 (2025-04-22). Cite the Federal Register for the final text.*
+
+**What it means for the two designs** (our findings: TASK-29 prep, decision-65, docs/alert-rule.md):
+- **Sentinel:** a saved index keeps the raw text of every example conversation (corpus.json) beside the embeddings. If those are children's chats, the index is a store of children's personal information. It needs a stated purpose and a deletion timeframe, and growing the index from new cases runs against "no longer than necessary".
+- **d1:** it reads only the current conversation and keeps nothing itself. Retention then depends on the platform's own logs, not on the detector.
+- **Training on unflagged chats** (your TASK-24 note): this is probably hard to square with the retention rule and with the separate consent the rule requires for AI training by a third party.
+
+**Questions for David:**
+1. Does chat content count as a child's personal information under COPPA in our setting (users under 13)? *To verify: the definition and the "support for internal operations" exception, which may cover safety uses.*
+2. Should the report recommend a deletion timeframe for a detection index, and for unflagged chats?
+
+## 4. Age assurance
+
+- **Roblox:** facial age estimation or ID is required for chat since January 2026. Roblox and Persona say the images are deleted after the check. There are six age bands, and users chat only within their own band and the bands next to it. *Source: TechCrunch, 2026-01-07.*
+- **Texas SB 2420** (App Store Accountability Act): app stores must verify age and get parental consent for minors. A district court blocked it in December 2025. The Fifth Circuit stayed that block in June 2026, and the Supreme Court declined to step in on 2026-07-06, so the law is enforceable while the litigation continues. Utah and Louisiana have similar laws. *Sources: SCOTUSblog, 2026-07-06; FPF comparison chart, 2026-06.*
+- **Federal:** neither KOSA (S.1748) nor the House KIDS Act (H.R. 7757) is law. The House passed the KIDS Act on 2026-06-29. In the Senate, KOSA was reported on 2026-08-05 and a unanimous-consent vote was blocked on 2026-09-30. *Source: Reclaim The Net tracker, updated 2026-11-04. It is an advocacy site, so confirm on congress.gov.*
+
+**What it means for us:**
+- A platform age signal could replace d1's age-evidence question (q01), which is the booster in our alert rule (decision-27). That would trade inference from chat for a stored age check, a privacy cost of its own.
+- Age bands change the threat model. A groomer now has to pass as a near-peer, or move the child to another app. That makes media progression (GS-05) more important than our low weight (decision-66) assumes. **Worth raising:** keep the weight and note it as a limitation, or test it in an ablation.
+- PAN-2012 predates all of this, so our results describe chat without age gates.
+
+## 5. Draft recommendations (for David to accept, change or drop)
+
+1. **Human review before any report.** Every alert goes to a human (decision-28), and a report to NCMEC starts only after review, which is also when the duty attaches.
+2. **Retention by design.**
+   - Prefer detectors that keep no example corpus, or keep embeddings without text, and say how much inversion risk remains (TASK-16).
+   - Delete unflagged chats after scoring.
+   - Keep reported content for the REPORT Act's year, and no longer.
+3. **Set the threshold with both costs in view.** A review threshold sets the number of reviews, and through them the number of reports and preserved conversations. Report both (TASK-17, TASK-22).
+4. **Watch the age gate.** Age bands move risk toward app switching and off-platform contact. Detection weights should follow.
+
+## Sources (read 2026-12-07 unless noted)
+
+- REPORT Act, Pub. L. 118-59 (2024), govinfo.gov (read 2026-11-29).
+- 16 C.F.R. Part 312 amendments, 90 FR 16918 (2025-04-22), federalregister.gov.
+- Davis Polk, "FTC prioritizes COPPA enforcement as new compliance obligations take effect" (2026).
+- NCMEC, "The work never stops: first look at NCMEC's 2025 data" (2026-03-31).
+- Roblox, "Open-sourcing Roblox Sentinel" (2025-08-07).
+- TechCrunch, "Roblox now requires all users globally to complete age checks to access chat" (2026-01-07).
+- SCOTUSblog, "Supreme Court allows Texas to enforce law requiring age verification…" (2026-07-06).
+- mdlupdate.com, MDL 3166 tracker (updated 2026-12-01). Secondary, so verify on the docket.
+- Courthouse News, Roblox $12.2M Alabama settlement (2026-04).
+- Reclaim The Net, KOSA tracker (updated 2026-11-04). Advocacy site.
