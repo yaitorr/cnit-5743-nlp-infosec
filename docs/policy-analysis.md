@@ -7,7 +7,7 @@
 **Brief questions served:**
 - **What is retained:** COPPA retention limits and the REPORT Act's preservation rule.
 - **Who is wrongly flagged:** the review threshold, and what follows from a report.
-- **How early:** the reporting trigger, and what early detection is worth to a platform under legal pressure.
+- **How early:** the reporting trigger, and what early detection is worth. The detector's purpose is to give reviewers accurate, early information so a child can be protected before harm. Legal pressure is one reason platforms deploy detectors, not the measure of a good one.
 
 ## 1. The legal pressure on platforms (why detection matters now)
 
@@ -23,7 +23,7 @@
   - Roblox open-sourced Sentinel (2025-08-07). It says Sentinel helped it submit about 1,200 reports to NCMEC in the first half of 2025, and that analysts review flagged cases.
   - Since January 2026, Roblox requires facial age estimation (Persona) or ID to use chat. Chat is limited to the user's own age band and the bands next to it.
   - *Sources: Roblox newsroom, 2025-08-07; TechCrunch, 2026-01-07.*
-- **For our project:** detection is partly a liability defense, which pushes toward more alerts and more stored evidence. Our offline evaluation should not inherit that bias without saying so.
+- **For our project:** legal pressure is one incentive for a platform. It can push toward more alerts and more stored evidence as a liability defense. The detector's own aim is different: accurate information, early enough to protect a child, with as few people wrongly flagged as possible. Our evaluation measures exactly that (earliness, false-positive rates, what is retained). The report should keep the two apart, and say where a platform's legal incentive and accuracy could pull in different directions.
 
 ## 2. NCMEC reporting (18 U.S.C. § 2258A, as amended by the REPORT Act, Pub. L. 118-59, 2024)
 
