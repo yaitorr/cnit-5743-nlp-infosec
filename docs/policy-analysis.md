@@ -68,7 +68,13 @@ This section is analysis, not settled law. Each point says what it rests on.
   - The record is not shared with the user. One cleared review is a harmless data point, but many reviews of the same account can show intent, and the record lets a pattern emerge over time. *(David's recommendation, 2026-12-07.)* A user could still ask for it through a state privacy law's right of access, where one applies. Whether moderation and security records are exempt is still to check.
   - Roblox says reviewers' decisions feed back into Sentinel's indexes and training sets (Roblox newsroom, 2025-08-07). A cleared chat could then become a stored "benign" example, its raw text kept indefinitely (TASK-29 prep: corpus.json).
   - **Recommendation (David, 2026-12-07):** benign examples from adult-to-adult chats may be stored indefinitely. Benign chats that involve a child are deleted, and removed from any index or training set. *Two things this rests on:* telling the two apart needs a reliable age signal, such as the platform's age check (section 4). And indefinite storage of adults' chats still needs a stated purpose under general privacy law, though not under COPPA.
-  - Groups flagged more often carry more of this. Our bias work (TASK-15, TASK-23) asks which groups: gamer banter, near-peers aged 18 to 20, adult-only explicit chats.
+  - Kinds of people or chats that are flagged more often carry more of this burden. Our bias work (TASK-15, TASK-23) asks which: gamer banter, near-peers aged 18 to 20, adult-only explicit chats.
+  - **One-on-one versus group chats.** These need separate treatment (David, 2026-12-07). In PAN-2012, positives come from one-on-one predator-and-decoy logs (Perverted-Justice). Multi-party chats are almost all negatives, from IRC logs with up to 115 authors. 68.7% of test negatives have exactly two authors, against 50.5% of positives (docs/pan2012-structure.md). So:
+    - Results on group chats say little about grooming detection.
+    - Author count is a shortcut a detector could learn.
+    - In real platforms, grooming that starts in a group usually moves to a private chat (isolation, GS-07; media progression, GS-05).
+
+    *Proposed:* report false-positive rates by author count (one, two, three or more) beside decision-56's slices. TASK-15 already says to test author count as a shortcut. Whether to add an exactly-two-author slice is for Yai (TASK-11, TASK-15).
 
 **Wrongly reported** (a reviewer error):
 - *Immediate:*
