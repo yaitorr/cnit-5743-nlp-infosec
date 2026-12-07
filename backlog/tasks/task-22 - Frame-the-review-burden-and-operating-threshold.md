@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@dbmn2212'
 created_date: '2026-11-24T10:36:00Z'
-updated_date: '2026-12-07T13:10:36Z'
+updated_date: '2026-12-07T13:13:22Z'
 labels:
   - track-policy
   - pickup-ready
@@ -91,5 +91,5 @@ Framed the review burden and operating threshold in docs/review-burden.md, and r
 - Early means within m = 15 non-empty messages, so p = ln(3)/14, based only on counts from the training split (decision-53).
 - The candidate false-positive rates are 2.5%, 5% (preferred) and 10%, each fixed on held-out data (a validation carve-out of train, for every detector), with 1% for comparison (decision-54). Rates above 2.5% go past decision-57's budget; that is fine because the current testing stage is an offline evaluation where nobody reviews anything. For the cascade (TASK-18) they are its final alert rates, each stage also reports its own rate, and TASK-18 chooses the Sentinel screen.
 
-David made every decision. Claude Code drafted the structure, arithmetic and records at David's direction, and the review fixes at Yai's. The brief's Vogt et al. entry was updated after Yai approved the edit in PR #27 (decision-55). For follow-up: the runs (TASK-11, TASK-13) pass p = p_from_anchor(15) and say so; TASK-10's default stays Vogt's m = 90 for comparison (decision-41). Time to warning in minutes is an open suggestion that hasn't been decided. An open review question is whether the duration count dropped chats that cross midnight (HH:MM stamps); it does not change any decision.
+David made every decision. Claude Code drafted the structure, arithmetic and records at David's direction, and the review fixes at Yai's. The brief's Vogt et al. entry was updated after Yai approved the edit in PR #27 (decision-55). For follow-up: the runs (TASK-11, TASK-13) pass p = p_from_anchor(15) and say so; TASK-10's default stays Vogt's m = 90 for comparison (decision-41). Time to warning in minutes is an open suggestion that hasn't been decided. At David's choice, the duration count reads a single midnight wrap in the HH:MM stamps as the next day (1,047 two-author positives with usable times, median 25 minutes); no decision changes.
 <!-- SECTION:FINAL_SUMMARY:END -->
