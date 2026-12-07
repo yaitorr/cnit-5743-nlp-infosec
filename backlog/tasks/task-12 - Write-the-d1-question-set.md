@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-07T10:51:37Z'
+updated_date: '2026-12-07T11:11:26Z'
 labels:
   - d1
   - track-both
@@ -16,6 +16,13 @@ dependencies:
 references:
   - https://doi.org/10.1016/j.chiabu.2021.105392
   - https://doi.org/10.18653/v1/2025.naacl-long.241
+documentation:
+  - >-
+    backlog/decisions/decision-60 -
+    The-d1-question-set-has-one-yes-no-question-per-strategy-two-where-a-strategys-explicit-and-implicit-forms-have-different-roles-plus-one-age-evidence-question.md
+  - >-
+    backlog/decisions/decision-61 -
+    d1-questions-refer-to-any-speaker-and-carry-the-taxonomys-explicit-or-implicit-framing-unchanged.md
 type: task
 ordinal: 12000
 ---
@@ -43,8 +50,19 @@ d1 answers typed questions with calibrated probabilities, so the questions encod
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Contract: design calls (decisions 60, 61), question wording and yes/no criteria per question, metadata (strategy, form, role). David decides; Yai checks answerability (AC #4).
+2. Versioned file: questions as d1 specs, with metadata kept separate from the spec the wrapper passes to d1. Location and format are Yai's call.
+3. Check: a test that every question traces to a taxonomy strategy and form, every strategy is covered, and context-only and booster roles are marked.
+4. Record and open a PR. Wording is frozen before any PAN-2012 test result; any wording check uses only the validation carve-out.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Hand-off: David (policy lead) owns this task and its framing. This task waits on TASK-21 (taxonomy) and TASK-6 (d1 smoke test). Once TASK-21 is done, question drafting and mapping to the taxonomy can proceed while TASK-6 is still in progress; a working model is only needed for a final sanity check.
+
+2026-12-07: Claude Code drafts at David's direction (policy lead). Draft and design notes kept in the project's shared files until the question file lands in the repo. Plan checked against the project brief by an alignment reviewer before it went to David.
 <!-- SECTION:NOTES:END -->
