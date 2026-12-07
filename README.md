@@ -44,8 +44,9 @@ HF_HUB_OFFLINE=1 uv run --no-project scripts/fetch_encoder.py --check
 ```
 
 ```bash
-# 3. Smoke test: build an index from synthetic texts and score held-out synthetic texts
-UV_PROJECT_ENVIRONMENT=.venv-sentinel uv run pytest -rs tests/test_sentinel_smoke.py
+# 3. Smoke test: build an index from synthetic texts and score held-out synthetic texts.
+#    GROOMING_REQUIRE_SENTINEL=1 makes a missing package or encoder fail instead of skip.
+GROOMING_REQUIRE_SENTINEL=1 UV_PROJECT_ENVIRONMENT=.venv-sentinel uv run pytest -rs tests/test_sentinel_smoke.py
 ```
 
 ```bash
@@ -87,6 +88,45 @@ HF_HUB_OFFLINE=1 UV_PROJECT_ENVIRONMENT=.venv-d1 uv run python scripts/time_d1.p
 The remote-code review, what each step shows and does not show, and the measured results are in
 [`docs/d1-environment.md`](docs/d1-environment.md).
 
+### Measuring Sentinel's noise floor (Spike B, step 0)
+
+Scores 200 neutral synthetic texts at batch size 1 and 32 and writes aggregates only to
+`results/sentinel_noise_floor.json`. Run it in environment A with the encoder fetched; the recorded value
+and what it gates are in [`docs/spike-b-tolerances.md`](docs/spike-b-tolerances.md).
+
+```bash
+HF_HUB_OFFLINE=1 UV_PROJECT_ENVIRONMENT=.venv-sentinel uv run python scripts/measure_sentinel_noise_floor.py
+```
+
+### Comparing Sentinel in A and in the single environment B (Spike B, gates 1a and 1b)
+
+Environment B is its own uv project in `envs/spike-b/` (environment at `envs/spike-b/.venv`). Each
+environment scores the same synthetic texts into `artifacts/spike-b/`; the comparison writes
+aggregates only to `results/spike_b_gates_1.json`. The result is in
+[`docs/spike-b-tolerances.md`](docs/spike-b-tolerances.md).
+
+```bash
+uv sync --project envs/spike-b --locked
+HF_HUB_OFFLINE=1 UV_PROJECT_ENVIRONMENT=.venv-sentinel uv run --extra sentinel --locked \
+    python scripts/spike_b_compare.py score --label A
+HF_HUB_OFFLINE=1 uv run --project envs/spike-b --locked python scripts/spike_b_compare.py score --label B
+uv run python scripts/spike_b_compare.py compare
+```
+
+**Day-to-day work happens in B** (decision-32); A stays the reference until TASK-26 settles gates 2
+and 3. Every change must pass in both, with missing detectors failing instead of skipping:
+
+```bash
+uv run --no-project scripts/test_envs.py                         # A, then B
+uv run --no-project scripts/test_envs.py --env B -- -k spike_b   # one environment, pytest args
+```
+
+Code that bridges the two library versions goes only in `src/grooming_eval/compat.py`, so TASK-27 can
+remove it in one place.
+
+Sentinel's own suite in B (the path must be absolute or relative to the repo root):
+`uv run --no-project scripts/run_sentinel_tests.py --python envs/spike-b/.venv/bin/python`.
+
 ## Checks
 
 Every pull request into `main` runs `.github/workflows/ci.yml` on Linux:
@@ -101,7 +141,11 @@ uv sync --locked && uv run ruff check . && uv run ruff format --check . && uv ru
 - Windows is not covered: CI runs on Linux only, so the Windows onboarding path stays untested until someone runs it.
 - The Sentinel and d1 environments are never built or run in CI (they are large, and d1 downloads model weights).
   So `tests/test_sentinel_smoke.py` and `tests/test_d1_smoke.py` are skipped there, and Sentinel's own suite
-  (`scripts/run_sentinel_tests.py`) and `scripts/time_d1.py` run only when a person runs them.
+  (`scripts/run_sentinel_tests.py`), `scripts/time_d1.py` and `scripts/measure_sentinel_noise_floor.py`
+  run only when a person runs them. The skips are silent, so on a machine that has the environment set
+  `GROOMING_REQUIRE_SENTINEL=1` (the Sentinel smoke test and the noise-floor test) or
+  `GROOMING_REQUIRE_D1=1` (the d1 smoke test): a missing environment then fails those tests instead of
+  skipping them. CI sets neither. Other tests that need a fetched snapshot still skip.
 - Nothing that needs data runs: CI has no datasets. The hygiene test only checks that none are tracked.
 - Model behavior and experiment results are not checked, only the code around them.
 - `scripts/doctor.py` is covered by its unit tests, not by running its real tool checks on the runner.
@@ -112,7 +156,8 @@ uv sync --locked && uv run ruff check . && uv run ruff format --check . && uv ru
 | Path | Purpose |
 |---|---|
 | `src/grooming_eval/data/` | Dataset loaders behind one interface (PAN-2012 now, PANC later) |
-| `src/grooming_eval/detectors/` | Sentinel and d1 wrappers |
+| `src/grooming_eval/detectors/` | Sentinel and d1 behind one detector interface (`docs/early-detection-harness.md`) |
+| `src/grooming_eval/harness.py` | Scores every prefix of a conversation and finds the first flagging message |
 | `src/grooming_eval/metrics/` | Latency-weighted F1, early-detection curves, calibration |
 | `data/` | Raw datasets. **Git-ignored**; see `data/README.md` |
 | `artifacts/` | Indexes, embeddings, scores. **Git-ignored** |

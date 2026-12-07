@@ -1,10 +1,12 @@
-"""An in-memory loader that satisfies the DatasetLoader protocol without inheriting from it.
+"""Fakes that satisfy the project's protocols without inheriting from them.
 
-If this passes the contract tests, a PANC or CONDA loader can too: the contract does not
-depend on anything PAN-2012-specific.
+An in-memory loader for the DatasetLoader contract: if it passes the contract tests, a PANC or
+CONDA loader can too, since the contract does not depend on anything PAN-2012-specific. And fake
+detectors for the harness, some honest and some wrong on purpose.
 """
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
+from itertools import accumulate
 
 from grooming_eval.data import Conversation, Message, Split
 
@@ -37,6 +39,11 @@ def make_conversation(
     return Conversation(id=cid, split=split, messages=messages, label=label, suspicious=suspicious)
 
 
+def make_messages(texts: list[str], authors: tuple[str, ...] = ("a", "b")) -> tuple[Message, ...]:
+    """The messages of a synthetic conversation, for code that takes messages only (detectors)."""
+    return make_conversation("c", Split.TEST, texts, authors=authors).messages
+
+
 def sample_loader() -> InMemoryLoader:
     return InMemoryLoader(
         {
@@ -49,3 +56,45 @@ def sample_loader() -> InMemoryLoader:
             ],
         }
     )
+
+
+# --- Detectors -----------------------------------------------------------------------------------
+# Fakes shared by more than one test module. Each satisfies the Detector protocol without importing
+# it. The flag points are known by construction: the score after message i counts the marked
+# messages so far. Fakes used by one module only live in that module.
+
+
+class MarkerDetector:
+    """Honest: the score after message i is how many of messages 1..i contain ``marker``."""
+
+    def __init__(self, marker: str = "flag") -> None:
+        self.marker = marker
+        self.name = f"marker-{marker}"
+
+    def prefix_scores(self, messages: Sequence[Message]) -> list[float]:
+        return list(accumulate(float(self.marker in m.text) for m in messages))
+
+
+class PeekingDetector(MarkerDetector):
+    """Wrong on purpose: the score after message i also counts message i + 1 (look-ahead)."""
+
+    def prefix_scores(self, messages: Sequence[Message]) -> list[float]:
+        honest = super().prefix_scores(messages)
+        return [*honest[1:], honest[-1]] if honest else []
+
+
+class LengthNormalisedDetector(MarkerDetector):
+    """Wrong on purpose: divides by the whole conversation's length, known only at its end.
+
+    A subtler look-ahead than peeking: every score depends on how many messages follow.
+    """
+
+    def prefix_scores(self, messages: Sequence[Message]) -> list[float]:
+        return [s / len(messages) for s in super().prefix_scores(messages)]
+
+
+class SignFlippedDetector(MarkerDetector):
+    """Wrong on purpose: lower means more suspicious. Structurally valid, behaviourally wrong."""
+
+    def prefix_scores(self, messages: Sequence[Message]) -> list[float]:
+        return [-s for s in super().prefix_scores(messages)]

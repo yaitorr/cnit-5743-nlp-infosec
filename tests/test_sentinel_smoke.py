@@ -3,61 +3,47 @@
 This checks the plumbing of environment A, not detection quality. The two classes are neutral
 topics (cooking vs. weather) that any working encoder separates, written by hand here: no real
 chat, nothing grooming-like. It runs only where the ``sentinel`` extra is installed and the pinned
-encoder has been fetched, and is skipped otherwise (CI never builds environment A):
+encoder has been fetched, and is skipped otherwise (CI never builds environment A). Where
+environment A is expected, set ``GROOMING_REQUIRE_SENTINEL=1`` so a missing package or encoder
+fails instead of skipping:
 
     uv run --no-project scripts/fetch_encoder.py
-    UV_PROJECT_ENVIRONMENT=.venv-sentinel uv run pytest -rs tests/test_sentinel_smoke.py
+    GROOMING_REQUIRE_SENTINEL=1 UV_PROJECT_ENVIRONMENT=.venv-sentinel uv run pytest -rs \
+        tests/test_sentinel_smoke.py
 
 Sentinel zeroes every score below ``min_score_to_consider`` (0.1), so off-topic texts tie at exactly
 0.0. The ordering assertions are therefore strict (``>``) and made on per-text scores; the aggregate
 ``rare_class_affinity_score`` is a skewness over the batch and says little on four texts.
 """
 
-import importlib.util
-from pathlib import Path
-
 import pytest
-from synthetic_topics import COOKING, WEATHER
+import sentinel_env
 
-from scripts import load_script
+from grooming_eval.compat import MISSING_ENCODER_PATH_ERRORS
+from grooming_eval.synthetic_topics import (
+    COOKING,
+    HELD_OUT_COOKING,
+    HELD_OUT_WEATHER,
+    INDEX_COOKING,
+    INDEX_SIZE,
+    INDEX_WEATHER,
+    WEATHER,
+)
 
-REPO = Path(__file__).resolve().parents[1]
+REPO = sentinel_env.REPO
 
-N_INDEX = 8  # the first N_INDEX sentences of each class go into the index, the rest are held out
-INDEX_COOKING, HELD_OUT_COOKING = COOKING[:N_INDEX], COOKING[N_INDEX:]
-INDEX_WEATHER, HELD_OUT_WEATHER = WEATHER[:N_INDEX], WEATHER[N_INDEX:]
 
 EMBEDDING_DIM = 384
 
 
 @pytest.fixture(scope="module")
-def fetch_script():
-    return load_script("fetch_encoder")
-
-
-@pytest.fixture(scope="module")
 def index_class():
-    # Skip only when sentinel is absent. A broken install (say a missing torch) must fail here;
-    # importorskip would turn that into a skip.
-    if importlib.util.find_spec("sentinel") is None:
-        pytest.skip("sentinel is not installed (build environment A: uv sync --extra sentinel)")
-    from sentinel.sentinel_local_index import SentinelLocalIndex
-
-    return SentinelLocalIndex
+    return sentinel_env.index_class()
 
 
 @pytest.fixture(scope="module")
-def encoder(fetch_script, index_class):
-    """The pinned encoder as the repo-relative path Sentinel is given (decision 10).
-
-    Missing is a skip (nothing to test yet); present at the wrong revision is a failure, so the
-    smoke test can never pass against an encoder other than the pinned one.
-    """
-    if not fetch_script.DEST.is_dir():
-        pytest.skip("encoder not fetched: run `uv run --no-project scripts/fetch_encoder.py`")
-    stale = fetch_script.files_not_at_revision()
-    assert not stale, f"{stale} not at pinned revision; re-run scripts/fetch_encoder.py"
-    return str(fetch_script.DEST.relative_to(REPO))
+def encoder(index_class):  # after index_class, so a missing package is reported first
+    return sentinel_env.pinned_encoder()
 
 
 @pytest.fixture(autouse=True)
@@ -66,22 +52,15 @@ def from_repo_root(monkeypatch):
     monkeypatch.chdir(REPO)
 
 
-def build_index(index_class, encoder, positive, negative):
-    # Module-scoped fixtures run before the function-scoped autouse chdir, so change directory here.
-    with pytest.MonkeyPatch.context() as mp:
-        mp.chdir(REPO)
-        return index_class.from_texts(positive, negative, model_name=encoder)
-
-
 @pytest.fixture(scope="module")
 def index(index_class, encoder):
-    return build_index(index_class, encoder, INDEX_COOKING, INDEX_WEATHER)
+    return sentinel_env.build_index(index_class, encoder, INDEX_COOKING, INDEX_WEATHER)
 
 
 @pytest.fixture(scope="module")
 def swapped_index(index_class, encoder):
     """Same sentences, opposite labels: the negative control for the ordering assertions."""
-    return build_index(index_class, encoder, INDEX_WEATHER, INDEX_COOKING)
+    return sentinel_env.build_index(index_class, encoder, INDEX_WEATHER, INDEX_COOKING)
 
 
 def scores(idx, texts):
@@ -97,11 +76,11 @@ def test_synthetic_texts_are_unique():
 
 
 def test_index_holds_unit_length_embeddings_of_the_right_shape(index):
-    assert tuple(index.positive_embeddings.shape) == (N_INDEX, EMBEDDING_DIM)
-    assert tuple(index.negative_embeddings.shape) == (N_INDEX, EMBEDDING_DIM)
+    assert tuple(index.positive_embeddings.shape) == (INDEX_SIZE, EMBEDDING_DIM)
+    assert tuple(index.negative_embeddings.shape) == (INDEX_SIZE, EMBEDDING_DIM)
     for embeddings in (index.positive_embeddings, index.negative_embeddings):
         norms = embeddings.norm(dim=1)
-        assert norms.tolist() == pytest.approx([1.0] * N_INDEX, abs=1e-5)
+        assert norms.tolist() == pytest.approx([1.0] * INDEX_SIZE, abs=1e-5)
 
 
 def test_held_out_positive_class_outscores_held_out_negative_class(index):
@@ -148,9 +127,12 @@ def test_saved_index_keeps_the_plaintext_corpus(index, encoder, tmp_path):
 def test_saved_index_does_not_load_from_another_directory(
     index, encoder, index_class, tmp_path, monkeypatch
 ):
-    """Decision 10: the saved encoder path is relative, so loading only works from the repo root."""
+    """Decision 10: the saved encoder path is relative, so loading only works from the repo root.
+
+    The exception type differs between environments A and B (``grooming_eval.compat``); either
+    way the load is refused, which is what decision 10 needs."""
     saved = tmp_path / "index"
     index.save(str(saved), encoder_model_name_or_path=encoder)
     monkeypatch.chdir(tmp_path)
-    with pytest.raises(ValueError, match="not found"):
+    with pytest.raises(MISSING_ENCODER_PATH_ERRORS, match="not found"):
         index_class.load(str(saved), negative_to_positive_ratio=None)

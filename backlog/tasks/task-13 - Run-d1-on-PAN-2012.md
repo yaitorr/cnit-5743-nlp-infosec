@@ -3,8 +3,8 @@ id: TASK-13
 title: Run d1 on PAN-2012
 status: To Do
 assignee: []
-created_date: 2026-11-18 11:01
-updated_date: '2026-11-24T10:38:00Z'
+created_date: '2026-11-18T11:01:00Z'
+updated_date: '2026-12-06T21:45:49Z'
 labels:
   - d1
   - experiment
@@ -39,3 +39,9 @@ First early-detection results for the typed-question decision model, on the same
 - [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-06 (agent, at Yai's direction): report aggregate results in the sweep file format TASK-11 sets, so notebooks/overview.py can compare detectors on the same grid (decision-39).
+<!-- SECTION:NOTES:END -->

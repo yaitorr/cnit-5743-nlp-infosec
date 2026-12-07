@@ -18,19 +18,14 @@ does not cover a library that opens sockets outside Python or starts a subproces
 """
 
 import gc
-import importlib.util
 import inspect
-import os
-import socket
-from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
+import d1_env
 import pytest
-from synthetic_topics import COOKING, WEATHER
 
+from grooming_eval.synthetic_topics import COOKING, WEATHER
 from scripts import load_script
-
-REQUIRE_D1 = os.environ.get("GROOMING_REQUIRE_D1") == "1"
 
 # A float32 CPU run is the portable reference; float16 on MPS is what the model card recommends on
 # an accelerator. The third value is the allowed gap between a batched and a single-call answer:
@@ -41,15 +36,8 @@ DEVICES = [
     pytest.param(("cpu", "float32", 1e-4), id="cpu-float32"),
     pytest.param(("mps", "float16", 3e-2), id="mps-float16"),
 ]
-# The d1 extra's pin in pyproject.toml. d1 needs a tokenizer class that transformers 4.x lacks.
-MIN_TRANSFORMERS = "5.15"
 COOKING_QUESTION = {"type": "noul", "instructions": "Is this text about cooking?"}
 WEATHER_QUESTION = {"type": "noul", "instructions": "Is this text about the weather?"}
-
-
-def skip_or_fail(reason):
-    """Skip outside the d1 environment, but fail where GROOMING_REQUIRE_D1=1 says it is expected."""
-    (pytest.fail if REQUIRE_D1 else pytest.skip)(reason)
 
 
 @pytest.fixture(scope="module")
@@ -58,46 +46,15 @@ def fetch_script():
 
 
 @pytest.fixture(scope="module")
-def snapshot(fetch_script):
-    """The pinned snapshot directory. Missing is a skip; present but wrong is a failure."""
-    if importlib.util.find_spec("torch") is None:
-        skip_or_fail("torch is not installed (build the d1 environment: uv sync --extra d1)")
-    try:
-        installed = version("transformers")
-    except PackageNotFoundError:
-        skip_or_fail("transformers is not installed (build the d1 environment: uv sync --extra d1)")
-    from packaging.version import Version
-
-    if Version(installed) < Version(MIN_TRANSFORMERS):
-        skip_or_fail(
-            f"d1 needs transformers>={MIN_TRANSFORMERS}, found {installed} (environment A?)"
-        )
-    if not fetch_script.DEST.is_dir():
-        skip_or_fail("d1 not fetched: run `uv run --no-project scripts/fetch_d1.py`")
-    problems = fetch_script.snapshot_problems()
-    assert not problems, problems
-    return fetch_script.DEST
+def snapshot():
+    return d1_env.pinned_snapshot()
 
 
 @pytest.fixture(scope="module", autouse=True)
 def no_network():
-    """Refuse every connection while the model loads or answers, and fail if any was attempted.
-
-    Recording the attempts matters: library code that catches the exception raised here would
-    otherwise hide the attempt and let the test pass.
-    """
-    attempts = []
-
-    def refuse(*args, **kwargs):
-        attempts.append(args[:2])
-        raise AssertionError("network access attempted")
-
-    with pytest.MonkeyPatch.context() as mp:
-        mp.setattr(socket.socket, "connect", refuse)
-        mp.setattr(socket.socket, "connect_ex", refuse)
-        mp.setattr(socket, "getaddrinfo", refuse)
+    """Refuse every connection while the model loads or answers, and fail if any was attempted."""
+    with d1_env.refuse_network() as attempts:
         yield attempts
-    assert not attempts, f"network access attempted: {attempts}"
 
 
 @pytest.fixture(scope="module", params=DEVICES)
