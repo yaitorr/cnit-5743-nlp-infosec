@@ -33,6 +33,15 @@
 - **No duty to search.** § 2258A(f) says the statute does not require a provider to monitor users or content. *To verify against the current U.S. Code text.*
 - **Scale.** NCMEC received 21.3M CyberTipline reports in 2025. Online enticement reports reached 1.4M, up 156% from 2024. *Source: NCMEC, 2026-03-31.*
 
+**Preservation is a floor, and COPPA retention is a ceiling.** The REPORT Act says how long a provider must keep reported content at least: one year from the report. It may keep it longer for anti-exploitation purposes (§ 2258A(h)(5)). COPPA says how long a child's personal information may be kept at most: only as long as reasonably necessary, then deleted under a posted policy. Under the REPORT Act, preserved content must also be stored securely, and as few staff as possible may see it. *The access rule is § 2258A(h)(4); verify it against the current Code.* Examples, all hypothetical:
+
+| What happens to the chat | REPORT Act | COPPA (child under 13) | Kept until |
+|---|---|---|---|
+| Flagged, reviewed, enticement found, reported on 2026-12-07 | Preserve the reported chat, and the related context reasonably available, for 1 year, in secure, access-limited storage | Keeping it is "necessary" while the legal hold lasts | At least 2027-12-07, then deleted unless law enforcement asks for more time or the provider keeps it longer under (h)(5) |
+| Flagged, reviewed, judged harmless (trash talk) | No report, so no preservation duty | Keep only what the review record needs, for as long as the posted policy says | The policy's timeframe, e.g. 30 days. The false positive's text should not linger |
+| Never flagged | No duty | Retention policy only. Training on it needs a stated purpose, and separate consent if a third party does the training | The deletion timeframe for ordinary chat |
+| Reviewed violating snippets reused in a detection index (Sentinel's 13,000 negative exemplars) | Preservation is for law enforcement and is not a licence to reuse. After a year, keeping them rests on (h)(5) "preventing exploitation" | The index is a store of children's text with no end date unless the policy sets one | An open question for the report |
+
 **Questions for David** (these tie to decisions 28 and 54 and to TASK-25):
 1. A detector score is suspicion, not "actual knowledge". The human review that decision-28 requires is the point where a platform gains knowledge and a reporting duty starts. Does a lower review threshold therefore create more reporting obligations, as well as more reviews?
 2. A report brings one year of preservation. Every true positive at review means a minor's conversation kept for at least a year. How does that weigh against COPPA's retention limits (section 3)?
