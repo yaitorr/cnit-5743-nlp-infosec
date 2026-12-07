@@ -1,11 +1,11 @@
 ---
 id: TASK-22
 title: Frame the review burden and operating threshold
-status: In Progress
+status: Done
 assignee:
   - '@dbmn2212'
 created_date: '2026-11-24T10:36:00Z'
-updated_date: '2026-12-07T10:29:20Z'
+updated_date: '2026-12-07T10:34:03Z'
 labels:
   - track-policy
   - pickup-ready
@@ -46,7 +46,7 @@ Several tasks need a threshold or a notion of early detection that technical res
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Decisions and reasoning written down, and the owner can explain them without help
+- [x] #1 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -67,3 +67,15 @@ Claude Code drafted the structure, arithmetic and evidence in docs/review-burden
 
 2026-12-07: decisions 51-54 recorded from docs/review-burden.md at David's approval (drafted by Claude Code) and linked above. The old 'record the decisions' to-do is done.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Framed the review burden and operating threshold in docs/review-burden.md, and recorded the decisions as decisions 51 to 54:
+- Review capacity is 10 to 50 per 1,000 conversations, with a working value of 25.
+- One missed positive costs as much as about 50 unnecessary reviews (k = 50).
+- Early means within m = 15 non-empty messages, so p = ln(3)/14, based only on counts from the training split.
+- The candidate false-positive rates are 2.5%, 5% (preferred) and 10%, each fixed on train, with 1% for comparison and a probability threshold of about 0.02.
+
+David made every decision. Claude Code drafted the structure, arithmetic and records at David's direction. For follow-up: TASK-10 switches its default from m = 90 to m = 15 and logs the change. Time to warning in minutes is an open suggestion that hasn't been decided.
+<!-- SECTION:FINAL_SUMMARY:END -->
