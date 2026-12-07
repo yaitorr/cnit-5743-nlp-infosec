@@ -1,10 +1,11 @@
 ---
 id: TASK-12
 title: Write the d1 question set
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@dbmn2212'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-05T12:26:00Z'
+updated_date: '2026-12-07T10:51:37Z'
 labels:
   - d1
   - track-both
