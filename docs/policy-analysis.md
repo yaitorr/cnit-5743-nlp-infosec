@@ -84,8 +84,19 @@ This section is analysis, not settled law. Each point says what it rests on.
   - *New accounts after a ban:* the Community Standards forbid "creating or using an account to avoid enforcement action taken against another account". The Terms of Use let Roblox terminate a user's alternate accounts. Roblox does not publish how it detects them. Since January 2026 chat requires a face or ID age check, which could make a fresh account harder to use for chat. *That last point is our inference, not a Roblox statement.*
   - *Is the user told why?* Roblox says it notifies users of moderation decisions and lets them appeal. EU users have up to 6 months. It does not say the specific reason is given. Whether a user is ever told that a report went to NCMEC is not stated anywhere we found.
 - *Secondary:*
-  - A possible investigation, and harm to the person's reputation and access.
-  - Copies now sit outside the platform, with NCMEC and the police, where the platform's deletion cannot reach them. *How a mistaken report is corrected or removed at NCMEC is not established here. Find a source before the report says anything about it.*
+  - A possible investigation, and harm to the person's reputation and access. In one reported case a provider sent two image matches to NCMEC without anyone looking at them, and the reports said they had been reviewed. The person alleges this led to his arrest. The court let the suit go ahead for the unreviewed match and the false "reviewed" claim (*Lawshe v. Verizon*, M.D. Fla. 2025-02-28; Perkins Coie summary; reconsideration was pending).
+  - *Limiting the damage, and clearing the person.* Most of what the platform can do comes before the report, because a sent report cannot be pulled back (next point). Considerations:
+    - **Report only what a person confirmed.** A risk score is never a report on its own (decision-28). The reviewer reports what they read, not what the model guessed.
+    - **Say exactly what was reviewed.** The CyberTipline form has fields for whether the platform viewed the content and free-text notes on the incident. A report can say the chat was first flagged by an automated score and then read by a reviewer, and which messages the reviewer relied on. An investigator can then weigh it, and an overstated report is what cost the provider its immunity in *Lawshe*.
+    - **Confidentiality.** A law enforcement agency that receives a report may not disclose what is in it, except as the statute allows (18 U.S.C. 2258A(g)). That limits how far a wrong report spreads, though it does not remove it.
+    - **On the platform's side, undo what it can.** If an investigation goes nowhere, or an appeal succeeds, restore the account and remove the strike from the moderation record, or mark it as overturned so it does not count toward a later "pattern". Roblox's appeal process is the existing route (above).
+    - **Keep the model's mistake out of training.** A cleared or overturned report should not enter an index or training set as a positive example.
+    - *Open:* whether the person should ever be told a report was made and then cleared. Telling them helps them clear their name; telling a real offender warns them. We found no rule or Roblox policy on this.
+  - Copies now sit outside the platform, with NCMEC and the police, where the platform's deletion cannot reach them. What we found on correcting a report:
+    - NCMEC's reporting interface lets a platform cancel a report only *before* it is finished. "Once a report is finished … the report cannot be cancelled." It has no step for amending one. *(CyberTipline Reporting API documentation, read 2026-12-07.)*
+    - The reporting statute (18 U.S.C. 2258A) has no provision for withdrawing or correcting a report, and says nothing about how long NCMEC keeps reports. Its penalties cover failing to report, not reporting wrongly.
+    - NCMEC publishes no procedure for a reported person to have a report removed. A defence law firm's article reaches the same conclusion, and adds that a dismissal, an acquittal or a reversed platform ban does not erase a report (Spodek Law Group, undated). *That is a law firm's marketing page, so treat it as a pointer, not an authority.*
+    - **So:** as far as we can find, a mistaken report cannot be withdrawn or corrected at NCMEC once sent. That makes accuracy before sending the main protection, which supports keeping human review and the k = 50 review cost (section 2).
 
 **Is the information deleted?** Not by default.
 - No law requires a platform to delete a cleared false positive promptly.
@@ -150,3 +161,7 @@ This section is analysis, not settled law. Each point says what it rests on.
 - mdlupdate.com, MDL 3166 tracker (updated 2026-12-01). Secondary, so verify on the docket.
 - Courthouse News, Roblox $12.2M Alabama settlement (2026-04).
 - Reclaim The Net, KOSA tracker (updated 2026-11-04). Advocacy site.
+- 18 U.S.C. 2258A (as amended by the REPORT Act), uscode.house.gov / govinfo.gov.
+- NCMEC, CyberTipline Reporting API technical documentation, report.cybertip.org/ispws/documentation.
+- Perkins Coie, "Can providers be sued for mistaken CSAM reports? Maybe, says new ruling" (2025), on *Lawshe v. Verizon*, No. 24-137 (M.D. Fla. 2025-02-28). Read the opinion before citing.
+- Spodek Law Group, "Can a CyberTipline report be removed from federal databases?" (undated). Defence firm's marketing page; pointer only.
