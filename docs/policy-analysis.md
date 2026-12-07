@@ -165,7 +165,10 @@ This section is analysis, not settled law. Each point says what it rests on.
 - **Training on unflagged chats** (your TASK-24 note): this is probably hard to square with the retention rule and with the separate consent the rule requires for AI training by a third party.
 
 **Questions for David:**
-1. Does chat content count as a child's personal information under COPPA in our setting (users under 13)? *To verify: the definition and the "support for internal operations" exception, which may cover safety uses.*
+1. Does chat content count as a child's personal information under COPPA in our setting (users under 13)? **Yes (David, 2026-12-07), and the rule's text supports it.**
+   - "Personal information" includes a screen name that works as contact information, a persistent identifier, and "information concerning the child … collected from the child" and combined with an identifier. A chat message is stored with the child's username and account, so it qualifies even when the text itself names nothing. Letting a child post in a chat also counts as "collection". *(16 C.F.R. 312.2.)*
+   - **The internal-operations exception does not cover reading chats for safety.** "Support for the internal operations" does list protecting "the security or integrity of the user", but the consent exception built on it allows collecting **only a persistent identifier** (312.5(c)(7)). The child-safety exception (312.5(c)(5)) and the security, liability and law-enforcement exception (312.5(c)(6)) allow only the child's (and for safety, the parent's) **name and online contact information**, used for nothing else. None of them covers chat text.
+   - **So:** chat text from under-13 users must be collected with verifiable parental consent, and the platform's notice should say it is reviewed for safety. All of COPPA's retention rules (312.10) apply to it, including to the chat text of a cleared flag. Reporting to NCMEC is separate: federal law requires it (2258A), and a platform that is complying with that law is not relying on a COPPA exception. *(Our reading; the FTC's COPPA FAQ should be checked for a statement on safety moderation.)*
 2. Should the report recommend a deletion timeframe for a detection index, and for unflagged chats?
 
 ## 4. Age assurance
@@ -202,7 +205,7 @@ This section is analysis, not settled law. Each point says what it rests on.
 - Courthouse News, Roblox $12.2M Alabama settlement (2026-04).
 - Reclaim The Net, KOSA tracker (updated 2026-11-04). Advocacy site.
 - 18 U.S.C. 2258A (as amended by the REPORT Act), uscode.house.gov / govinfo.gov.
-- 16 C.F.R. 312.10, eCFR (current text).
+- 16 C.F.R. 312.2, 312.5(c), 312.10 (current text, eCFR and Cornell LII).
 - Privacy Rights Clearinghouse, "Virginia Consumer Data Protection Act" overview (2026-02-24). Va. Code 59.1-575 et seq. for the text.
 - UNC School of Government, bill summaries for NC H 462 and S 757 (2025-2026 session).
 - Cal. Civ. Code 1798.100, 1798.105 (CCPA as amended by the CPRA), text as published by Sidley Austin; official text at leginfo.legislature.ca.gov.
