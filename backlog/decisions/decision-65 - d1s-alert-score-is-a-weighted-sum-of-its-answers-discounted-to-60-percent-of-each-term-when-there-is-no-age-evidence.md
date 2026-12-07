@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-07T14:16:20Z'
 id: decision-65
 title: >-
   d1's alert score is a weighted sum of its answers, discounted to 60 percent of
@@ -21,7 +22,7 @@ David chose on 2026-12-07: score = sum of w_q * p_q * g over the questions, with
 ## Consequences
 
 <!-- SECTION:CONSEQUENCES:BEGIN -->
-Each question's term is its contribution, and the age share of each term can be shown on its own. Age alone adds nothing. The score is not a probability: TASK-17 calibrates it before decision-52's cuts apply. Whether one explicit signal alerts alone depends on the threshold, so TASK-13 checks it on the validation carve-out, and David revisits the weights before any test result if it fails. TASK-25 now depends on TASK-12.
+Each question's term is its contribution, and the age share of each term can be shown on its own. Age alone adds nothing when no other question fires. The score is not a probability: TASK-17 calibrates it before decision-52's cuts apply, and the calibrated score does not split into contributions. Whether one explicit signal alerts alone depends on the threshold, so TASK-13 checks it on the validation carve-out: the per-question median answers of validation negatives, with one alert-driving question set to 0.9, with and without age evidence. If it misses a threshold, David revises the weights once, before any test result; then the rule is fixed. TASK-25 now depends on TASK-12.
 <!-- SECTION:CONSEQUENCES:END -->
 
 ## Alternatives

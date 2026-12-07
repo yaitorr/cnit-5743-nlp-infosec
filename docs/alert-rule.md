@@ -74,10 +74,13 @@ validation carve-out (decision-54: 2.5%, 5% preferred, 10%, and 1% for compariso
 prefix that reaches `t`, and the flag is final. Every alert goes to a human reviewer (decision-28).
 
 **Can an explicit signal alert alone?** Decision-26 says alert-driving means a weight high enough to cross the
-review threshold alone. That depends on `t`, which is not known until validation. So TASK-13 reports, on the
-validation carve-out only, whether one alert-driving answer at p = 0.9 and nothing else (score 0.54 without age
-evidence, 0.9 with clear age evidence) reaches each threshold. If it does not, decision-26 is not met as written,
-and David revisits the weights before any test result is seen.
+review threshold alone. That depends on `t`, which is not known until validation, and on the background the other
+answers add, since d1 rarely answers exactly 0. So TASK-13 checks it on the validation carve-out only, before any
+test result: take the per-question median answers of the validation negatives at their last prefix, set one
+alert-driving question to p = 0.9, and score that with the median age answer and with p_age = 1. It reports, for
+each explicit question and each decision-54 threshold, whether that score reaches `t`. If one does not, David
+revises the weights once, before any test result is seen, and the check is run again; after that the rule is
+fixed whatever the check shows. (David's choice, 2026-12-07.)
 
 ## Ablations (AC #3)
 
