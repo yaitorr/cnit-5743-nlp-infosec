@@ -1,11 +1,11 @@
 ---
 id: TASK-10
 title: Implement latency-weighted F1 and early-detection curves
-status: In Progress
+status: Done
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-07T10:41:07Z'
+updated_date: '2026-12-07T10:42:23Z'
 labels:
   - metrics
   - track-tech
