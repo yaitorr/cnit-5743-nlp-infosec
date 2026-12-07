@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-11-24T10:36:00Z'
-updated_date: '2026-12-07T10:22:37Z'
+updated_date: '2026-12-07T10:29:20Z'
 labels:
   - track-policy
   - pickup-ready
@@ -38,10 +38,10 @@ Several tasks need a threshold or a notion of early detection that technical res
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Plausible review capacity stated as a range (reviews per N conversations), with assumptions and sources
-- [ ] #2 Relative cost of a missed positive versus an unnecessary review described, with the reasoning
-- [ ] #3 Recommendation for what counts as early (how many messages in is early enough), stated as a message count m (non-empty messages) so it can set the latency penalty in TASK-10 via p = ln(3)/(m-1)
-- [ ] #4 Candidate operating thresholds proposed for TASK-15 and TASK-17 to evaluate, including candidate false-positive rates (for example 1% and 5%) for the TASK-10 detection-rate curve
+- [x] #1 Plausible review capacity stated as a range (reviews per N conversations), with assumptions and sources
+- [x] #2 Relative cost of a missed positive versus an unnecessary review described, with the reasoning
+- [x] #3 Recommendation for what counts as early (how many messages in is early enough), stated as a message count m (non-empty messages) so it can set the latency penalty in TASK-10 via p = ln(3)/(m-1)
+- [x] #4 Candidate operating thresholds proposed for TASK-15 and TASK-17 to evaluate, including candidate false-positive rates (for example 1% and 5%) for the TASK-10 detection-rate curve
 <!-- AC:END -->
 
 ## Definition of Done
