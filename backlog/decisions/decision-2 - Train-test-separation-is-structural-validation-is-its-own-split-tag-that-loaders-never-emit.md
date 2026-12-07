@@ -1,6 +1,6 @@
 ---
-superseded_by: decision-55
-updated_date: '2026-12-07T10:44:37Z'
+superseded_by: decision-58
+updated_date: '2026-12-07T10:56:43Z'
 id: decision-2
 title: >-
   Train/test separation is structural; validation is its own split tag that

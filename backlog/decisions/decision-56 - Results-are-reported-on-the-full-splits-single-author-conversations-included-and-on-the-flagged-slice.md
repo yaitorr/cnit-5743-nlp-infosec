@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-07T10:56:48Z'
 id: decision-56
 title: >-
   Results are reported on the full splits, single-author conversations included,
@@ -15,7 +16,7 @@ docs/pan2012-structure.md (2026-11-24) made the full splits primary and the flag
 ## Decision
 
 <!-- SECTION:DECISION:BEGIN -->
-Every sweep (TASK-11, TASK-13, TASK-18) reports each metric twice: on the full split, single-author conversations included, and on the flagged slice, conversations with at least 6 non-empty messages and at least two authors (the loader's flags, TASK-3). Nothing is removed from the corpus. The slice is a dimension of the sweep grid, fixed in advance (decision-39).
+Every reported PAN-2012 result (the runs in TASK-11, TASK-13 and TASK-18, and the analyses in TASK-15, TASK-17 and TASK-28) is given twice: on the full split, single-author conversations included, and on the flagged slice, conversations with at least 6 non-empty messages and at least two authors (the loader's flags, TASK-3). Nothing is removed from the corpus. The slice is a dimension of the sweep grid, fixed in advance (decision-39).
 <!-- SECTION:DECISION:END -->
 
 ## Consequences

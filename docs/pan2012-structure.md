@@ -120,8 +120,8 @@ exceed 150).
 - **Full splits are primary.** Results are reported on the full train and test splits (P = 3,737 test),
   and additionally on the flagged slice, so the dependence on that slice is visible.
 - **No tuning on test.** Operating thresholds are chosen on train or a validation split carved from
-  train (validation for Sentinel, whose index is built from train: decision-55); any development
-  subsample is seeded, recorded, and used only for development.
+  train. Since decision-58, every detector uses the validation split, because Sentinel's index is built
+  from train and d1 follows the same protocol; any development subsample is seeded, recorded, and used only for development.
 - **Author leakage is low.** Only 2 of the 254 test predator ids also appear among the 142 train
   predators, so train-to-test performance mostly reflects content, not predator identity.
 

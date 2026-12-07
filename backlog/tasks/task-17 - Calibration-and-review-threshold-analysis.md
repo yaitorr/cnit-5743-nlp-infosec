@@ -4,7 +4,7 @@ title: Calibration and review-threshold analysis
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-07T10:50:42Z'
+updated_date: '2026-12-07T10:57:03Z'
 labels:
   - experiment
   - track-both
@@ -42,5 +42,5 @@ Calibration results tell a platform what a review threshold costs: how many conv
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-2026-12-07 (from TASK-10's alignment review, agreed with Yai): the validation carve-out helper that decision-2 gave this task is now built in TASK-11 (decision-55, which supersedes decision-2); reuse it rather than building another. 'Reviews per N conversations' counts PAN-2012 segments, which are cut at 25-minute gaps and nominally capped at 150 messages, not whole chats, so a platform's per-chat review load differs; say so when presenting to the policy lead. Report on the full split and on the flagged slice (decision-56).
+2026-12-07 (from TASK-10's alignment review, agreed with Yai): the validation carve-out helper that decision-2 gave this task is now built in TASK-11 (decision-58, which supersedes decision-2); reuse it rather than building another. 'Reviews per N conversations' counts PAN-2012 segments, which are cut at 25-minute gaps and nominally capped at 150 messages, not whole chats, so a platform's per-chat review load differs; say so when presenting to the policy lead. Report on the full split and on the flagged slice (decision-56).
 <!-- SECTION:NOTES:END -->
