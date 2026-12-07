@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-07T11:16:48Z'
+updated_date: '2026-12-07T18:08:56Z'
 id: decision-59
 title: >-
   Open tasks carry a priority for the final week, and a task never ranks above a
@@ -28,13 +28,13 @@ The privacy focus area must appear in the report, so TASK-16 is split: what Sent
 
 Intended priorities:
 
-- High: TASK-11, 12, 13, 15, 21, 24, 25, 28, 29 (and TASK-22, which open pull request #27 finishes).
-- Medium: TASK-16, 17, 18, 23.
+- High: TASK-11, 12, 13, 15, 21, 23, 24, 25, 28, 29 (and TASK-22, which open pull request #27 finishes).
+- Medium: TASK-16, 17, 18.
 - Low: TASK-14, 26, 27.
 
 TASK-21 was finished in pull request #17, so it needs no priority. TASK-22 is finished in open pull request #27 and is left untouched to avoid a conflict there. Every other open task has its priority set.
 
-Agreed by Yai. The ranking covers David's tasks too (TASK-12, 21, 22, 23, 24), so David's agreement is given by approving the pull request that carries this decision.
+Agreed by Yai. The ranking covers David's tasks too (TASK-12, 21, 22, 23, 24), so David's agreement is given by approving the pull request that carries this decision. In its review David raised TASK-23 to High (who is wrongly flagged is one of the brief's three questions, and the bias section needs what the rates mean for the people flagged) and agreed to TASK-17 at Medium: the report states the review cost at the operating points from TASK-22 and the runs, and the calibrated comparison comes if time allows.
 <!-- SECTION:DECISION:END -->
 
 ## Consequences

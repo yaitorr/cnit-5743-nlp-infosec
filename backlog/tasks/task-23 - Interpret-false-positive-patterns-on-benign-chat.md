@@ -4,14 +4,14 @@ title: Interpret false-positive patterns on benign chat
 status: To Do
 assignee: []
 created_date: '2026-11-24T10:36:00Z'
-updated_date: '2026-12-07T11:06:38Z'
+updated_date: '2026-12-07T18:08:56Z'
 labels:
   - track-policy
   - bias
 milestone: m-2
 dependencies:
   - TASK-15
-priority: medium
+priority: high
 type: task
 ordinal: 23000
 ---
@@ -33,3 +33,9 @@ TASK-15 produces false-positive rates; this task asks what they mean. Which harm
 <!-- DOD:BEGIN -->
 - [ ] #1 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-07 (David, in the review of PR #30): raised to High. Who is wrongly flagged is one of the brief's three questions, and the bias section needs what TASK-15's rates mean for the people flagged, not only the rates.
+<!-- SECTION:NOTES:END -->
