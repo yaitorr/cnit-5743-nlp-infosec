@@ -20,6 +20,7 @@ from grooming_eval.questions import load, parse
 # version is bumped and its hash added here. Old entries stay so past runs can be traced.
 VERSION_HASHES = {
     1: "b6eb0af43944c93a8db99798f922e55501ba58a097ba0566e5a66ff3e340ece7",
+    2: "4a12b58af003fb6e1007a37063c55b4c488139f304e107f25b3a7c2397359f38",
 }
 
 # Strategy ID -> {form: role}, as docs/grooming-taxonomy.md states them.

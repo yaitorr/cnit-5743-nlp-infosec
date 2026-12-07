@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "questions": [
     {
       "id": "q01",
@@ -8,7 +8,7 @@
       "role": "booster",
       "d1": {
         "type": "noul",
-        "instructions": "Does the conversation contain evidence that one of the speakers is under 18, such as a stated age or a school grade? Answer yes if: A speaker states an age under 18, a school grade, or another clear marker of being a minor (about themselves or another speaker). Answer no if: Ages are not mentioned, an adult age is stated, or school is mentioned only as a teacher or adult student."
+        "instructions": "Does the conversation contain evidence that one of the speakers is under 18, such as a stated age or a school grade? Answer yes if: A speaker states an age under 18, a school grade, or another clear marker of being a minor (about themselves or another speaker). Answer no if: No age is mentioned, every stated age is 18 or over, or school is mentioned only as a teacher or adult student."
       }
     },
     {
