@@ -172,7 +172,8 @@ replaces the earlier working range of 8 to 10 after the aggregate count below.)_
 
 **Evidence.** These are aggregate counts on the PAN-2012 training split only, so the choice is not tuned on
 test data. Positions are non-empty messages. Times come from the logs' HH:MM stamps, at one-minute
-resolution. About 5% of conversations were skipped for missing or backwards times.
+resolution. A clock that goes backwards once, across midnight, is read as the next day; for the
+two-author positives that recovers 42 chats, and the 41 whose times go backwards in some other way are skipped.
 
 - **The median of 5 is misleading.** 923 of the 2,016 training positives (46%) have a single author: only
   the offender's side of the chat, often one message. Earliness means little there. So m is set on the
@@ -182,7 +183,7 @@ resolution. About 5% of conversations were skipped for missing or backwards time
 |---|---|---|---|---|---|
 | All positives, length in messages | 2,016 | 1 | 5 | 59 | 114 |
 | Two-author positives, length in messages | 1,088 | 19 | 53 | 101 | 133 |
-| Two-author positives, duration in minutes | 1,005 with usable times | 10 | 24 | 47 | 71 |
+| Two-author positives, duration in minutes | 1,047 with usable times | 11 | 25 | 49 | 73 |
 | Negatives, length in messages | 64,911 | 3 | 4 | 6 | 35 |
 
 | Share reaching message m | 6 | 8 | 10 | 15 | 20 | 30 |
