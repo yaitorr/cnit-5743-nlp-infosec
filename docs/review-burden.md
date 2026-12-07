@@ -65,9 +65,9 @@ _(Chosen by David on 2026-12-05.)_
 
 **Reasoning:**
 
-- **Platform pictured.** A live small platform with only a few human reviewers. (Section 4's "testing
-  stage" is our offline evaluation, where nobody actually reviews anything.) The design should still
-  scale: if it works, a larger trust-and-safety team could take on more reviews later.
+- **Platform pictured.** A small platform with only a few human reviewers during the testing phase. The
+  design should still scale: if testing succeeds, a larger trust-and-safety team could take on more
+  reviews later.
 - **Why the middle of the range.** The middle value balances false positives against false negatives.
   It is sensitive enough to spot and assess grooming, without being so sensitive that it sends nearly
   every chat to human review.
@@ -89,7 +89,7 @@ _(Chosen by David on 2026-12-05.)_
 - **Scale context.** Roblox (2025a, 2025b) reports an average of 6.1 billion chat messages a day and
   97.8 million daily active users (first quarter of 2025). Cases its Sentinel system flags are reviewed
   by trained analysts, but Roblox publishes no count of human reviews or reviewers. That is the scale a
-  successful system might eventually face, far beyond a small review team.
+  successful system might eventually face, far beyond a small testing team.
 - **No direct source.** No source gives reviews per 1,000 conversations, so the range rests on the
   assumptions above.
 
@@ -111,28 +111,26 @@ _(Chosen by David on 2026-12-05, lowered from k = 100 to give more weight to the
 reviews.)_
 
 **What it implies:** catching grooming still dominates. Minimising total cost would accept up to about 50
-extra reviews to catch one more positive. That is a marginal rate (extra reviews per extra catch), while
-section 1's 25 per 1,000 is a total budget, so whether the budget or k binds first depends on the ROC slope
-and prevalence: at the budget's threshold, extra reviews per extra catch are about
-(1 − π)·ΔFPR / (π·ΔTPR), and the budget binds first while that is still below k. TASK-17 measures it. The
-budget is probably the practical limit.
+extra reviews to catch one more positive, which is more than the about 25 reviews per 1,000 conversations
+from section 1 allow. So the review budget in section 1 may still be the binding limit, and TASK-17 will
+show whether it is.
 
-If the combined score the reviewer sees (TASK-25's rule, calibrated in TASK-17 AC #4) is a calibrated
-probability, the cost-minimising rule is to flag when it exceeds 1/(1 + k) = 1/51 ≈ 0.0196 (about 2%). Section 4 takes the stricter of the two: the threshold from
+If d1's probabilities are calibrated (TASK-17), the cost-minimising rule is to flag when the probability
+exceeds 1/(1 + k) = 1/51 ≈ 0.0196 (about 2%). Section 4 takes the stricter of the two: the threshold from
 k, or the one the section 1 budget allows.
 
 **Reasoning:**
 
 - **The cost of a miss.** A missed grooming conversation can move off-platform, where the platform can no
   longer see it or intervene (media progression, GS-05; Ringenberg et al., 2022, §5.7.3). That raises the
-  risk of child endangerment and exploitation. If the system works, the same review pipeline could later
+  risk of child endangerment and exploitation. If testing succeeds, the same review pipeline could later
   serve other harms, which are outside this project's scope.
 - **The cost of an unnecessary review.**
-  - Reviewer time, which a small review team has little of.
+  - Reviewer time, which a small testing team has little of.
   - Privacy intrusion into a harmless child's chat.
   - Alert fatigue, which lowers review quality.
 - **Why not 100.** k = 100 was too high for both privacy and reviewer workload. The resulting review
-  numbers must stay manageable for a small team of human reviewers.
+  numbers must stay manageable for a small team of human reviewers during testing.
 - **Why not much lower, such as 10.** If flagging stops even one child from being groomed, preventing
   that child's endangerment is worth the cost of the reviews. A low k would give that up to save
   reviewer time.
@@ -179,7 +177,7 @@ resolution. About 5% of conversations were skipped for missing or backwards time
 |---|---|---|---|---|---|
 | All positives, length in messages | 2,016 | 1 | 5 | 59 | 114 |
 | Two-author positives, length in messages | 1,088 | 19 | 53 | 101 | 133 |
-| Two-author positives, duration in minutes | 1,005 with usable times | 10 | 24 | 47 | 71 |
+| Two-author positives, duration in minutes | those with usable times | 10 | 24 | 47 | 71 |
 | Negatives, length in messages | 64,911 | 3 | 4 | 6 | 35 |
 
 | Share reaching message m | 6 | 8 | 10 | 15 | 20 | 30 |
@@ -261,34 +259,31 @@ TASK-15 and TASK-17 measure what happens at each.
 | 10% | Generous upper test: is catching the last few grooming conversations worth the extra reviews? | about 100 |
 | 1% | For comparison with published results only (the curve at 1%), not an operating candidate | about 10 |
 
-Also test the probability threshold implied by section 2's k = 50: flag when the combined score the
-reviewer sees (TASK-25's output) is above 1/(1 + k) = 1/51 ≈ 0.02. TASK-17 checks it against calibration.
-That calibration is at PAN-2012's prevalence; rescale before using the cut anywhere else.
+Also test the probability threshold implied by section 2's k = 50: flag when d1's probability is above
+1/(1 + k) = 1/51 ≈ 0.02. TASK-17 checks it against calibration.
 
 TASK-15 reports false-positive rates at 2.5%, 5% and 10%. TASK-17 reports reviews per 1,000 conversations
 and missed positives at each. The detection-rate curve (TASK-10's metric, drawn from the TASK-11 and
-TASK-13 runs) is at 5%, with 1% alongside for comparison. For the cascade (TASK-18), the rates apply to its
-final alert rate, what reaches a reviewer after d1's second look; how loose Sentinel's first screen is set
-is TASK-18's call.
+TASK-13 runs) is at 5%, with 1% alongside for comparison.
 
-**Preference:** in our offline evaluation, prefer the setting that misses fewer grooming chats: a false
-positive only sends a chat to human review, and in the evaluation nobody reviews anything, so measuring
-higher rates costs no one's privacy.
+**Preference:** at this testing stage, prefer the setting that misses fewer grooming chats: a false
+positive only sends a chat to human review. Because this is testing only and reviewers are bound by
+privacy rules, David accepts more reviews of harmless children's chats.
 
 **How this fits sections 1 and 2:** the budget of about 25 per 1,000 and k = 50 stay as they are, and they
-describe a live platform. We measure at 5% and 10% to see what more capacity would buy; a live platform
-would be held to section 1's budget.
+describe a live platform. Settings above 2.5% assume more reviewer capacity than that budget, which is
+acceptable at the testing stage.
 
 **Reasoning:**
 
-- **This is an offline evaluation.** A false positive would only send a conversation to human review. It triggers
+- **This is the testing stage.** A false positive only sends a conversation to human review. It triggers
   no automatic action (see the "no automatic punishment" rule in
   [grooming-taxonomy.md](grooming-taxonomy.md)).
 - **A miss costs more than a review.** This follows section 2's k = 50.
-- **No privacy cost in the evaluation.** Section 2 lowered k from 100 to 50 for the privacy of harmless
-  conversations. Offline, no harmless child's chat is actually reviewed, so the higher rates are measured
-  to show what fewer misses would cost. On a live platform, section 1's budget and the privacy limits from
-  section 2 apply.
+- **The privacy cost is accepted for testing.** Section 2 lowered k from 100 to 50 for the privacy of
+  harmless conversations. Here, at the testing stage and with reviewers bound by privacy rules, the
+  increased review of harmless children's chats is accepted in exchange for fewer misses. On a live
+  platform, section 1's budget and the privacy limits from section 2 would apply again.
 - **No threshold guarantees zero misses.** A lower threshold reduces misses, and TASK-17 will show by how
   much. Some grooming conversations may score low at any threshold.
 

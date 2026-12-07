@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-07T11:53:36Z'
+updated_date: '2026-12-07T11:44:43Z'
 id: decision-52
 title: >-
   One missed grooming conversation costs as much as about 50 unnecessary reviews
@@ -16,13 +16,13 @@ Thresholds trade misses for reviews. A miss risks a child and lets the chat move
 ## Decision
 
 <!-- SECTION:DECISION:BEGIN -->
-k = 50. If the combined score the reviewer sees (TASK-25's output) is a calibrated probability, this implies flagging above 1/(1 + k), about 0.02; that calibration is at PAN-2012's prevalence and must be rescaled for a real platform. Chosen by David (policy lead) on 2026-12-05; recorded from docs/review-burden.md, drafted by Claude Code at David's direction. Clarified 2026-12-07 at David's direction after Yai's review: the cut applies to the combined score, with the prevalence caveat.
+k = 50. With calibrated probabilities this implies flagging above 1/(1 + k), about 0.02. Chosen by David (policy lead) on 2026-12-05; recorded from docs/review-burden.md, drafted by Claude Code at David's direction.
 <!-- SECTION:DECISION:END -->
 
 ## Consequences
 
 <!-- SECTION:CONSEQUENCES:BEGIN -->
-Catching grooming dominates. Whether the review budget (decision-57) or k binds first depends on the ROC slope and prevalence (k is a marginal rate, the budget a total); TASK-17 measures it. The budget is probably the practical limit.
+Catching grooming dominates, so the review budget (decision-57) is likely the binding limit; TASK-17 will show whether it is.
 <!-- SECTION:CONSEQUENCES:END -->
 
 ## Alternatives
