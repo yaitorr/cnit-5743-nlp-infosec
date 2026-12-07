@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-05T11:13:40Z'
-updated_date: '2026-12-07T13:44:39Z'
+updated_date: '2026-12-07T14:51:56Z'
 labels:
   - d1
   - track-both
@@ -68,4 +68,6 @@ d1 answers one question at a time, and the taxonomy (docs/grooming-taxonomy.md, 
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-07 (Claude Code at David's direction): plan checked by an alignment reviewer before it went to David. Its findings changed the draft: a capped age multiplier and a max(explicit, averaged rest) shape were dropped; a logistic-fit comparison was dropped (overlaps the threshold set, decision-58); the rule pins question-set version 2, so TASK-25 now depends on TASK-12; whether an explicit signal alerts alone is checked by TASK-13 on validation. David chose: weighted sum with age discount (decision-65), hand-set weights (decision-66), no order (decision-67), rule here and code in TASK-13. Not covered by any task: a wider weight sensitivity analysis; a direct PAN-2012 count of GS-01 asks in positives vs negatives.
+
+2026-12-07 second alignment review (before the PR): decision-67's window claim corrected; rule page clarified (strategy shares, calibration not additive, weights keyed by id, age lifts background, no-booster ablation measures the sting artifact, ablations never change the rule, single-author reporting per decision-56). David chose: realistic alert-alone probe with one revision before test; keep the rule and have TASK-15 report false-positive rates by chat length; uncovered checks (weight sensitivity, GS-01 count) noted only, no new task.
 <!-- SECTION:NOTES:END -->
