@@ -4,7 +4,7 @@ title: False-positive analysis on benign chat
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-07T10:57:03Z'
+updated_date: '2026-12-07T11:10:11Z'
 labels:
   - bias
   - experiment
@@ -20,6 +20,7 @@ documentation:
   - >-
     backlog/decisions/decision-6 -
     Mojibake-is-recorded-as-a-shortcut-not-repaired-by-the-cleaner.md
+priority: high
 type: task
 ordinal: 15000
 ---

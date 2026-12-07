@@ -4,7 +4,7 @@ title: Define how strategy signals combine into a conversation-level alert
 status: To Do
 assignee: []
 created_date: '2026-12-05T11:13:40Z'
-updated_date: '2026-12-05T12:09:02Z'
+updated_date: '2026-12-07T11:16:36Z'
 labels:
   - d1
   - track-both
@@ -13,6 +13,7 @@ dependencies:
   - TASK-21
 references:
   - docs/grooming-taxonomy.md
+priority: high
 type: task
 ordinal: 25000
 ---

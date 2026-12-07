@@ -4,7 +4,7 @@ title: Calibration and review-threshold analysis
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-07T10:57:03Z'
+updated_date: '2026-12-07T11:16:36Z'
 labels:
   - experiment
   - track-both
@@ -14,6 +14,7 @@ dependencies:
   - TASK-13
   - TASK-22
   - TASK-25
+priority: medium
 type: task
 ordinal: 17000
 ---
