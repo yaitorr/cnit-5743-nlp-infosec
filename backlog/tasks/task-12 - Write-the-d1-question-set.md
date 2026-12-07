@@ -4,7 +4,7 @@ title: Write the d1 question set
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-05T12:26:00Z'
+updated_date: '2026-12-07T11:16:36Z'
 labels:
   - d1
   - track-both
@@ -15,6 +15,7 @@ dependencies:
 references:
   - https://doi.org/10.1016/j.chiabu.2021.105392
   - https://doi.org/10.18653/v1/2025.naacl-long.241
+priority: high
 type: task
 ordinal: 12000
 ---

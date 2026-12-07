@@ -4,7 +4,7 @@ title: Run d1 on PAN-2012
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-07T10:57:03Z'
+updated_date: '2026-12-07T11:16:36Z'
 labels:
   - d1
   - experiment
@@ -16,6 +16,7 @@ dependencies:
   - TASK-12
   - TASK-25
   - TASK-22
+priority: high
 type: task
 ordinal: 13000
 ---

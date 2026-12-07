@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-07T11:10:26Z'
+updated_date: '2026-12-07T11:16:48Z'
 id: decision-59
 title: >-
   Open tasks carry a priority for the final week, and a task never ranks above a
@@ -32,7 +32,7 @@ Intended priorities:
 - Medium: TASK-16, 17, 18, 23.
 - Low: TASK-14, 26, 27.
 
-TASK-12, 13, 17, 21, 22 and 25 are changed in open pull requests #17 and #27, so their priorities are set once those merge, to avoid conflicts there. Every other open task has its priority set now.
+TASK-21 was finished in pull request #17, so it needs no priority. TASK-22 is finished in open pull request #27 and is left untouched to avoid a conflict there. Every other open task has its priority set.
 
 Agreed by Yai. The ranking covers David's tasks too (TASK-12, 21, 22, 23, 24), so David's agreement is given by approving the pull request that carries this decision.
 <!-- SECTION:DECISION:END -->
