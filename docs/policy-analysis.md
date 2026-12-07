@@ -126,7 +126,7 @@ This section is analysis, not settled law. Each point says what it rests on.
 | California | CCPA/CPRA (2020; 2023) | Yes, explicit: no longer than reasonably necessary, period disclosed | Yes; refusals allowed for security and integrity and legal obligations | Age-Appropriate Design Code mostly enjoined; SB 976 addictive-feed rules in effect, age assurance from 2026-12-31 |
 | Texas | TDPSA (2024-07-01); no numeric threshold, small-business exemption | Minimisation only | Virginia-style | SCOPE Act (HB 18) partly enjoined, appeal pending; App Store Accountability Act (SB 2420) enforceable since June 2026 (section 4) |
 | Florida | Digital Bill of Rights (2024-07-01), only for very large tech companies (over $1B revenue plus other tests) | Minimisation only | Virginia-style | HB 3: no accounts under 14, parental consent 14 to 15; injunction stayed by the 11th Circuit (Nov 2025), so it can take effect |
-| Iowa | ICDPA (2025-01-01) | Minimisation only, weaker model | Yes | None found |
+| Iowa | ICDPA (2025-01-01), a narrower law than the Virginia model | Not checked | Yes, narrower; not checked | None found |
 | Tennessee | TIPA (2025-07-01) | Minimisation only | Virginia-style | Protecting Kids from Social Media Act: age verification, parental consent under 18; in effect, appeal pending |
 | Nebraska | NDPA (2025-01-01) | Minimisation only | Virginia-style | LB 383 (age verification, parental consent under 18) partly enjoined 2026-06-27 |
 | New Hampshire | NHPA (2025-01-01) | Minimisation only | Virginia-style | None (a social-media age-verification bill was rejected) |
