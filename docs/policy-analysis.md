@@ -80,7 +80,9 @@ This section is analysis, not settled law. Each point says what it rests on.
 - *Immediate:*
   - A CyberTipline report goes to NCMEC, which can pass it to law enforcement.
   - The platform must keep the content for at least a year (REPORT Act).
-  - The account is likely closed.
+  - The account may be restricted, suspended or terminated. Roblox's published policy does not say a child-safety report means automatic closure. It describes graduated enforcement: warnings, content removal, account-level restrictions, and reports to authorities where harm is imminent. Repeated violations escalate. *(Roblox, "Policies & procedures governing content moderation" (help centre, undated); Roblox policy report to the NY AG, 2025 Q4.)*
+  - *New accounts after a ban:* the Community Standards forbid "creating or using an account to avoid enforcement action taken against another account". The Terms of Use let Roblox terminate a user's alternate accounts. Roblox does not publish how it detects them. Since January 2026 chat requires a face or ID age check, which could make a fresh account harder to use for chat. *That last point is our inference, not a Roblox statement.*
+  - *Is the user told why?* Roblox says it notifies users of moderation decisions and lets them appeal. EU users have up to 6 months. It does not say the specific reason is given. Whether a user is ever told that a report went to NCMEC is not stated anywhere we found.
 - *Secondary:*
   - A possible investigation, and harm to the person's reputation and access.
   - Copies now sit outside the platform, with NCMEC and the police, where the platform's deletion cannot reach them. *How a mistaken report is corrected or removed at NCMEC is not established here. Find a source before the report says anything about it.*
