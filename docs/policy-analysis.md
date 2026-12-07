@@ -111,6 +111,13 @@ This section is analysis, not settled law. Each point says what it rests on.
 - Keep the moderation record of a cleared flag (flag, score, decision), so repeated reviews can show a pattern, and do not share it with the user (David, 2026-12-07).
 - *Proposed, for David to confirm:* delete the chat text of a cleared flag on a short, fixed timeframe and keep only that record. This keeps the pattern without keeping the conversation.
 - Benign chats involving a child: deleted, and kept out of detection indexes and training sets. Benign adult-to-adult chats may be kept as index examples (David, 2026-12-07).
+- **Check federal and state privacy law, and follow the accused person's state** (David, 2026-12-07). Nothing in the project or the design it proposes may violate federal privacy law, and each state's law has to be considered, because the rules differ by state.
+  - *For a deployed detector:* apply the privacy law of the state where the flagged (accused) person lives. *Our reading of "the accused states"; David to confirm.* Where that state is unknown, or the chat crosses states, a cautious default is the strictest law that could apply.
+  - *For this project:* the team works from North Carolina (David) and Virginia (Yai). Our evaluation uses only the public PAN-2012 research corpus, offline, with no live users, so no one is actually flagged. The data handling rules in AGENTS.md (no raw chat in the repo, aggregates only) are what keep our own handling defensible.
+  - *Where those two states stand (checked 2026-12-07):*
+    - **Virginia** has a comprehensive privacy law, the Consumer Data Protection Act (in force 2023-01-01). It applies to businesses that handle data of at least 100,000 Virginia consumers a year, or 25,000 if over half their revenue comes from selling data. It treats data of children under 13 as sensitive, needing COPPA-style parental consent. It does not stop a business from cooperating with law enforcement on conduct it believes in good faith may be illegal. Since 2026-01-01 social media platforms must also make reasonable efforts to identify users under 16 and set them a default one-hour daily limit (SB 854). *(Privacy Rights Clearinghouse overview, 2026-02-24.)*
+    - **North Carolina** has no comprehensive consumer privacy law that we could find. Bills were filed in 2025 (H 462, the "NC Personal Data Privacy Act" with a Social Media Safety Act, and S 757), but we found no sign they were enacted. *Confirm on ncleg.gov before citing.*
+  - *Still to do:* a state-by-state table of the laws that matter here (retention limits, right to delete and its exceptions, minors' rules) for at least the states in the Roblox suits (section 1), plus NC and VA.
 
 ## 3. COPPA (16 C.F.R. Part 312, amended 2025)
 
@@ -165,6 +172,8 @@ This section is analysis, not settled law. Each point says what it rests on.
 - Reclaim The Net, KOSA tracker (updated 2026-11-04). Advocacy site.
 - 18 U.S.C. 2258A (as amended by the REPORT Act), uscode.house.gov / govinfo.gov.
 - 16 C.F.R. 312.10, eCFR (current text).
+- Privacy Rights Clearinghouse, "Virginia Consumer Data Protection Act" overview (2026-02-24). Va. Code 59.1-575 et seq. for the text.
+- UNC School of Government, bill summaries for NC H 462 and S 757 (2025-2026 session).
 - Cal. Civ. Code 1798.100, 1798.105 (CCPA as amended by the CPRA), text as published by Sidley Austin; official text at leginfo.legislature.ca.gov.
 - NCMEC, CyberTipline Reporting API technical documentation, report.cybertip.org/ispws/documentation.
 - Perkins Coie, "Can providers be sued for mistaken CSAM reports? Maybe, says new ruling" (2025), on *Lawshe v. Verizon*, No. 24-137 (M.D. Fla. 2025-02-28). Read the opinion before citing.
