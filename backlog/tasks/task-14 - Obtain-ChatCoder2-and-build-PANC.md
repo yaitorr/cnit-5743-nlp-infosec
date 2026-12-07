@@ -4,7 +4,7 @@ title: Obtain ChatCoder2 and build PANC
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-07T10:50:42Z'
+updated_date: '2026-12-07T11:10:11Z'
 labels:
   - data
   - track-tech
@@ -13,6 +13,7 @@ dependencies:
   - TASK-3
 references:
   - https://gitlab.com/early-sexual-predator-detection/eSPD-datasets
+priority: low
 type: task
 ordinal: 14000
 ---

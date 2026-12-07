@@ -4,6 +4,7 @@ title: 'Spike B: evaluate gates 2 and 3 for the single environment'
 status: To Do
 assignee: []
 created_date: '2026-12-05T12:42:14Z'
+updated_date: '2026-12-07T11:06:38Z'
 labels:
   - sentinel
   - d1
@@ -14,6 +15,7 @@ dependencies:
   - TASK-11
 documentation:
   - docs/spike-b-tolerances.md
+priority: low
 type: spike
 ordinal: 25000
 ---

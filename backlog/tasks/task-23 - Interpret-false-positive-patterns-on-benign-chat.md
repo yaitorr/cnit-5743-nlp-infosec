@@ -4,13 +4,14 @@ title: Interpret false-positive patterns on benign chat
 status: To Do
 assignee: []
 created_date: '2026-11-24T10:36:00Z'
-updated_date: '2026-11-24T10:39:00Z'
+updated_date: '2026-12-07T11:06:38Z'
 labels:
   - track-policy
   - bias
 milestone: m-2
 dependencies:
   - TASK-15
+priority: medium
 type: task
 ordinal: 23000
 ---
