@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-07T11:28:01Z'
+updated_date: '2026-12-07T11:58:59Z'
 labels:
   - d1
   - track-both
@@ -68,4 +68,6 @@ d1 answers typed questions with calibrated probabilities, so the questions encod
 Hand-off: David (policy lead) owns this task and its framing. This task waits on TASK-21 (taxonomy) and TASK-6 (d1 smoke test). Once TASK-21 is done, question drafting and mapping to the taxonomy can proceed while TASK-6 is still in progress; a working model is only needed for a final sanity check.
 
 2026-12-07: Claude Code drafts at David's direction (policy lead). Draft and design notes kept in the project's shared files until the question file lands in the repo. Plan checked against the project brief by an alignment reviewer before it went to David.
+
+2026-12-07 (Claude Code, at David's direction): question file src/grooming_eval/questions/d1_questions.json (format chosen by Yai: d1 spec kept apart from strategy/form/role tags), loader grooming_eval.questions.load() returning a versioned QuestionSet whose d1_specs() feeds D1Detector, and tests/test_d1_questions.py tracing every question to the taxonomy (decision-62). A quality reviewer found the first tag-leak check too weak, a cross-reference to another question inside q10's criteria, and no checks for role words, duplicate text or the wrapper accepting the set; all fixed, and mutations of each now fail the tests. Whole default suite: 415 passed, 77 skipped. Still to do: Yai's answerability review (AC #4); David's attestation (DoD #5) is his.
 <!-- SECTION:NOTES:END -->
