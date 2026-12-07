@@ -1,8 +1,7 @@
 # Review burden and operating threshold
 
-Skeleton for TASK-22 (Frame the review burden and operating threshold). Every **Decision** line is
-blank and is filled in by the policy lead. The options under each one are suggestions to weigh, not
-recommendations already made.
+Policy framing for TASK-22 (Frame the review burden and operating threshold). Each **Decision** line
+records the policy lead's choice and its date, with the reasoning below it.
 
 ## Purpose
 
