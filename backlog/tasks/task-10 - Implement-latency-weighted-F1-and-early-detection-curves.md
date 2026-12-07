@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-07T10:35:57Z'
+updated_date: '2026-12-07T10:41:07Z'
 labels:
   - metrics
   - track-tech
@@ -70,9 +70,9 @@ Latency-weighted F1 (Vogt et al., 2021) is the main metric because it discounts 
 <!-- DOD:BEGIN -->
 - [x] #1 If code changed: ruff check and pytest pass
 - [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
-- [ ] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
+- [x] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
 - [x] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
-- [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
+- [x] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -121,6 +121,8 @@ Answered, not changed: Vogt's penalty form kept over tanh (checkable against the
 - The 150-message cap was stated as a hard fact; 68 conversations exceed it: fixed in the doc and decisions 47 and 49.
 - decision-47 (dropping PANC) is project-level: called out at the top of the PR for Yai and David.
 - Out of TASK-10's scope, for a separate housekeeping PR after this one merges: the validation carve-out moves from TASK-17 (decision-2) to TASK-11; report on the full split and on the flagged slice (decided now: both); TASK-22's stale TASK-10 references; TASK-28's dependencies and coverage caveat; notes for TASK-11, TASK-14, TASK-15 and TASK-17.
+
+2026-12-07: DoD #3 ticked as not applicable, at Yai's request: this task produces no figure, table or page; the curve is first rendered in TASK-11.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
