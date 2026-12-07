@@ -1,11 +1,11 @@
 ---
 id: TASK-21
 title: Define the grooming-strategy taxonomy
-status: In Progress
+status: Done
 assignee:
   - '@dbmn2212'
 created_date: '2026-11-24T10:36:00Z'
-updated_date: '2026-12-05T12:32:50Z'
+updated_date: '2026-12-07T10:02:01Z'
 labels:
   - track-policy
 milestone: m-1
@@ -46,7 +46,7 @@ TASK-12 requires every d1 question to trace to a strategy in a grooming-strategy
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Decisions and reasoning written down, and the owner can explain them without help
+- [x] #1 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -71,4 +71,12 @@ AC #4 ticked 2026-12-05 by Yai (the reviewer), after three rounds of review on P
 Decisions from the PR 17 review rounds are recorded as decision-25 (taxonomy built on Ringenberg section 5 strategies with IDs; explicit or implicit is a form), decision-26 (roles per form), decision-27 (age evidence is a booster, not a gate) and decision-28 (one alert path, every alert reviewed by a human). Housekeeping on 2026-12-05 at Yai's direction: TASK-12 AC #2 and description reworded for the booster, TASK-13 AC #2 now applies the TASK-25 rule, stale pickup-ready labels removed (TASK-4, TASK-6, TASK-21), and the taxonomy's base-rate item points to the TASK-25 ablation, not TASK-15.
 
 AC #1 to #3 ticked 2026-12-05 at Yai's direction (repo owner), on this evidence: docs/grooming-taxonomy.md gives GS-01 to GS-10 each a section-cited definition and an in-chat description with no chat text (#1); each strategy's forms are marked explicit or implicit, with the reason in the intro and decision-25 (#2); every definition cites its Ringenberg et al. (2022) section and the sources are listed in docs/references/README.md (#3). Definition of Done #1 stays unticked: only David, as the owner, can attest he can explain the decisions without help.
+
+Definition of Done #1 ticked, final summary set and status moved to Done on 2026-12-07 by Claude Code, on David's confirmation that he can explain decision-25 to decision-28.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Defined the grooming-strategy taxonomy in docs/grooming-taxonomy.md: ten strategies (GS-01 to GS-10) from Ringenberg et al. (2022) section 5. Each strategy has a section-cited definition, a description of how it looks in chat (no real chat text), and explicit and implicit forms, each with a role: alert-driving, weighted or context-only. Age evidence boosts other signals and never gates an alert. Every alert goes to a human reviewer through one path. The design choices are recorded as decision-25 to decision-28, and the sources are listed in docs/references/README.md. Revised over three review rounds on PR 17; the revisions were written by Claude Code at David's direction. Follow-ups: TASK-25 sets the rule that combines d1 answers into one alert, including the booster's size and whether it helps (ablation); TASK-12 turns each strategy form into a d1 question.
+<!-- SECTION:FINAL_SUMMARY:END -->
