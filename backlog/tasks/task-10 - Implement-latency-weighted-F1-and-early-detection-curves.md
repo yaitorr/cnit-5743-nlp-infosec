@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-07T10:23:31Z'
+updated_date: '2026-12-07T10:35:57Z'
 labels:
   - metrics
   - track-tech
@@ -14,6 +14,41 @@ dependencies:
   - TASK-3
 references:
   - https://doi.org/10.18653/v1/2021.acl-long.386
+documentation:
+  - >-
+    backlog/decisions/decision-51 -
+    An-empty-positive-counts-as-a-miss-a-curve-refuses-an-empty-class-and-flag-positions-must-be-integers.md
+  - docs/latency-metrics.md
+  - >-
+    backlog/decisions/decision-41 -
+    Latency-weighted-F1-takes-the-penalty-constant-p-as-an-argument-defaulting-to-Vogts-ln3-89.md
+  - >-
+    backlog/decisions/decision-42 -
+    Metrics-take-labels-and-first-flag-positions-only-never-records-or-datasets.md
+  - >-
+    backlog/decisions/decision-43 -
+    Speed-is-undefined-without-true-positives-and-precision-recall-and-F1-are-0.0-when-their-denominator-is-0.md
+  - >-
+    backlog/decisions/decision-44 -
+    The-threshold-at-a-fixed-false-positive-rate-is-the-lowest-that-stays-within-the-target-and-reports-the-rate-reached.md
+  - >-
+    backlog/decisions/decision-45 -
+    The-detection-rate-curve-counts-every-positive-at-every-message-count.md
+  - >-
+    backlog/decisions/decision-46 -
+    Metric-results-carry-counts-next-to-rates-and-flag_rate_by_k-is-public-for-single-group-rates.md
+  - >-
+    backlog/decisions/decision-47 -
+    Assume-PANC-will-not-be-obtained-PAN-2012-is-the-evaluation-dataset.md
+  - >-
+    backlog/decisions/decision-48 -
+    The-threshold-at-a-fixed-false-positive-rate-is-the-lowest-value-that-keeps-the-selection-rate-within-the-target.md
+  - >-
+    backlog/decisions/decision-49 -
+    The-detection-rate-curves-range-is-a-required-argument-never-read-off-the-data.md
+  - >-
+    backlog/decisions/decision-50 -
+    NaN-checks-on-scores-live-in-a-leaf-module-grooming_eval.scores-shared-by-the-harness-and-the-metrics.md
 type: feature
 ordinal: 10000
 ---
@@ -27,7 +62,7 @@ Latency-weighted F1 (Vogt et al., 2021) is the main metric because it discounts 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Latency-weighted F1 implemented with the penalty constant p (or anchor m) as an argument, defaulting to p = ln(3)/89, and tested against a hand-computed example (true positives warned at messages 1, 45, 90 with F1 = 0.8 give speed 0.7349 and F_latency 0.5879) plus edge cases: a single true positive at message 1 gives speed 1, and no true positives returns 0
-- [x] #2 Detection-rate-versus-messages-seen curve at a fixed low false-positive rate (threshold fixed on train; absolute message counts; false-positive rate reached at each k also reported)
+- [x] #2 Detection-rate-versus-messages-seen curve at a fixed low false-positive rate (threshold fixed on negatives the detector was not built from, train or validation, never test; absolute message counts; false-positive rate reached at each k also reported)
 - [x] #3 Metrics take scores, labels and message positions only, with no dataset dependency
 <!-- AC:END -->
 
@@ -77,6 +112,15 @@ Fixed: LatencyF1 gains tn (decision-39 n for every metric); OperatingPoint gains
 Answered, not changed: Vogt's penalty form kept over tanh (checkable against the paper; no overflow for valid input); name speed kept for fidelity to Vogt; one module kept (the three pieces are AC1-AC3 and share validation); messages_seen stored for plotting; p not stored on LatencyF1 (a grid parameter the sweep row records); infinite thresholds documented, JSON encoding is TASK-11's format; generators out of contract (documented).
 
 2026-12-07: follow-up created with Yai's OK: TASK-28 (whether first flags land on suspicious messages or early small talk), the brief item no task covered.
+
+2026-12-07, AC wording: AC1's "no true positives returns 0" refers to F_latency, which is 0.0; speed itself is None then (decision-43). AC2 now reads "negatives the detector was not built from, train or validation, never test" instead of "fixed on train": Sentinel's index is built from train, so its threshold must come from validation (TASK-11). The code was unchanged; the docstring, design doc and decision-48 now say the same.
+
+2026-12-07, first alignment-reviewer run (AGENTS.md, decision-38) on PR #26, plan and code against the brief. Findings, each verified, and what was decided with Yai:
+- Three conventions (empty positive is a miss; a curve refuses an empty class; positions are integers) were cited to decision-43 but in no decision: recorded as they are in decision-51.
+- "Threshold on train" contradicted Sentinel's case (index built from train): wording fixed in AC2, decision-48, the doc and the docstring.
+- The 150-message cap was stated as a hard fact; 68 conversations exceed it: fixed in the doc and decisions 47 and 49.
+- decision-47 (dropping PANC) is project-level: called out at the top of the PR for Yai and David.
+- Out of TASK-10's scope, for a separate housekeeping PR after this one merges: the validation carve-out moves from TASK-17 (decision-2) to TASK-11; report on the full split and on the flagged slice (decided now: both); TASK-22's stale TASK-10 references; TASK-28's dependencies and coverage caveat; notes for TASK-11, TASK-14, TASK-15 and TASK-17.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

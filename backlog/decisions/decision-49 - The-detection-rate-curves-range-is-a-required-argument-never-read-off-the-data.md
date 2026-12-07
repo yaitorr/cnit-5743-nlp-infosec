@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-07T10:32:31Z'
 id: decision-49
 title: >-
   The detection-rate curve's range is a required argument, never read off the
@@ -27,6 +28,6 @@ Every curve in a sweep spans the same range by construction. A flag later than m
 ## Alternatives
 
 <!-- SECTION:ALTERNATIVES:BEGIN -->
-Default to PAN-2012's 150-message cap: convenient, but a dataset fact inside dataset-agnostic metrics. Keep the data-derived default: ragged curves unless every caller remembers to pass it.
+Default to PAN-2012's nominal 150-message cap: convenient, but a dataset fact inside dataset-agnostic metrics, and 68 conversations exceed it, so their late flags would fall off the curve. Keep the data-derived default: ragged curves unless every caller remembers to pass it.
 <!-- SECTION:ALTERNATIVES:END -->
 

@@ -167,7 +167,8 @@ def threshold_at_fpr(negative_scores: Sequence[Sequence[float]], max_fpr: float)
     the rate reached can be well below ``max_fpr``; ``fpr`` shows the gap. Raises if a negative
     scores ``+inf`` and must not be flagged, since no threshold excludes it.
 
-    Choose it on held-out data (train or validation, never test).
+    Choose it on negatives the detector was not built from (for Sentinel, validation, since its
+    index is built from train), never on test.
     """
     if not 0 <= max_fpr <= 1:  # also refuses NaN, which compares false
         raise ValueError(f"max_fpr must be between 0 and 1, got {max_fpr}")

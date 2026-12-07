@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-07T10:32:31Z'
 id: decision-47
 title: Assume PANC will not be obtained; PAN-2012 is the evaluation dataset
 date: '2026-12-07T09:58:19Z'
@@ -19,7 +20,7 @@ Plan and build on PAN-2012 only. Keep the dataset-agnostic loader contract and t
 ## Consequences
 
 <!-- SECTION:CONSEQUENCES:BEGIN -->
-Latency is within PAN-2012 segments (cut at 25-minute gaps, capped at 150 messages), not full chats, so speed is not comparable with Vogt's PANC results; the detection-rate curve carries the earliness story. Departs from the brief, which predates this. Whether TASK-14 (obtain ChatCoder2, build PANC) is archived is a separate call.
+Latency is within PAN-2012 segments (cut at 25-minute gaps, nominally capped at 150 messages: 55 train and 13 test conversations exceed the cap), not full chats, so speed is not comparable with Vogt's PANC results; the detection-rate curve carries the earliness story. Departs from the brief, which predates this. Whether TASK-14 (obtain ChatCoder2, build PANC) is archived is a separate call.
 <!-- SECTION:CONSEQUENCES:END -->
 
 ## Alternatives

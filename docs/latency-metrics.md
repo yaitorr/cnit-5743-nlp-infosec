@@ -60,7 +60,7 @@ The median means one very late catch does not move speed: flags at 1, 45 and 100
 
 ### Conventions that are ours, not Vogt's
 
-The paper does not cover these cases (decision-43):
+The paper does not cover these cases. The first two are decision-43, the rest decision-51:
 
 - **No true positives:** `speed` is `None`, because a median of nothing is undefined. `f_latency` is 0.0,
   as F1 is.
@@ -92,8 +92,9 @@ its NaN check comes from the leaf module `grooming_eval.scores` (decision-50).
 | `flag_rate_by_k(flagged_at, max_messages)` | `FlagRates(messages_seen, n_flagged, n_total)`, with `.rate` |
 | `detection_curve(labels, flagged_at, *, max_messages)` | `DetectionCurve(positives, negatives)`, two `FlagRates` over the same k |
 
-In a run, the steps are: choose the threshold on held-out negatives (train or validation, never test; see
-TASK-11 for why Sentinel's train scores are too high), apply it to each test conversation with
+In a run, the steps are: choose the threshold on selection negatives, ones the detector was not built
+from and never test (for Sentinel that means validation, since its index is built from train and train
+conversations score too high; TASK-11), apply it to each test conversation with
 `first_flag`, then pass the labels and positions to `latency_f1` and `detection_curve`. The glue from
 `ScoredConversation` records to these lists belongs to TASK-11, the first run.
 
@@ -104,7 +105,7 @@ rates; `LatencyF1` stores its values as fields.
 
 ### Choosing the threshold
 
-The threshold is set so that at most `max_fpr` of the held-out negatives are ever flagged. A negative is
+The threshold is set so that at most `max_fpr` of the selection negatives are ever flagged. A negative is
 flagged at `t` if any of its prefix scores is `>= t`, the rule `first_flag` applies, so it is flagged exactly
 when its maximum score is at least `t`. Every threshold between two neighbouring maxima flags the same
 negatives, so the function returns the lowest of that range (decision-48, superseding decision-44): the
@@ -122,8 +123,8 @@ below 10 messages. So the target is often not reachable exactly. For 100 negativ
 | 0.7 | 10 | 10% | no |
 
 The function returns the float just above 0.7 and reports 2%, not 5%. The lowest threshold catches the most
-at the stated budget, but held-out negatives that score between 0.7 and 0.9 are flagged too, so the held-out
-rate can exceed the train rate. Results report the held-out rate, and two detectors can run at different
+at the stated budget, but test negatives that score between 0.7 and 0.9 are flagged too, so the test rate
+can exceed the selection rate. Results report the test rate, and two detectors can run at different
 reached rates.
 
 Edge cases: a negative with no messages is never flagged but stays in the denominator. If every scored
@@ -153,10 +154,11 @@ chat (TASK-15).
   positives have fewer than 6 non-empty messages (`docs/pan2012-structure.md`). Nearly every flag falls in
   the flat start of the penalty, so speed hardly separates a flag at message 1 from one at message 5. The
   curve, in absolute message counts, shows the difference.
-- **Latency is within a segment.** PAN-2012 cuts conversations at 25-minute gaps and caps them at 150
-  messages, so "message 5" means five messages into a segment, not into the chat. Vogt computes speed on
-  full-length grooming chats and F1 on segments (Sec. 5.1); here both are on segments, so our speed is not
-  comparable with his. PANC, which would fix this, is not expected (decision-47).
+- **Latency is within a segment.** PAN-2012 cuts conversations at 25-minute gaps and nominally caps them at
+  150 messages (55 train and 13 test conversations exceed the cap, `docs/pan2012-structure.md`), so
+  "message 5" means five messages into a segment, not into the chat. Vogt computes speed on full-length
+  grooming chats and F1 on segments (Sec. 5.1); here both are on segments, so our speed is not comparable
+  with his. PANC, which would fix this, is not expected (decision-47).
 - **The curve is ours.** Vogt sweeps a "skepticism" setting rather than fixing a false-positive rate
   (Fig. 4), so the curve has no published counterpart.
 
@@ -168,7 +170,7 @@ chat (TASK-15).
 | Median, not mean; speed over true positives only; the edge conventions and input rules | That a run picks its threshold on held-out data: the function cannot see the split |
 | The threshold is the lowest within the target, takes ties whole, handles exact and near-exact targets, and agrees with `first_flag`, used as an independent check (property test) | Anything about a real detector or real data |
 | The curve counts every flag up to each k over a fixed denominator, and ends at recall and the overall rate | That `>=` in the threshold and in `first_flag` stay the same rule: they agree by reasoning (flagged exactly when the maximum is at least `t`), checked by tests, not by shared code |
-| The AC2 pipeline end to end: threshold on train negatives, `first_flag`, then the curve | |
+| The AC2 pipeline end to end: threshold on selection negatives, `first_flag` on held-out conversations, then the curve | |
 
 A one-off manual check on 2026-12-07 broke the implementation in twenty ways, including the seven that
 survived the quality reviewer's first round. Nineteen broken versions failed at least one test. The
@@ -197,6 +199,7 @@ No model, data or seed is involved.
 | decision-45 | The curve counts every positive at every message count |
 | decision-46 | Counts travel with rates; `flag_rate_by_k` is public |
 | decision-47 | PANC is not expected; PAN-2012 is the evaluation dataset |
-| decision-48 | The threshold is the lowest value that keeps the train rate within the target |
+| decision-48 | The threshold is the lowest value that keeps the selection rate within the target |
 | decision-49 | The curve's range is a required argument |
 | decision-50 | NaN checks live in the leaf module `grooming_eval.scores` |
+| decision-51 | Empty positives are misses, a curve refuses an empty class, positions are integers |
