@@ -4,7 +4,7 @@ title: False-positive analysis on benign chat
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-07T10:57:03Z'
+updated_date: '2026-12-07T13:26:03Z'
 labels:
   - bias
   - experiment
@@ -56,4 +56,6 @@ Input from TASK-2 (see docs/pan2012-structure.md). Check whether detectors rely 
 Input from TASK-3 (see docs/dataset-interface.md, scripts/probe_mojibake.py): encoding damage (mojibake) occurs ONLY in negative conversations. ftfy.badness.is_bad flags 0 of 78,824 train and 0 of 125,259 test positive messages, versus 3,519 of 821,807 train (0.43%) and 7,595 of 1,927,069 test (0.39%) negative messages; 1.85% of train and 1.94% of test negative conversations contain one. A detector could use it as a source shortcut. Suggested here: add a CLEANER ABLATION to the shortcut analysis (default cleaner vs an ftfy-based cleaner doing encoding repair only, with quote and normalisation fixes off), reporting the change in false-positive rate and in first-flag position on the affected conversations and on the rest. The loader takes the cleaner as a constructor argument (Pan2012(root, clean=...)), so no loader change is needed. Note ftfy is not a project dependency (probe runs via uv run --with ftfy); adding it for the ablation is a decision for this task. The default cleaner is otherwise minimal: it decodes only entities ending in ';', collapses whitespace, and leaves case and punctuation alone.
 
 2026-12-07 (from TASK-10's alignment review, agreed with Yai): CONDA needs a loader implementing the DatasetLoader protocol (decision-1, docs/dataset-interface.md) before criterion #2, and no other task covers it, so it belongs here. CONDA has no positives, so use flag_rate_by_k rather than detection_curve (which refuses an empty class, decision-51), at a threshold fixed on PAN-2012 held-out negatives (decision-48; validation for Sentinel, decision-58). Report PAN-2012 rates on the full split and on the flagged slice (decision-56).
+
+2026-12-07, from TASK-12 (David's choice, written by Claude Code): d1 questions q08, q13 and q14 tell d1 to answer no for game coordination, in-game threats, trash talk or jokes both speakers treat as play. These exclusions should cut false alarms on gamer chats, but offenders also use games as cover. Check both ways: how many benign gaming chats are still flagged, and whether positives in a gaming context are missed because of the exclusions.
 <!-- SECTION:NOTES:END -->

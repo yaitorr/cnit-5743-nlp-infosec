@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-07T13:13:05Z'
+updated_date: '2026-12-07T13:26:03Z'
 labels:
   - d1
   - track-both
@@ -83,4 +83,6 @@ Hand-off: David (policy lead) owns this task and its framing. This task waits on
 - Not yet done: an architectural review of the new grooming_eval.questions module (a contract TASK-13 and TASK-25 use), and scripts/test_envs.py (environment A). Suggested for TASK-13 (not edited here): record QuestionSet.version with each run.
 
 2026-12-07 architecture review, at David's direction (agent wrote the code): A) QuestionSet.by_id(), load()/parse() reject repeated ids, unknown strategy IDs and malformed entries, the 'noul' field is documented as P(yes), unused 'taxonomy' key dropped; B) tag schema per decision-63; C) version pinned to a content hash per decision-64; D) file stays in src/grooming_eval/questions/. Quality review findings fixed (strict ASCII GS-NN match, per-rule error checks, missing/extra keys, bad version).
+
+2026-12-07 open items (David's choices): q01 no-criterion now needs every stated age to be 18 or over, so one adult age cannot hide a minor; q08 also catches a gradual shift to voice or camera (GS-05 implicit); game and trash-talk exclusions kept, flagged in TASK-15's notes for measurement. Question set version 2.
 <!-- SECTION:NOTES:END -->
