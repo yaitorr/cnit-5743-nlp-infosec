@@ -50,7 +50,7 @@
 | Reviewed violating snippets reused in a detection index (Sentinel's 13,000 negative exemplars) | Preservation is for law enforcement and is not a licence to reuse. After a year, keeping them rests on (h)(5) "preventing exploitation" | The index is a store of children's text with no end date unless the policy sets one | An open question for the report |
 
 **Questions for David** (these tie to decisions 28 and 54 and to TASK-25):
-1. A detector score is suspicion, not "actual knowledge". The human review that decision-28 requires is the point where a platform gains knowledge and a reporting duty starts. Does a lower review threshold therefore create more reporting obligations, as well as more reviews?
+1. **A detector's output is a risk score, a measure of suspicion, not "actual knowledge".** Knowledge, and with it the duty to report, comes at human review (decision-28). So a lower review threshold potentially creates more reviews and more reporting obligations. That is the intent: the score exists to bring suspected cases to a reviewer early enough to act. The cost to weigh is the extra reviews of harmless chats it brings too (section 2a, decision-52). *(David's position, 2026-12-07.)*
 2. A report brings one year of preservation. Every true positive at review means a minor's conversation kept for at least a year. How does that weigh against COPPA's retention limits (section 3)?
 3. A wrongful report is a false accusation sent to law enforcement. Is the false-positive cost to a person (TASK-23) higher than the review cost k = 50 assumed (decision-52)?
 
