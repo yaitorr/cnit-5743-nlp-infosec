@@ -11,7 +11,9 @@ any d1 test result is seen (TASK-13 AC #2), and TASK-13 applies it unchanged. Po
   answer is yes. The rule is defined for version 2 only: a run on any other version needs a new rule.
 - Each question's role, from the taxonomy (decision-26) through its tags (decision-63).
 - d1 reads the whole prefix (decision-36's default). If TASK-13 chooses a window, it must do so before any test
-  result, and say so with the results.
+  result, and say so with the results. A window changes what the rule sees: an early signal that leaves the
+  window before the others add up never counts, so it can change whether and when a conversation is flagged.
+  Long conversations may force a window, because d1 refuses a state over its token limit.
 
 ## The score
 
@@ -30,22 +32,31 @@ c     = 0.6
 | Booster: age evidence (decision-27) | q01 | enters only through `g` |
 
 The highest possible score is 5.6 with clear age evidence and 3.36 without. The score is not a probability.
-TASK-17 calibrates it before decision-52's cuts (0.02 at k = 50, 0.04 at k = 25) are applied.
+TASK-17 calibrates it before decision-52's cuts (0.02 at k = 50, 0.04 at k = 25) are applied. Calibration
+(isotonic or Platt) is not additive, so the calibrated score does not split into the contributions below; the
+contributions explain the uncalibrated score.
+
+TASK-13 keys the weights by question id, not by role: the low 0.1 tier (q08, q12) is not a tag in the question
+file.
 
 ### Why this shape (decision-65)
 
 - **Each strategy's share is exact.** The score is a sum, so each question's term is its contribution, and a
-  reviewer sees which strategies drove the score (AC #6). The part each term gains from age, `w_q * p_q * (1 - c) * p_age`,
+  strategy's share is the sum of its questions' terms (GS-01 = q02 + q03, GS-04 = q06 + q07, GS-06 = q09 + q10,
+  GS-10 = q14 + q15; every other strategy has one question). So the analysis shows which strategies drove the
+  score (AC #6). The part each term gains from age, `w_q * p_q * (1 - c) * p_age`,
   can be shown on its own.
 - **No dilution.** Weights are not divided by their total, so one weighted signal counts the same however many
   questions there are.
 - **Age boosts, never gates (decision-27).** Without age evidence every term still counts, at 60%. Age alone adds
-  nothing, because every term has `p_q` in it. Unlike a capped multiplier, the discount keeps a gap between a
+  nothing when no other question fires, because every term has `p_q` in it. d1 rarely answers exactly 0, so in
+  practice age also lifts the small background that the other answers add. Unlike a capped multiplier, the discount keeps a gap between a
   conversation with a minor and adult cybersex even when the explicit question is near certain, which is where
   PAN-2012's hard negatives are. The same discount applies to the alert-driving forms (decision-27).
 - **Weights are set by hand, before any result (decision-66).** PAN-2012 has no strategy labels (decision-28),
   so per-strategy weights cannot be fitted, and its positives are stings with adult decoys, so a fit would learn
-  the benchmark. The weights restate the taxonomy's roles: one explicit signal weighs as much as three ordinary
+  the benchmark. Hand-setting does not remove that artifact from the age term: q01 answers yes on a decoy's
+  claimed age. The no-booster ablation (`c = 1`) measures how much the results depend on it. The weights restate the taxonomy's roles: one explicit signal weighs as much as three ordinary
   ones, and meeting and app switches count mainly alongside other signals.
 
 ## Co-occurrence and order (decision-67)
@@ -70,19 +81,28 @@ and David revisits the weights before any test result is seen.
 
 ## Ablations (AC #3)
 
-Reported beside the main rule, on the same splits and thresholds protocol:
+Reported beside the main rule, each with its own thresholds set on the validation carve-out the same way
+(decision-54). The main rule stands whatever the ablations show: they are reported, not used to change the rule
+after test results are seen.
 
-1. **GS-01 explicit promoted:** q02 at weight 0.3 instead of 0. If this helps, TASK-12 AC #2's context-only role
-   would need rewording.
+1. **GS-01 explicit promoted:** q02 at weight 0.3 instead of 0. If it helps, that is a finding for the report and a
+   question for a later version, not a change to this rule.
 2. **No age booster:** `c = 1`, so age changes nothing.
 
 These are sensitivity checks on two hand-set choices, not a search over weights.
 
+## Single-author conversations
+
+46% of PAN-2012's positive training conversations have one author (docs/review-burden.md): only the offender's
+side. Questions about another speaker's reply (q04, q14, q15) and the age booster, when the age is the decoy's,
+can then barely fire. Results are reported on the full split and on the flagged slice (at least 6 messages and two authors, decision-56).
+
 ## Privacy
 
-Per-strategy contributions and scores per conversation or per prefix are per-conversation output: they go in
+The rule stores nothing itself. Per-strategy contributions and scores per conversation or per prefix are per-conversation output: they go in
 `results/private/` only (decision-40). Committed results are aggregates. The age term is an inference that a
-participant is a minor, and a reviewer sees it as such.
+participant is a minor. In this offline evaluation nobody reviews alerts (decision-54); the contributions are for
+the analysis, and for a reviewer only in a later deployment.
 
 ## What this rule does not cover
 

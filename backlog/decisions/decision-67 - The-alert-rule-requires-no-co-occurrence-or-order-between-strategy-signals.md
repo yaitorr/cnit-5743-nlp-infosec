@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-07T14:15:38Z'
 id: decision-67
 title: The alert rule requires no co-occurrence or order between strategy signals
 date: '2026-12-07T13:44:29Z'
@@ -19,7 +20,7 @@ David chose on 2026-12-07: every signal adds to the score whenever it appears. M
 ## Consequences
 
 <!-- SECTION:CONSEQUENCES:BEGIN -->
-The rule keeps D1Detector's combine contract (one prefix's answers in, one score out). If TASK-13 chooses a window, earlier signals can drop out of d1's view; the harness's first flag is final, so this changes scores after the flag but not when a conversation is flagged.
+The rule keeps D1Detector's combine contract (one prefix's answers in, one score out). With the whole prefix (decision-36's default), every earlier signal stays in d1's view. With a window, an early signal that drops out of the window before the other signals add up never counts, so a window can change whether and when a conversation is flagged; long conversations may force one, since d1 refuses states over its token limit. TASK-13 fixes the window before any test result and reports it.
 <!-- SECTION:CONSEQUENCES:END -->
 
 ## Alternatives
