@@ -1,4 +1,4 @@
-"""Evaluation metrics over first-flag positions (TASK-10)."""
+"""Evaluation metrics: latency-weighted F1, detection-rate curves and their threshold (TASK-10)."""
 
 from grooming_eval.metrics.latency import (
     DEFAULT_P,

@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-07T10:07:37Z'
 id: decision-42
 title: Metrics take labels and first-flag positions only, never records or datasets
 date: '2026-12-07T09:58:17Z'
@@ -13,7 +14,7 @@ TASK-10 AC3: the metrics take scores, labels and message positions, with no data
 ## Decision
 
 <!-- SECTION:DECISION:BEGIN -->
-latency_f1, flag_rate_by_k and detection_curve take a label per conversation and its first-flag position (first_flag's return value, None if never). threshold_at_fpr takes the negatives' score sequences. Callers map ScoredConversation records to these lists; the metrics module imports only nan_positions from the harness, so NaN is refused the same way everywhere.
+latency_f1, flag_rate_by_k and detection_curve take a label per conversation and its first-flag position (first_flag's return value, None if never). threshold_at_fpr takes the negatives' score sequences. Callers map ScoredConversation records to these lists; the glue for that is TASK-11's, the first run. The metrics module imports nothing from the harness or the dataset layer (decision-50).
 <!-- SECTION:DECISION:END -->
 
 ## Consequences

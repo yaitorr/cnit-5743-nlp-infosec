@@ -1,22 +1,24 @@
 """Latency-weighted F1 (Vogt et al., 2021) and detection-rate curves at a fixed false-positive rate.
 
-Everything here takes plain values: a label per conversation and the position at which it was first
-flagged (``harness.first_flag``'s return value, ``None`` if never). Scores appear only where a
-threshold is chosen. No function needs a dataset, an id or any text, so Sentinel, d1 and the cascade
-are scored the same way.
+The scoring functions take plain values: a label per conversation and the position at which it was
+first flagged (``harness.first_flag``'s return value, ``None`` if never). Only ``threshold_at_fpr``
+takes scores. No function needs a dataset, an id or any text, so Sentinel, d1 and the cascade are
+scored the same way, and every result holds counts and values only.
 
 Latency follows Vogt et al. (2021), Sec. 3.2.2: a flag raised on message ``l`` (1-based, counting
 non-empty messages, decision-3) has latency ``l``, so a flag on the first message has penalty 0.
+
+Inputs are sequences (lists, tuples or arrays), not one-shot iterators.
 """
 
 import math
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
-from itertools import accumulate, groupby
+from itertools import accumulate
 from statistics import median
 
-from grooming_eval.harness import nan_positions
+from grooming_eval.scores import nan_positions
 
 DEFAULT_P = math.log(3) / 89
 """Vogt et al.'s penalty constant (Sec. 5.1): the penalty is 0.5 at message 90."""
@@ -27,13 +29,16 @@ class LatencyF1:
     """Conversation-level counts and scores for one threshold.
 
     A positive flagged at any message is a true positive; a negative flagged at any message is a
-    false positive (Vogt et al., Def. 4). ``speed`` is ``None`` when there are no true positives,
-    since a median of nothing is undefined; ``f_latency`` is then 0.0, as F1 is.
+    false positive (Vogt et al., Def. 4). The four counts give every denominator: ``tp + fn``
+    positives, ``fp + tn`` negatives, and ``tp`` true positives behind ``speed``. ``speed`` is
+    ``None`` when there are no true positives, since a median of nothing is undefined;
+    ``f_latency`` is then 0.0, as F1 is.
     """
 
     tp: int
     fp: int
     fn: int
+    tn: int
     precision: float
     recall: float
     f1: float
@@ -43,12 +48,20 @@ class LatencyF1:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class OperatingPoint:
-    """A threshold chosen on negatives, with the false-positive rate it actually reaches there."""
+    """A threshold chosen on negatives, with the false-positive rate it reaches there.
+
+    ``max_fpr`` is the target asked for; ``fpr`` can be well below it when scores tie.
+    """
 
     threshold: float
-    fpr: float
+    max_fpr: float
     n_flagged: int
     n_negatives: int
+
+    @property
+    def fpr(self) -> float:
+        """``n_flagged / n_negatives``: the false-positive rate reached on these negatives."""
+        return self.n_flagged / self.n_negatives
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -87,24 +100,26 @@ def p_from_anchor(m: int) -> float:
     return math.log(3) / (m - 1)
 
 
-def latency_penalty(latency: int, p: float = DEFAULT_P) -> float:
-    """Vogt et al.'s penalty, ``-1 + 2 / (1 + exp(-p * (latency - 1)))``.
+def latency_penalty(latency: int, *, p: float = DEFAULT_P) -> float:
+    """Vogt et al.'s penalty, ``-1 + 2 / (1 + exp(-p * (latency - 1)))``, written as in the paper.
 
-    0 for a flag on message 1, rising towards 1. ``latency`` must be at least 1 and ``p`` positive.
-    The same curve is ``tanh(p * (latency - 1) / 2)``: the upper half of a logistic, so concave.
+    0 for a flag on message 1, rising towards 1. ``latency`` must be an integer of at least 1 and
+    ``p`` positive and finite, so the exponent is never positive and ``exp`` cannot overflow. The
+    same curve is ``tanh(p * (latency - 1) / 2)``: the upper half of a logistic, so concave.
     """
     _check_p(p)
-    if latency < 1:
-        raise ValueError(f"latency must be at least 1 (a flag on the first message), got {latency}")
-    return -1 + 2 / (1 + math.exp(-p * (latency - 1)))
+    if not _is_position(latency):
+        raise ValueError(f"latency must be an integer of at least 1, got {latency!r}")
+    return _penalty(latency, p)
 
 
-def speed(latencies: Sequence[int], p: float = DEFAULT_P) -> float | None:
+def speed(latencies: Sequence[int], *, p: float = DEFAULT_P) -> float | None:
     """``1 - median(penalty)`` over the true positives' latencies, or ``None`` if there are none."""
     _check_p(p)
+    _check_positions(latencies)
     if not latencies:
         return None
-    return 1 - median(latency_penalty(latency, p) for latency in latencies)
+    return 1 - median(_penalty(latency, p) for latency in latencies)
 
 
 def latency_f1(
@@ -112,21 +127,23 @@ def latency_f1(
 ) -> LatencyF1:
     """Precision, recall, F1, speed and ``F_latency = F1 * speed`` for one set of flags.
 
-    ``labels[i]`` and ``flagged_at[i]`` describe the same conversation. Precision, recall and F1 are
-    0.0 when their denominator is 0 (no flags, or no positives): a project convention, not Vogt's.
+    ``labels[i]`` and ``flagged_at[i]`` describe the same conversation; a label is read by its truth
+    value. Precision, recall and F1 are 0.0 when their denominator is 0 (no flags, or no positives):
+    a project convention, not Vogt's (decision-43). The counts show when that happened, so a row
+    over no positives is never mistaken for a measured zero.
     """
-    _check_pairs(labels, flagged_at)
-    pairs = list(zip(labels, flagged_at, strict=True))
-    tp_latencies = [flag for label, flag in pairs if label and flag is not None]
-    tp = len(tp_latencies)
-    fp = sum(1 for label, flag in pairs if not label and flag is not None)
-    fn = sum(1 for label, flag in pairs if label and flag is None)
+    positives, negatives = _split_by_label(labels, flagged_at)
+    tp_latencies = [flag for flag in positives if flag is not None]
+    tp, fn = len(tp_latencies), positives.count(None)
+    tn = negatives.count(None)
+    fp = len(negatives) - tn
     f1 = _ratio(2 * tp, 2 * tp + fp + fn)
-    latency_speed = speed(tp_latencies, p)
+    latency_speed = speed(tp_latencies, p=p)
     return LatencyF1(
         tp=tp,
         fp=fp,
         fn=fn,
+        tn=tn,
         precision=_ratio(tp, tp + fp),
         recall=_ratio(tp, tp + fn),
         f1=f1,
@@ -139,50 +156,58 @@ def threshold_at_fpr(negative_scores: Sequence[Sequence[float]], max_fpr: float)
     """The lowest threshold at which at most ``max_fpr`` of the negatives are ever flagged.
 
     A negative is flagged at threshold ``t`` if any of its prefix scores is ``>= t``, the rule
-    ``first_flag`` applies; one with no messages is never flagged. The threshold is always one of
-    the negatives' maximum scores, or just above the highest one if even that one flags too many.
-    Ties mean the rate reached can be well below ``max_fpr``; it is returned so the gap is visible.
-    Choose it on training data only.
+    ``first_flag`` applies, so exactly when its maximum score is ``>= t``. One with no messages is
+    never flagged but counts in the denominator. The rate is compared as ``n_flagged / n_negatives
+    <= max_fpr``, in floating point.
+
+    Every threshold between two neighbouring maxima flags the same negatives, so the function
+    returns the lowest of that range (decision-48): just above the highest maximum that would push
+    the rate past ``max_fpr`` (``math.nextafter``). If every scored negative fits, it returns the
+    lowest maximum itself, which is ``-inf`` if a negative's highest score is ``-inf``. Ties mean
+    the rate reached can be well below ``max_fpr``; ``fpr`` shows the gap. Raises if a negative
+    scores ``+inf`` and must not be flagged, since no threshold excludes it.
+
+    Choose it on held-out data (train or validation, never test).
     """
     if not 0 <= max_fpr <= 1:  # also refuses NaN, which compares false
         raise ValueError(f"max_fpr must be between 0 and 1, got {max_fpr}")
     maxima = []
     for i, scores in enumerate(negative_scores):
         if nan_at := nan_positions(scores):
-            raise ValueError(f"negative {i}: NaN score after message(s) {nan_at}")
-        if len(scores):
+            raise ValueError(f"negative at index {i}: NaN score after message(s) {nan_at}")
+        if len(scores):  # len, not truthiness, so NumPy arrays work as they do in first_flag
             maxima.append(max(scores))
     if not maxima:
         raise ValueError("no negative has a score to set a threshold on")
 
     n_negatives = len(negative_scores)
-    ordered = sorted(maxima, reverse=True)
-    # Lower the threshold one distinct maximum at a time, taking a whole tie at once, and stop
-    # before the share flagged passes the target.
-    threshold, n_flagged = math.nextafter(ordered[0], math.inf), 0
-    for value, tie in groupby(ordered):
-        count = n_flagged + sum(1 for _ in tie)
-        if count / n_negatives > max_fpr:
+    # Lower the threshold one distinct maximum at a time, taking a whole tie at once. The first
+    # maximum that would flag too many sets the threshold just above it.
+    threshold, n_flagged = min(maxima), len(maxima)
+    flagged = 0
+    for value, ties in sorted(Counter(maxima).items(), reverse=True):
+        if (flagged + ties) / n_negatives > max_fpr:
+            if value == math.inf:
+                raise ValueError(
+                    "a negative scores +inf, so no threshold keeps it from being flagged"
+                )
+            threshold, n_flagged = math.nextafter(value, math.inf), flagged
             break
-        threshold, n_flagged = value, count
-    if n_flagged == 0 and ordered[0] == math.inf:
-        raise ValueError("a negative scores +inf, so no threshold keeps it from being flagged")
+        flagged += ties
     return OperatingPoint(
-        threshold=threshold,
-        fpr=n_flagged / n_negatives,
-        n_flagged=n_flagged,
-        n_negatives=n_negatives,
+        threshold=threshold, max_fpr=max_fpr, n_flagged=n_flagged, n_negatives=n_negatives
     )
 
 
 def flag_rate_by_k(flagged_at: Sequence[int | None], max_messages: int) -> FlagRates:
     """For one group of conversations, how many were flagged by each k = 1..max_messages.
 
-    Works on any group, including one with no positives (benign chat for false-positive rates).
-    Flags after ``max_messages`` are not counted in the range shown.
+    Works on any group, including one with no positives (benign chat for false-positive rates). A
+    flag later than ``max_messages`` falls outside the curve, so the last point then sits below the
+    group's full-length rate.
     """
-    if not flagged_at:
-        raise ValueError("the group is empty: a rate over no conversations is undefined")
+    if not len(flagged_at):
+        raise ValueError("the group is empty, so its rate is undefined")
     if max_messages < 1:
         raise ValueError(f"max_messages must be at least 1, got {max_messages}")
     _check_positions(flagged_at)
@@ -196,30 +221,32 @@ def flag_rate_by_k(flagged_at: Sequence[int | None], max_messages: int) -> FlagR
 
 
 def detection_curve(
-    labels: Sequence[bool], flagged_at: Sequence[int | None], *, max_messages: int | None = None
+    labels: Sequence[bool], flagged_at: Sequence[int | None], *, max_messages: int
 ) -> DetectionCurve:
-    """``flag_rate_by_k`` for the positives and for the negatives, over the same k = 1..K.
+    """``flag_rate_by_k`` for the positives and for the negatives, over k = 1..max_messages.
 
-    K defaults to the latest flag in either group. Raises if either group is empty, since a rate
-    over no conversations is undefined.
+    ``max_messages`` has no default, so every curve in a sweep spans a range fixed in advance, not
+    one read off the data (decision-49). Raises if either group is empty, since a curve over no
+    conversations is undefined; the empty class almost always means the wrong conversations were
+    passed. ``latency_f1`` instead returns 0.0 for an empty denominator, so that one sweep row over
+    a small slice does not stop a whole run.
     """
-    _check_pairs(labels, flagged_at)
-    pairs = list(zip(labels, flagged_at, strict=True))
-    positives = [flag for label, flag in pairs if label]
-    negatives = [flag for label, flag in pairs if not label]
+    positives, negatives = _split_by_label(labels, flagged_at)
     for name, group in (("positive", positives), ("negative", negatives)):
         if not group:
-            raise ValueError(f"the {name} group is empty: its rate is undefined")
-    if max_messages is None:
-        max_messages = max((flag for flag in flagged_at if flag is not None), default=1)
+            raise ValueError(f"the {name} group is empty, so its rate is undefined")
     return DetectionCurve(
         positives=flag_rate_by_k(positives, max_messages),
         negatives=flag_rate_by_k(negatives, max_messages),
     )
 
 
+def _penalty(latency: int, p: float) -> float:
+    return -1 + 2 / (1 + math.exp(-p * (latency - 1)))
+
+
 def _ratio(numerator: int, denominator: int) -> float:
-    """``numerator / denominator``, or 0.0 when the denominator is 0 (our zero-division rule)."""
+    """``numerator / denominator``, or 0.0 when the denominator is 0 (decision-43)."""
     return numerator / denominator if denominator else 0.0
 
 
@@ -228,14 +255,29 @@ def _check_p(p: float) -> None:
         raise ValueError(f"penalty constant p must be positive and finite, got {p}")
 
 
+def _is_position(value: object) -> bool:
+    """A 1-based message count: an integer of at least 1, not a bool or a float."""
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 1
+
+
 def _check_positions(flagged_at: Sequence[int | None]) -> None:
-    if bad := [flag for flag in flagged_at if flag is not None and flag < 1]:
-        raise ValueError(f"flag positions are 1-based message counts; got {bad[:5]}")
+    if bad := [i for i, flag in enumerate(flagged_at) if not (flag is None or _is_position(flag))]:
+        raise ValueError(
+            f"flag positions must be integers of at least 1 or None; bad at index {bad[:5]}"
+        )
 
 
-def _check_pairs(labels: Sequence[bool], flagged_at: Sequence[int | None]) -> None:
+def _split_by_label(
+    labels: Sequence[bool], flagged_at: Sequence[int | None]
+) -> tuple[list[int | None], list[int | None]]:
+    """Check the inputs and return (positives' flags, negatives' flags)."""
     if len(labels) != len(flagged_at):
         raise ValueError(
             f"labels and flagged_at differ in length ({len(labels)} vs {len(flagged_at)})"
         )
     _check_positions(flagged_at)
+    # The check above gives the readable message; strict=True is the project's zip rule (B905).
+    pairs = list(zip(labels, flagged_at, strict=True))
+    positives = [flag for label, flag in pairs if label]
+    negatives = [flag for label, flag in pairs if not label]
+    return positives, negatives

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-06T21:54:39Z'
+updated_date: '2026-12-07T10:10:00Z'
 labels:
   - metrics
   - track-tech
@@ -68,4 +68,9 @@ Input from TASK-2 (see docs/pan2012-structure.md). Position unit is non-empty me
 2026-12-05 (agent, at Yai's direction, from TASK-9): the harness (grooming_eval.harness) gives ScoredConversation(id, split, label, has_multiple_authors, scores) records and first_flag(scores, threshold), which flags at score >= threshold. A helper that picks the threshold at a fixed false-positive rate must use the same >= rule and handle ties: many negatives score exactly 0.0 (Sentinel clips, and skewness is 0.0 below 10 messages), so the rate reachable just above a tied value can jump. Acceptance criteria unchanged.
 
 2026-12-06 (agent, at Yai's direction): layers 1-3 done. src/grooming_eval/metrics/latency.py implements the contract; tests/test_latency_metrics.py has 64 tests (AC1 hand example 6 TPs at 1,1,45,45,90,90 + FN 1 + FP 2 at message 1 gives F1 0.8, speed 0.7349, F_latency 0.5879). ruff and pytest pass; scripts/test_envs.py passes in A and B (540 passed, 4 skipped: no PAN-2012 data in the worktree). One-off check, not in the suite: 10 deliberate bugs, 9 caught; the survivor (F_latency = F1 when speed is None) is equivalent, since F1 is 0 without true positives. Formulas checked against Vogt et al. (2021) Sec. 3.1, 3.2.2, 5.1.
+
+2026-12-07 (agent, at Yai's direction): adversarial review (architectural, test quality, code), all findings fixed or answered.
+Yai decided: threshold is the lowest value in the equivalent range (decision-48, supersedes decision-44); detection_curve max_messages required (decision-49); nan_positions moved to the leaf module grooming_eval.scores (decision-50); record-to-metrics glue belongs to TASK-11 (note added there).
+Fixed: LatencyF1 gains tn (decision-39 n for every metric); OperatingPoint gains max_fpr, fpr derived; positions must be ints >= 1 (bools and floats refused), labels read by truth value; p keyword-only; shared _split_by_label; held-out wording (train or validation) per TASK-11 AC3; docs straight-line figure corrected to 0.2472 (was 0.25); docs claim about first_flag corrected; tests for exact k/n targets, near-misses, +inf at non-zero targets, NaN placement, label and position types, p checks with no catches, and the AC2 pipeline end to end. 81 tests; 20 deliberate bugs, 19 caught, the survivor equivalent.
+Answered, not changed: Vogt's penalty form kept over tanh (checkable against the paper; no overflow for valid input); name speed kept for fidelity to Vogt; one module kept (the three pieces are AC1-AC3 and share validation); messages_seen stored for plotting; p not stored on LatencyF1 (a grid parameter the sweep row records); infinite thresholds documented, JSON encoding is TASK-11's format; generators out of contract (documented).
 <!-- SECTION:NOTES:END -->

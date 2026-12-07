@@ -12,8 +12,8 @@ two measures on top of the harness's first-flag positions (`docs/early-detection
 
 - **Latency-weighted F1** (Vogt et al., 2021), the headline number: F1 discounted by how late the typical
   correct flag came.
-- **A detection-rate curve**: at a threshold fixed on train, the share of positives flagged by message k,
-  with the false-positive rate reached by message k next to it.
+- **A detection-rate curve**: at a threshold fixed on held-out data, the share of positives flagged by
+  message k, with the false-positive rate reached by message k next to it.
 
 On PAN-2012 the curve carries most of the earliness story (see [Limits on PAN-2012](#limits-on-pan-2012)).
 
@@ -32,7 +32,9 @@ All from Vogt et al. (2021), checked against the paper on 2026-12-06.
 
 The penalty is `tanh(p · (l - 1) / 2)` in another form: the upper half of a logistic curve, so it is concave.
 Waiting from message 1 to 45 costs more than waiting from 45 to 90. With the default `p`, the penalty at 45
-is 0.2651, not the 0.25 a straight line would give.
+is 0.2651, above the 0.2472 a straight line from (1, 0) to (90, 0.5) would give. The code keeps Vogt's
+form, so it can be checked against the paper line by line; for valid inputs the exponent is never positive,
+so `exp` cannot overflow.
 
 Vogt anchors `p` where about 20 grooming messages have been exchanged in the median labelled ChatCoder2
 chat, which is message 90, and rejects the median chat length (1,055 messages) as far too late. This
@@ -63,35 +65,50 @@ The paper does not cover these cases (decision-43):
 - **No true positives:** `speed` is `None`, because a median of nothing is undefined. `f_latency` is 0.0,
   as F1 is.
 - **A zero denominator:** precision with nothing flagged, or recall with no positives, is 0.0, the same
-  rule as scikit-learn's `zero_division=0`.
+  rule as scikit-learn's `zero_division=0`. `LatencyF1` carries all four counts, so a 0.0 over no
+  positives is visible as `tp + fn == 0`.
 - **An empty positive conversation** (no non-empty messages) can never be flagged, so it counts as a miss.
   Dropping it would inflate recall.
+- **An empty class in a curve raises** instead. `latency_f1` returns a row for any input, so one small
+  slice in a sweep does not stop a run; a curve with no positives or no negatives almost always means the
+  wrong conversations were passed. `flag_rate_by_k` covers the legitimate one-group case.
+- **Inputs:** a flag position is an integer of at least 1, or `None`; a bool or a float raises, since
+  `True` would otherwise read as message 1. A label is read by its truth value, so NumPy booleans work.
+  Inputs are sequences, not one-shot iterators.
 
 ## The functions
 
-Every function takes plain values: a label per conversation and its first-flag position, or, to choose a
-threshold, the negatives' score sequences (decision-42). None needs a dataset, an id or text, so Sentinel,
-d1 and the cascade are scored the same way, and every result holds counts and rates only.
+Every scoring function takes plain values: a label per conversation and its first-flag position
+(decision-42). Only `threshold_at_fpr` takes scores. None needs a dataset, an id or text, so Sentinel, d1
+and the cascade are scored the same way. The module imports nothing from the harness or the dataset layer;
+its NaN check comes from the leaf module `grooming_eval.scores` (decision-50).
 
 | Function | Returns |
 |---|---|
-| `latency_penalty(l, p)`, `p_from_anchor(m)` | The penalty, and the `p` that puts 0.5 at message `m` |
-| `speed(latencies, p)` | `1 - median(penalty)`, or `None` with no latencies |
-| `latency_f1(labels, flagged_at, *, p)` | `LatencyF1(tp, fp, fn, precision, recall, f1, speed, f_latency)` |
-| `threshold_at_fpr(negative_scores, max_fpr)` | `OperatingPoint(threshold, fpr, n_flagged, n_negatives)` |
+| `latency_penalty(l, *, p)`, `p_from_anchor(m)` | The penalty, and the `p` that puts 0.5 at message `m` |
+| `speed(latencies, *, p)` | `1 - median(penalty)`, or `None` with no latencies |
+| `latency_f1(labels, flagged_at, *, p)` | `LatencyF1(tp, fp, fn, tn, precision, recall, f1, speed, f_latency)` |
+| `threshold_at_fpr(negative_scores, max_fpr)` | `OperatingPoint(threshold, max_fpr, n_flagged, n_negatives)`, with `.fpr` |
 | `flag_rate_by_k(flagged_at, max_messages)` | `FlagRates(messages_seen, n_flagged, n_total)`, with `.rate` |
 | `detection_curve(labels, flagged_at, *, max_messages)` | `DetectionCurve(positives, negatives)`, two `FlagRates` over the same k |
 
-In a run (TASK-11, TASK-13), the steps are: choose the threshold on train negatives, apply it to each test
-conversation with `first_flag`, then pass the labels and positions to `latency_f1` and `detection_curve`.
+In a run, the steps are: choose the threshold on held-out negatives (train or validation, never test; see
+TASK-11 for why Sentinel's train scores are too high), apply it to each test conversation with
+`first_flag`, then pass the labels and positions to `latency_f1` and `detection_curve`. The glue from
+`ScoredConversation` records to these lists belongs to TASK-11, the first run.
+
+Every result carries the counts behind its values, as decision-39 asks of committed sweeps (n and
+numerator for every metric) and decision-46 of these metrics. `OperatingPoint.fpr` and `FlagRates.rate`
+are properties computed from those counts, so `dataclasses.asdict` keeps the counts and drops the derived
+rates; `LatencyF1` stores its values as fields.
 
 ### Choosing the threshold
 
-The threshold is set so that at most `max_fpr` of the train negatives are ever flagged (decision-44). A
-negative is flagged at `t` if any of its prefix scores is `>= t`, the rule `first_flag` applies, so it is
-flagged exactly when its maximum score is at least `t`. The function sorts the negatives' maxima from high
-to low and lowers the threshold one distinct value at a time, taking a whole tie at once, until the next
-step would pass the target.
+The threshold is set so that at most `max_fpr` of the held-out negatives are ever flagged. A negative is
+flagged at `t` if any of its prefix scores is `>= t`, the rule `first_flag` applies, so it is flagged exactly
+when its maximum score is at least `t`. Every threshold between two neighbouring maxima flags the same
+negatives, so the function returns the lowest of that range (decision-48, superseding decision-44): the
+float just above the highest maximum that would push the rate past the target.
 
 Ties are common: many negatives score exactly 0.0, because Sentinel clips and its skewness aggregate is 0.0
 below 10 messages. So the target is often not reachable exactly. For 100 negatives with maxima 0.9 (2),
@@ -99,24 +116,32 @@ below 10 messages. So the target is often not reachable exactly. For 100 negativ
 
 | Threshold | Negatives flagged | Rate | Within 5%? |
 |---|---|---|---|
-| just above 0.9 | 0 | 0% | yes |
-| 0.9 | 2 | 2% | yes: chosen |
+| 0.9 | 2 | 2% | yes |
+| anything in (0.7, 0.9) | 2 | 2% | yes |
+| just above 0.7 | 2 | 2% | yes: chosen, the lowest of the range |
 | 0.7 | 10 | 10% | no |
 
-The function returns 0.9 and reports 2%, not 5%. Two detectors can therefore run at different reached rates;
-results report the rate reached, not only the target. A negative with no messages is never flagged but
-stays in the denominator. If even the top tie overshoots, the threshold goes just above the top score (the
-next float up), and a `+inf` top score that must be excluded raises.
+The function returns the float just above 0.7 and reports 2%, not 5%. The lowest threshold catches the most
+at the stated budget, but held-out negatives that score between 0.7 and 0.9 are flagged too, so the held-out
+rate can exceed the train rate. Results report the held-out rate, and two detectors can run at different
+reached rates.
 
-The threshold must come from train: choosing it on test tunes it to the answers being graded.
-`ScoredConversation.split` lets a run check this; the function cannot.
+Edge cases: a negative with no messages is never flagged but stays in the denominator. If every scored
+negative fits the target, the threshold is their lowest maximum itself (which is `-inf` if a negative's
+highest score is `-inf`, flagging every non-empty conversation). A `+inf` maximum that must be excluded
+raises, since no threshold excludes it. The rate is compared as `n_flagged / n_negatives <= max_fpr` in
+floating point, so a target of exactly 57/100 allows 57.
 
 ### The curve
 
 `flag_rate_by_k` counts, for one group, how many conversations were flagged at or before each message k.
 The denominator is the whole group at every k (decision-45): a positive that ended at message 3 unflagged
-is still a miss at message 50. So the curve never decreases, and it ends at full-length recall (positives)
-and the overall false-positive rate (negatives). K defaults to the latest flag.
+is still a miss at message 50. So the curve never decreases.
+
+The range k = 1..`max_messages` has no default (decision-49): the caller fixes it in the sweep grid, so
+every detector, threshold and slice gets curves of the same length, never a range read off the data. With
+`max_messages` at least the latest flag, the curve ends at full-length recall (positives) and the overall
+false-positive rate (negatives); a later flag falls outside the curve, so the last point is then lower.
 
 Counts travel with rates (decision-46). "Reviews per N conversations" for the policy analysis (TASK-17,
 TASK-22) is a direct reading, and `flag_rate_by_k` works on a group with no positives, such as benign game
@@ -140,16 +165,15 @@ chat (TASK-15).
 | Shows | Does not show |
 |---|---|
 | The AC1 values (penalty 0.2651 at 45, speed 0.7349, F_latency 0.5879) against hand arithmetic, not the code's own output | That latency-weighted F1 is the right earliness measure for short segments |
-| Median, not mean; speed over true positives only; the edge conventions | That a run picks its threshold on train: the function cannot see the split |
-| The threshold is the lowest within the target, takes ties whole, and agrees with `first_flag` (property test) | Anything about a real detector or real data |
-| The curve is cumulative over a fixed denominator and ends at recall and the overall rate | The thresholding rule itself: if `first_flag` changed, the tests would follow it, not catch it |
+| Median, not mean; speed over true positives only; the edge conventions and input rules | That a run picks its threshold on held-out data: the function cannot see the split |
+| The threshold is the lowest within the target, takes ties whole, handles exact and near-exact targets, and agrees with `first_flag`, used as an independent check (property test) | Anything about a real detector or real data |
+| The curve counts every flag up to each k over a fixed denominator, and ends at recall and the overall rate | That `>=` in the threshold and in `first_flag` stay the same rule: they agree by reasoning (flagged exactly when the maximum is at least `t`), checked by tests, not by shared code |
+| The AC2 pipeline end to end: threshold on train negatives, `first_flag`, then the curve | |
 
-A one-off manual check on 2026-12-06 broke the implementation in ten ways. Nine broken versions failed at
-least one test: mean instead of median, speed over every flag, latency off by one, 0/0 as 1.0, `>=` at
-the target, an exclusive threshold, a tie counted as one, empty negatives dropped from the denominator,
-and rates over the flagged only. The tenth, setting `f_latency` to F1 when there are no true positives,
-cannot fail a test: F1 is always 0 then, so it computes the same thing. The check is not part of the
-suite.
+A one-off manual check on 2026-12-07 broke the implementation in twenty ways, including the seven that
+survived the quality reviewer's first round. Nineteen broken versions failed at least one test. The
+twentieth, setting `f_latency` to F1 when there are no true positives, cannot fail a test: F1 is always 0
+then, so it computes the same thing. The check is not part of the suite.
 
 ## Reproduce
 
@@ -158,16 +182,21 @@ uv run pytest tests/test_latency_metrics.py
 uv run --no-project scripts/test_envs.py          # the whole suite in environments A and B
 ```
 
-Pure Python: `math`, `statistics`, `collections` and `itertools`. No model, data or seed is involved.
+Pure Python: `math`, `statistics`, `collections`, `itertools` and `dataclasses`, plus `grooming_eval.scores`.
+No model, data or seed is involved.
 
 ## Decisions
 
 | Decision | Summary |
 |---|---|
+| decision-39, decision-40 | The results notebook reads committed sweeps; every metric carries its n and numerator |
 | decision-41 | `p` is an argument; the default is Vogt's `ln(3)/89` |
 | decision-42 | Metrics take labels and first-flag positions only |
 | decision-43 | Speed is `None` without true positives; zero denominators give 0.0 |
-| decision-44 | The threshold is the lowest within the target, and the rate reached is reported |
+| decision-44 | Superseded by decision-48 |
 | decision-45 | The curve counts every positive at every message count |
 | decision-46 | Counts travel with rates; `flag_rate_by_k` is public |
 | decision-47 | PANC is not expected; PAN-2012 is the evaluation dataset |
+| decision-48 | The threshold is the lowest value that keeps the train rate within the target |
+| decision-49 | The curve's range is a required argument |
+| decision-50 | NaN checks live in the leaf module `grooming_eval.scores` |

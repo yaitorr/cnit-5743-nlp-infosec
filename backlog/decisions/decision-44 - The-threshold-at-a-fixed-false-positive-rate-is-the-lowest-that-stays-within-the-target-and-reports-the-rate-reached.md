@@ -1,10 +1,12 @@
 ---
+superseded_by: decision-48
+updated_date: '2026-12-07T10:07:36Z'
 id: decision-44
 title: >-
   The threshold at a fixed false-positive rate is the lowest that stays within
   the target, and reports the rate reached
 date: '2026-12-07T09:58:18Z'
-status: accepted
+status: superseded
 ---
 ## Context
 

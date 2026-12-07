@@ -8,6 +8,7 @@ touches a dataset.
 import math
 from statistics import mean
 
+import numpy as np
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
@@ -29,8 +30,9 @@ PENALTY_45 = 0.2651
 HAND_SPEED = 0.7349  # 1 - median(0, 0.2651, 0.5)
 HAND_F_LATENCY = 0.5879  # 0.8 * 0.7349
 FOUR_DP = 5e-5
+K = 300  # the curve range for generated flags, all of which are at most 300
 
-flag_positions = st.one_of(st.none(), st.integers(1, 300))
+flag_positions = st.one_of(st.none(), st.integers(1, K))
 labelled_flags = st.lists(st.tuples(st.booleans(), flag_positions), max_size=40)
 
 
@@ -58,14 +60,14 @@ def test_penalty_at_known_latencies(latency, expected):
     assert latency_penalty(latency) == pytest.approx(expected, abs=FOUR_DP)
 
 
-def test_penalty_is_concave_so_halfway_costs_more_than_half():
-    """Above the straight line from (1, 0) to (90, 0.5): a linear penalty would give 0.25 at 45."""
-    assert latency_penalty(45) > 0.25
+def test_penalty_is_concave_so_it_lies_above_the_straight_line():
+    """The line from (1, 0) to (90, 0.5) gives 0.5 * 44/89 ≈ 0.2472 at message 45."""
+    assert latency_penalty(45) > 0.5 * 44 / 89
 
 
 @given(st.integers(2, 100_000))
 def test_anchor_puts_half_penalty_at_m(m):
-    assert latency_penalty(m, p_from_anchor(m)) == pytest.approx(0.5)
+    assert latency_penalty(m, p=p_from_anchor(m)) == pytest.approx(0.5)
 
 
 @given(st.integers(1, 100_000), st.integers(1, 100_000))
@@ -76,20 +78,20 @@ def test_penalty_is_bounded_and_never_decreases(a, b):
 
 @pytest.mark.parametrize("m", [1, 0, -5])
 def test_anchor_below_two_is_refused(m):
-    with pytest.raises(ValueError, match="m"):
+    with pytest.raises(ValueError, match="anchor m"):
         p_from_anchor(m)
 
 
-@pytest.mark.parametrize("latency", [0, -1])
-def test_latency_below_one_is_refused(latency):
+@pytest.mark.parametrize("latency", [0, -1, 2.5, True], ids=["zero", "negative", "float", "bool"])
+def test_latency_must_be_an_integer_of_at_least_one(latency):
     with pytest.raises(ValueError, match="latency"):
         latency_penalty(latency)
 
 
 @pytest.mark.parametrize("p", [0.0, -0.1, math.nan, math.inf])
 def test_penalty_constant_must_be_positive_and_finite(p):
-    with pytest.raises(ValueError, match="p"):
-        latency_penalty(5, p)
+    with pytest.raises(ValueError, match="penalty constant p"):
+        latency_penalty(5, p=p)
 
 
 # --- Speed ----------------------------------------------------------------------------------------
@@ -100,10 +102,9 @@ def test_speed_hand_example():
 
 
 def test_speed_uses_the_median_not_the_mean():
-    """A very late catch moves a mean but not a median."""
+    """A very late catch moves a mean but not a median. Here a mean would give 0.7450."""
     assert speed([1, 45, 1000]) == speed([1, 45, 90])
     mean_based = 1 - mean(latency_penalty(lat) for lat in [1, 45, 90])
-    assert mean_based == pytest.approx(0.7450, abs=FOUR_DP)
     assert speed([1, 45, 90]) != pytest.approx(mean_based, abs=FOUR_DP)
 
 
@@ -127,6 +128,11 @@ def test_speed_uses_the_given_p():
     assert speed([45], p=p_from_anchor(45)) == pytest.approx(0.5)
 
 
+def test_speed_checks_p_even_with_no_catches():
+    with pytest.raises(ValueError, match="penalty constant p"):
+        speed([], p=-1)
+
+
 # --- Latency-weighted F1 --------------------------------------------------------------------------
 
 
@@ -143,7 +149,7 @@ def hand_example():
 
 def test_latency_f1_hand_example():
     result = latency_f1(*hand_example())
-    assert (result.tp, result.fp, result.fn) == (6, 2, 1)
+    assert (result.tp, result.fp, result.fn, result.tn) == (6, 2, 1, 5)
     assert result.precision == pytest.approx(6 / 8)
     assert result.recall == pytest.approx(6 / 7)
     assert result.f1 == pytest.approx(0.8)
@@ -168,7 +174,7 @@ def test_single_true_positive_at_message_one():
 
 def test_no_true_positives_gives_undefined_speed_and_zero_f_latency():
     result = latency_f1([True, True, False], [None, None, 3])
-    assert (result.tp, result.fp, result.fn) == (0, 1, 2)
+    assert (result.tp, result.fp, result.fn, result.tn) == (0, 1, 2, 0)
     assert result.speed is None
     assert result.f1 == 0.0
     assert result.f_latency == 0.0
@@ -179,9 +185,10 @@ def test_no_flags_at_all_gives_zero_precision():
     assert (result.precision, result.recall, result.f1) == (0.0, 0.0, 0.0)
 
 
-def test_no_positives_gives_zero_recall():
+def test_no_positives_gives_zero_recall_and_the_counts_show_why():
     result = latency_f1([False, False], [2, None])
     assert (result.precision, result.recall, result.f1) == (0.0, 0.0, 0.0)
+    assert result.tp + result.fn == 0
 
 
 def test_empty_positive_conversation_counts_as_a_miss():
@@ -193,18 +200,38 @@ def test_latency_f1_passes_p_through_to_speed():
     assert latency_f1([True], [45], p=p_from_anchor(45)).speed == pytest.approx(0.5)
 
 
+def test_latency_f1_checks_p_even_with_no_catches():
+    with pytest.raises(ValueError, match="penalty constant p"):
+        latency_f1([True], [None], p=0)
+
+
+@pytest.mark.parametrize(
+    "labels",
+    [
+        pytest.param(np.array([True, False]), id="numpy-bools"),
+        pytest.param([1, 0], id="ints"),
+    ],
+)
+def test_labels_are_read_by_truth_value(labels):
+    result = latency_f1(labels, [1, 2])
+    assert (result.tp, result.fp) == (1, 1)
+
+
 @given(labelled_flags)
 def test_latency_f1_counts_and_bounds(pairs):
     labels, flags = unzip(pairs)
     result = latency_f1(labels, flags)
-    assert result.tp + result.fn == sum(labels)
-    assert result.fp == sum(1 for label, flag in pairs if not label and flag is not None)
+    assert result.tp + result.fn == labels.count(True)
+    assert result.fp + result.tn == labels.count(False)
+    assert result.tp + result.fp == sum(flag is not None for flag in flags)
     assert 0.0 <= result.f_latency <= result.f1 <= 1.0
     if result.precision and result.recall:
         harmonic = 2 * result.precision * result.recall / (result.precision + result.recall)
         assert result.f1 == pytest.approx(harmonic)
-    tp_latencies = [flag for label, flag in pairs if label and flag is not None]
-    assert result.speed == speed(tp_latencies)
+    if result.speed is None:
+        assert result.tp == 0
+    else:
+        assert result.f_latency == pytest.approx(result.f1 * result.speed)
 
 
 def test_latency_f1_refuses_mismatched_lengths():
@@ -212,10 +239,10 @@ def test_latency_f1_refuses_mismatched_lengths():
         latency_f1([True, False], [1])
 
 
-@pytest.mark.parametrize("bad", [0, -3])
-def test_latency_f1_refuses_positions_below_one(bad):
-    with pytest.raises(ValueError, match="position"):
-        latency_f1([True], [bad])
+@pytest.mark.parametrize("bad", [0, -3, 2.0, True], ids=["zero", "negative", "float", "bool"])
+def test_flag_positions_must_be_integers_of_at_least_one(bad):
+    with pytest.raises(ValueError, match="index"):
+        latency_f1([True, False], [None, bad])
 
 
 # --- Threshold at a fixed false-positive rate -----------------------------------------------------
@@ -226,27 +253,45 @@ def negatives_with_maxima(maxima):
     return [[min(value, 0.0), value, min(value, 0.0)] for value in maxima]
 
 
-def test_threshold_skips_a_tie_that_would_overshoot():
-    """90 negatives peak at 0.0, 8 at 0.7, 2 at 0.9. At 0.7 ten flag (10%), so 0.9 it is (2%)."""
+def distinct_hundredths():
+    """100 negatives with distinct maxima 0.00, 0.01, ..., 0.99."""
+    return [[i / 100] for i in range(100)]
+
+
+def test_threshold_takes_the_lowest_value_with_the_same_train_rate():
+    """Maxima 0.9 (2), 0.7 (8), 0.0 (90), target 5%. Anything in (0.7, 0.9] flags the same two
+    negatives (2%); the lowest of that range is the float just above 0.7. At 0.7 ten flag (10%)."""
     point = threshold_at_fpr(negatives_with_maxima([0.0] * 90 + [0.7] * 8 + [0.9] * 2), 0.05)
-    assert point.threshold == 0.9
+    assert point.threshold == math.nextafter(0.7, math.inf)
     assert (point.n_flagged, point.n_negatives) == (2, 100)
     assert point.fpr == pytest.approx(0.02)
+    assert point.max_fpr == 0.05
 
 
 def test_threshold_lands_on_the_target_when_no_tie_is_in_the_way():
-    maxima = [0.0] * 90 + [0.1 * i for i in range(1, 11)]  # 10 distinct values above the tie
+    maxima = [0.0] * 90 + [i / 10 for i in range(1, 11)]  # 10 distinct values above the tie
     point = threshold_at_fpr(negatives_with_maxima(maxima), 0.05)
-    assert point.fpr == pytest.approx(0.05)
-    assert point.threshold == pytest.approx(0.6)
+    assert point.n_flagged == 5  # 0.6 to 1.0
+    assert point.threshold == math.nextafter(0.5, math.inf)
+
+
+@pytest.mark.parametrize("max_fpr", [0.07, 0.29, 0.57])
+def test_threshold_hits_a_target_that_is_exactly_reachable(max_fpr):
+    """0.57 * 100 is 56.999... in floating point; a target of exactly k/n must still allow k."""
+    assert threshold_at_fpr(distinct_hundredths(), max_fpr).n_flagged == round(max_fpr * 100)
+
+
+def test_threshold_never_overshoots_a_target_just_below_a_reachable_rate():
+    point = threshold_at_fpr(distinct_hundredths(), math.nextafter(0.05, 0.0))
+    assert point.n_flagged == 4
 
 
 def test_threshold_is_inclusive_like_first_flag():
-    """A negative whose maximum equals the threshold is flagged, the rule first_flag applies."""
-    point = threshold_at_fpr([[0.5], [0.2]], 0.5)
-    assert point.threshold == 0.5
-    assert first_flag([0.5], point.threshold) == 1
-    assert point.n_flagged == 1
+    """When every negative fits, the threshold is the lowest maximum itself, and >= flags it."""
+    point = threshold_at_fpr([[0.3, -1.0], [0.8]], 1.0)
+    assert point.threshold == 0.3
+    assert first_flag([0.3, -1.0], point.threshold) == 1
+    assert point.fpr == 1.0
 
 
 def test_zero_fpr_puts_the_threshold_just_above_the_top_score():
@@ -255,27 +300,39 @@ def test_zero_fpr_puts_the_threshold_just_above_the_top_score():
     assert point.n_flagged == 0
 
 
-def test_full_fpr_puts_the_threshold_at_the_lowest_maximum():
-    point = threshold_at_fpr([[0.3, -1.0], [0.8]], 1.0)
-    assert point.threshold == 0.3
-    assert point.fpr == 1.0
-
-
 def test_empty_negatives_are_counted_but_never_flagged():
     point = threshold_at_fpr([[], [0.4], [0.9]], 1.0)
     assert (point.n_flagged, point.n_negatives) == (2, 3)
 
 
-def test_infinite_top_score_cannot_be_excluded():
+def test_an_infinite_top_score_can_be_allowed():
+    point = threshold_at_fpr([[math.inf], [0.0]], 0.5)
+    assert point.n_flagged == 1
+    assert point.threshold == math.nextafter(0.0, math.inf)
+
+
+@pytest.mark.parametrize(
+    ("negatives", "max_fpr"),
+    [
+        pytest.param([[math.inf], [0.0]], 0.0, id="one-of-two"),
+        pytest.param([[math.inf], [math.inf]], 0.4, id="all-infinite"),
+    ],
+)
+def test_an_infinite_score_that_must_be_excluded_is_refused(negatives, max_fpr):
     with pytest.raises(ValueError, match="inf"):
-        threshold_at_fpr([[math.inf], [0.0]], 0.0)
+        threshold_at_fpr(negatives, max_fpr)
+
+
+def test_a_minus_infinite_lowest_maximum_gives_a_minus_infinite_threshold():
+    """Every scored negative fits, so the threshold is their lowest maximum: -inf flags them all."""
+    assert threshold_at_fpr([[-math.inf], [0.2]], 1.0).threshold == -math.inf
 
 
 @pytest.mark.parametrize(
     "negatives", [pytest.param([], id="no-negatives"), pytest.param([[], []], id="no-scores")]
 )
 def test_threshold_needs_at_least_one_scored_negative(negatives):
-    with pytest.raises(ValueError, match="negative"):
+    with pytest.raises(ValueError, match="no negative"):
         threshold_at_fpr(negatives, 0.05)
 
 
@@ -285,31 +342,53 @@ def test_threshold_refuses_a_rate_outside_zero_to_one(max_fpr):
         threshold_at_fpr([[0.1]], max_fpr)
 
 
-def test_threshold_refuses_nan_scores():
+@pytest.mark.parametrize(
+    "scores",
+    [[math.nan], [math.nan, 0.2], [0.2, math.nan]],
+    ids=["only", "first", "last"],
+)
+def test_threshold_refuses_nan_scores(scores):
     with pytest.raises(ValueError, match="NaN"):
-        threshold_at_fpr([[0.1], [0.2, math.nan]], 0.05)
+        threshold_at_fpr([[0.1], scores], 0.05)
 
 
 tied_scores = st.sampled_from([-math.inf, -1.0, 0.0, 0.0, 0.0, 0.1, 0.5, 0.7, 0.9])
 score_sequences = st.lists(st.one_of(tied_scores, st.floats(-10, 10)), max_size=5)
 
 
-@given(
-    st.lists(score_sequences, min_size=1, max_size=30).filter(any),
-    st.floats(0.0, 1.0),
-)
-def test_threshold_is_the_lowest_that_keeps_within_the_target(negatives, max_fpr):
+@st.composite
+def negatives_and_target(draw):
+    """Negatives with ties, and a target often exactly k/n or one float either side of it."""
+    negatives = draw(st.lists(score_sequences, min_size=1, max_size=30).filter(any))
+    k = draw(st.integers(0, len(negatives)))
+    exact = k / len(negatives)
+    target = draw(
+        st.sampled_from([exact, math.nextafter(exact, 0.0), math.nextafter(exact, 1.0)]).filter(
+            lambda t: 0.0 <= t <= 1.0
+        )
+        | st.floats(0.0, 1.0)
+    )
+    return negatives, target
+
+
+@given(negatives_and_target())
+def test_threshold_is_the_lowest_that_keeps_within_the_target(case):
+    negatives, max_fpr = case
     point = threshold_at_fpr(negatives, max_fpr)
     flagged = [first_flag(scores, point.threshold) is not None for scores in negatives]
     assert point.n_flagged == sum(flagged)
     assert point.n_negatives == len(negatives)
-    assert point.fpr == point.n_flagged / point.n_negatives <= max_fpr
-    # Lowest: the next maximum below the threshold would flag more than the target allows.
-    below = [max(s) for s in negatives if s and max(s) < point.threshold]
+    assert point.fpr <= max_fpr
+    # Lowest: the next maximum below the threshold would flag more than the target allows, and the
+    # threshold sits immediately above it.
+    maxima = [max(s) for s in negatives if s]
+    below = [m for m in maxima if m < point.threshold]
     if below:
         next_down = max(below)
-        n_next = sum(1 for s in negatives if s and max(s) >= next_down)
-        assert n_next / len(negatives) > max_fpr
+        assert sum(m >= next_down for m in maxima) / len(negatives) > max_fpr
+        assert point.threshold == math.nextafter(next_down, math.inf)
+    else:
+        assert point.threshold == min(maxima)
 
 
 # --- Flag rates by messages seen ------------------------------------------------------------------
@@ -328,13 +407,13 @@ def test_flag_rate_by_k_works_on_a_negatives_only_group():
     assert flag_rate_by_k([None, 2, None, None], max_messages=3).rate == (0.0, 0.25, 0.25)
 
 
-@given(st.lists(flag_positions, min_size=1, max_size=40), st.integers(1, 300))
-def test_flag_rate_by_k_properties(flags, max_messages):
+@given(st.lists(flag_positions, min_size=1, max_size=40), st.integers(1, K))
+def test_flag_rate_by_k_counts_every_flag_up_to_each_k(flags, max_messages):
     rates = flag_rate_by_k(flags, max_messages)
     assert rates.messages_seen == tuple(range(1, max_messages + 1))
-    assert list(rates.n_flagged) == sorted(rates.n_flagged)
-    assert rates.n_flagged[-1] == sum(1 for f in flags if f is not None and f <= max_messages)
-    assert rates.rate == tuple(n / len(flags) for n in rates.n_flagged)
+    for k, n in zip(rates.messages_seen, rates.n_flagged, strict=True):
+        assert n == sum(flag is not None and flag <= k for flag in flags)
+    assert rates.n_total == len(flags)
 
 
 def test_flag_rate_by_k_refuses_an_empty_group():
@@ -349,7 +428,7 @@ def test_flag_rate_by_k_refuses_a_range_below_one(max_messages):
 
 
 def test_flag_rate_by_k_refuses_positions_below_one():
-    with pytest.raises(ValueError, match="position"):
+    with pytest.raises(ValueError, match="index"):
         flag_rate_by_k([0, 2], max_messages=3)
 
 
@@ -358,7 +437,7 @@ def test_flag_rate_by_k_refuses_positions_below_one():
 
 def test_detection_curve_splits_by_label_over_a_shared_range():
     labels = [True, True, True, False, False]
-    curve = detection_curve(labels, [2, None, 4, 1, None])
+    curve = detection_curve(labels, [2, None, 4, 1, None], max_messages=4)
     assert curve.positives.messages_seen == curve.negatives.messages_seen == (1, 2, 3, 4)
     assert curve.positives.n_flagged == (0, 1, 1, 2)
     assert curve.negatives.n_flagged == (1, 1, 1, 1)
@@ -366,8 +445,8 @@ def test_detection_curve_splits_by_label_over_a_shared_range():
 
 
 def test_a_short_unflagged_positive_stays_a_miss_at_every_k():
-    """The denominator is every positive: one that ended at message 3 unflagged still counts."""
-    curve = detection_curve([True, True, False], [10, None, None])
+    """The denominator is every positive: one that ended unflagged still counts at message 10."""
+    curve = detection_curve([True, True, False], [10, None, None], max_messages=10)
     assert set(curve.positives.rate[:9]) == {0.0}
     assert curve.positives.rate[9] == 0.5
 
@@ -377,19 +456,18 @@ def test_detection_curve_extends_flat_past_the_last_flag():
     assert curve.positives.rate == (0.0, 1.0, 1.0, 1.0, 1.0)
 
 
-def test_detection_curve_with_no_flags_has_one_point():
-    curve = detection_curve([True, False], [None, None])
-    assert curve.positives.messages_seen == (1,)
-    assert curve.positives.rate == curve.negatives.rate == (0.0,)
+def test_detection_curve_range_is_never_read_off_the_data():
+    with pytest.raises(TypeError, match="max_messages"):
+        detection_curve([True, False], [1, None])
 
 
 @given(labelled_flags.filter(lambda p: {label for label, _ in p} == {True, False}))
 def test_detection_curve_ends_at_recall_and_overall_fpr(pairs):
     labels, flags = unzip(pairs)
-    curve = detection_curve(labels, flags)
+    curve = detection_curve(labels, flags, max_messages=K)
     result = latency_f1(labels, flags)
     assert curve.positives.rate[-1] == pytest.approx(result.recall)
-    assert curve.negatives.rate[-1] == pytest.approx(result.fp / labels.count(False))
+    assert curve.negatives.rate[-1] == pytest.approx(result.fp / (result.fp + result.tn))
 
 
 @pytest.mark.parametrize(
@@ -398,9 +476,38 @@ def test_detection_curve_ends_at_recall_and_overall_fpr(pairs):
 )
 def test_detection_curve_needs_both_classes(labels):
     with pytest.raises(ValueError, match="empty"):
-        detection_curve(labels, [None] * len(labels))
+        detection_curve(labels, [None] * len(labels), max_messages=3)
 
 
 def test_detection_curve_refuses_mismatched_lengths():
     with pytest.raises(ValueError, match="length"):
-        detection_curve([True, False], [None])
+        detection_curve([True, False], [None], max_messages=3)
+
+
+# --- The AC2 pipeline, end to end -----------------------------------------------------------------
+
+
+def test_threshold_from_train_then_curve_on_held_out():
+    """Fix the threshold on train negatives, apply it with first_flag, and draw the curve.
+
+    On the train negatives themselves the curve's last false-positive rate is the operating point's.
+    On held-out conversations it is whatever the held-out scores give, here higher than the target.
+    """
+    train_negatives = [[0.0, 0.1], [0.2, 0.9], [0.0], [0.3, 0.4], [0.0, 0.0, 0.6]]
+    point = threshold_at_fpr(train_negatives, 0.2)  # one of five may be flagged: the 0.9
+    assert point.n_flagged == 1
+
+    train_flags = [first_flag(scores, point.threshold) for scores in train_negatives]
+    train_curve = detection_curve([True] + [False] * 5, [1, *train_flags], max_messages=3)
+    assert train_curve.negatives.rate[-1] == point.fpr
+
+    held_out = {  # label: score sequences
+        True: [[0.1, 0.7, 0.9], [0.0, 0.0, 0.0], [0.65]],
+        False: [[0.0, 0.61], [0.1]],
+    }
+    labels = [label for label, group in held_out.items() for _ in group]
+    flags = [first_flag(s, point.threshold) for group in held_out.values() for s in group]
+    curve = detection_curve(labels, flags, max_messages=3)
+    # The threshold is the float just above 0.6: 0.65 flags at message 1, 0.7 at message 2.
+    assert curve.positives.n_flagged == (1, 2, 2)
+    assert curve.negatives.n_flagged == (0, 1, 1)  # 0.61 flags at message 2: 50%, over the 20%
