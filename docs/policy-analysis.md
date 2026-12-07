@@ -195,9 +195,10 @@ This section is analysis, not settled law. Each point says what it rests on.
   - **Kept (David, 2026-12-07):** every flagged chat gets human review before any action.
   - **Second, independent review before a report (David, 2026-12-07).** When the first reviewer finds a chat positive, a second reviewer who has not seen the first decision confirms it before the report to NCMEC. *Exception:* where a child appears to be in imminent danger, the report goes at once, marked high priority, and the second review follows. *Why:* a sent report cannot be withdrawn (section 2), positives are rare so the extra reviews cost little, and the statute asks for a report "as soon as reasonably possible" after actual knowledge, so urgent cases are not held back. *Open:* what happens when the two reviewers disagree (a third reviewer, or a senior one), and how long the second review may take.
 2. **Retention by design.**
+   - *We acknowledge that keeping data adds risk:* every stored chat can be breached, misused, or kept longer than its purpose. We still find some retention necessary, to examine the corpus, to train and evaluate the detector, and to report accurately when a report is needed. What we keep is limited to those purposes (David, 2026-12-07).
    - Prefer detectors that keep no example corpus, or keep embeddings without text, and say how much inversion risk remains (TASK-16).
-   - Delete unflagged chats after scoring.
-   - Keep reported content for the REPORT Act's year, and no longer.
+   - We consciously delete unflagged chats, above all those known to involve minors: each carries a deletion date, 90 days after scoring or after review clears it (section 3, question 2).
+   - Keep reported content for the REPORT Act's year, then delete it unless law enforcement asks for longer.
 3. **Set the threshold with both costs in view.** A review threshold sets the number of reviews, and through them the number of reports and preserved conversations. Report both (TASK-17, TASK-22).
 4. **Watch the age gate.** Age bands move risk toward app switching and off-platform contact. Detection weights should follow.
 
