@@ -192,6 +192,8 @@ This section is analysis, not settled law. Each point says what it rests on.
 ## 5. Draft recommendations (for David to accept, change or drop)
 
 1. **Human review before any report.** Every alert goes to a human (decision-28), and a report to NCMEC starts only after review, which is also when the duty attaches.
+  - **Kept (David, 2026-12-07):** every flagged chat gets human review before any action.
+  - **Second, independent review before a report (David, 2026-12-07).** When the first reviewer finds a chat positive, a second reviewer who has not seen the first decision confirms it before the report to NCMEC. *Exception:* where a child appears to be in imminent danger, the report goes at once, marked high priority, and the second review follows. *Why:* a sent report cannot be withdrawn (section 2), positives are rare so the extra reviews cost little, and the statute asks for a report "as soon as reasonably possible" after actual knowledge, so urgent cases are not held back. *Open:* what happens when the two reviewers disagree (a third reviewer, or a senior one), and how long the second review may take.
 2. **Retention by design.**
    - Prefer detectors that keep no example corpus, or keep embeddings without text, and say how much inversion risk remains (TASK-16).
    - Delete unflagged chats after scoring.
