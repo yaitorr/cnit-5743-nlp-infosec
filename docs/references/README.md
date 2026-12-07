@@ -46,6 +46,55 @@ used it for, so each decision can be traced to a source.
 - **Code:** `https://github.com/jinmyeongAN/SCoRL` (from the paper's footnote).
 - **Used for:** the latency-weighted F1 equations (1)-(3) as applied to turns; the PANC statistics and the
   10:1 downsampled test set; hard negatives (cybersex between adults) as the main false-positive risk.
+  Also cited in TASK-12 for treating age and location questions as context only in the d1 question set.
+  What the paper supports (section 3.1): its turn-level risk label is 0 for the luring-communication-theory
+  stages PI (exchange of personal information) and Others, and 1 for G (grooming) and A (approach), because
+  PI "reflects conversational patterns that can occur in regular dialogues". That is a labeling choice, not a
+  measured rate: in the passages read it gives no counts of age or location questions in benign chat and does
+  not name age or location as PI. Its Appendix B (Figures 7 and 8) shows a consensual adult cybersex chat as
+  a hard negative.
+
+## Grooming strategies
+
+### Ringenberg et al. (2022)
+
+- **Citation:** Tatiana R. Ringenberg, Kathryn C. Seigfried-Spellar, Julia M. Rayz, and Marcus K. Rogers.
+  2022. A scoping review of child grooming strategies: pre- and post-internet. *Child Abuse & Neglect*,
+  123:105392.
+- **DOI:** `https://doi.org/10.1016/j.chiabu.2021.105392`
+- **Where to obtain:** the first author's publications page, `https://tringenb.me/publications/`, or through a
+  university library. The PDF is not committed.
+- **Used for:** the primary source for the grooming-strategy taxonomy (`docs/grooming-taxonomy.md`, TASK-21)
+  and the strategies the d1 question set targets (TASK-12).
+  - Section 5 lists the post-Internet strategies: enticements, risk assessment, trust, sexualization, fantasy,
+    secrecy, isolation, authority, meeting, media progression, deception, substance use as a tool, coercion
+    and repetition (5.1-5.7.5).
+  - Section 5.2 (risk assessment): offenders sought reassurance about the age gap and asked about the child's
+    location and environment, and risk assessment started early, often within the first 20% of a
+    conversation (Black et al., 2015) or the first 2 hours (Williams et al., 2013).
+  - Section 5.7.4 (deception): lying about age, gender and appearance.
+  - Section 6: authority is not present in the online grooming literature, and little overt coercion was
+    found online.
+  - Sections 6 and 8: internet sting datasets may not represent real grooming, so compare with caution.
+  - Strategy definitions used in the taxonomy (read 2026-12-05): enticements 5.1, trust 5.3, sexualization
+    5.4 (direct versus gradual), fantasy 5.5, secrecy 5.6, isolation 5.7, authority 5.7.1, meeting 5.7.2,
+    media progression 5.7.3 (moving to other platforms or mediums), repetition 5.7.5; substance use and
+    coercion are unnumbered paragraphs after 5.7.5. Section 6: substance use absent online; coercion rare
+    online (guilt and peer pressure). Section 8: repetition, time on a strategy and its position in a chat as
+    possible detection features.
+
+### Bihani (2025)
+
+- **Citation:** Geetanjali Bihani. 2025. On the Reasoning Capabilities of Language Models for Detecting
+  Grooming and Coercive Discourse. PhD dissertation, Purdue University, Department of Computer and
+  Information Technology.
+- **Where to obtain:** not recorded; the team holds a local copy, and it is not committed here.
+- **Used for:** a secondary source that regroups the strategy literature into six categories (section 2.1.3,
+  pp. 29-33): rapport building and deceptive trust development, compliance testing, sexual desensitization,
+  secrecy and isolation, coercion and pressure, and meeting initiation. It files exchange of personal
+  information (age, sex, location) under rapport building, and its PAN-2012 annotation protocol labels
+  grooming only when an age discrepancy is stated or can be inferred (annotators diverged most on age
+  disclosures; dynamic labeling on p. 67).
 
 ## Notes on use
 

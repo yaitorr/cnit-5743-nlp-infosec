@@ -14,6 +14,7 @@ dependencies:
   - TASK-9
   - TASK-10
   - TASK-12
+  - TASK-25
   - TASK-22
 type: task
 ordinal: 13000
@@ -28,7 +29,7 @@ First early-detection results for the typed-question decision model, on the same
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Per-question probabilities saved for every evaluated prefix (private results only)
-- [ ] #2 Alert rule combining questions is defined and justified before looking at test results
+- [ ] #2 The alert rule from TASK-25 is applied unchanged, and it was fixed before any test result was seen
 - [ ] #3 Same split and threshold-setting protocol as Sentinel; aggregate results committed under results/
 <!-- AC:END -->
 
