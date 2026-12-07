@@ -1,10 +1,11 @@
 ---
 id: TASK-25
 title: Define how strategy signals combine into a conversation-level alert
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@dbmn2212'
 created_date: '2026-12-05T11:13:40Z'
-updated_date: '2026-12-05T12:09:02Z'
+updated_date: '2026-12-07T13:33:14Z'
 labels:
   - d1
   - track-both
