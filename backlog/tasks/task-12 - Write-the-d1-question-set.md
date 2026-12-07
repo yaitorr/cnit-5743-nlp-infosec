@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-07T11:58:59Z'
+updated_date: '2026-12-07T13:01:15Z'
 labels:
   - d1
   - track-both
@@ -70,4 +70,9 @@ Hand-off: David (policy lead) owns this task and its framing. This task waits on
 2026-12-07: Claude Code drafts at David's direction (policy lead). Draft and design notes kept in the project's shared files until the question file lands in the repo. Plan checked against the project brief by an alignment reviewer before it went to David.
 
 2026-12-07 (Claude Code, at David's direction): question file src/grooming_eval/questions/d1_questions.json (format chosen by Yai: d1 spec kept apart from strategy/form/role tags), loader grooming_eval.questions.load() returning a versioned QuestionSet whose d1_specs() feeds D1Detector, and tests/test_d1_questions.py tracing every question to the taxonomy (decision-62). A quality reviewer found the first tag-leak check too weak, a cross-reference to another question inside q10's criteria, and no checks for role words, duplicate text or the wrapper accepting the set; all fixed, and mutations of each now fail the tests. Whole default suite: 415 passed, 77 skipped. Still to do: Yai's answerability review (AC #4); David's attestation (DoD #5) is his.
+
+2026-12-07 alignment review before the PR (second run), for David to decide; nothing settled:
+- Proposed brief edit (decision-55), needs a team member's approval in this PR before it is published. Section: the d1 description. Now: 'Answers a set of typed questions (yes/no, pick one, rating)' and 'evidence that the other person is a minor strengthens the other signals'. Contradicted by decision-60 (every question is yes/no) and decision-61 (questions never assume who is who). Proposed: 'Answers a set of yes/no questions, one or two per strategy' and 'evidence that any participant is a minor strengthens the other signals'.
+- Open for David: the AGE/none and 'both' tags are not taxonomy forms (TASK-25 AC #1 expects strategy ID and form); q01's 'an adult age is stated' no-criterion could suppress the booster when another speaker is a minor; q08's merged wording may under-cover GS-05's implicit form; the game/trash-talk exclusions in the no-criteria shape TASK-15's false positives.
+- Not yet done: an architectural review of the new grooming_eval.questions module (a contract TASK-13 and TASK-25 use), and scripts/test_envs.py (environment A). Suggested for TASK-13 (not edited here): record QuestionSet.version with each run.
 <!-- SECTION:NOTES:END -->
