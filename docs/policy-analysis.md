@@ -200,7 +200,10 @@ This section is analysis, not settled law. Each point says what it rests on.
    - We consciously delete unflagged chats, above all those known to involve minors: each carries a deletion date, 90 days after scoring or after review clears it (section 3, question 2).
    - Keep reported content for the REPORT Act's year, then delete it unless law enforcement asks for longer.
 3. **Set the threshold with both costs in view.** A review threshold sets the number of reviews, and through them the number of reports and preserved conversations. Report both (TASK-17, TASK-22).
-4. **Watch the age gate.** Age bands move risk toward app switching and off-platform contact. Detection weights should follow.
+4. **Watch the age gate.** Age bands move risk toward app switching, near-peer posing and off-platform contact.
+   - *What our design already covers:* q08 asks about moving the chat to another app, voice or video, and ablation 3 tests it at a higher weight (alert rule, PR 33). q13 asks whether a speaker's stated age or interests contradict each other, which is how near-peer posing would show. The low weight is listed as a limitation.
+   - *What it does not:* PAN-2012 has no age gate, so we cannot measure the shift or set weights for it. Meeting in person (q12) keeps its low weight and is not tested. And once a chat moves to another app, the platform's detector no longer sees it, so the alert has to come before the move. That makes earliness (the brief's "how early") the measure that matters most under age bands.
+   - *Recommendation:* a platform with age bands should re-check the weights of q08, q12 and q13 on its own labelled data before relying on ours.
 
 ## Sources (read 2026-12-07 unless noted)
 
