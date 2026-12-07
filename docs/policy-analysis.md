@@ -61,8 +61,8 @@ This section is analysis, not settled law. Each point says what it rests on.
 **Flagged, then cleared at review** (the usual false positive):
 - *Immediate:*
   - A human reviewer reads a private conversation, both people's messages, possibly a minor's.
-  - In our design nothing happens to the account automatically (decision-28). On a live platform that depends on whether it restricts chat while the review is pending.
-  - The person is usually never told.
+  - Nothing happens to the account automatically (decision-28).
+  - The person is usually never told. We assume a flag causes no interruption, loss of service or other visible sign while the review is pending, so being flagged is invisible to the person. *(David's assumption, 2026-12-07.)*
 - *Secondary:*
   - A moderation record (the flag, the score, the reviewer's decision) may stay on the account and count toward later decisions.
   - Roblox says reviewers' decisions feed back into Sentinel's indexes and training sets (Roblox newsroom, 2025-08-07). A cleared chat could then become a stored "benign" example, its raw text kept indefinitely (TASK-29 prep: corpus.json).
