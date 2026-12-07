@@ -1,9 +1,9 @@
 ---
-updated_date: '2026-12-07T10:48:59Z'
-id: decision-53
+updated_date: '2026-12-07T11:44:50Z'
 title: >-
-  Early means within 15 non-empty messages, so the TASK-10 latency penalty uses
-  p = ln(3)/14
+  Early means within 15 non-empty messages, so the runs' latency penalty uses p
+  = ln(3)/14
+id: decision-53
 date: '2026-12-07T10:22:28Z'
 status: accepted
 ---
@@ -22,7 +22,13 @@ m = 15, set from aggregate counts on the training split's two-author positives o
 ## Consequences
 
 <!-- SECTION:CONSEQUENCES:BEGIN -->
-Results are not directly comparable with Vogt et al.; runs can report m = 90 alongside, which stays TASK-10's default p (decision-41). Revisit m on full-length data such as PANC.
+Results are not directly comparable with Vogt et al.; runs can report m = 90 alongside, which stays TASK-10's default p (decision-41). Revisit m if full-length data becomes available; PANC is not expected (decision-47).
+
+Proposed brief edit (needs a team member's approval in the PR that carries this decision, decision-55):
+- Section: References, "Datasets", the Vogt et al. (2021) entry.
+- Says now: "Introduces latency-weighted F1, our main metric; we keep its penalty setting so our numbers line up with theirs."
+- Contradicted by: the runs use m = 15 (p = ln(3)/14), with Vogt's m = 90 reported alongside.
+- New wording: "Introduces latency-weighted F1, our main metric. We report it at their penalty setting, so our numbers line up with theirs, and at our own, which gives half credit at message 15 to suit PAN-2012's short segments."
 <!-- SECTION:CONSEQUENCES:END -->
 
 ## Alternatives

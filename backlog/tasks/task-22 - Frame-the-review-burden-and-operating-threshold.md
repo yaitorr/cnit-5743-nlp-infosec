@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@dbmn2212'
 created_date: '2026-11-24T10:36:00Z'
-updated_date: '2026-12-07T10:59:02Z'
+updated_date: '2026-12-07T11:44:58Z'
 labels:
   - track-policy
   - pickup-ready
@@ -18,14 +18,14 @@ documentation:
     backlog/decisions/decision-52 -
     One-missed-grooming-conversation-costs-as-much-as-about-50-unnecessary-reviews-k-50.md
   - >-
-    backlog/decisions/decision-53 -
-    Early-means-within-15-non-empty-messages-so-the-TASK-10-latency-penalty-uses-p-ln3-14.md
-  - >-
     backlog/decisions/decision-57 -
     Plausible-review-capacity-is-10-to-50-reviews-per-1000-conversations-with-25-as-the-working-value.md
   - >-
     backlog/decisions/decision-54 -
     Evaluate-false-positive-rates-of-2.5-5-preferred-and-10-fixed-on-held-out-data-with-1-for-comparison-only.md
+  - >-
+    backlog/decisions/decision-53 -
+    Early-means-within-15-non-empty-messages-so-the-runs-latency-penalty-uses-p-ln3-14.md
 type: task
 ordinal: 22000
 ---
@@ -70,6 +70,8 @@ Claude Code drafted the structure, arithmetic and evidence in docs/review-burden
 2026-12-07 (Claude Code, at Yai's direction as repo owner, after TASK-10 merged): decision-51 here was renumbered to decision-57, content unchanged, because TASK-10's decision-51 reached main first. decision-54's "fixed on train" became "fixed on held-out data": Sentinel's index is built from train, so its threshold comes from a validation carve-out (decision-48; the carve-out moves to TASK-11 in a separate housekeeping PR). docs/review-burden.md and the final summary were updated where they described TASK-10 as still to change: TASK-10 is done, keeps Vogt's default p (decision-41), and the runs apply m = 15. David's values are unchanged.
 
 2026-12-07, later the same day (Claude Code, at Yai's direction): Yai chose the validation carve-out for both detectors' thresholds, so decision-54, the doc and the summary no longer say 'train for d1'.
+
+2026-12-07, review of PR #27 (Claude Code, at Yai's direction as reviewer): fixed references, not David's values. The held-out-threshold citation now points to decision-58 (was decision-48) in the doc and decision-54; decisions 52 and 54 name decision-57 and decision-52 instead of the drafting labels A and B; decision-53 is retitled to say the runs (not TASK-10's default) use p = ln(3)/14 and carries the proposed brief edit for the Vogt reference (decision-55); the doc's Terms no longer say every score runs from 0 to 1 (Sentinel's is a log-ratio); the PANC passage notes decision-47; the 1% row says 'not an operating candidate'. Four questions on the reasoning are left for David in the PR review.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -211,7 +211,8 @@ resolution. About 5% of conversations were skipped for missing or backwards time
   flat start of the penalty, where early and late warnings look the same.
 - **Scoped to PAN-2012.** Future practical testing may use more complete or thorough chat logs, such as
   PANC, which keeps grooming chats at full length (TASK-14), or real platform logs. On those, m should be
-  revisited, possibly toward an anchor closer to Vogt et al.'s.
+  revisited, possibly toward an anchor closer to Vogt et al.'s. PANC is not expected for this project
+  (decision-47), so this is guidance for later work.
 - **Cost:** results are not directly comparable with Vogt et al. (2021). The runs can report F_latency at
   m = 90 alongside for comparison.
 
@@ -226,7 +227,8 @@ about 95% of conversations.
 
 **Terms**
 
-- **Threshold:** the detector scores every conversation from 0 to 1. Conversations above the threshold
+- **Threshold:** the detector gives every conversation a score, higher meaning more likely grooming (d1
+  answers with probabilities; Sentinel's score is an unbounded log-ratio). Conversations above the threshold
   go to a human reviewer. The **operating threshold** is the one a platform would actually run with.
 - **False-positive rate (FPR):** the share of harmless conversations that are flagged anyway. At 1%, about
   1 in every 100 harmless conversations goes to a reviewer.
@@ -234,7 +236,7 @@ about 95% of conversations.
 - **Fixed on held-out data:** the threshold is chosen on data the detector was not built from and used
   unchanged on the test split, so results are not tuned on the data they are scored on. For both
   detectors that is a validation carve-out of train (TASK-11): Sentinel's index is built from train, and
-  d1 follows the same protocol (decision-48).
+  d1 follows the same protocol (decision-58).
 - **Detection-rate curve (TASK-10):** with the threshold fixed, the share of grooming conversations
   flagged by message 1, 2, 3 and so on. Section 3's m = 15 says where on this curve "early" ends.
 
@@ -255,7 +257,7 @@ TASK-15 and TASK-17 measure what happens at each.
 | 2.5% | The floor: the section 1 budget | about 25 |
 | **5%** | **Preferred working point** | about 50 |
 | 10% | Generous upper test: is catching the last few grooming conversations worth the extra reviews? | about 100 |
-| 1% | For comparison with published results only, not a candidate to run | about 10 |
+| 1% | For comparison with published results only (the curve at 1%), not an operating candidate | about 10 |
 
 Also test the probability threshold implied by section 2's k = 50: flag when d1's probability is above
 1/(1 + k) = 1/51 ≈ 0.02. TASK-17 checks it against calibration.

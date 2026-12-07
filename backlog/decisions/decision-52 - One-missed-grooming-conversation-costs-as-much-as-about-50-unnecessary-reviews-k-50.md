@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-07T11:44:43Z'
 id: decision-52
 title: >-
   One missed grooming conversation costs as much as about 50 unnecessary reviews
@@ -21,7 +22,7 @@ k = 50. With calibrated probabilities this implies flagging above 1/(1 + k), abo
 ## Consequences
 
 <!-- SECTION:CONSEQUENCES:BEGIN -->
-Catching grooming dominates, so the review budget in A is likely the binding limit; TASK-17 will show whether it is.
+Catching grooming dominates, so the review budget (decision-57) is likely the binding limit; TASK-17 will show whether it is.
 <!-- SECTION:CONSEQUENCES:END -->
 
 ## Alternatives
