@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@dbmn2212'
 created_date: '2026-11-24T10:36:00Z'
-updated_date: '2026-12-07T13:07:29Z'
+updated_date: '2026-12-07T13:10:36Z'
 labels:
   - track-policy
   - pickup-ready
@@ -78,16 +78,18 @@ Claude Code drafted the structure, arithmetic and evidence in docs/review-burden
 2026-12-07: David answered Yai's PR 27 review (Claude Code edited at his direction): testing stage = current offline evaluation on PAN-2012, full deployment much later after tailoring parameters and working through policy, legal, moral and ethical constraints; accept the marginal-vs-total rewording and add a k = 25 comparison cut (k stays 50); the cuts apply to the combined score, with a prevalence caveat; cascade final alert rates are 2.5/5/10% and each stage reports its own rate, the Sentinel screen set in TASK-18. decisions 52 and 54 clarified to match.
 
 2026-12-07, second review round on PR #27 (Claude Code, at Yai's direction): consistency fixes after David's answers, no change to his decisions. Section 2 no longer says section 4 takes the stricter of the k cut and the budget threshold (it tests both; a live platform would take the stricter); the ROC-slope formula is labelled unnecessary reviews per extra catch, the unit k is defined in; decision-57's alternatives say the budget pictures a live small platform, matching section 1; one long line rewrapped; main merged in.
+
+2026-12-07: Final Summary updated by Claude Code at Yai's direction to include David's round-2 answers (combined-score cuts with the prevalence caveat, the k = 25 comparison, the cascade's final alert rates).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 Framed the review burden and operating threshold in docs/review-burden.md, and recorded the decisions as decisions 57, 52, 53 and 54:
-- Review capacity is 10 to 50 per 1,000 conversations, with a working value of 25 (decision-57).
-- One missed positive costs as much as about 50 unnecessary reviews, k = 50 (decision-52).
+- Review capacity for a live small platform is 10 to 50 per 1,000 conversations, with a working value of 25 (decision-57).
+- One missed positive costs as much as about 50 unnecessary reviews, k = 50 (decision-52). If the combined score the reviewer sees (TASK-25's output) is a calibrated probability, that is a cut of about 0.02; k = 25 (about 0.04) is reported for comparison. Both cuts are calibrated at PAN-2012's prevalence and must be rescaled before they are used at any other prevalence.
 - Early means within m = 15 non-empty messages, so p = ln(3)/14, based only on counts from the training split (decision-53).
-- The candidate false-positive rates are 2.5%, 5% (preferred) and 10%, each fixed on held-out data (a validation carve-out of train, for both detectors), with 1% for comparison and a probability threshold of about 0.02 (decision-54).
+- The candidate false-positive rates are 2.5%, 5% (preferred) and 10%, each fixed on held-out data (a validation carve-out of train, for every detector), with 1% for comparison (decision-54). Rates above 2.5% go past decision-57's budget; that is fine because the current testing stage is an offline evaluation where nobody reviews anything. For the cascade (TASK-18) they are its final alert rates, each stage also reports its own rate, and TASK-18 chooses the Sentinel screen.
 
-David made every decision. Claude Code drafted the structure, arithmetic and records at David's direction. For follow-up: the runs (TASK-11, TASK-13) pass p = p_from_anchor(15) and say so; TASK-10's default stays Vogt's m = 90 for comparison (decision-41). Time to warning in minutes is an open suggestion that hasn't been decided.
+David made every decision. Claude Code drafted the structure, arithmetic and records at David's direction, and the review fixes at Yai's. The brief's Vogt et al. entry was updated after Yai approved the edit in PR #27 (decision-55). For follow-up: the runs (TASK-11, TASK-13) pass p = p_from_anchor(15) and say so; TASK-10's default stays Vogt's m = 90 for comparison (decision-41). Time to warning in minutes is an open suggestion that hasn't been decided. An open review question is whether the duration count dropped chats that cross midnight (HH:MM stamps); it does not change any decision.
 <!-- SECTION:FINAL_SUMMARY:END -->
