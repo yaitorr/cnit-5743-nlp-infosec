@@ -4,11 +4,10 @@ title: Select and pin the sentence-embedding model for Sentinel
 status: Done
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-11-30T20:21:22Z'
+updated_date: '2026-12-05T12:26:01Z'
 labels:
   - sentinel
   - boilerplate
-  - pickup-ready
   - track-tech
 milestone: m-0
 dependencies: []

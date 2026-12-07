@@ -258,7 +258,7 @@ def distinct_hundredths():
     return [[i / 100] for i in range(100)]
 
 
-def test_threshold_takes_the_lowest_value_with_the_same_train_rate():
+def test_threshold_takes_the_lowest_value_with_the_same_selection_rate():
     """Maxima 0.9 (2), 0.7 (8), 0.0 (90), target 5%. Anything in (0.7, 0.9] flags the same two
     negatives (2%); the lowest of that range is the float just above 0.7. At 0.7 ten flag (10%)."""
     point = threshold_at_fpr(negatives_with_maxima([0.0] * 90 + [0.7] * 8 + [0.9] * 2), 0.05)
@@ -487,19 +487,20 @@ def test_detection_curve_refuses_mismatched_lengths():
 # --- The AC2 pipeline, end to end -----------------------------------------------------------------
 
 
-def test_threshold_from_train_then_curve_on_held_out():
-    """Fix the threshold on train negatives, apply it with first_flag, and draw the curve.
+def test_threshold_from_selection_negatives_then_curve_on_held_out():
+    """Fix the threshold on selection negatives, apply it with first_flag, and draw the curve.
 
-    On the train negatives themselves the curve's last false-positive rate is the operating point's.
+    In a run the selection negatives are the validation carve-out (decision-58). On them, the
+    curve's last false-positive rate is the operating point's.
     On held-out conversations it is whatever the held-out scores give, here higher than the target.
     """
-    train_negatives = [[0.0, 0.1], [0.2, 0.9], [0.0], [0.3, 0.4], [0.0, 0.0, 0.6]]
-    point = threshold_at_fpr(train_negatives, 0.2)  # one of five may be flagged: the 0.9
+    selection_negatives = [[0.0, 0.1], [0.2, 0.9], [0.0], [0.3, 0.4], [0.0, 0.0, 0.6]]
+    point = threshold_at_fpr(selection_negatives, 0.2)  # one of five may be flagged: the 0.9
     assert point.n_flagged == 1
 
-    train_flags = [first_flag(scores, point.threshold) for scores in train_negatives]
-    train_curve = detection_curve([True] + [False] * 5, [1, *train_flags], max_messages=3)
-    assert train_curve.negatives.rate[-1] == point.fpr
+    selection_flags = [first_flag(scores, point.threshold) for scores in selection_negatives]
+    selection_curve = detection_curve([True] + [False] * 5, [1, *selection_flags], max_messages=3)
+    assert selection_curve.negatives.rate[-1] == point.fpr
 
     held_out = {  # label: score sequences
         True: [[0.1, 0.7, 0.9], [0.0, 0.0, 0.0], [0.65]],

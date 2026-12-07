@@ -120,14 +120,17 @@ exceed 150).
 - **Full splits are primary.** Results are reported on the full train and test splits (P = 3,737 test),
   and additionally on the flagged slice, so the dependence on that slice is visible.
 - **No tuning on test.** Operating thresholds are chosen on train or a validation split carved from
-  train; any development subsample is seeded, recorded, and used only for development.
+  train. Since decision-58, every detector uses the validation split, because Sentinel's index is built
+  from train and d1 follows the same protocol; any development subsample is seeded, recorded, and used only for development.
 - **Author leakage is low.** Only 2 of the 254 test predator ids also appear among the 142 train
   predators, so train-to-test performance mostly reflects content, not predator identity.
 
 ### Open items for later tasks
 
-- Whether single-author conversations (12,773 train, 29,561 test) stay in the evaluation.
-- How to set the latency penalty parameter `p` (TASK-10) without message-level risk labels.
+- Whether single-author conversations (12,773 train, 29,561 test) stay in the evaluation. Settled:
+  they stay in the full splits, and results are also reported on the flagged slice (decision-56).
+- How to set the latency penalty parameter `p` (TASK-10) without message-level risk labels. Settled:
+  `p` is an argument with Vogt's default (decision-41); TASK-22 recommends the anchor the runs use.
 - One text-cleaning pipeline (unescape, whitespace) applied identically to Sentinel and d1.
 - Whether detectors rely on length or author count as shortcuts (TASK-15).
 

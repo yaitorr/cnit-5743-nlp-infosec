@@ -10,7 +10,8 @@ dataset appears here. Code: `src/grooming_eval/harness.py` (the harness), `src/g
 How many messages into a conversation does each detector first flag it? For each conversation the harness
 returns the index of the first message at which the detector's score reaches a threshold, or none.
 Positions are `Message.index` values, so "flagged at 7" means "after seven non-empty messages"
-(decision-3). The threshold itself is chosen later, on training data (TASK-11, TASK-13).
+(decision-3). The threshold itself is chosen later, on a validation carve-out of train (TASK-11, TASK-13,
+decision-58).
 
 ## The interface
 

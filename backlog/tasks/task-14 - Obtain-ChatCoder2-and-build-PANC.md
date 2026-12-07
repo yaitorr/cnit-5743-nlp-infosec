@@ -3,8 +3,8 @@ id: TASK-14
 title: Obtain ChatCoder2 and build PANC
 status: To Do
 assignee: []
-created_date: 2026-11-18 11:01
-updated_date: '2026-11-24T10:38:00Z'
+created_date: '2026-11-18T11:01:00Z'
+updated_date: '2026-12-07T10:50:42Z'
 labels:
   - data
   - track-tech
@@ -39,3 +39,9 @@ PANC (Vogt et al., 2021) keeps grooming chats at full length, which measuring ho
 - [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-07: decision-47 assumes PANC will not be obtained, so PAN-2012 is the evaluation dataset and no task waits on this one. It stays open in case ChatCoder2 access arrives; whether to archive it is Yai's call.
+<!-- SECTION:NOTES:END -->
