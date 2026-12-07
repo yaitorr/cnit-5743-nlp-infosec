@@ -47,6 +47,41 @@
 2. A report brings one year of preservation. Every true positive at review means a minor's conversation kept for at least a year. How does that weigh against COPPA's retention limits (section 3)?
 3. A wrongful report is a false accusation sent to law enforcement. Is the false-positive cost to a person (TASK-23) higher than the review cost k = 50 assumed (decision-52)?
 
+## 2a. What happens to someone wrongly flagged
+
+This section is analysis, not settled law. Each point says what it rests on.
+
+**Flagged, then cleared at review** (the usual false positive):
+- *Immediate:*
+  - A human reviewer reads a private conversation, both people's messages, possibly a minor's.
+  - In our design nothing happens to the account automatically (decision-28). On a live platform that depends on whether it restricts chat while the review is pending.
+  - The person is usually never told.
+- *Secondary:*
+  - A moderation record (the flag, the score, the reviewer's decision) may stay on the account and count toward later decisions.
+  - Roblox says reviewers' decisions feed back into Sentinel's indexes and training sets (Roblox newsroom, 2025-08-07). A cleared chat could then become a stored "benign" example, its raw text kept indefinitely (TASK-29 prep: corpus.json).
+  - Groups flagged more often carry more of this. Our bias work (TASK-15, TASK-23) asks which groups: gamer banter, near-peers aged 18 to 20, adult-only explicit chats.
+
+**Wrongly reported** (a reviewer error):
+- *Immediate:*
+  - A CyberTipline report goes to NCMEC, which can pass it to law enforcement.
+  - The platform must keep the content for at least a year (REPORT Act).
+  - The account is likely closed.
+- *Secondary:*
+  - A possible investigation, and harm to the person's reputation and access.
+  - Copies now sit outside the platform, with NCMEC and the police, where the platform's deletion cannot reach them. *How a mistaken report is corrected or removed at NCMEC is not established here. Find a source before the report says anything about it.*
+
+**Is the information deleted?** Not by default.
+- No law requires a platform to delete a cleared false positive promptly.
+- COPPA (users under 13) requires deletion once the data is no longer reasonably necessary, on the timeframe in the operator's posted policy. That is not immediate.
+- For users 13 and over, no federal rule requires it. Some state privacy laws give a right to delete on request, but a person who was never told they were flagged will not ask. *Which states, and whether moderation records are exempt, is still to check.*
+- Logs, backups and any index or training set the chat entered can outlive the platform's main copy.
+- A reported chat is kept at least a year, and copies with NCMEC and law enforcement follow their own rules.
+
+**For David to decide** (possible recommendations):
+- Set a short, fixed deletion timeframe for cleared flags.
+- Keep cleared chats out of detection indexes and training sets.
+- State whether people are ever told they were reviewed.
+
 ## 3. COPPA (16 C.F.R. Part 312, amended 2025)
 
 - **Dates.** The amendments were published 2025-04-22 and took effect 2025-06-23. Operators had to comply by **2026-04-22**. The FTC has said it is eager to enforce them.
