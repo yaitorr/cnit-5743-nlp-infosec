@@ -5,15 +5,27 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-05T11:13:40Z'
-updated_date: '2026-12-07T13:33:14Z'
+updated_date: '2026-12-07T13:44:39Z'
 labels:
   - d1
   - track-both
 milestone: m-1
 dependencies:
   - TASK-21
+  - TASK-12
 references:
   - docs/grooming-taxonomy.md
+documentation:
+  - >-
+    backlog/decisions/decision-65 -
+    d1s-alert-score-is-a-weighted-sum-of-its-answers-discounted-to-60-percent-of-each-term-when-there-is-no-age-evidence.md
+  - >-
+    backlog/decisions/decision-66 -
+    The-alert-rules-weights-are-set-by-hand-from-the-taxonomy-roles-before-any-result-explicit-1.0-weighted-0.3-meeting-and-app-switch-0.1-direct-age-and-location-asks-0.md
+  - >-
+    backlog/decisions/decision-67 -
+    The-alert-rule-requires-no-co-occurrence-or-order-between-strategy-signals.md
+  - docs/alert-rule.md
 type: task
 ordinal: 25000
 ---
@@ -42,3 +54,18 @@ d1 answers one question at a time, and the taxonomy (docs/grooming-taxonomy.md, 
 - [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Write the rule in docs/alert-rule.md (inputs, score, weights, age discount, alert, ablations, privacy) and record decisions 65-67.
+2. David reads it; checkpoint.
+3. Yai reviews the rule before any d1 test result (AC #5); open a PR stacked on PR 31.
+4. TASK-13 implements it unchanged (combine + contributions) and checks on the validation carve-out whether one explicit signal alerts alone.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-07 (Claude Code at David's direction): plan checked by an alignment reviewer before it went to David. Its findings changed the draft: a capped age multiplier and a max(explicit, averaged rest) shape were dropped; a logistic-fit comparison was dropped (overlaps the threshold set, decision-58); the rule pins question-set version 2, so TASK-25 now depends on TASK-12; whether an explicit signal alerts alone is checked by TASK-13 on validation. David chose: weighted sum with age discount (decision-65), hand-set weights (decision-66), no order (decision-67), rule here and code in TASK-13. Not covered by any task: a wider weight sensitivity analysis; a direct PAN-2012 count of GS-01 asks in positives vs negatives.
+<!-- SECTION:NOTES:END -->
