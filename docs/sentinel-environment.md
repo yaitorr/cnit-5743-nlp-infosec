@@ -25,8 +25,9 @@ control), and that a saved index reloads and reproduces its scores. Sentinel zer
 0.1, so weather scores tie at exactly 0.0 and the aggregate `rare_class_affinity_score` carries no
 signal on four texts; the assertions are on per-text scores. It also pins two facts that matter for the
 privacy comparison: `save()` writes the plaintext corpus (`corpus.json`), and a saved index loads only
-from the repository root. It skips itself when `sentinel` or the encoder is missing, and fails if the
-encoder is present at the wrong revision. Reasoning: decision 12.
+from the repository root. It skips itself when `sentinel` or the encoder is missing (or fails instead, where
+`GROOMING_REQUIRE_SENTINEL=1` says the environment is expected), and fails if the encoder is present at
+the wrong revision. Reasoning: decision 12.
 
 ## The suite runner
 
@@ -79,5 +80,6 @@ finishes in about 5 s, so `pytest-timeout` is not installed.
   loaded: a skipped encoder test or another cache location would leave an old value. Pinning by
   construction (an offline run against a seeded cache) is the fix, left for Spike B.
 - The smoke test reports "skipped" when the encoder was never fetched; the documented command uses
-  `-rs` so the reason is printed.
+  `-rs` so the reason is printed, and sets `GROOMING_REQUIRE_SENTINEL=1` so a missing encoder fails
+  instead.
 - Windows is untested for the runner, including deleting a stale checkout (git's read-only files).

@@ -27,7 +27,6 @@ from __future__ import annotations
 
 import argparse
 import gc
-import importlib.util
 import inspect
 import platform
 import statistics
@@ -39,21 +38,10 @@ from pathlib import Path
 
 import fetch_d1  # the sibling script: the pinned snapshot's path and its integrity checks
 
+from grooming_eval.synthetic_topics import COOKING, WEATHER
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
-
-def load_synthetic_topics():
-    """The hand-written sentences live with the tests; load them by path, leaving sys.path alone."""
-    spec = importlib.util.spec_from_file_location(
-        "synthetic_topics", REPO_ROOT / "tests" / "synthetic_topics.py"
-    )
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-_topics = load_synthetic_topics()
-COOKING, WEATHER = _topics.COOKING, _topics.WEATHER
 TEXTS = COOKING + WEATHER
 
 # float32 on CPU is the portable reference; float16 on MPS is what the model card recommends on an

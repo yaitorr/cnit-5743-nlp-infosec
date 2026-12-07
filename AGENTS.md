@@ -15,7 +15,17 @@ only when a tool is missing or a command fails.
   `GROOMING_SHOW_CHAT=1`. **Agents never set it**, and never print real messages by any other route:
   their command output reaches an outside service and can end up in a PR. Look at raw data through counts
   and `(conversation id, line)` addresses, not text.
-- Commit aggregate results only. Per-conversation outputs go in `results/private/` (git-ignored).
+- Commit statistics over conversations at any granularity: counts, rates, curves and score distributions,
+  including ROC or precision-recall curves drawn at the observed scores, as long as they are not in dataset
+  order and carry no other per-conversation attribute.
+- A row per conversation, message or author is per-conversation output, with or without an id (for example a
+  score per conversation in dataset order, a prefix-by-prefix score trajectory, or a row with a conversation's
+  length or timestamps). It goes in `results/private/` (git-ignored).
+- No committed file, aggregate or not, contains text, tokens or author names from the chats, so no n-gram,
+  vocabulary or top-token tables.
+- Why: the datasets have no license to redistribute and may contain real minors' conversations
+  (`data/README.md`), so they and anything that can reconstruct them (embeddings, indexes) stay out.
+  Statistics over conversations neither redistribute the corpus nor expose its text.
 - Ask before pushing to GitHub or changing repository settings.
 
 ## Notebooks and the published results site
@@ -32,9 +42,12 @@ not for the author.
 
 ## Environments
 
-- Sentinel and d1 need incompatible dependency versions, so they are separate uv extras (`sentinel`, `d1`)
-  with separate virtualenvs. Do not merge them into one environment without the equivalence check described
-  in the project notes.
+- **Implement and test in environment B by default** (`envs/spike-b`, Sentinel and d1 together). Spike B
+  showed Sentinel behaves identically there (decision-31). Environment A (the `sentinel` extra,
+  `.venv-sentinel`) is kept as the reference until TASK-26, so every change must also pass in A: run
+  `uv run --no-project scripts/test_envs.py` before review. Code that bridges the two library versions goes
+  only in the backward-compatibility layer `src/grooming_eval/compat.py`, never inline. See decision-32.
+  The `d1` extra and `.venv-d1` remain until TASK-27 consolidates everything into one environment.
 - Third-party code is pinned to exact versions/commits (see the README). d1 runs its own code on load.
 
 ## Division of work
