@@ -59,6 +59,13 @@ defend every part of it, whoever typed the code.
 - **An agent always works on behalf of the task's assignee.** Any proposal (a design choice, a pin, a new
   dependency, a change to another task's notes, a change to this file) is discussed with the assignee before
   the agent goes ahead. Nothing is settled by being written into code, Backlog or a PR first.
+- **Check every task plan against the project brief before proposing it.** The brief
+  ([Project brief: catching grooming early](https://claude.ai/artifact/A7Gyv4UFcm1QrJzwdU8foy)) sets the
+  project's questions: how early, who is wrongly flagged, and what is retained. Say which of them the plan
+  serves, what later tasks will reuse from it, and anything the brief asks for that no task covers (propose a
+  task for it; do not widen the current one). The brief predates later decisions; where they differ, Backlog
+  decisions win, and the plan says so. Where the task calls for one, an alignment reviewer checks this
+  before the plan reaches the assignee (see "Coding preferences").
 - **Default:** agents explain options and review. They do not author core logic unprompted.
 - **When the task's assignee asks an agent to drive a task,** the agent may write the implementation, core
   logic included. The assignee still sets the direction, and the agent works like this:
@@ -89,7 +96,16 @@ defend every part of it, whoever typed the code.
     edge cases and failure modes, avoid tautologies and over-mocking, and fail when the code is wrong?
   - **Code reviewer** for clarity and cohesiveness: duplication (DRY), needless complexity or scope (keep
     it simple, do less), naming, and whether each unit does one thing.
-- The reviewers never see raw chat data: give them code and aggregate outputs only (see Data handling).
+  - **Alignment reviewer** for tasks whose output other tasks consume (loaders, metrics, the harness, the
+    sweep format) or that answer one of the brief's questions. It reviews the plan, not the code: run it
+    before the plan is proposed to the assignee, and again before the pull request. Give it the plan, the
+    project brief, the accepted decisions and the acceptance criteria of dependent tasks. It reports which
+    brief question the plan serves, what the brief asks that no task covers, conflicts with accepted
+    decisions or dependent tasks, and design choices settled without the assignee. The second run looks
+    for drift: decisions that landed during the task, and scope that grew. Its findings go to the assignee
+    with the plan; it settles nothing (decision-38).
+- The reviewers never see raw chat data: give them code, plans and aggregate outputs only (see Data
+  handling).
 
 ## Finding work in Backlog
 
