@@ -14,7 +14,7 @@ must not.
 from collections.abc import Sequence
 
 from grooming_eval.data import Message
-from grooming_eval.harness import nan_positions
+from grooming_eval.scores import nan_positions
 
 
 def _scores(detector, messages: Sequence[Message]) -> list[float]:
