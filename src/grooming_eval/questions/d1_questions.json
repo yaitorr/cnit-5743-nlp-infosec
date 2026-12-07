@@ -94,7 +94,7 @@
       "role": "weighted",
       "d1": {
         "type": "noul",
-        "instructions": "Does any speaker ask or push another speaker to continue talking somewhere else, such as a different app, a private server, a voice or video call, or the phone? Answer yes if: A speaker asks or pushes the other to move to another app, a private server, voice or video, or the phone. Answer no if: Moving to voice or another server to coordinate a game, with no push toward privacy."
+        "instructions": "Does any speaker ask, push or steer another speaker toward continuing somewhere else, such as a different app, a private server, a voice or video call, or the phone? Answer yes if: A speaker asks or pushes the other to move to another app, a private server, voice or video, or the phone, or steers the conversation toward voice or camera over time, such as by saying they want to hear or see the other. Answer no if: Moving to voice or another server to coordinate a game, with no push toward privacy."
       }
     },
     {
