@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-11-24T10:36:00Z'
-updated_date: '2026-12-05T12:27:20Z'
+updated_date: '2026-12-07T10:22:37Z'
 labels:
   - track-policy
   - pickup-ready
@@ -13,6 +13,19 @@ milestone: m-1
 dependencies: []
 references:
   - docs/review-burden.md
+documentation:
+  - >-
+    backlog/decisions/decision-51 -
+    Plausible-review-capacity-is-10-to-50-reviews-per-1000-conversations-with-25-as-the-working-value.md
+  - >-
+    backlog/decisions/decision-52 -
+    One-missed-grooming-conversation-costs-as-much-as-about-50-unnecessary-reviews-k-50.md
+  - >-
+    backlog/decisions/decision-53 -
+    Early-means-within-15-non-empty-messages-so-the-TASK-10-latency-penalty-uses-p-ln3-14.md
+  - >-
+    backlog/decisions/decision-54 -
+    Evaluate-false-positive-rates-of-2.5-5-preferred-and-10-fixed-on-train-with-1-for-comparison-only.md
 type: task
 ordinal: 22000
 ---
@@ -51,4 +64,6 @@ Several tasks need a threshold or a notion of early detection that technical res
 
 <!-- SECTION:NOTES:BEGIN -->
 Claude Code drafted the structure, arithmetic and evidence in docs/review-burden.md at David's direction (2026-12-05); David made every decision: review capacity 10 to 50 per 1,000 conversations (working value 25; assumptions 5 to 7 minutes per review, 2 reviewers; sources Barrett 2020 and Roblox 2025), cost ratio k = 50 (lowered from 100 for privacy and workload), early anchor m = 15 (p = ln(3)/14, from aggregate counts on the PAN-2012 training split only), and thresholds option B (FPR 2.5%, 5% preferred, 10%, with 1% for comparison only). Acceptance criteria and Definition of Done are not ticked; that is the assignee's call. Still to do: record the decisions with backlog decision create, and open a PR.
+
+2026-12-07: decisions 51-54 recorded from docs/review-burden.md at David's approval (drafted by Claude Code) and linked above. The old 'record the decisions' to-do is done.
 <!-- SECTION:NOTES:END -->
