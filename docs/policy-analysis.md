@@ -52,7 +52,7 @@
 **Questions for David** (these tie to decisions 28 and 54 and to TASK-25):
 1. **A detector's output is a risk score, a measure of suspicion, not "actual knowledge".** Knowledge, and with it the duty to report, comes at human review (decision-28). So a lower review threshold potentially creates more reviews and more reporting obligations. That is the intent: the score exists to bring suspected cases to a reviewer early enough to act. The cost to weigh is the extra reviews of harmless chats it brings too (section 2a, decision-52). *(David's position, 2026-12-07.)*
 2. **Preservation is not use.** A reported conversation is kept for at least a year to support legal investigation, not reused by the platform. Keeping it within the REPORT Act's floor and COPPA's ceiling is consistent with both: the legal hold is the "reasonably necessary" purpose. The privacy concern is narrower: reuse beyond the hold, for example adding reported chats to a detection index (see the table above). *(David's position, 2026-12-07.)*
-3. A wrongful report is a false accusation sent to law enforcement. Is the false-positive cost to a person (TASK-23) higher than the review cost k = 50 assumed (decision-52)?
+3. **The review cost stays at k = 50 (decision-52).** A detector's flag is only an indicator that highlights a chat for human review, not an accusation. A wrong report that reaches law enforcement is assumed to be cleared by a detailed investigation, so a falsely accused person is likely cleared. *(David's position, 2026-12-07.)* The report states this assumption, together with the interim harms in section 2a: being investigated, and copies held outside the platform.
 
 ## 2a. What happens to someone wrongly flagged
 
