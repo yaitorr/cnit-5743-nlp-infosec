@@ -94,6 +94,13 @@ after test results are seen.
 
 These are sensitivity checks on two hand-set choices, not a search over weights.
 
+## Background score and long chats
+
+d1 rarely answers exactly 0, so every chat carries a small background score (answers of 0.1 everywhere give 0.36
+without age evidence). Thresholds are set on validation data, so a steady background is absorbed. The risk is that
+it grows with length: a long harmless chat collecting many small answers could reach a threshold. TASK-15
+reports false-positive rates by chat length to show whether it does (David's choice, 2026-12-07).
+
 ## Single-author conversations
 
 46% of PAN-2012's positive training conversations have one author (docs/review-burden.md): only the offender's

@@ -4,7 +4,7 @@ title: False-positive analysis on benign chat
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-07T13:26:03Z'
+updated_date: '2026-12-07T14:17:30Z'
 labels:
   - bias
   - experiment
@@ -58,4 +58,6 @@ Input from TASK-3 (see docs/dataset-interface.md, scripts/probe_mojibake.py): en
 2026-12-07 (from TASK-10's alignment review, agreed with Yai): CONDA needs a loader implementing the DatasetLoader protocol (decision-1, docs/dataset-interface.md) before criterion #2, and no other task covers it, so it belongs here. CONDA has no positives, so use flag_rate_by_k rather than detection_curve (which refuses an empty class, decision-51), at a threshold fixed on PAN-2012 held-out negatives (decision-48; validation for Sentinel, decision-58). Report PAN-2012 rates on the full split and on the flagged slice (decision-56).
 
 2026-12-07, from TASK-12 (David's choice, written by Claude Code): d1 questions q08, q13 and q14 tell d1 to answer no for game coordination, in-game threats, trash talk or jokes both speakers treat as play. These exclusions should cut false alarms on gamer chats, but offenders also use games as cover. Check both ways: how many benign gaming chats are still flagged, and whether positives in a gaming context are missed because of the exclusions.
+
+2026-12-07, from TASK-25 (David's choice, written by Claude Code): report false-positive rates by chat length. The d1 alert rule (docs/alert-rule.md) is a sum over 15 answers, and d1 rarely answers exactly 0, so long harmless chats might drift up toward a threshold. Aggregate rates per length bin only, committed under the usual rules (decision-40).
 <!-- SECTION:NOTES:END -->
