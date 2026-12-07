@@ -171,11 +171,11 @@ This section is analysis, not settled law. Each point says what it rests on.
    - **So:** chat text from under-13 users must be collected with verifiable parental consent, and the platform's notice should say it is reviewed for safety. All of COPPA's retention rules (312.10) apply to it, including to the chat text of a cleared flag. Reporting to NCMEC is separate: federal law requires it (2258A), and a platform that is complying with that law is not relying on a COPPA exception. *(Our reading; the FTC's COPPA FAQ should be checked for a statement on safety moderation.)*
 2. Should the report recommend a deletion timeframe for a detection index, and for unflagged chats? **Yes (David, 2026-12-07)**, especially for chats that were never flagged and chats that human review found benign. Draft recommendation:
    - **Every stored chat carries a deletion date**, set when it is stored or when its status changes, so deletion is scheduled rather than left to a later clean-up.
-   - **Unflagged chats:** the detector's copy is deleted *[N]* days after scoring.
-   - **Cleared as benign at review:** the chat text is deleted *[N]* days after the review decision. The moderation record (flag, score, decision, dates) is kept, so repeated reviews can still show a pattern (section 2). Chats involving a child are also removed from any detection index or training set by the same date.
+   - **Unflagged chats:** the detector's copy is deleted 90 days after scoring.
+   - **Cleared as benign at review:** the chat text is deleted 90 days after the review decision. The moderation record (flag, score, decision, dates) is kept, so repeated reviews can still show a pattern (section 2). Chats involving a child are also removed from any detection index or training set by the same date.
    - **Reported to NCMEC:** kept at least one year (REPORT Act), then deleted on the same schedule unless law enforcement asks for longer.
    - **Logs, backups and indexes** follow the same date, so the main copy is not the only one deleted.
-   - *[N] is pending David's choice (30, 90 or 7 days; 30 recommended). No law sets the number: COPPA and the CCPA require "no longer than reasonably necessary", so the report has to give the reason for the figure.*
+   - *Why 90 days (David, 2026-12-07):* it matches the reporting statute's preservation period before the REPORT Act, and leaves time for a user's own abuse report, an appeal, or a pattern across reviews to surface. No law sets the number: COPPA and the CCPA require "no longer than reasonably necessary", so the report gives this reason with it.
 
 ## 4. Age assurance
 
@@ -186,6 +186,7 @@ This section is analysis, not settled law. Each point says what it rests on.
 **What it means for us:**
 - A platform age signal could replace d1's age-evidence question (q01), which is the booster in our alert rule (decision-27). That would trade inference from chat for a stored age check, a privacy cost of its own.
 - Age bands change the threat model. A groomer now has to pass as a near-peer, or move the child to another app. That makes media progression (GS-05) more important than our low weight (decision-66) assumes. **Worth raising:** keep the weight and note it as a limitation, or test it in an ablation.
+  - **Decided (David, 2026-12-07):** test it and note it as a limitation. Added to the alert rule as ablation 3 (q08 at 0.3 instead of 0.1) and to its limitations (PR 33). *Caveat:* the rule allows one weight revision on validation data before the test, then fixes the weights (decision-54, 67). A weight change suggested by test results goes to a later version, so it is not tuned on the test set.
 - PAN-2012 predates all of this, so our results describe chat without age gates.
 
 ## 5. Draft recommendations (for David to accept, change or drop)
