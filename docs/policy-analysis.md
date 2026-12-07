@@ -169,7 +169,13 @@ This section is analysis, not settled law. Each point says what it rests on.
    - "Personal information" includes a screen name that works as contact information, a persistent identifier, and "information concerning the child … collected from the child" and combined with an identifier. A chat message is stored with the child's username and account, so it qualifies even when the text itself names nothing. Letting a child post in a chat also counts as "collection". *(16 C.F.R. 312.2.)*
    - **The internal-operations exception does not cover reading chats for safety.** "Support for the internal operations" does list protecting "the security or integrity of the user", but the consent exception built on it allows collecting **only a persistent identifier** (312.5(c)(7)). The child-safety exception (312.5(c)(5)) and the security, liability and law-enforcement exception (312.5(c)(6)) allow only the child's (and for safety, the parent's) **name and online contact information**, used for nothing else. None of them covers chat text.
    - **So:** chat text from under-13 users must be collected with verifiable parental consent, and the platform's notice should say it is reviewed for safety. All of COPPA's retention rules (312.10) apply to it, including to the chat text of a cleared flag. Reporting to NCMEC is separate: federal law requires it (2258A), and a platform that is complying with that law is not relying on a COPPA exception. *(Our reading; the FTC's COPPA FAQ should be checked for a statement on safety moderation.)*
-2. Should the report recommend a deletion timeframe for a detection index, and for unflagged chats?
+2. Should the report recommend a deletion timeframe for a detection index, and for unflagged chats? **Yes (David, 2026-12-07)**, especially for chats that were never flagged and chats that human review found benign. Draft recommendation:
+   - **Every stored chat carries a deletion date**, set when it is stored or when its status changes, so deletion is scheduled rather than left to a later clean-up.
+   - **Unflagged chats:** the detector's copy is deleted *[N]* days after scoring.
+   - **Cleared as benign at review:** the chat text is deleted *[N]* days after the review decision. The moderation record (flag, score, decision, dates) is kept, so repeated reviews can still show a pattern (section 2). Chats involving a child are also removed from any detection index or training set by the same date.
+   - **Reported to NCMEC:** kept at least one year (REPORT Act), then deleted on the same schedule unless law enforcement asks for longer.
+   - **Logs, backups and indexes** follow the same date, so the main copy is not the only one deleted.
+   - *[N] is pending David's choice (30, 90 or 7 days; 30 recommended). No law sets the number: COPPA and the CCPA require "no longer than reasonably necessary", so the report has to give the reason for the figure.*
 
 ## 4. Age assurance
 
