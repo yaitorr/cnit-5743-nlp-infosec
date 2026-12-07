@@ -91,8 +91,14 @@ after test results are seen.
 1. **GS-01 explicit promoted:** q02 at weight 0.3 instead of 0. If it helps, that is a finding for the report and a
    question for a later version, not a change to this rule.
 2. **No age booster:** `c = 1`, so age changes nothing.
+3. **Media progression raised:** q08 (GS-05) at weight 0.3 instead of 0.1. Since January 2026 Roblox limits chat to
+   nearby age bands, so a groomer has to pass as a near-peer or move the child to another app, which may make
+   media progression a stronger signal than this rule assumes (David, 2026-12-07; docs/policy-analysis.md,
+   section 4). PAN-2012 predates age bands, so this ablation shows the cost of the higher weight on our data, not
+   its benefit on today's platforms. The low weight is listed as a limitation below. If the ablation helps, that is
+   a finding and a question for a later version, as with the first ablation.
 
-These are sensitivity checks on two hand-set choices, not a search over weights.
+These are sensitivity checks on three hand-set choices, not a search over weights.
 
 ## Background score and long chats
 
@@ -119,5 +125,8 @@ the analysis, and for a reviewer only in a later deployment.
 - Implementing it: TASK-13 writes it as `D1Detector`'s `combine` plus a function that returns the contributions.
 - Calibration and the cost of a threshold: TASK-17.
 - Combining d1 with Sentinel: TASK-18.
-- A sensitivity analysis of the hand-set weights beyond the two ablations, and a direct PAN-2012 count of
+- A sensitivity analysis of the hand-set weights beyond the three ablations, and a direct PAN-2012 count of
   GS-01 asks in positives versus negatives: no task covers these yet.
+- Platforms with age bands. PAN-2012 has none. On a platform that limits chat to nearby ages, a groomer has to pass
+  as a near-peer or move the child elsewhere, so media progression (q08) may matter more than its 0.1 weight
+  assumes. Ablation 3 measures the cost of a higher weight here, and the report lists this as a limitation.
