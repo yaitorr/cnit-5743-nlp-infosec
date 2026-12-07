@@ -1,15 +1,15 @@
 ---
-id: decision-51
+id: decision-57
 title: >-
   Plausible review capacity is 10 to 50 reviews per 1,000 conversations, with 25
   as the working value
-date: '2026-12-07T10:22:27Z'
+date: '2026-12-07T10:48:52Z'
 status: accepted
 ---
 ## Context
 
 <!-- SECTION:CONTEXT:BEGIN -->
-TASK-15 and TASK-17 need a review budget to turn into a false-positive rate. No source gives reviews per 1,000 conversations directly.
+TASK-15 and TASK-17 need a review budget to turn into a false-positive rate. No source gives reviews per 1,000 conversations directly. (Recorded 2026-12-07 as decision-51; renumbered the same day because TASK-10's decision-51 reached main first. Content unchanged.)
 <!-- SECTION:CONTEXT:END -->
 
 ## Decision

@@ -7,8 +7,8 @@ records the policy lead's choice and its date, with the reasoning below it.
 
 Several tasks need a threshold or a notion of "early" that technical results alone cannot set:
 
-- TASK-10 sets its latency penalty from "how many messages in is early" and plots a detection-rate
-  curve at fixed false-positive rates.
+- The latency penalty (TASK-10) is set from "how many messages in is early", and the runs plot a
+  detection-rate curve at fixed false-positive rates.
 - TASK-15 reports false-positive rates at an operating threshold.
 - TASK-17 needs thresholds worth testing, reported as reviews per N conversations and missed positives.
 
@@ -146,8 +146,8 @@ k, or the one the section 1 budget allows.
 > Recommendation for what counts as early, stated as a message count m (non-empty messages) so it can
 > set the latency penalty in TASK-10 via p = ln(3)/(m − 1).
 
-At message m the latency penalty is 0.5. TASK-10 currently defaults to m = 90 and will switch to the
-value chosen here, logging the change.
+At message m the latency penalty is 0.5. TASK-10's default stays Vogt et al.'s m = 90, for comparison
+(decision-41); the runs (TASK-11, TASK-13) pass the value chosen here and say so.
 
 **Inputs**
 
@@ -155,7 +155,7 @@ value chosen here, logging the change.
   which is message 90 in their median labelled chat. They rejected anchoring at the median chat length
   as far too late.
 - PAN-2012 positives: median 5 non-empty messages, and only 48.4% have 6 or more. Conversations are
-  segments capped at 150 messages ([pan2012-structure.md](pan2012-structure.md)).
+  segments nominally capped at 150 messages ([pan2012-structure.md](pan2012-structure.md)).
 - Ringenberg et al. (2022, §5.2, §6, §8): online grooming moves faster than offline. Risk assessment
   often starts in the first 20% of a conversation (Black et al., 2015), and sexual content can appear
   early.
@@ -171,7 +171,7 @@ resolution. About 5% of conversations were skipped for missing or backwards time
 
 - **The median of 5 is misleading.** 923 of the 2,016 training positives (46%) have a single author: only
   the offender's side of the chat, often one message. Earliness means little there. So m is set on the
-  1,088 two-author positives. TASK-10 already reports a slice with at least 6 messages and two authors.
+  1,088 two-author positives. Results are also reported on a slice with at least 6 messages and two authors.
 
 | Train split | Count | p25 | Median | p75 | p90 |
 |---|---|---|---|---|---|
@@ -206,16 +206,16 @@ resolution. About 5% of conversations were skipped for missing or backwards time
   minutes) favours fast chats, and m = 20 (about 7 minutes) is lenient on slow ones.
 - **Reachable.** 79% of two-author positives reach message 15, so on PAN-2012 the anchor sits inside the
   segments, unlike Vogt et al.'s m = 90.
-- **PAN-2012 holds abbreviated chat logs.** Conversations are segments cut at 25-minute gaps and capped at
-  150 messages. Vogt et al.'s m = 90, set on full-length chats, would put most warnings in the flat start
-  of the penalty, where early and late warnings look the same.
+- **PAN-2012 holds abbreviated chat logs.** Conversations are segments cut at 25-minute gaps and nominally
+  capped at 150 messages. Vogt et al.'s m = 90, set on full-length chats, would put most warnings in the
+  flat start of the penalty, where early and late warnings look the same.
 - **Scoped to PAN-2012.** Future practical testing may use more complete or thorough chat logs, such as
   PANC, which keeps grooming chats at full length (TASK-14), or real platform logs. On those, m should be
   revisited, possibly toward an anchor closer to Vogt et al.'s.
-- **Cost:** results are not directly comparable with Vogt et al. (2021). TASK-10 can report F_latency at
+- **Cost:** results are not directly comparable with Vogt et al. (2021). The runs can report F_latency at
   m = 90 alongside for comparison.
 
-**Open suggestion, not decided:** a message count cannot separate fast chats from slow ones. TASK-10 could
+**Open suggestion, not decided:** a message count cannot separate fast chats from slow ones. The runs could
 also report time to warning in minutes as a secondary measure. PAN-2012's minute stamps allow it for
 about 95% of conversations.
 
@@ -231,8 +231,10 @@ about 95% of conversations.
 - **False-positive rate (FPR):** the share of harmless conversations that are flagged anyway. At 1%, about
   1 in every 100 harmless conversations goes to a reviewer.
 - **Detection rate:** the share of grooming conversations that are flagged.
-- **Fixed on train:** the threshold is chosen on the training split and used unchanged on the test split,
-  so results are not tuned on the data they are scored on.
+- **Fixed on held-out data:** the threshold is chosen on data the detector was not built from and used
+  unchanged on the test split, so results are not tuned on the data they are scored on. For d1 that is
+  the training split; Sentinel's index is built from train, so for Sentinel it is a validation carve-out
+  of train (decision-48).
 - **Detection-rate curve (TASK-10):** with the threshold fixed, the share of grooming conversations
   flagged by message 1, 2, 3 and so on. Section 3's m = 15 says where on this curve "early" ends.
 
@@ -246,7 +248,7 @@ TASK-15 and TASK-17 measure what happens at each.
   real-platform prevalence.
 - Section 2's cost ratio k = 50: a missed grooming conversation is far worse than an unnecessary review.
 
-**Decision:** test these false-positive rates, each fixed on train. _(Chosen by David on 2026-12-05.)_
+**Decision:** test these false-positive rates, each fixed on held-out data. _(Chosen by David on 2026-12-05.)_
 
 | FPR | Role | Reviews per 1,000 at low prevalence |
 |---|---|---|
@@ -259,8 +261,8 @@ Also test the probability threshold implied by section 2's k = 50: flag when d1'
 1/(1 + k) = 1/51 ≈ 0.02. TASK-17 checks it against calibration.
 
 TASK-15 reports false-positive rates at 2.5%, 5% and 10%. TASK-17 reports reviews per 1,000 conversations
-and missed positives at each. TASK-10 draws its detection-rate curve at 5%, with 1% alongside for
-comparison.
+and missed positives at each. The detection-rate curve (TASK-10's metric, drawn from the TASK-11 and
+TASK-13 runs) is at 5%, with 1% alongside for comparison.
 
 **Preference:** at this testing stage, prefer the setting that misses fewer grooming chats: a false
 positive only sends a chat to human review. Because this is testing only and reviewers are bound by

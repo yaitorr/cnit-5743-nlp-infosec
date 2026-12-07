@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@dbmn2212'
 created_date: '2026-11-24T10:36:00Z'
-updated_date: '2026-12-07T10:34:03Z'
+updated_date: '2026-12-07T10:49:12Z'
 labels:
   - track-policy
   - pickup-ready
@@ -15,17 +15,17 @@ references:
   - docs/review-burden.md
 documentation:
   - >-
-    backlog/decisions/decision-51 -
-    Plausible-review-capacity-is-10-to-50-reviews-per-1000-conversations-with-25-as-the-working-value.md
-  - >-
     backlog/decisions/decision-52 -
     One-missed-grooming-conversation-costs-as-much-as-about-50-unnecessary-reviews-k-50.md
   - >-
     backlog/decisions/decision-53 -
     Early-means-within-15-non-empty-messages-so-the-TASK-10-latency-penalty-uses-p-ln3-14.md
   - >-
+    backlog/decisions/decision-57 -
+    Plausible-review-capacity-is-10-to-50-reviews-per-1000-conversations-with-25-as-the-working-value.md
+  - >-
     backlog/decisions/decision-54 -
-    Evaluate-false-positive-rates-of-2.5-5-preferred-and-10-fixed-on-train-with-1-for-comparison-only.md
+    Evaluate-false-positive-rates-of-2.5-5-preferred-and-10-fixed-on-held-out-data-with-1-for-comparison-only.md
 type: task
 ordinal: 22000
 ---
@@ -66,16 +66,18 @@ Several tasks need a threshold or a notion of early detection that technical res
 Claude Code drafted the structure, arithmetic and evidence in docs/review-burden.md at David's direction (2026-12-05); David made every decision: review capacity 10 to 50 per 1,000 conversations (working value 25; assumptions 5 to 7 minutes per review, 2 reviewers; sources Barrett 2020 and Roblox 2025), cost ratio k = 50 (lowered from 100 for privacy and workload), early anchor m = 15 (p = ln(3)/14, from aggregate counts on the PAN-2012 training split only), and thresholds option B (FPR 2.5%, 5% preferred, 10%, with 1% for comparison only). Acceptance criteria and Definition of Done are not ticked; that is the assignee's call. Still to do: record the decisions with backlog decision create, and open a PR.
 
 2026-12-07: decisions 51-54 recorded from docs/review-burden.md at David's approval (drafted by Claude Code) and linked above. The old 'record the decisions' to-do is done.
+
+2026-12-07 (Claude Code, at Yai's direction as repo owner, after TASK-10 merged): decision-51 here was renumbered to decision-57, content unchanged, because TASK-10's decision-51 reached main first. decision-54's "fixed on train" became "fixed on held-out data": Sentinel's index is built from train, so its threshold comes from a validation carve-out (decision-48; the carve-out moves to TASK-11 in a separate housekeeping PR). docs/review-burden.md and the final summary were updated where they described TASK-10 as still to change: TASK-10 is done, keeps Vogt's default p (decision-41), and the runs apply m = 15. David's values are unchanged.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Framed the review burden and operating threshold in docs/review-burden.md, and recorded the decisions as decisions 51 to 54:
-- Review capacity is 10 to 50 per 1,000 conversations, with a working value of 25.
-- One missed positive costs as much as about 50 unnecessary reviews (k = 50).
-- Early means within m = 15 non-empty messages, so p = ln(3)/14, based only on counts from the training split.
-- The candidate false-positive rates are 2.5%, 5% (preferred) and 10%, each fixed on train, with 1% for comparison and a probability threshold of about 0.02.
+Framed the review burden and operating threshold in docs/review-burden.md, and recorded the decisions as decisions 57, 52, 53 and 54:
+- Review capacity is 10 to 50 per 1,000 conversations, with a working value of 25 (decision-57).
+- One missed positive costs as much as about 50 unnecessary reviews, k = 50 (decision-52).
+- Early means within m = 15 non-empty messages, so p = ln(3)/14, based only on counts from the training split (decision-53).
+- The candidate false-positive rates are 2.5%, 5% (preferred) and 10%, each fixed on held-out data (train for d1, a validation carve-out for Sentinel), with 1% for comparison and a probability threshold of about 0.02 (decision-54).
 
-David made every decision. Claude Code drafted the structure, arithmetic and records at David's direction. For follow-up: TASK-10 switches its default from m = 90 to m = 15 and logs the change. Time to warning in minutes is an open suggestion that hasn't been decided.
+David made every decision. Claude Code drafted the structure, arithmetic and records at David's direction. For follow-up: the runs (TASK-11, TASK-13) pass p = p_from_anchor(15) and say so; TASK-10's default stays Vogt's m = 90 for comparison (decision-41). Time to warning in minutes is an open suggestion that hasn't been decided.
 <!-- SECTION:FINAL_SUMMARY:END -->

@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-07T10:48:59Z'
 id: decision-53
 title: >-
   Early means within 15 non-empty messages, so the TASK-10 latency penalty uses
@@ -21,7 +22,7 @@ m = 15, set from aggregate counts on the training split's two-author positives o
 ## Consequences
 
 <!-- SECTION:CONSEQUENCES:BEGIN -->
-Results are not directly comparable with Vogt et al.; TASK-10 can report m = 90 alongside. Revisit m on full-length data such as PANC.
+Results are not directly comparable with Vogt et al.; runs can report m = 90 alongside, which stays TASK-10's default p (decision-41). Revisit m on full-length data such as PANC.
 <!-- SECTION:CONSEQUENCES:END -->
 
 ## Alternatives
