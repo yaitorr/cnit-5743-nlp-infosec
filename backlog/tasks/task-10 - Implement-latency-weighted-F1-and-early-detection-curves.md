@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-07T10:10:18Z'
+updated_date: '2026-12-07T10:23:31Z'
 labels:
   - metrics
   - track-tech
@@ -75,6 +75,8 @@ Input from TASK-2 (see docs/pan2012-structure.md). Position unit is non-empty me
 Yai decided: threshold is the lowest value in the equivalent range (decision-48, supersedes decision-44); detection_curve max_messages required (decision-49); nan_positions moved to the leaf module grooming_eval.scores (decision-50); record-to-metrics glue belongs to TASK-11 (note added there).
 Fixed: LatencyF1 gains tn (decision-39 n for every metric); OperatingPoint gains max_fpr, fpr derived; positions must be ints >= 1 (bools and floats refused), labels read by truth value; p keyword-only; shared _split_by_label; held-out wording (train or validation) per TASK-11 AC3; docs straight-line figure corrected to 0.2472 (was 0.25); docs claim about first_flag corrected; tests for exact k/n targets, near-misses, +inf at non-zero targets, NaN placement, label and position types, p checks with no catches, and the AC2 pipeline end to end. 81 tests; 20 deliberate bugs, 19 caught, the survivor equivalent.
 Answered, not changed: Vogt's penalty form kept over tanh (checkable against the paper; no overflow for valid input); name speed kept for fidelity to Vogt; one module kept (the three pieces are AC1-AC3 and share validation); messages_seen stored for plotting; p not stored on LatencyF1 (a grid parameter the sweep row records); infinite thresholds documented, JSON encoding is TASK-11's format; generators out of contract (documented).
+
+2026-12-07: follow-up created with Yai's OK: TASK-28 (whether first flags land on suspicious messages or early small talk), the brief item no task covered.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
