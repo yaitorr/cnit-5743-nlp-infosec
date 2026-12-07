@@ -66,6 +66,14 @@ defend every part of it, whoever typed the code.
   task for it; do not widen the current one). The brief predates later decisions; where they differ, Backlog
   decisions win, and the plan says so. Where the task calls for one, an alignment reviewer checks this
   before the plan reaches the assignee (see "Coding preferences").
+- **The brief changes only with a team member's approval, given in GitHub.** When an accepted decision
+  changes the project as a whole (its data, its questions, what counts as an alert, what is published),
+  write the proposed brief edit into the Backlog item it comes from: the decision, or the task's notes when
+  no decision covers it. Give the section, what it says now, what contradicts it, and the new wording.
+  Technical decisions stay out, and the brief cites no decision numbers; it links the decisions directory on
+  `main` instead. At least one team member approves the edit in the pull request that carries that Backlog
+  item, and only then is it published; the brief's update line says what changed. No agent publishes a
+  brief change on its own (decision-55).
 - **Default:** agents explain options and review. They do not author core logic unprompted.
 - **When the task's assignee asks an agent to drive a task,** the agent may write the implementation, core
   logic included. The assignee still sets the direction, and the agent works like this:
@@ -102,8 +110,10 @@ defend every part of it, whoever typed the code.
     project brief, the accepted decisions and the acceptance criteria of dependent tasks. It reports which
     brief question the plan serves, what the brief asks that no task covers, conflicts with accepted
     decisions or dependent tasks, and design choices settled without the assignee. The second run looks
-    for drift: decisions that landed during the task, and scope that grew. Its findings go to the assignee
-    with the plan; it settles nothing (decision-38).
+    for drift: decisions that landed during the task, and scope that grew. Both runs also report where the
+    brief is out of date with accepted decisions, as a proposed brief edit (see "Division of work"). Its
+    findings go to the assignee with the plan; it settles nothing and edits nothing, the brief included
+    (decisions 38 and 55).
 - The reviewers never see raw chat data: give them code, plans and aggregate outputs only (see Data
   handling).
 
