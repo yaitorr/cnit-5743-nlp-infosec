@@ -65,6 +65,7 @@ This section is analysis, not settled law. Each point says what it rests on.
   - The person is usually never told. We assume a flag causes no interruption, loss of service or other visible sign while the review is pending, so being flagged is invisible to the person. *(David's assumption, 2026-12-07.)*
 - *Secondary:*
   - A moderation record (the flag, the score, the reviewer's decision) may stay on the account and count toward later decisions.
+  - The record is not shared with the user. One cleared review is a harmless data point, but many reviews of the same account can show intent, and the record lets a pattern emerge over time. *(David's recommendation, 2026-12-07.)* A user could still ask for it through a state privacy law's right of access, where one applies. Whether moderation and security records are exempt is still to check.
   - Roblox says reviewers' decisions feed back into Sentinel's indexes and training sets (Roblox newsroom, 2025-08-07). A cleared chat could then become a stored "benign" example, its raw text kept indefinitely (TASK-29 prep: corpus.json).
   - Groups flagged more often carry more of this. Our bias work (TASK-15, TASK-23) asks which groups: gamer banter, near-peers aged 18 to 20, adult-only explicit chats.
 
@@ -85,9 +86,9 @@ This section is analysis, not settled law. Each point says what it rests on.
 - A reported chat is kept at least a year, and copies with NCMEC and law enforcement follow their own rules.
 
 **For David to decide** (possible recommendations):
-- Set a short, fixed deletion timeframe for cleared flags.
+- Keep the moderation record of a cleared flag (flag, score, decision), so repeated reviews can show a pattern, and do not share it with the user (David, 2026-12-07).
+- *Proposed, for David to confirm:* delete the chat text of a cleared flag on a short, fixed timeframe and keep only that record. This keeps the pattern without keeping the conversation.
 - Keep cleared chats out of detection indexes and training sets.
-- State whether people are ever told they were reviewed.
 
 ## 3. COPPA (16 C.F.R. Part 312, amended 2025)
 
