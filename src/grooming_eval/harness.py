@@ -20,6 +20,7 @@ from dataclasses import dataclass
 
 from grooming_eval.data import Conversation, Split
 from grooming_eval.detectors.base import Detector
+from grooming_eval.scores import nan_positions
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -82,12 +83,3 @@ def first_flag(scores: Sequence[float], threshold: float) -> int | None:
     if nan_at := nan_positions(scores):
         raise ValueError(f"NaN score after message(s) {nan_at}")
     return next((i for i, s in enumerate(scores, start=1) if s >= threshold), None)
-
-
-def nan_positions(scores: Iterable[float]) -> list[int]:
-    """The 1-based positions of NaN scores.
-
-    A value check: NaN is not equal to itself, so ``in`` or ``==`` would miss every NaN but the one
-    object they were given.
-    """
-    return [i for i, s in enumerate(scores, start=1) if math.isnan(s)]
