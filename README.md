@@ -155,10 +155,10 @@ uv sync --locked && uv run ruff check . && uv run ruff format --check . && uv ru
 
 | Path | Purpose |
 |---|---|
-| `src/grooming_eval/data/` | Dataset loaders behind one interface (PAN-2012 now, PANC later) |
+| `src/grooming_eval/data/` | Dataset loaders behind one interface (PAN-2012; PANC is not expected, decision-47) |
 | `src/grooming_eval/detectors/` | Sentinel and d1 behind one detector interface (`docs/early-detection-harness.md`) |
 | `src/grooming_eval/harness.py` | Scores every prefix of a conversation and finds the first flagging message |
-| `src/grooming_eval/metrics/` | Latency-weighted F1, early-detection curves, calibration |
+| `src/grooming_eval/metrics/` | Latency-weighted F1 and detection-rate curves (`docs/latency-metrics.md`); calibration later |
 | `data/` | Raw datasets. **Git-ignored**; see `data/README.md` |
 | `artifacts/` | Indexes, embeddings, scores. **Git-ignored** |
 | `results/` | Aggregate results only (per-conversation output goes in `results/private/`) |
