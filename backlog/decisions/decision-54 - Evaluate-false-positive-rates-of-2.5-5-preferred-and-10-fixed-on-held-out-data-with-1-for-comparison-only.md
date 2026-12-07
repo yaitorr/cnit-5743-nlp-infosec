@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-07T11:44:43Z'
+updated_date: '2026-12-07T12:53:16Z'
 title: >-
   Evaluate false-positive rates of 2.5%, 5% (preferred) and 10%, fixed on
   held-out data, with 1% for comparison only
@@ -22,7 +22,7 @@ TASK-15 reports FPR at 2.5%, 5% and 10%. TASK-17 reports reviews per 1,000 and m
 ## Consequences
 
 <!-- SECTION:CONSEQUENCES:BEGIN -->
-Settings above 2.5% assume more reviewer capacity than decision-57's budget, which is accepted for testing only. On a live platform that budget and the privacy limits behind decision-52 apply again.
+Section 1's budget (decision-57) describes a live small platform. The current testing stage is an offline evaluation on PAN-2012 where nobody reviews anything, so the rates above 2.5% are measured to show what more capacity would buy; a live platform would be held to that budget and to the privacy limits behind decision-52. For the cascade (TASK-18), 2.5%, 5% and 10% are its final alert rates; each stage also reports its own rate, and the Sentinel screen's value is TASK-18's call. Clarified by David on 2026-12-07 after Yai's review.
 <!-- SECTION:CONSEQUENCES:END -->
 
 ## Alternatives
