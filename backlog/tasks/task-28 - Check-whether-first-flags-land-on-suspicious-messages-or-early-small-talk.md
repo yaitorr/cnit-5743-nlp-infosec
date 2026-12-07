@@ -4,12 +4,15 @@ title: Check whether first flags land on suspicious messages or early small talk
 status: To Do
 assignee: []
 created_date: '2026-12-07T10:23:23Z'
+updated_date: '2026-12-07T10:50:52Z'
 labels:
   - metrics
   - track-tech
 milestone: m-1
 dependencies:
   - TASK-10
+  - TASK-11
+  - TASK-13
 references:
   - https://doi.org/10.18653/v1/2025.naacl-long.241
 type: feature
@@ -30,6 +33,7 @@ PAN-2012 marks predators' suspicious lines, which the loader keeps as Conversati
 - [ ] #2 Positives whose suspicious set is empty or unjudged are counted and reported separately, never dropped
 - [ ] #3 Tests use hand-computed examples, including flags before, at and after the first suspicious message
 - [ ] #4 Reported for each detector at the TASK-11 and TASK-13 operating points, with n, as committed aggregates
+- [ ] #5 Reports coverage and its limits: how many test positives have at least one labelled suspicious line (834 of 3,737 on PAN-2012; train has no message labels), that the share is measured on those only, which were selected by what participants submitted and may differ from the rest, and that the first labelled line marks where judged-suspicious content starts, not where grooming starts, since unlabelled lines are not benign (decision-5)
 <!-- AC:END -->
 
 ## Definition of Done
@@ -40,3 +44,9 @@ PAN-2012 marks predators' suspicious lines, which the loader keeps as Conversati
 - [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-07 (from TASK-10's alignment review, agreed with Yai): depends on TASK-11 and TASK-13 for operating points (criterion #4), and criterion #5 states the coverage and selection limits of PAN-2012's problem-2 lines, which cannot define positives (docs/pan2012-structure.md).
+<!-- SECTION:NOTES:END -->

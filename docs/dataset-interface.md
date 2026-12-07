@@ -19,7 +19,7 @@ code.
 | Field | Meaning |
 |---|---|
 | `Conversation.id` | The dataset's own id, unique within the dataset |
-| `Conversation.split` | `TRAIN` or `TEST` from a loader; `VALIDATION` only after the TASK-17 carve-out |
+| `Conversation.split` | `TRAIN` or `TEST` from a loader; `VALIDATION` only after the TASK-11 carve-out (decision-55) |
 | `Conversation.messages` | Tuple of non-empty messages, ordered by source position |
 | `Conversation.label` | Positive (contains a problem-1 predator author) or not |
 | `Conversation.suspicious` | Message `index` values the dataset's annotators flagged; `None` if the dataset has no message labels. Means "judged suspicious", never "the rest is benign" |
@@ -37,7 +37,7 @@ error names its id) instead of skewing a metric later: indices run 1..n, source 
 | Decision | Reason |
 |---|---|
 | Split-keyed access only (`conversations(Split.TRAIN)`); no method returns both | Train/test separation is structural. `only(split, stream)` additionally raises the moment a conversation of another split appears |
-| `Split.VALIDATION` exists but loaders never emit it; a TASK-17 helper re-tags a carve-out of train chosen from the conversation id | A carve-out that kept the `TRAIN` tag would pass the guard that protects the index. The tag lets the guard tell the pieces apart. Detectors never see the tag |
+| `Split.VALIDATION` exists but loaders never emit it; a TASK-11 helper (decision-55) re-tags a carve-out of train chosen from the conversation id | A carve-out that kept the `TRAIN` tag would pass the guard that protects the index. The tag lets the guard tell the pieces apart. Detectors never see the tag |
 | Lazy iterator per split | The test file is 394 MB and 2.06M messages. Measured: about 3.5 s for train and 8.6 s for test, under 60 MB peak |
 | Blank messages are dropped; the rest are renumbered; every conversation is kept | Position is counted in non-empty messages (TASK-2). A conversation with no messages stays, because flags are not deletions |
 | `(conversation.id, message.line)` addresses the raw message | Troubleshooting must cross-reference the raw file. A gap in a conversation's `line` sequence may be a dropped blank message. Raw text is not stored alongside the cleaned text |

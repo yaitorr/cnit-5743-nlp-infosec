@@ -30,9 +30,10 @@ class Split(StrEnum):
     """Which part of a corpus a conversation belongs to.
 
     Loaders emit only ``TRAIN`` and ``TEST``, the corpus's own division. ``VALIDATION`` is
-    never emitted by a loader: a helper (TASK-17) carves it out of train by conversation id
-    and re-tags those conversations, so ``only(Split.TRAIN, ...)`` rejects them when an
-    index is built and a threshold fixed on them cannot be scored on data the index holds.
+    never emitted by a loader: a helper (TASK-11, decision-55) carves it out of train by
+    conversation id and re-tags those conversations, so ``only(Split.TRAIN, ...)`` rejects
+    them when an index is built and a threshold fixed on them cannot be scored on data the
+    index holds.
     Detectors never see this tag; it is for the harness and the guard.
     """
 
