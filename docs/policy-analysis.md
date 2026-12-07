@@ -15,10 +15,17 @@
   - Per a secondary tracker updated 2026-12-01: about 203 cases pending, no motion-to-dismiss ruling, and no bellwether trial scheduled.
   - Roblox and Discord moved to compel arbitration, with a hearing set for 2027-01-13. Separately, the Ninth Circuit held (2026-09-03) that Roblox waived arbitration in a parent's class action.
   - *Source: mdlupdate.com, a law-firm marketing site. Verify against the docket before citing figures.*
-- **State attorneys general** have sued in 11 states, and two counties have sued.
-  - Suing states: Louisiana, Kentucky, Texas, Florida, Iowa, Tennessee, Nebraska, Oklahoma, Indiana, Arkansas, New Hampshire.
-  - Suing counties: Los Angeles and San Diego.
-  - Several states have settled with payments to the state, among them Nevada ($10M), Alabama ($12.2M, also reported by Courthouse News) and Mississippi ($9M plus $5M). *Same secondary source. Only the Alabama figure has a news source so far.*
+- **Who sues whom in MDL 3166.**
+  - *Plaintiffs:* families of children groomed, exploited or abused by adults they met through Roblox, each in their own suit. Some adult survivors of childhood abuse may also be able to file, depending on their state's deadline.
+  - *Defendants:* Roblox Corporation in every case, joined in some by Discord (71 of about 193), Snap (41) and Meta (8). Counts are the parties' own, as of 2026-11-09.
+  - *What the families allege:* the platforms failed to prevent grooming, used inadequate age verification, ignored reports, and enabled contact off the platform. They seek compensatory and often punitive damages.
+- **State and county suits.** The plaintiff here is the state or county itself, through its attorney general or county counsel, on behalf of its residents. It seeks civil penalties, injunctions and restitution, not damages for individual families.
+  - *Against Roblox alone:* Louisiana, Kentucky, Texas, Florida, Iowa, Tennessee, Nebraska, Oklahoma and New Hampshire, and Los Angeles and San Diego counties.
+  - *Against Roblox and Discord:* Arkansas and Indiana.
+  - *Main claims:* the state's consumer-protection or deceptive-trade-practices law, for marketing the platform as safe for children while it was not. Some states add public nuisance or negligence.
+  - *Partial dismissals:* Louisiana's negligence and unjust-enrichment claims and Texas's nuisance claim were dismissed. Los Angeles County's nuisance claim is going ahead.
+  - *Settlements:* several states have settled with payments to the state, not to families, among them Nevada ($10M), Alabama ($12.2M, also reported by Courthouse News) and Mississippi ($9M plus $5M).
+  - *Sources:* mdlupdate.com, a secondary tracker. The Arkansas and Texas filings are confirmed by the Arkansas AG's release and by the Texas complaint, which Courthouse News published. Check the rest against the complaints before citing.
 - **The platform's response:**
   - Roblox open-sourced Sentinel (2025-08-07). It says Sentinel helped it submit about 1,200 reports to NCMEC in the first half of 2025, and that analysts review flagged cases.
   - Since January 2026, Roblox requires facial age estimation (Persona) or ID to use chat. Chat is limited to the user's own age band and the bands next to it.
