@@ -232,9 +232,9 @@ about 95% of conversations.
   1 in every 100 harmless conversations goes to a reviewer.
 - **Detection rate:** the share of grooming conversations that are flagged.
 - **Fixed on held-out data:** the threshold is chosen on data the detector was not built from and used
-  unchanged on the test split, so results are not tuned on the data they are scored on. For d1 that is
-  the training split; Sentinel's index is built from train, so for Sentinel it is a validation carve-out
-  of train (decision-48).
+  unchanged on the test split, so results are not tuned on the data they are scored on. For both
+  detectors that is a validation carve-out of train (TASK-11): Sentinel's index is built from train, and
+  d1 follows the same protocol (decision-48).
 - **Detection-rate curve (TASK-10):** with the threshold fixed, the share of grooming conversations
   flagged by message 1, 2, 3 and so on. Section 3's m = 15 says where on this curve "early" ends.
 

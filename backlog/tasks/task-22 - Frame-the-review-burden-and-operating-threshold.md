@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@dbmn2212'
 created_date: '2026-11-24T10:36:00Z'
-updated_date: '2026-12-07T10:49:12Z'
+updated_date: '2026-12-07T10:59:02Z'
 labels:
   - track-policy
   - pickup-ready
@@ -68,6 +68,8 @@ Claude Code drafted the structure, arithmetic and evidence in docs/review-burden
 2026-12-07: decisions 51-54 recorded from docs/review-burden.md at David's approval (drafted by Claude Code) and linked above. The old 'record the decisions' to-do is done.
 
 2026-12-07 (Claude Code, at Yai's direction as repo owner, after TASK-10 merged): decision-51 here was renumbered to decision-57, content unchanged, because TASK-10's decision-51 reached main first. decision-54's "fixed on train" became "fixed on held-out data": Sentinel's index is built from train, so its threshold comes from a validation carve-out (decision-48; the carve-out moves to TASK-11 in a separate housekeeping PR). docs/review-burden.md and the final summary were updated where they described TASK-10 as still to change: TASK-10 is done, keeps Vogt's default p (decision-41), and the runs apply m = 15. David's values are unchanged.
+
+2026-12-07, later the same day (Claude Code, at Yai's direction): Yai chose the validation carve-out for both detectors' thresholds, so decision-54, the doc and the summary no longer say 'train for d1'.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
@@ -77,7 +79,7 @@ Framed the review burden and operating threshold in docs/review-burden.md, and r
 - Review capacity is 10 to 50 per 1,000 conversations, with a working value of 25 (decision-57).
 - One missed positive costs as much as about 50 unnecessary reviews, k = 50 (decision-52).
 - Early means within m = 15 non-empty messages, so p = ln(3)/14, based only on counts from the training split (decision-53).
-- The candidate false-positive rates are 2.5%, 5% (preferred) and 10%, each fixed on held-out data (train for d1, a validation carve-out for Sentinel), with 1% for comparison and a probability threshold of about 0.02 (decision-54).
+- The candidate false-positive rates are 2.5%, 5% (preferred) and 10%, each fixed on held-out data (a validation carve-out of train, for both detectors), with 1% for comparison and a probability threshold of about 0.02 (decision-54).
 
 David made every decision. Claude Code drafted the structure, arithmetic and records at David's direction. For follow-up: the runs (TASK-11, TASK-13) pass p = p_from_anchor(15) and say so; TASK-10's default stays Vogt's m = 90 for comparison (decision-41). Time to warning in minutes is an open suggestion that hasn't been decided.
 <!-- SECTION:FINAL_SUMMARY:END -->

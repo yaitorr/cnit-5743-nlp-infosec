@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-07T10:48:59Z'
+updated_date: '2026-12-07T10:59:02Z'
 title: >-
   Evaluate false-positive rates of 2.5%, 5% (preferred) and 10%, fixed on
   held-out data, with 1% for comparison only
@@ -16,7 +16,7 @@ d1 has not been run, so these are thresholds worth testing, not results. At the 
 ## Decision
 
 <!-- SECTION:DECISION:BEGIN -->
-TASK-15 reports FPR at 2.5%, 5% and 10%. TASK-17 reports reviews per 1,000 and missed positives at each, plus the probability threshold of about 0.02 from B. The detection-rate curve (TASK-10's metric, drawn from TASK-11 and TASK-13 runs) is drawn at 5%, with 1% alongside. Each threshold is fixed on negatives the detector was not built from and never on test: train for d1, and for Sentinel a validation carve-out of train, since its index is built from train (decision-48). Chosen by David (policy lead) on 2026-12-05; recorded from docs/review-burden.md, drafted by Claude Code at David's direction. Wording updated 2026-12-07 at Yai's direction: "fixed on train" became "fixed on held-out data" for Sentinel's case; the rates are unchanged.
+TASK-15 reports FPR at 2.5%, 5% and 10%. TASK-17 reports reviews per 1,000 and missed positives at each, plus the probability threshold of about 0.02 from B. The detection-rate curve (TASK-10's metric, drawn from TASK-11 and TASK-13 runs) is drawn at 5%, with 1% alongside. Each threshold is fixed on negatives the detector was not built from and never on test: for both Sentinel and d1, a validation carve-out of train (TASK-11), since Sentinel's index is built from train and d1 follows the same protocol (decision-48). Chosen by David (policy lead) on 2026-12-05; recorded from docs/review-burden.md, drafted by Claude Code at David's direction. Wording updated 2026-12-07 at Yai's direction: "fixed on train" became "fixed on held-out data", the validation carve-out for both detectors; the rates are unchanged.
 <!-- SECTION:DECISION:END -->
 
 ## Consequences
