@@ -115,13 +115,14 @@ reviews.)_
 **What it implies:** catching grooming still dominates. Minimising total cost would accept up to about 50
 extra reviews to catch one more positive. That is a marginal rate (extra reviews per extra catch), while
 section 1's 25 per 1,000 is a total budget, so the two cannot be compared directly. Whether the budget or
-k binds first depends on the ROC slope and prevalence: at the budget's threshold, extra reviews per extra
-catch are about (1 − π)·ΔFPR / (π·ΔTPR), and the budget binds first while that is still below k. TASK-17
-measures it. The budget is probably the practical limit.
+k binds first depends on the ROC slope and prevalence: at the budget's threshold, unnecessary reviews per
+extra catch are about (1 − π)·ΔFPR / (π·ΔTPR), and the budget binds first while that is still below k.
+TASK-17 measures it. The budget is probably the practical limit.
 
 If the combined score the reviewer sees (TASK-25's rule, calibrated in TASK-17 AC #4) is a calibrated
-probability, the cost-minimising rule is to flag when it exceeds 1/(1 + k) = 1/51 ≈ 0.0196 (about 2%). Section 4 takes the stricter of the two: the threshold from
-k, or the one the section 1 budget allows.
+probability, the cost-minimising rule is to flag when it exceeds 1/(1 + k) = 1/51 ≈ 0.0196 (about 2%). On
+a live platform the operating threshold would be the stricter of the two: the threshold from k, or the
+one the section 1 budget allows. Section 4 tests both separately.
 
 **Reasoning:**
 
@@ -288,8 +289,8 @@ a live platform would be held to section 1's budget.
 
 **Reasoning:**
 
-- **This is an offline evaluation.** A false positive would only send a conversation to human review. It triggers
-  no automatic action (see the "no automatic punishment" rule in
+- **This is an offline evaluation.** A false positive would only send a conversation to human review. It
+  triggers no automatic action (see the "no automatic punishment" rule in
   [grooming-taxonomy.md](grooming-taxonomy.md)).
 - **A miss costs more than a review.** This follows section 2's k = 50.
 - **No privacy cost offline.** Section 2 lowered k from 100 to 50 for the privacy of harmless

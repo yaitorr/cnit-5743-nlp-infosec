@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-07T13:07:28Z'
 id: decision-57
 title: >-
   Plausible review capacity is 10 to 50 reviews per 1,000 conversations, with 25
@@ -27,6 +28,6 @@ At low real-platform prevalence, 25 per 1,000 allows an FPR of about 2.5%. At PA
 ## Alternatives
 
 <!-- SECTION:ALTERNATIVES:BEGIN -->
-Sizing to a large trust-and-safety team (Roblox scale) was set aside: the testing stage pictures a small team, and no published reviewer counts exist.
+Sizing to a large trust-and-safety team (Roblox scale) was set aside: the budget pictures a live small platform with a few reviewers (the current testing stage is an offline evaluation where nobody reviews), and no published reviewer counts exist.
 <!-- SECTION:ALTERNATIVES:END -->
 

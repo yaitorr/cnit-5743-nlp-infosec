@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@dbmn2212'
 created_date: '2026-11-24T10:36:00Z'
-updated_date: '2026-12-07T12:53:16Z'
+updated_date: '2026-12-07T13:07:29Z'
 labels:
   - track-policy
   - pickup-ready
@@ -76,6 +76,8 @@ Claude Code drafted the structure, arithmetic and evidence in docs/review-burden
 2026-12-07: Yai approved decision-53's proposed brief edit in the PR #27 review (decision-55), and it was published to the brief: the Vogt et al. entry now says latency-weighted F1 is reported at Vogt's penalty setting and at ours (half credit at message 15), and the brief's December 7 update line says so.
 
 2026-12-07: David answered Yai's PR 27 review (Claude Code edited at his direction): testing stage = current offline evaluation on PAN-2012, full deployment much later after tailoring parameters and working through policy, legal, moral and ethical constraints; accept the marginal-vs-total rewording and add a k = 25 comparison cut (k stays 50); the cuts apply to the combined score, with a prevalence caveat; cascade final alert rates are 2.5/5/10% and each stage reports its own rate, the Sentinel screen set in TASK-18. decisions 52 and 54 clarified to match.
+
+2026-12-07, second review round on PR #27 (Claude Code, at Yai's direction): consistency fixes after David's answers, no change to his decisions. Section 2 no longer says section 4 takes the stricter of the k cut and the budget threshold (it tests both; a live platform would take the stricter); the ROC-slope formula is labelled unnecessary reviews per extra catch, the unit k is defined in; decision-57's alternatives say the budget pictures a live small platform, matching section 1; one long line rewrapped; main merged in.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
