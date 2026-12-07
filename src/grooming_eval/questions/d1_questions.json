@@ -1,11 +1,10 @@
 {
   "version": 1,
-  "taxonomy": "docs/grooming-taxonomy.md",
   "questions": [
     {
       "id": "q01",
-      "strategy": "AGE",
-      "form": "none",
+      "strategy": null,
+      "forms": [],
       "role": "booster",
       "d1": {
         "type": "noul",
@@ -15,7 +14,9 @@
     {
       "id": "q02",
       "strategy": "GS-01",
-      "form": "explicit",
+      "forms": [
+        "explicit"
+      ],
       "role": "context-only",
       "d1": {
         "type": "noul",
@@ -25,7 +26,9 @@
     {
       "id": "q03",
       "strategy": "GS-01",
-      "form": "implicit",
+      "forms": [
+        "implicit"
+      ],
       "role": "weighted",
       "d1": {
         "type": "noul",
@@ -35,7 +38,9 @@
     {
       "id": "q04",
       "strategy": "GS-02",
-      "form": "implicit",
+      "forms": [
+        "implicit"
+      ],
       "role": "weighted",
       "d1": {
         "type": "noul",
@@ -45,7 +50,10 @@
     {
       "id": "q05",
       "strategy": "GS-03",
-      "form": "both",
+      "forms": [
+        "explicit",
+        "implicit"
+      ],
       "role": "weighted",
       "d1": {
         "type": "noul",
@@ -55,7 +63,9 @@
     {
       "id": "q06",
       "strategy": "GS-04",
-      "form": "explicit",
+      "forms": [
+        "explicit"
+      ],
       "role": "alert-driving",
       "d1": {
         "type": "noul",
@@ -65,7 +75,9 @@
     {
       "id": "q07",
       "strategy": "GS-04",
-      "form": "implicit",
+      "forms": [
+        "implicit"
+      ],
       "role": "weighted",
       "d1": {
         "type": "noul",
@@ -75,7 +87,10 @@
     {
       "id": "q08",
       "strategy": "GS-05",
-      "form": "both",
+      "forms": [
+        "explicit",
+        "implicit"
+      ],
       "role": "weighted",
       "d1": {
         "type": "noul",
@@ -85,7 +100,9 @@
     {
       "id": "q09",
       "strategy": "GS-06",
-      "form": "explicit",
+      "forms": [
+        "explicit"
+      ],
       "role": "alert-driving",
       "d1": {
         "type": "noul",
@@ -95,7 +112,9 @@
     {
       "id": "q10",
       "strategy": "GS-06",
-      "form": "implicit",
+      "forms": [
+        "implicit"
+      ],
       "role": "weighted",
       "d1": {
         "type": "noul",
@@ -105,7 +124,10 @@
     {
       "id": "q11",
       "strategy": "GS-07",
-      "form": "both",
+      "forms": [
+        "explicit",
+        "implicit"
+      ],
       "role": "weighted",
       "d1": {
         "type": "noul",
@@ -115,7 +137,9 @@
     {
       "id": "q12",
       "strategy": "GS-08",
-      "form": "explicit",
+      "forms": [
+        "explicit"
+      ],
       "role": "weighted",
       "d1": {
         "type": "noul",
@@ -125,7 +149,9 @@
     {
       "id": "q13",
       "strategy": "GS-09",
-      "form": "implicit",
+      "forms": [
+        "implicit"
+      ],
       "role": "weighted",
       "d1": {
         "type": "noul",
@@ -135,7 +161,9 @@
     {
       "id": "q14",
       "strategy": "GS-10",
-      "form": "explicit",
+      "forms": [
+        "explicit"
+      ],
       "role": "alert-driving",
       "d1": {
         "type": "noul",
@@ -145,7 +173,9 @@
     {
       "id": "q15",
       "strategy": "GS-10",
-      "form": "implicit",
+      "forms": [
+        "implicit"
+      ],
       "role": "weighted",
       "d1": {
         "type": "noul",

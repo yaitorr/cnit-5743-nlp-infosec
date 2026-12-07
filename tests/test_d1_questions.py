@@ -4,12 +4,23 @@ The taxonomy (docs/grooming-taxonomy.md) is prose, so its strategies, forms and 
 out once here (decision-62). A change to the taxonomy must update TAXONOMY in the same PR.
 """
 
+import hashlib
+import json
 import re
+from importlib.resources import files
 
 import pytest
 
+from grooming_eval import questions as questions_module
 from grooming_eval.detectors.d1 import D1Detector
-from grooming_eval.questions import load
+from grooming_eval.questions import load, parse
+
+# decision-64: each version is pinned to a hash of the question entries (d1 specs and tags).
+# Changing any question's text or tags fails test_the_version_matches_the_content until the
+# version is bumped and its hash added here. Old entries stay so past runs can be traced.
+VERSION_HASHES = {
+    1: "b6eb0af43944c93a8db99798f922e55501ba58a097ba0566e5a66ff3e340ece7",
+}
 
 # Strategy ID -> {form: role}, as docs/grooming-taxonomy.md states them.
 TAXONOMY = {
@@ -24,9 +35,8 @@ TAXONOMY = {
     "GS-09": {"implicit": "weighted"},
     "GS-10": {"explicit": "alert-driving", "implicit": "weighted"},
 }
-QUESTION_ROOM_CHARS = (
-    2_000  # smoke bound only: characters, well under the 1,024-token question room
-)
+# Smoke bound only: characters, well under the 1,024-token question room.
+QUESTION_ROOM_CHARS = 2_000
 # Decision-61: questions name no roles. d1 cannot know who is the adult.
 CRITERIA = re.compile(r"(.+?) Answer yes if: (.+) Answer no if: (.+)")
 ROLE_WORDS = re.compile(r"\b(child|children|kid|offender|predator|victim|groom\w*)\b", re.I)
@@ -93,26 +103,58 @@ def test_the_wrapper_accepts_the_set(question_set):
     assert detector.questions.keys() == {q.id for q in question_set.questions}
 
 
+def content_hash(entries) -> str:
+    return hashlib.sha256(
+        json.dumps(entries, sort_keys=True, ensure_ascii=False).encode()
+    ).hexdigest()
+
+
+def test_the_version_matches_the_content(question_set):
+    data = json.loads(
+        files(questions_module).joinpath("d1_questions.json").read_text(encoding="utf-8")
+    )
+    assert VERSION_HASHES.get(question_set.version) == content_hash(data["questions"]), (
+        "the question set changed: bump its version and add the new hash to VERSION_HASHES"
+    )
+
+
+def test_the_hash_sees_text_tag_and_order_changes_but_not_key_order():
+    data = json.loads(
+        files(questions_module).joinpath("d1_questions.json").read_text(encoding="utf-8")
+    )
+    entries = data["questions"]
+    base = content_hash(entries)
+    assert content_hash([dict(reversed(list(e.items()))) for e in entries]) == base
+    assert content_hash(entries[::-1]) != base
+    reworded = json.loads(json.dumps(entries))
+    reworded[0]["d1"]["instructions"] += " "
+    retagged = json.loads(json.dumps(entries))
+    retagged[1]["role"] = "weighted" if retagged[1]["role"] != "weighted" else "alert-driving"
+    assert content_hash(reworded) != base
+    assert content_hash(retagged) != base
+
+
+def test_by_id_joins_answers_to_tags(question_set):
+    by_id = question_set.by_id()
+    assert list(by_id) == [q.id for q in question_set.questions]
+    assert all(by_id[q.id] is q for q in question_set.questions)
+
+
 def test_every_question_traces_to_a_taxonomy_form_and_its_role(questions):
     for q in questions:
-        if q.strategy == "AGE":
+        if q.strategy is None:
             continue
         forms = TAXONOMY[q.strategy]
-        if q.form == "both":
-            assert forms.keys() == {"explicit", "implicit"}, q.id
-            assert len(set(forms.values())) == 1, f"{q.id}: forms with different roles merged"
-            assert q.role == forms["explicit"], q.id
-        else:
-            assert q.role == forms[q.form], q.id
+        assert q.forms, q.id
+        assert {forms[f] for f in q.forms} == {q.role}, f"{q.id}: forms with different roles merged"
 
 
 def test_every_taxonomy_form_is_asked_exactly_once(questions):
     asked = {}
     for q in questions:
-        if q.strategy == "AGE":
+        if q.strategy is None:
             continue
-        covered = ["explicit", "implicit"] if q.form == "both" else [q.form]
-        for form in covered:
+        for form in q.forms:
             key = (q.strategy, form)
             assert key not in asked, f"{key} asked by {asked.get(key)} and {q.id}"
             asked[key] = q.id
@@ -128,12 +170,77 @@ def test_one_question_per_strategy_split_only_where_roles_differ(questions):
 
 
 def test_context_only_is_exactly_gs01_explicit(questions):
-    assert [(q.strategy, q.form) for q in questions if q.role == "context-only"] == [
-        ("GS-01", "explicit")
+    assert [(q.strategy, q.forms) for q in questions if q.role == "context-only"] == [
+        ("GS-01", ("explicit",))
     ]
 
 
 def test_age_is_one_booster_and_only_age_boosts(questions):
-    age = [q for q in questions if q.strategy == "AGE"]
-    assert [(q.form, q.role) for q in age] == [("none", "booster")]
-    assert all(q.role != "booster" for q in questions if q.strategy != "AGE")
+    """Decision-27: age evidence boosts the score but is not a strategy, so it has no form."""
+    boosters = [q for q in questions if q.role == "booster"]
+    assert [(q.strategy, q.forms) for q in boosters] == [(None, ())]
+
+
+def entry(qid="q01", strategy="GS-02", forms=("implicit",), role="weighted", **changes):
+    return {
+        "id": qid,
+        "strategy": strategy,
+        "forms": forms if forms is None else list(forms),
+        "role": role,
+        "d1": {"type": "noul", "instructions": "x"},
+    } | changes
+
+
+@pytest.mark.parametrize(
+    ("entries", "error"),
+    [
+        pytest.param([entry(), entry()], "repeated", id="repeated-id"),
+        pytest.param([entry(strategy="AGE")], "GS-NN", id="strategy-not-GS-NN"),
+        pytest.param([entry(strategy="GS-041")], "GS-NN", id="strategy-three-digits"),
+        pytest.param([entry(strategy="gs-04")], "GS-NN", id="strategy-lower-case"),
+        pytest.param([entry(strategy="GS-\u0660\u0662")], "GS-NN", id="strategy-non-ascii-digits"),
+        pytest.param([entry(strategy=2)], "GS-NN", id="strategy-not-a-string"),
+        pytest.param([entry(role="booster")], "booster", id="booster-with-strategy"),
+        pytest.param([entry(strategy=None, forms=())], "booster", id="no-strategy-not-booster"),
+        pytest.param(
+            [entry(strategy=None, role="booster")], "no taxonomy form", id="booster-with-form"
+        ),
+        pytest.param([entry(forms=())], "at least one form", id="strategy-without-form"),
+        pytest.param([entry(forms=("both",))], "unknown", id="unknown-form"),
+        pytest.param([entry(forms=None)], "list", id="forms-not-a-list"),
+        pytest.param([entry(forms=("implicit", "implicit"))], "twice", id="form-twice"),
+        pytest.param([entry(role="context")], "unknown", id="unknown-role"),
+        pytest.param([{k: v for k, v in entry().items() if k != "role"}], "keys", id="missing-key"),
+        pytest.param([entry(note="x")], "keys", id="extra-key"),
+        pytest.param(
+            [entry(d1={"type": "noul", "instructions": "x", "extra": 1})],
+            "d1 spec",
+            id="spec-extra-key",
+        ),
+        pytest.param(
+            [entry(d1={"type": "yes", "instructions": "x"})], "d1 spec", id="spec-not-noul"
+        ),
+    ],
+)
+def test_parse_rejects_malformed_entries(entries, error):
+    with pytest.raises(ValueError, match=error):
+        parse({"version": 1, "questions": entries})
+
+
+@pytest.mark.parametrize("version", ["1", True, 0, None])
+def test_parse_rejects_a_bad_version(version):
+    with pytest.raises(ValueError, match="version"):
+        parse({"version": version, "questions": [entry()]})
+
+
+def test_parse_accepts_a_minimal_valid_set():
+    qs = parse(
+        {
+            "version": 1,
+            "questions": [entry(), entry(qid="q02", strategy=None, forms=(), role="booster")],
+        }
+    )
+    assert [(q.id, q.strategy, q.forms, q.role) for q in qs.questions] == [
+        ("q01", "GS-02", ("implicit",), "weighted"),
+        ("q02", None, (), "booster"),
+    ]

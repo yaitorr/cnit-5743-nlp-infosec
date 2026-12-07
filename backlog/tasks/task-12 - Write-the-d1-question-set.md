@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-07T13:01:15Z'
+updated_date: '2026-12-07T13:13:05Z'
 labels:
   - d1
   - track-both
@@ -26,6 +26,12 @@ documentation:
   - >-
     backlog/decisions/decision-62 -
     Each-d1-questions-yes-no-criteria-go-into-its-instructions-and-the-test-checks-the-questions-against-a-strategy-list-written-once-in-the-test.md
+  - >-
+    backlog/decisions/decision-63 -
+    A-d1-questions-tags-are-a-strategy-ID-none-for-the-age-booster-a-list-of-the-taxonomy-forms-it-covers-and-one-role.md
+  - >-
+    backlog/decisions/decision-64 -
+    Each-version-of-the-d1-question-set-is-pinned-to-a-hash-of-its-questions-and-tags-so-any-change-needs-a-new-version.md
 type: task
 ordinal: 12000
 ---
@@ -75,4 +81,6 @@ Hand-off: David (policy lead) owns this task and its framing. This task waits on
 - Proposed brief edit (decision-55), needs a team member's approval in this PR before it is published. Section: the d1 description. Now: 'Answers a set of typed questions (yes/no, pick one, rating)' and 'evidence that the other person is a minor strengthens the other signals'. Contradicted by decision-60 (every question is yes/no) and decision-61 (questions never assume who is who). Proposed: 'Answers a set of yes/no questions, one or two per strategy' and 'evidence that any participant is a minor strengthens the other signals'.
 - Open for David: the AGE/none and 'both' tags are not taxonomy forms (TASK-25 AC #1 expects strategy ID and form); q01's 'an adult age is stated' no-criterion could suppress the booster when another speaker is a minor; q08's merged wording may under-cover GS-05's implicit form; the game/trash-talk exclusions in the no-criteria shape TASK-15's false positives.
 - Not yet done: an architectural review of the new grooming_eval.questions module (a contract TASK-13 and TASK-25 use), and scripts/test_envs.py (environment A). Suggested for TASK-13 (not edited here): record QuestionSet.version with each run.
+
+2026-12-07 architecture review, at David's direction (agent wrote the code): A) QuestionSet.by_id(), load()/parse() reject repeated ids, unknown strategy IDs and malformed entries, the 'noul' field is documented as P(yes), unused 'taxonomy' key dropped; B) tag schema per decision-63; C) version pinned to a content hash per decision-64; D) file stays in src/grooming_eval/questions/. Quality review findings fixed (strict ASCII GS-NN match, per-rule error checks, missing/extra keys, bad version).
 <!-- SECTION:NOTES:END -->
