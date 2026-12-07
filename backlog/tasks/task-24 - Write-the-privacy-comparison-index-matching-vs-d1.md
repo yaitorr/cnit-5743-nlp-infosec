@@ -4,7 +4,7 @@ title: 'Write the privacy comparison: index matching vs d1'
 status: To Do
 assignee: []
 created_date: '2026-11-24T10:36:00Z'
-updated_date: '2026-11-24T10:39:00Z'
+updated_date: '2026-12-07T16:58:58Z'
 labels:
   - track-policy
   - privacy
@@ -32,3 +32,9 @@ TASK-16 verifies what Sentinel's index retains and measures inversion. TASK-16 A
 <!-- DOD:BEGIN -->
 - [ ] #1 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-07, from TASK-25 (David's request, written by Claude Code): cover retention of chats that are not flagged. Questions for the comparison: are unflagged chats deleted after scoring, kept, or used to train the model? d1 needs only the current conversation at scoring time and keeps nothing itself (the alert rule, docs/alert-rule.md, stores nothing; per-prefix scores stay in results/private/), so discarding unflagged chats costs d1 nothing. Sentinel's index holds past chats as embeddings (and possibly text: TASK-29 checks), so a discard policy limits what the index can contain. Training on unflagged chats came up in TASK-22 and was left out as undecided; it uses the conversations of people nobody suspected, which the privacy argument has to weigh. This answers the brief's 'what is retained' question for both designs.
+<!-- SECTION:NOTES:END -->
