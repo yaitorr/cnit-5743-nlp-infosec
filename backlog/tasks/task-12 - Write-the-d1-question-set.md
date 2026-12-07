@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-07T11:11:26Z'
+updated_date: '2026-12-07T11:28:01Z'
 labels:
   - d1
   - track-both
@@ -23,6 +23,9 @@ documentation:
   - >-
     backlog/decisions/decision-61 -
     d1-questions-refer-to-any-speaker-and-carry-the-taxonomys-explicit-or-implicit-framing-unchanged.md
+  - >-
+    backlog/decisions/decision-62 -
+    Each-d1-questions-yes-no-criteria-go-into-its-instructions-and-the-test-checks-the-questions-against-a-strategy-list-written-once-in-the-test.md
 type: task
 ordinal: 12000
 ---
