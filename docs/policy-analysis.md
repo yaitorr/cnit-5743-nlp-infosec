@@ -67,6 +67,7 @@ This section is analysis, not settled law. Each point says what it rests on.
   - A moderation record (the flag, the score, the reviewer's decision) may stay on the account and count toward later decisions.
   - The record is not shared with the user. One cleared review is a harmless data point, but many reviews of the same account can show intent, and the record lets a pattern emerge over time. *(David's recommendation, 2026-12-07.)* A user could still ask for it through a state privacy law's right of access, where one applies. Whether moderation and security records are exempt is still to check.
   - Roblox says reviewers' decisions feed back into Sentinel's indexes and training sets (Roblox newsroom, 2025-08-07). A cleared chat could then become a stored "benign" example, its raw text kept indefinitely (TASK-29 prep: corpus.json).
+  - **Recommendation (David, 2026-12-07):** benign examples from adult-to-adult chats may be stored indefinitely. Benign chats that involve a child are deleted, and removed from any index or training set. *Two things this rests on:* telling the two apart needs a reliable age signal, such as the platform's age check (section 4). And indefinite storage of adults' chats still needs a stated purpose under general privacy law, though not under COPPA.
   - Groups flagged more often carry more of this. Our bias work (TASK-15, TASK-23) asks which groups: gamer banter, near-peers aged 18 to 20, adult-only explicit chats.
 
 **Wrongly reported** (a reviewer error):
@@ -88,7 +89,7 @@ This section is analysis, not settled law. Each point says what it rests on.
 **For David to decide** (possible recommendations):
 - Keep the moderation record of a cleared flag (flag, score, decision), so repeated reviews can show a pattern, and do not share it with the user (David, 2026-12-07).
 - *Proposed, for David to confirm:* delete the chat text of a cleared flag on a short, fixed timeframe and keep only that record. This keeps the pattern without keeping the conversation.
-- Keep cleared chats out of detection indexes and training sets.
+- Benign chats involving a child: deleted, and kept out of detection indexes and training sets. Benign adult-to-adult chats may be kept as index examples (David, 2026-12-07).
 
 ## 3. COPPA (16 C.F.R. Part 312, amended 2025)
 
