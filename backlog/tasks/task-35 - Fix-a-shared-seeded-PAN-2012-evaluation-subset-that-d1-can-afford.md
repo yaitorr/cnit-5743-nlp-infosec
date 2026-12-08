@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-08T15:05:34Z'
-updated_date: '2026-12-08T16:36:33Z'
+updated_date: '2026-12-08T19:38:23Z'
 labels:
   - track-tech
   - experiment
@@ -15,6 +15,9 @@ documentation:
   - >-
     backlog/decisions/decision-77 -
     d1-and-Sentinel-are-compared-on-every-PAN-2012-test-positive-plus-7300-test-and-7300-validation-negatives-taken-in-a-salted-hash-order-with-prefixes-capped-at-50-messages.md
+  - >-
+    backlog/decisions/decision-78 -
+    Sentinel-and-d1-comparison-rows-take-both-thresholds-from-the-same-realized-validation-negatives-capped-at-50-messages-and-d1-is-reported-on-the-subset-only.md
 priority: high
 ordinal: 29000
 ---
