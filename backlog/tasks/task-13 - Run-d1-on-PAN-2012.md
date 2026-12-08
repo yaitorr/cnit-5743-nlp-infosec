@@ -4,7 +4,7 @@ title: Run d1 on PAN-2012
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-08T11:00:53Z'
+updated_date: '2026-12-08T21:42:46Z'
 labels:
   - d1
   - experiment
@@ -53,4 +53,6 @@ First early-detection results for the typed-question decision model, on the same
 2026-12-07, from TASK-12 (David's choice, written by Claude Code): save grooming_eval.questions.load().version with each run's results, so every result traces to the exact question wording and tags. Each version is pinned to a content hash (decision-64); version 2 is current.
 
 2026-12-08, from the PR 31 review (Yai and David): before the question wording freezes, compare two wordings on the validation carve-out. Version 2 (current) against sharper 'no' criteria for the overlapping pairs: q03 adds to 'no' "or a request that the other go somewhere private or be alone, rather than a question about when they are"; q11 adds "or only asking when the other is alone or supervised, without asking them to be alone"; q05 adds "or calling the relationship special only because it is kept secret". Measure whether the share of prefixes where both questions in a pair answer yes goes down without lowering recall. Version 2 stays unless the comparison shows a benefit; adopting the new wording means version 3 and a new hash (decision-64).
+
+2026-12-08, from TASK-12 (decision-82): the question set is now version 3 and frozen for the run. The pair-wording comparison (sharper no-criteria for q03/q11 and q05/q10) is built on version 3 and must finish before scoring starts, or be dropped. q04, q07, q13 and q15 need conversation history, so a short window weakens them; say so if a window is chosen.
 <!-- SECTION:NOTES:END -->
