@@ -21,14 +21,15 @@ The brief names three signals the two harms share. Each maps to a strategy in th
 
 | Indicator | Grooming (taxonomy) | Extremist recruitment | Sources |
 |---|---|---|---|
-| **Trust-building** | GS-02 Trust: matching the child's interests and sharing personal things so the child shares back | Bonds built through playing together. The children in Koehler et al.'s cases called them "friendships" and "belonging" and feared losing them. Oaths, questionnaires and an in-game hierarchy add a sense of being chosen. In 764-type networks: a fake romance, and gifts of game currency. | Koehler et al. (2023), as summarised by GNET (2022); GNET (2025); Argentino & Lindsay (2026) |
-| **Secrecy** | GS-06 Secrecy: asking the child not to tell, framed as intimacy | Private servers and vetted, invite-only spaces keep the group out of view. In 764-type networks, victims are kept quiet with threats of doxxing and swatting and with blackmail. Koehler et al.'s recruiters did *not* hide their views: they showed extreme-right symbols openly. | Schlegel (2021); Argentino & Lindsay (2026); GNET (2022) |
+| **Trust-building** | GS-02 Trust: matching the child's interests and sharing personal things so the child shares back (gifts are GS-03 Enticements) | Bonds built through playing together. The children in Koehler et al.'s cases called them "friendships" and "belonging" and feared losing them. In the Discord groups, oaths, questionnaires and a hierarchy added a sense of being chosen. In 764-type networks: a fake romance, plus gifts of game currency (GS-03). | Koehler et al. (2023), as summarised by GNET (2022); GNET (2025); Argentino & Lindsay (2026) |
+| **Secrecy** | GS-06 Secrecy: asking the child not to tell, framed as intimacy | Private servers and vetted, invite-only spaces keep the group out of view. Koehler et al.'s recruiters did *not* hide their views: they showed extreme-right symbols openly. In 764-type networks, silence is enforced by threats of doxxing and swatting and by blackmail, which the taxonomy counts as GS-10 Coercion rather than secrecy. | Schlegel (2021); Argentino & Lindsay (2026); GNET (2022) |
 | **Moving off-platform** | GS-05 Media progression: asking to continue on another app, a private server, voice or camera | The best-documented step. Roblox or Minecraft first, then Discord, Telegram or Snapchat. Some groups move on again to encrypted or ephemeral apps. | GNET (2025); Baskar (2026); Argentino & Lindsay (2026); GNET (2022) |
 
 The difference in secrecy matters for detection. A grooming detector looks for a request to keep something
 secret (GS-06). An extremist recruiter may not need one, because the private server does that job. Media
-progression (GS-05) may then be the clearer signal. Our alert rule gives media progression a low weight, so
-this is a second reason, alongside age-banded chat, for the alert rule's third ablation (media progression at a higher weight).
+progression (GS-05) may then be the clearer signal. The alert rule ([TASK-25], docs/alert-rule.md) gives media
+progression a low weight and reports an ablation at a higher one because of age-banded chat. Recruitment is a
+second reason to watch that ablation.
 
 ### Divergent indicators
 
@@ -116,7 +117,8 @@ Cases from 764-type networks can contain sexual images of minors. That is child 
 US platform must report to NCMEC under 18 U.S.C. § 2258A and cannot hand to researchers. The protocol therefore
 removes any such material at the platform, before anything is shared. It keeps only the text, with a marker
 where something was removed. If annotators find such material later, they stop, the case is withdrawn, and the
-platform reports it. This follows the policy analysis's rule that reported content is preserved for law
+platform reports it. The researchers' copy of the whole case is destroyed inside the enclave, and the
+destruction is logged. This follows the policy analysis's rule that reported content is preserved for law
 enforcement, not reused (docs/policy-analysis.md, section 2).
 
 ### Retention and access
@@ -147,8 +149,9 @@ enforcement, not reused (docs/policy-analysis.md, section 2).
 ## 4. Bias stakes: who would be wrongly flagged (AC #3)
 
 - **Religious and political speech.** A child talking about their faith, or arguing about politics, uses the
-  vocabulary an extremism detector looks for. Children from religious or political minorities are the ones
-  extremists target, so a detector tuned on that vocabulary may flag them most.
+  vocabulary an extremism detector looks for. A detector tuned on that vocabulary may flag children from
+  religious or political minorities most. This is our concern, not a measured finding; the hard negatives in
+  section 2 are there to measure it.
 - **Ironic and edgy humour.** Schlegel (2021) notes that violent gaming references may have "no connection to
   offline hate", and that it is "challenging to identify when a comment is referring to violence in a gaming
   context". A false extremism flag on a joke carries a heavier label than a false grooming flag on trash talk.
@@ -156,12 +159,15 @@ enforcement, not reused (docs/policy-analysis.md, section 2).
   et al.'s twelve-year-olds did. A detector that flags the speaker flags the child who is being recruited.
   Every flag must therefore go to a human reviewer ([decision-28]), and the review must ask who is at risk,
   not only who said it.
-- **Reporting routes differ.** In the US, § 2258A requires a report to NCMEC only for child sexual
-  exploitation, which covers 764-type sextortion. Extremist recruitment as such has no federal reporting duty.
-  In the EU, the Digital Services Act (Art. 18) requires platforms to notify suspected crimes that threaten
-  life or safety. The Terrorist Content Online Regulation (Art. 14(5)) does the same for terrorist content
-  posing an imminent threat to life. A wrong flag can therefore reach police by different routes depending on
-  the jurisdiction. The policy analysis's stricter-law rule would apply.
+- **Reporting routes differ.** In the US, § 2258A requires a provider with actual knowledge to report
+  specific offences to NCMEC: apparent child sexual abuse material and, since the REPORT Act, child sex
+  trafficking and online enticement. A 764-type case falls under it where it involves such material or
+  enticement. Coerced self-harm with no sexual element, and extremist recruitment as such, do not. We found
+  no general federal duty to report them. In the EU, the Digital Services Act (Art. 18) requires hosting
+  services to notify suspected crimes that threaten life or safety. The Terrorist Content Online Regulation
+  covers content made available to the public, so it likely does not reach private game chat. Both need
+  checking against their texts before the report. A wrong flag can therefore reach police by different routes
+  depending on the jurisdiction, and the policy analysis's stricter-law rule would apply.
 - **What this means for thresholds.** The review-burden figures ([decision-54]) were set for grooming. An
   extremism detector would need its own false-positive rates, measured on the harmless hard negatives in
   section 2, before any threshold is chosen. An open question for the report: until those rates exist, should
@@ -203,8 +209,8 @@ enforcement, not reused (docs/policy-analysis.md, section 2).
 - The Logic. Report on a Public Safety Canada brief about extremist and violent groups on Roblox.
   https://thelogic.co/?p=2133224 (secondhand: the brief itself was not seen).
 - Regulation (EU) 2022/2065 (Digital Services Act), Art. 18. Regulation (EU) 2021/784 (Terrorist Content
-  Online), Art. 14(5). 18 U.S.C. § 2258A. (Read through the policy analysis's sources and the regulations'
-  texts; article numbers to verify before the report.)
+  Online), scope in Art. 1 and its recitals. 18 U.S.C. § 2258A, through the policy analysis's sources. **Not yet
+  checked against the regulations' texts; to verify before the report.**
 
 <!-- Backlog links, generated by scripts/link_backlog_refs.py: rerun it, do not edit. -->
 
@@ -212,4 +218,5 @@ enforcement, not reused (docs/policy-analysis.md, section 2).
 [decision-54]: <../backlog/decisions/decision-54 - Evaluate-false-positive-rates-of-2.5-5-preferred-and-10-fixed-on-held-out-data-with-1-for-comparison-only.md>
 [decision-85]: <../backlog/decisions/decision-85 - TASK-33-compares-the-briefs-three-shared-indicators-and-four-divergent-ones-adds-a-section-on-adapting-detectors-to-new-harms-and-describes-d1s-extremism-questions-without-writing-them.md>
 [decision-86]: <../backlog/decisions/decision-86 - The-extremism-dataset-design-takes-confirmed-cases-from-platform-safety-records-and-harmless-examples-from-consented-donation-with-taxonomy-based-labels-and-IRB-oversight.md>
+[TASK-25]: <../backlog/tasks/task-25 - Define-how-strategy-signals-combine-into-a-conversation-level-alert.md>
 [TASK-33]: <../backlog/tasks/task-33 - Compare-grooming-with-extremist-recruitment-and-design-the-dataset-that-would-fill-the-gap.md>
