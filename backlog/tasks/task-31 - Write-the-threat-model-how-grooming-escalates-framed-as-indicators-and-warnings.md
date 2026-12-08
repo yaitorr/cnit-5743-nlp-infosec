@@ -3,10 +3,11 @@ id: TASK-31
 title: >-
   Write the threat model: how grooming escalates, framed as indicators and
   warnings
-status: To Do
+status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-08T10:03:16Z'
+updated_date: '2026-12-08T22:02:22Z'
 labels:
   - track-policy
 milestone: m-3
