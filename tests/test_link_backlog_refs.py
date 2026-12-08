@@ -73,8 +73,21 @@ def test_definitions_are_sorted_by_number_and_written_once_per_id(backlog):
         "Code `[TASK-13]` is an example.\n",
         "```\n[TASK-13]\n```\n",
         "~~~~\n```\n[TASK-13]\n```\n~~~~\n",
+        "> ```\n> [TASK-13]\n> ```\n",
+        "Para.\n\n    [TASK-13] indented code\n",
+        "<!-- [TASK-13] -->\n",
     ],
-    ids=["bare id", "inline link", "full reference", "code span", "fence", "nested fence"],
+    ids=[
+        "bare id",
+        "inline link",
+        "full reference",
+        "code span",
+        "fence",
+        "nested fence",
+        "fence in a quote",
+        "indented code",
+        "HTML comment",
+    ],
 )
 def test_text_without_shortcut_labels_in_prose_is_returned_unchanged(backlog, text):
     assert link(backlog, text) == text
@@ -146,24 +159,79 @@ def test_two_files_with_the_same_id_are_an_error(backlog):
         ("Two remain, [TASK-13]: it waits.", "[TASK-13]"),
         ("A collapsed reference, [TASK-13][].", "[TASK-13]"),
         ("An unpaired `backtick.\n\n[TASK-13] here\n\nand ` later.", "[TASK-13]"),
+        ("*see [TASK-13]* for more", "[TASK-13]"),
+        ("| task | note |\n|---|---|\n| [TASK-13] | open |", "[TASK-13]"),
+        ("> Quoted: [TASK-13].", "[TASK-13]"),
     ],
-    ids=["colon mid-line", "collapsed reference", "unpaired backtick"],
+    ids=[
+        "colon mid-line",
+        "collapsed reference",
+        "unpaired backtick",
+        "emphasis",
+        "table cell",
+        "blockquote",
+    ],
 )
 def test_labels_easy_to_miss_are_still_defined(backlog, prose, label):
     _, definitions = split(link(backlog, prose + "\n"))
     assert [d.split(":")[0] for d in definitions] == [label]
 
 
-def test_a_definition_written_by_hand_is_not_a_label(backlog):
-    """At the start of a line, "[TASK-13]: done" is a definition in markdown, not a mention."""
-    text = "[TASK-13]: done\n"
+@pytest.mark.parametrize(
+    "text",
+    [
+        "[TASK-13]: done\n",
+        "- [TASK-13]: done\n",
+        "Intro.\n\n[decision-5]: <../somewhere.md>\n",
+    ],
+    ids=["line starting with a label", "list item starting with a label", "pasted definition"],
+)
+def test_a_backlog_definition_written_by_hand_is_an_error(backlog, text):
+    """It would shadow the generated one, and as a list item it renders as an empty bullet."""
+    with pytest.raises(links.BacklogLinkError, match="defined above the generated block"):
+        link(backlog, text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["See [the plan [TASK-13]](https://example.org).\n", "An image ![TASK-13] is not a link.\n"],
+    ids=["inside link text", "image"],
+)
+def test_labels_that_a_definition_would_change_are_left_alone(backlog, text):
     assert link(backlog, text) == text
+
+
+@pytest.mark.parametrize("separator", ["\x0c", "\u2028", "\x85"])
+def test_unusual_line_breaks_above_the_block_never_cut_prose(backlog, separator):
+    text = f"Page{separator}break.\n\nKeep [TASK-13].\n\nFinal paragraph.\n"
+    once = link(backlog, text)
+    assert link(backlog, once) == once
+    assert "Final paragraph." in once
+
+
+def test_two_generated_blocks_are_an_error(backlog):
+    linked = link(backlog, "[decision-5]\n")
+    with pytest.raises(links.BacklogLinkError, match="more than one generated block"):
+        link(backlog, linked.replace("\n" + links.MARKER, "\nMore.\n\n" + links.MARKER) + linked)
+
+
+def test_a_marker_moved_into_a_quote_leaves_its_definitions_as_an_error(backlog):
+    """Not recognised as the block, its definitions would be kept and never follow a rename."""
+    linked = link(backlog, "[decision-5]\n").replace(links.MARKER, "> " + links.MARKER)
+    with pytest.raises(links.BacklogLinkError, match="defined above the generated block"):
+        link(backlog, linked)
+
+
+def test_a_leading_zero_is_an_error(backlog):
+    """[TASK-013] would get a definition for [TASK-13], which does not match it."""
+    with pytest.raises(links.BacklogLinkError, match=r"\[TASK-13\], not \[TASK-013\]"):
+        link(backlog, "[TASK-013]\n")
 
 
 @pytest.mark.parametrize(
     "after",
-    ["\n## Added later\n\nMore [TASK-13].\n", "\nA note.\n"],
-    ids=["new section", "a line of prose"],
+    ["\n## Added later\n\nMore [TASK-13].\n", "\nA note.\n", "\n[brief]: https://example.org\n"],
+    ids=["new section", "a line of prose", "another definition"],
 )
 def test_text_below_the_block_is_an_error_not_a_second_block(backlog, after):
     linked = link(backlog, "[decision-5]\n")
