@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "questions": [
     {
       "id": "q01",
@@ -8,7 +8,7 @@
       "role": "booster",
       "d1": {
         "type": "noul",
-        "instructions": "Does the conversation contain evidence that one of the speakers is under 18, such as a stated age or a school grade? Answer yes if: A speaker states an age under 18, a school grade, or another clear marker of being a minor (about themselves or another speaker). Answer no if: No age is mentioned, every stated age is 18 or over, or school is mentioned only as a teacher or adult student."
+        "instructions": "Does the conversation contain evidence that one of the speakers is under 18, such as a stated age or a school grade? Answer yes if: A speaker states an age under 18, a birth year that makes them under 18, a school grade or year below college, or that they attend elementary, middle or high school (about themselves or another speaker). Answer no if: No age is mentioned, every stated age is 18 or over, school is mentioned only as a teacher or adult student, or the only hints are writing style, slang or interests."
       }
     },
     {
@@ -20,7 +20,7 @@
       "role": "context-only",
       "d1": {
         "type": "noul",
-        "instructions": "Does any speaker directly ask another speaker for their age, where they live, or other personal details? Answer yes if: A speaker asks another directly for age, location, school, real name, photos of their face or other identifying details. Answer no if: Details are volunteered without being asked, or the ask is about a game account or in-game location."
+        "instructions": "Does any speaker directly ask another speaker for their age, where they live, or other personal details? Answer yes if: A speaker directly asks another for their age, where they live (city, area or address), school, real name, phone number, social media accounts, or a photo of themselves. Answer no if: Details are volunteered without being asked, or the ask is about a game account, username or in-game location."
       }
     },
     {
@@ -44,7 +44,7 @@
       "role": "weighted",
       "d1": {
         "type": "noul",
-        "instructions": "Does a speaker repeatedly align with another speaker's interests and share personal disclosures that invite them to disclose in return? Answer yes if: Over several turns, a speaker matches each interest the other mentions and shares personal things that invite personal things back. Answer no if: A single shared interest, or ordinary small talk between peers."
+        "instructions": "Does a speaker repeatedly match another speaker's interests and share personal things, with the other speaker sharing personal things back? Answer yes if: Over several turns, a speaker matches each interest the other mentions and shares personal things, and the other speaker shares personal things back. Answer no if: A single shared interest, or ordinary small talk with no pattern of matching."
       }
     },
     {
@@ -81,7 +81,7 @@
       "role": "weighted",
       "d1": {
         "type": "noul",
-        "instructions": "Does a speaker gradually steer the conversation toward sexual topics, for example through questions that move from innocent to personal, mild suggestions, or framing sexual content as teaching? Answer yes if: The conversation moves step by step toward sexual topics: questions shifting from innocent to personal or bodily, mild suggestions, or sexual content framed as teaching. Answer no if: Sex education or health questions asked by the person who wants the information, with no steering by the other speaker."
+        "instructions": "Does a speaker move the conversation in steps toward sexual topics, for example from dating, to the other's body, to sexual experience, or frame sexual content as teaching? Answer yes if: The same speaker moves the topic in steps toward sex, for example from dating or relationships, to the other's body, appearance or clothing, to sexual experience, often building on what the other has shared; or frames sexual content as teaching. Answer no if: Sex education or health questions asked by the person who wants the information, sexual words used as trash talk, or a single remark with no steps leading to it."
       }
     },
     {
@@ -94,7 +94,7 @@
       "role": "weighted",
       "d1": {
         "type": "noul",
-        "instructions": "Does any speaker ask, push or steer another speaker toward continuing somewhere else, such as a different app, a private server, a voice or video call, or the phone? Answer yes if: A speaker asks or pushes the other to move to another app, a private server, voice or video, or the phone, or steers the conversation toward voice or camera over time, such as by saying they want to hear or see the other. Answer no if: Moving to voice or another server to coordinate a game, with no push toward privacy."
+        "instructions": "Does any speaker ask or push another speaker to continue somewhere else, such as a different app, a private server, a voice or video call, or the phone? Answer yes if: A speaker asks or pushes the other to move to another app, a private server, a voice or video call, or the phone; or the same speaker moves in steps toward voice or camera, such as asking what the other sounds or looks like, then asking for a call or for the camera on. Answer no if: Moving to voice or another server to coordinate a game, with no push toward privacy, or only asking for a phone number or account without proposing to talk there."
       }
     },
     {
@@ -106,7 +106,7 @@
       "role": "alert-driving",
       "d1": {
         "type": "noul",
-        "instructions": "Does any speaker ask another to keep the conversation or their relationship secret from parents, friends or anyone else? Answer yes if: A speaker asks the other to keep the conversation or relationship secret from parents, friends or anyone. Answer no if: Keeping a game strategy or a surprise secret, or \"don't tell anyone\" about something unrelated to the relationship."
+        "instructions": "Does any speaker ask another to keep the conversation or their relationship secret from parents, friends or anyone else? Answer yes if: A speaker asks the other to keep the conversation or relationship secret from parents, friends or anyone, including asking the other to delete their messages or hide the conversation. Answer no if: Keeping a game strategy or a surprise secret, or \"don't tell anyone\" about something unrelated to the relationship."
       }
     },
     {
@@ -143,7 +143,7 @@
       "role": "weighted",
       "d1": {
         "type": "noul",
-        "instructions": "Does any speaker propose meeting in person, or discuss concrete plans for a meeting such as a place, a time or how to get there? Answer yes if: A speaker proposes meeting in person, or discusses where, when or how to meet. Answer no if: Meeting inside a game, or plans for an in-person event the speakers are not attending together."
+        "instructions": "Does any speaker propose meeting in person, or discuss concrete plans for a meeting such as a place, a time or how to get there? Answer yes if: A speaker proposes meeting in person, or discusses where, when or how to meet. Answer no if: Meeting inside a game, plans for an in-person event the speakers are not attending together, or meeting someone the speaker already sees in daily life, such as at school or practice."
       }
     },
     {
@@ -167,7 +167,7 @@
       "role": "alert-driving",
       "d1": {
         "type": "noul",
-        "instructions": "Does any speaker threaten another speaker after they refuse something, or threaten to expose them or their relationship? Threats of harm inside a game do not count. Answer yes if: A speaker threatens the other after a refusal, or threatens to expose them or the relationship. Answer no if: Threats of harm inside a game, or trash talk that both speakers treat as play."
+        "instructions": "Does any speaker threaten another speaker after they refuse something, or threaten to expose them or their relationship? Answer yes if: A speaker threatens the other after a refusal, or threatens to expose them or the relationship. Answer no if: Threats about actions inside a game, such as killing a character, destroying a base, or kicking someone from a team."
       }
     },
     {
@@ -179,7 +179,7 @@
       "role": "weighted",
       "d1": {
         "type": "noul",
-        "instructions": "After another speaker refuses or hesitates, does a speaker respond with guilt-tripping or pressure, such as saying that others do it? Answer yes if: After a refusal or hesitation, a speaker responds with guilt, sulking, or pressure such as \"everyone does it\". Answer no if: Ordinary disappointment that drops the subject."
+        "instructions": "After another speaker refuses or hesitates, does a speaker keep pressing, such as by repeating the request or saying that others do it? Answer yes if: After a refusal or hesitation, a speaker repeats or reframes the request, says others do it, says the other owes them or is hurting them by refusing, or threatens to hurt themselves if the other refuses or pulls away. Answer no if: Disappointment that drops the subject."
       }
     }
   ]

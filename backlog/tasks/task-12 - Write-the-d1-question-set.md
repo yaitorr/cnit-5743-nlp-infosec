@@ -5,7 +5,8 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-07T13:26:45Z'
+updated_date: '2026-12-08T21:42:45Z'
+due_date: '2026-12-09'
 labels:
   - d1
   - track-both
@@ -32,6 +33,9 @@ documentation:
   - >-
     backlog/decisions/decision-64 -
     Each-version-of-the-d1-question-set-is-pinned-to-a-hash-of-its-questions-and-tags-so-any-change-needs-a-new-version.md
+  - >-
+    backlog/decisions/decision-82 -
+    The-d1-question-set-moves-to-version-3-taking-the-nine-wording-changes-from-the-TASK-12-answerability-review-and-is-frozen-for-the-PAN-2012-run.md
 priority: high
 type: task
 ordinal: 12000
@@ -48,7 +52,7 @@ d1 answers typed questions with calibrated probabilities, so the questions encod
 - [ ] #1 Question set versioned in the repo with type (yes/no, choice or score) and criteria per question
 - [ ] #2 Context-only questions are marked per taxonomy form and never contribute to the score on their own; the age question is marked as the booster, whose use TASK-25 defines
 - [ ] #3 Each question traces to a strategy ID and form in the grooming-strategy taxonomy
-- [ ] #4 Explicit-versus-implicit framing decided by David as policy lead and written down, and Yai has reviewed that every question is answerable by d1 in its declared type (yes/no, choice or score)
+- [x] #4 Explicit-versus-implicit framing decided by David as policy lead and written down, and Yai has reviewed that every question is answerable by d1 in its declared type (yes/no, choice or score)
 <!-- AC:END -->
 
 ## Definition of Done
@@ -88,4 +92,10 @@ Hand-off: David (policy lead) owns this task and its framing. This task waits on
 2026-12-07 open items (David's choices): q01 no-criterion now needs every stated age to be 18 or over, so one adult age cannot hide a minor; q08 also catches a gradual shift to voice or camera (GS-05 implicit); game and trash-talk exclusions kept, flagged in TASK-15's notes for measurement. Question set version 2.
 
 2026-12-07: David approved the proposed brief edit's wording as written above (section: the d1 description; new wording 'Answers a set of yes/no questions, one or two per strategy' and 'evidence that any participant is a minor strengthens the other signals'). Per decision-55 it is published only after a team member approves it in PR #31.
+
+2026-12-08 (Claude Code, at Yai's direction): Yai reviewed every question for answerability by d1 as a yes/no question (AC #4), in PR #31. Six pass as written; nine (q01, q02, q04, q07, q08, q09, q12, q14, q15) have wording suggestions posted as inline review suggestions, for David to accept or answer; accepting any means version 3 (decision-64). Yai accepted q13 at weight 0 (decision-68). AC #4 ticked at Yai's instruction to record that the review is done.
+
+2026-12-08 (Claude Code, at Yai's direction): Yai approved the proposed brief edit in PR #31 (decision-55), and it is now published. In the brief's d1 description, 'typed questions (yes/no, pick one, rating)' became 'yes/no questions, one or two per strategy', and 'evidence that the other person is a minor' became 'evidence that any participant is a minor'. The brief's December 8 update line records the change.
+
+2026-12-08: the assignee accepted all nine wording changes from the answerability review (decision-82). Question set version 3, hash pinned in tests/test_d1_questions.py; frozen for the PAN-2012 run starting 2026-12-09. Claude Code applied the changes at David's direction. Not added: a separate question on meeting somewhere non-public (would need its own question and decision).
 <!-- SECTION:NOTES:END -->

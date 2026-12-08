@@ -21,6 +21,7 @@ from grooming_eval.questions import load, parse
 VERSION_HASHES = {
     1: "b6eb0af43944c93a8db99798f922e55501ba58a097ba0566e5a66ff3e340ece7",
     2: "38af9cde1994c26a00805bb965ab0d8a778373aa4511c1304961943a9e3ed198",
+    3: "a5901199e15def448d07b96bdf18b847422d52551800c9f57e58eb17ba1adc8c",
 }
 
 # Strategy ID -> {form: role}, as docs/grooming-taxonomy.md states them.
