@@ -1,10 +1,11 @@
 ---
 id: TASK-32
 title: Write the trustworthy-computing analysis (course step 5)
-status: To Do
+status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-08T10:03:17Z'
+updated_date: '2026-12-08T23:56:01Z'
 labels:
   - track-policy
 milestone: m-3
