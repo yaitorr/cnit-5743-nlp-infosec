@@ -157,6 +157,7 @@ sentinel = [
 [package.dev-dependencies]
 dev = [
     { name = "hypothesis" },
+    { name = "markdown-it-py" },
     { name = "pytest" },
     { name = "ruff" },
 ]
@@ -181,6 +182,7 @@ provides-extras = ["sentinel", "d1"]
 [package.metadata.requires-dev]
 dev = [
     { name = "hypothesis", specifier = ">=6" },
+    { name = "markdown-it-py", specifier = ">=4,<5" },
     { name = "pytest", specifier = ">=8" },
     { name = "ruff", specifier = ">=0.8" },
 ]

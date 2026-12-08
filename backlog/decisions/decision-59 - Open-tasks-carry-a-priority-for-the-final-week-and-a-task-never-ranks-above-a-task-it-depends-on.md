@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-07T18:08:56Z'
+updated_date: '2026-12-08T10:31:15Z'
 id: decision-59
 title: >-
   Open tasks carry a priority for the final week, and a task never ranks above a
@@ -50,6 +50,13 @@ Proposed brief edits, for the team to approve in the pull request that carries t
 
 1. Section "What we'll measure", privacy focus area. Now: a saved Sentinel index already holds the raw text, so the sharper question is whether an embeddings-only index or a leaked embeddings file can be turned back into text. Contradiction: the inversion test is now optional, so the finding the report commits to is the retention one. New wording: "A saved Sentinel index keeps the raw text it was built from, so reading it needs no attack; we verify this from the pinned code and compare it with what d1 needs as input. Whether an embeddings-only index or a leaked embeddings file can be turned back into text (Vec2Text) is a stretch goal; if we don't run it, the report names it as an open question."
 2. Section "Milestones", final milestone. Now: alongside, the review threshold and what it costs, cascade results, policy recommendations, and the dataset-gap design. Contradiction: calibration and the cascade are now optional. New wording for the alongside line: "Alongside: the review threshold and what it costs at the operating points we ran, policy recommendations, and the dataset-gap design for extremist recruitment; calibration and cascade results if time allows."
+
+Edits 1 and 2 were approved by David in the review of pull request #30 and published in the brief on 2026-12-08.
+
+Further proposed brief edits, for the team to approve in the pull request that carries them (decision-55):
+
+3. Section "Milestones", Milestone 3. Now: "Alongside: the bias experiments (false positives on PAN-2012 and CONDA) and the embedding-inversion test." Contradiction: the inversion test is now a stretch goal, and the privacy work the report commits to is what a saved Sentinel index keeps. New wording: "Alongside: the bias experiments (false positives on PAN-2012 and CONDA), the privacy check of Sentinel's saved index, and the embedding-inversion test as a stretch goal."
+4. Section "Suggested roles", Yai's list. Now: "The embedding-inversion privacy test." Contradiction: same as edit 3. New wording: "The privacy check of what a saved Sentinel index keeps, and the embedding-inversion test as a stretch goal."
 <!-- SECTION:CONSEQUENCES:END -->
 
 ## Alternatives
