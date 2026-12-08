@@ -4,18 +4,16 @@ d1 cannot score the whole test split before the deadline, so it scores every tes
 samples of test and validation negatives, in a fixed order, until the clock stops it. Sentinel's
 comparison rows use the conversations d1 finished (decision-78).
 
-The order is the design. Each group is ranked by a salted hash of the conversation id, so any
-first k of a group are a uniform random sample of it, whatever k turns out to be. The groups are
-then merged so they advance at the same share of their targets, so a run stopped at any point
-leaves every group equally far along. Nothing here reads a score: where a run stops can only
-depend on the clock.
+The order is the design. Each group is ranked by ``hash_order``, the project's one salted hash
+rule (decision-80), so any first k of a group are a uniform random sample of it, whatever k turns
+out to be. The groups are then merged so they advance at the same share of their targets, so a run
+stopped at any point leaves every group equally far along. Nothing here reads a score: where a run
+stops can only depend on the clock.
 
 Everything is pure: the same ids give the same order on any machine, in any input order. The
 module reads only ids, splits and labels, never message text.
 """
 
-import hashlib
-from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence, Set
 from enum import StrEnum
 from fractions import Fraction
@@ -23,6 +21,7 @@ from types import MappingProxyType
 from typing import Final
 
 from grooming_eval.data.base import Conversation, Split
+from grooming_eval.data.hash_order import hash_order
 
 SUBSET_VERSION: Final = "pan2012-eval-subset-v1"
 """Part of every salt. A different sample needs a new version and a new decision."""
@@ -55,24 +54,6 @@ TARGETS: Final[Mapping[Group, int | None]] = MappingProxyType(
         Group.VALIDATION_NEGATIVES: 7_300,
     }
 )
-
-
-def _rank(salt: str, conversation_id: str) -> int:
-    digest = hashlib.sha256(salt.encode("utf-8") + b"\0" + conversation_id.encode("utf-8")).digest()
-    return int.from_bytes(digest[:8], "big")
-
-
-def hash_order(salt: str, ids: Iterable[str]) -> list[str]:
-    """Rank ids by the first 8 bytes (big-endian) of SHA-256 over salt, a NUL byte and the id.
-
-    Both strings are encoded as UTF-8. Ties, which need a 64-bit collision, are broken by the id.
-    The result does not depend on the input order. Raises ``ValueError`` on a repeated id, since a
-    conversation counted twice would bias the sample.
-    """
-    ids = list(ids)
-    if repeated := sorted(cid for cid, n in Counter(ids).items() if n > 1):
-        raise ValueError(f"repeated ids: {repeated[:5]}")
-    return sorted(ids, key=lambda cid: (_rank(salt, cid), cid))
 
 
 def interleave(

@@ -20,10 +20,10 @@ from grooming_eval.data.eval_subset import (
     TARGETS,
     Group,
     evaluation_order,
-    hash_order,
     interleave,
     realized,
 )
+from grooming_eval.data.hash_order import hash_order
 
 ids_lists = st.lists(st.text("abcdef0123456789", min_size=1, max_size=8), unique=True, max_size=40)
 
