@@ -2,7 +2,7 @@
 
 How d1's answers to the question set become one score per prefix and an alert. This rule is fixed before
 any d1 test result is seen (TASK-13 AC #2), and TASK-13 applies it unchanged. Policy choices are David's
-(decisions 65 to 67); Claude Code wrote this page at his direction.
+(decisions 65 to 70); Claude Code wrote this page at his direction.
 
 ## Inputs
 
@@ -57,13 +57,14 @@ lower an alert.
   strategy's share is the sum of its questions' terms (GS-01 = q02 + q03, GS-04 = q06 + q07, GS-06 = q09 + q10,
   GS-10 = q14 + q15; every other strategy has one question). So the analysis shows which strategies drove the
   score (AC #6). A pair's term goes to the question that gave the larger answer; the other is shown as
-  "overlaps q.., not counted", so the reviewer sees both answers but one piece of evidence counts once.
+  "overlaps q.., not counted", so the reviewer sees both answers but one piece of evidence counts once. If
+  both answers in a pair are equal, the lower question id takes the term. The part each term gains from age,
+  `w_q * p_q * (1 - c) * p_age`, can be shown on its own.
 - **Overlapping pairs count once (decision-69).** q03 (GS-01 implicit, asking when the child is alone) and q11
   (GS-07, asking the child to be alone), and q05 (GS-03, the relationship is special) and q10 (GS-06 implicit,
   secrecy as what makes it special), can answer yes on the same message because their taxonomy entries overlap
   (Yai's PR 31 review). Adding both would count one piece of evidence twice. Taking the larger keeps the signal
-  without the double count; TASK-13 tests sharper wording for these pairs before it freezes. The part each term gains from age, `w_q * p_q * (1 - c) * p_age`,
-  can be shown on its own.
+  without the double count; TASK-13 tests sharper wording for these pairs before it freezes.
 - **No dilution.** Weights are not divided by their total, so one weighted signal counts the same however many
   questions there are.
 - **Age boosts, never gates (decision-27).** Without age evidence every term still counts, at 60%. Age alone adds
@@ -109,7 +110,7 @@ after test results are seen.
 1. **GS-01 explicit promoted:** q02 at weight 0.3 instead of 0. If it helps, that is a finding for the report and a
    question for a later version, not a change to this rule.
 2. **No age booster:** `c = 1`, so age changes nothing.
-3. **Media progression raised:** q08 (GS-05) at weight 0.3 instead of 0.1. Since January 2026 Roblox limits chat to
+3. **Media progression raised (decision-70):** q08 (GS-05) at weight 0.3 instead of 0.1. Since January 2026 Roblox limits chat to
    nearby age bands, so a groomer has to pass as a near-peer or move the child to another app, which may make
    media progression a stronger signal than this rule assumes (David, 2026-12-07; docs/policy-analysis.md,
    section 4). PAN-2012 predates age bands, so this ablation shows the cost of the higher weight on our data, not
@@ -120,10 +121,12 @@ These are sensitivity checks on three hand-set choices, not a search over weight
 
 ## Background score and long chats
 
-d1 rarely answers exactly 0, so every chat carries a small background score (answers of 0.1 everywhere give 0.36
-without age evidence). Thresholds are set on validation data, so a steady background is absorbed. The risk is that
-it grows with length: a long harmless chat collecting many small answers could reach a threshold. TASK-15
-reports false-positive rates by chat length to show whether it does (David's choice, 2026-12-07).
+d1 rarely answers exactly 0, so every chat carries a small background score (answers of 0.1 everywhere give 0.28
+without age evidence). Thresholds are set on each validation negative's highest prefix score, so a steady
+background is absorbed. The risk is the number of prefixes: the harness flags the first prefix that reaches a
+threshold, so a long harmless chat has many chances for one noisy set of answers to cross it. The overall
+false-positive rate still holds, but false positives may pile up on long chats. TASK-15 reports false-positive
+rates by chat length to show whether they do (David's choice, 2026-12-07).
 
 ## Single-author conversations
 
