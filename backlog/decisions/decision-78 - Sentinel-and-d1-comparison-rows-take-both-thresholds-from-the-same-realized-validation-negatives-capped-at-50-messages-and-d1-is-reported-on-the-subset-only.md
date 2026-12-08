@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-08T19:38:23Z'
+updated_date: '2026-12-08T19:39:16Z'
 id: decision-78
 title: >-
   Sentinel and d1 comparison rows take both thresholds from the same realized
@@ -11,15 +11,15 @@ status: proposed
 ## Context
 
 <!-- SECTION:CONTEXT:BEGIN -->
-decision-56 reports every PAN-2012 result on the full split and on the flagged slice; decision-58 has every detector take its threshold from the validation carve-out negatives. Both predate decision-77, under which d1 scores only a hash-ordered sample of test and validation conversations, capped at 50 messages. That left open which threshold the Sentinel versus d1 comparison uses, and what d1 reports on. Capping lowers a conversation's top score, so a threshold set on uncapped conversations sits higher than one set on capped ones. Yai chose, 2026-12-08. This clarifies decisions 56 and 58 and supersedes neither.
+decision-56 reports every PAN-2012 result on the full split and on the flagged slice. decision-72 (which replaced decision-58's carve-out with one grouped by author) has every detector take its threshold from validation negatives, and decision-75 chooses one threshold per detector configuration and target rate on all validation negatives, applied unchanged to the full split and the slice. All three predate decision-77, under which d1 scores only a hash-ordered sample of test and validation conversations, capped at 50 messages. That left open which threshold the Sentinel versus d1 comparison uses, and what d1 reports on. Capping lowers a conversation's top score, so a threshold set on uncapped conversations sits higher than one set on capped ones. Yai chose, 2026-12-08. This applies decisions 56, 72 and 75 to the subset and supersedes none of them.
 <!-- SECTION:CONTEXT:END -->
 
 ## Decision
 
 <!-- SECTION:DECISION:BEGIN -->
 1. d1 is reported only on the subset decision-77 realizes: the conversations its run finished, in hash order. decision-56's two views still apply inside it (all subset conversations, and those in the flagged slice). d1 has no rows computed on the whole test split; its precision-type numbers estimate the whole split through decision-77's prevalence correction.
-2. Comparison rows. Both detectors are scored on the same realized test conversations, prefixes 1 to 50. At each false-positive rate, each detector's threshold is set on the same realized validation negatives, also capped at 50 messages. Which validation negatives count for slice rows follows the rule TASK-11 uses for Sentinel's full-split rows, restricted to the subset.
-3. Sentinel's full-split rows (the whole test split, uncapped) keep the threshold from all carve-out negatives, uncapped, as decision-58 says.
+2. Comparison rows. Both detectors are scored on the same realized test conversations, prefixes 1 to 50. For each detector configuration and false-positive rate, one threshold is chosen on all the realized validation negatives, also capped at 50 messages, the same negatives for both detectors. As decision-75 says, that threshold applies unchanged to the subset's full and slice rows, and the slice's own validation false-positive rate is reported next to the target.
+3. Sentinel's full-split rows (the whole test split, uncapped) keep the threshold chosen on all validation negatives, uncapped, as decisions 72 and 75 say.
 4. Every Sentinel row says which of the two it is through the evaluation-set dimension of the sweep (full or subset), so a reader never compares rows with different thresholds without seeing it.
 <!-- SECTION:DECISION:END -->
 
@@ -39,6 +39,6 @@ Update line: "Updated December 8, 2026: the Sentinel and d1 comparison now uses 
 ## Alternatives
 
 <!-- SECTION:ALTERNATIVES:BEGIN -->
-Whole carve-out for Sentinel everywhere: one Sentinel threshold set on more negatives, but the comparison would mix detector quality with differences in threshold sample and cap. Whole carve-out capped at 50 for Sentinel: same cap, but still different negatives from d1, and a second threshold set anyway. Thresholds from test negatives: tuning on test (decision-58). Score d1 on the whole test split: about 829 machine-hours even capped, not feasible before 2026-12-14 (decision-77).
+Whole validation carve-out for Sentinel everywhere: one Sentinel threshold set on more negatives, but the comparison would mix detector quality with differences in threshold sample and cap. Whole carve-out capped at 50 for Sentinel: same cap, but still different negatives from d1, and a second threshold set anyway. Thresholds from test negatives: tuning on test (decision-72). Score d1 on the whole test split: about 829 machine-hours even capped, not feasible before 2026-12-14 (decision-77).
 <!-- SECTION:ALTERNATIVES:END -->
 

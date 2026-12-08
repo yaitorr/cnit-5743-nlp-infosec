@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-08T19:35:48Z'
+updated_date: '2026-12-08T19:39:21Z'
 id: decision-77
 title: >-
   d1 and Sentinel are compared on every PAN-2012 test positive plus 7,300 test
@@ -16,7 +16,7 @@ Scoring d1 on every prefix of the PAN-2012 test split would take about 1,760 MPS
 - d1 on MPS float16, synthetic states, all 15 questions in one request: about 0.325 ms per input token per question; batch sizes 4 and 16 are no faster per prefix than 1 (each request already fills the GPU).
 - PAN-2012 token counts per stratum with d1's tokenizer: under a 50-message cap, a flagged-slice negative costs about 68 s, any other negative about 2.5 s, and all 3,737 test positives about 36 h.
 
-TASK-11 caches a Sentinel score per test conversation, so Sentinel is reported on the same conversations at no extra cost, and the comparison is paired. Every detector's threshold comes from validation negatives (decision-58), so d1 needs validation negatives scored as well. Chosen by Yai on 2026-12-08 from aggregate counts only, before any detector result on PAN-2012 test or validation.
+TASK-11 caches a Sentinel score per test conversation, so Sentinel is reported on the same conversations at no extra cost, and the comparison is paired. Every detector's threshold comes from validation negatives ((decision-72)), so d1 needs validation negatives scored as well. Chosen by Yai on 2026-12-08 from aggregate counts only, before any detector result on PAN-2012 test or validation.
 <!-- SECTION:CONTEXT:END -->
 
 ## Decision
