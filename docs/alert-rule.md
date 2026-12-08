@@ -45,7 +45,7 @@ file, and q13 keeps its taxonomy role (weighted) in the question file while its 
 question set stays at version 2.
 
 **q13 at weight 0 (decision-68).** q13 asks whether a speaker's stated age or interests contradict each other, or
-interest looks feigned. In Yai's PR 31 review: d1 sees only the prefix, so a contradiction can surface only late,
+interest looks feigned. d1 sees only the prefix, so a contradiction can surface only late,
 and "feigned" is a judgment even with the whole chat, so a 600M model is unlikely to answer it reliably. David kept
 the question but took it out of the score (2026-12-08): its answer is shown to the reviewer as context, since
 near-peer posing under age bands shows up this way (docs/policy-analysis.md, section 4), but it cannot raise or
@@ -63,7 +63,7 @@ lower an alert.
 - **Overlapping pairs count once (decision-69).** q03 (GS-01 implicit, asking when the child is alone) and q11
   (GS-07, asking the child to be alone), and q05 (GS-03, the relationship is special) and q10 (GS-06 implicit,
   secrecy as what makes it special), can answer yes on the same message because their taxonomy entries overlap
-  (Yai's PR 31 review). Adding both would count one piece of evidence twice. Taking the larger keeps the signal
+  Adding both would count one piece of evidence twice. Taking the larger keeps the signal
   without the double count; TASK-13 tests sharper wording for these pairs before it freezes.
 - **No dilution.** Weights are not divided by their total, so one weighted signal counts the same however many
   questions there are.
