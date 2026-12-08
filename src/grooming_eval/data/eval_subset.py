@@ -14,12 +14,15 @@ Everything is pure: the same ids give the same order on any machine, in any inpu
 module reads only ids, splits and labels, never message text.
 """
 
+import hashlib
+from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence, Set
 from enum import StrEnum
+from fractions import Fraction
 from types import MappingProxyType
 from typing import Final
 
-from grooming_eval.data.base import Conversation
+from grooming_eval.data.base import Conversation, Split
 
 SUBSET_VERSION: Final = "pan2012-eval-subset-v1"
 """Part of every salt. A different sample needs a new version and a new decision."""
@@ -28,7 +31,9 @@ PREFIX_CAP: Final = 50
 """Only prefixes 1 to 50 are scored in the comparison, for both detectors (decision-77, item 5)."""
 
 FLOOR: Final = 3_650
-"""Fewest negatives in each negative group before anything is reported (decision-77, item 4)."""
+"""Fewest negatives in each negative group before anything is reported (decision-77, item 4).
+
+Nothing here enforces it: below it, TASK-36 replans the run before any result is read."""
 
 
 class Group(StrEnum):
@@ -52,6 +57,11 @@ TARGETS: Final[Mapping[Group, int | None]] = MappingProxyType(
 )
 
 
+def _rank(salt: str, conversation_id: str) -> int:
+    digest = hashlib.sha256(salt.encode("utf-8") + b"\0" + conversation_id.encode("utf-8")).digest()
+    return int.from_bytes(digest[:8], "big")
+
+
 def hash_order(salt: str, ids: Iterable[str]) -> list[str]:
     """Rank ids by the first 8 bytes (big-endian) of SHA-256 over salt, a NUL byte and the id.
 
@@ -59,7 +69,10 @@ def hash_order(salt: str, ids: Iterable[str]) -> list[str]:
     The result does not depend on the input order. Raises ``ValueError`` on a repeated id, since a
     conversation counted twice would bias the sample.
     """
-    raise NotImplementedError
+    ids = list(ids)
+    if repeated := sorted(cid for cid, n in Counter(ids).items() if n > 1):
+        raise ValueError(f"repeated ids: {repeated[:5]}")
+    return sorted(ids, key=lambda cid: (_rank(salt, cid), cid))
 
 
 def interleave(
@@ -73,7 +86,25 @@ def interleave(
     mappings have different groups, a target is below 1, or a group has fewer ids than its target;
     the message names the group.
     """
-    raise NotImplementedError
+    if orders.keys() != targets.keys():
+        raise ValueError(f"orders cover {sorted(orders)}, targets cover {sorted(targets)}")
+    for group, target in targets.items():
+        if target < 1:
+            raise ValueError(f"{group}: target {target} is below 1")
+        if len(orders[group]) < target:
+            raise ValueError(f"{group}: {len(orders[group])} ids for a target of {target}")
+    taken = dict.fromkeys(orders, 0)
+    merged: list[tuple[Group, str]] = []
+    for _ in range(sum(targets.values())):
+        # Exact fractions, so equal shares tie exactly. min() keeps the first of equals, and the
+        # candidates come in the order of `orders`, which is what breaks ties.
+        group = min(
+            (g for g in orders if taken[g] < targets[g]),
+            key=lambda g: Fraction(taken[g], targets[g]),
+        )
+        merged.append((group, orders[group][taken[group]]))
+        taken[group] += 1
+    return merged
 
 
 def evaluation_order(conversations: Iterable[Conversation]) -> list[tuple[Group, str]]:
@@ -88,7 +119,32 @@ def evaluation_order(conversations: Iterable[Conversation]) -> list[tuple[Group,
     not tell apart), when there are no test positives, and when a negative group has fewer
     conversations than its target.
     """
-    raise NotImplementedError
+    ids: dict[Group, list[str]] = {group: [] for group in Group}
+    seen: set[str] = set()
+    for conversation in conversations:
+        if conversation.id in seen:
+            raise ValueError(f"conversation {conversation.id} appears twice")
+        seen.add(conversation.id)
+        match conversation.split, conversation.label:
+            case Split.TEST, True:
+                ids[Group.TEST_POSITIVES].append(conversation.id)
+            case Split.TEST, False:
+                ids[Group.TEST_NEGATIVES].append(conversation.id)
+            case Split.VALIDATION, False:
+                ids[Group.VALIDATION_NEGATIVES].append(conversation.id)
+            case Split.VALIDATION, True:
+                pass  # thresholds are set on negatives only
+            case Split.TRAIN, _:
+                raise ValueError(f"conversation {conversation.id}: train is never evaluated")
+            case _:  # a label that is not a bool, which `case ..., True` would not match
+                raise ValueError(
+                    f"conversation {conversation.id}: unexpected split {conversation.split!r} "
+                    f"or label {conversation.label!r}"
+                )
+    if not ids[Group.TEST_POSITIVES]:
+        raise ValueError(f"{Group.TEST_POSITIVES}: no conversations")
+    targets = {g: len(ids[g]) if target is None else target for g, target in TARGETS.items()}
+    return interleave({g: hash_order(g.salt, ids[g]) for g in Group}, targets)
 
 
 def realized(order: Sequence[tuple[Group, str]], done: Set[str]) -> list[tuple[Group, str]]:
@@ -98,4 +154,13 @@ def realized(order: Sequence[tuple[Group, str]], done: Set[str]) -> list[tuple[G
     ``len(done)`` items of ``order``; otherwise the run did not follow the order and its subset is
     not a random sample, so this raises ``ValueError``, as it does for an id not in ``order``.
     """
-    raise NotImplementedError
+    done_ids = set(done)  # a list with a repeat must not inflate the count, nor make `in` slow
+    if unknown := done_ids.difference(cid for _, cid in order):
+        raise ValueError(f"ids not in the order: {sorted(unknown)[:5]}")
+    finished = order[: len(done_ids)]
+    if missing := [cid for _, cid in finished if cid not in done_ids]:
+        raise ValueError(
+            f"{len(missing)} of the first {len(done_ids)} ids in the order are not done, "
+            f"first {missing[0]}"
+        )
+    return list(finished)

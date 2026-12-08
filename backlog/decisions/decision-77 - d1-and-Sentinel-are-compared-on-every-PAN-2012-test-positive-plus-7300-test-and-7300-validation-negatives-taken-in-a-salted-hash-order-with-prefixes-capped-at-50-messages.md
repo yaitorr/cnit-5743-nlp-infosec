@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-08T19:39:21Z'
+updated_date: '2026-12-08T20:01:18Z'
 id: decision-77
 title: >-
   d1 and Sentinel are compared on every PAN-2012 test positive plus 7,300 test
@@ -39,6 +39,7 @@ TASK-11 caches a Sentinel score per test conversation, so Sentinel is reported o
 - Membership of a conversation depends on the other ids of its group (the first n of the order), which is safe because PAN-2012 is fixed; the order of any two conversations never changes.
 - The cap makes recall mean caught within 50 messages for the comparison; a flag at message 50 earns about 4% of full credit at p = ln(3)/14 (decision-53), so latency-weighted F1 barely moves. Sentinel's full-split results (TASK-11) are uncapped and stay its primary numbers.
 - CONDA (TASK-15) can reuse the same order with its own salt and the same 50-message cap (TASK-36).
+- The rank formula differs from the validation carve-out's (decision-72 hashes salt and key with no separator and sorts the full hex digest). Yai kept both on 2026-12-08: each is pinned by its decision (this one also by a known-answer test), neither has drawn a sample yet, and changing either after a run would draw a different one.
 <!-- SECTION:CONSEQUENCES:END -->
 
 ## Alternatives
