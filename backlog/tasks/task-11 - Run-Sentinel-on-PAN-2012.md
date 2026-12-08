@@ -4,7 +4,7 @@ title: Run Sentinel on PAN-2012
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-07T10:57:02Z'
+updated_date: '2026-12-07T11:10:10Z'
 labels:
   - sentinel
   - experiment
@@ -19,6 +19,7 @@ documentation:
   - >-
     backlog/decisions/decision-39 -
     The-results-notebook-is-one-static-page-of-experiment-results-read-from-committed-aggregates-and-the-report-carries-the-narrative.md
+priority: high
 type: task
 ordinal: 11000
 ---

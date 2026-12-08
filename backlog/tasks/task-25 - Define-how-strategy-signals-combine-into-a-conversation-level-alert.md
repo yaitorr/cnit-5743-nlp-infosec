@@ -26,6 +26,7 @@ documentation:
     backlog/decisions/decision-67 -
     The-alert-rule-requires-no-co-occurrence-or-order-between-strategy-signals.md
   - docs/alert-rule.md
+priority: high
 type: task
 ordinal: 25000
 ---

@@ -4,7 +4,7 @@ title: Check whether first flags land on suspicious messages or early small talk
 status: To Do
 assignee: []
 created_date: '2026-12-07T10:23:23Z'
-updated_date: '2026-12-07T10:50:52Z'
+updated_date: '2026-12-07T11:10:11Z'
 labels:
   - metrics
   - track-tech
@@ -15,6 +15,7 @@ dependencies:
   - TASK-13
 references:
   - https://doi.org/10.18653/v1/2025.naacl-long.241
+priority: high
 type: feature
 ordinal: 27000
 ---

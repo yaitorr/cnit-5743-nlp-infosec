@@ -32,6 +32,7 @@ documentation:
   - >-
     backlog/decisions/decision-64 -
     Each-version-of-the-d1-question-set-is-pinned-to-a-hash-of-its-questions-and-tags-so-any-change-needs-a-new-version.md
+priority: high
 type: task
 ordinal: 12000
 ---
