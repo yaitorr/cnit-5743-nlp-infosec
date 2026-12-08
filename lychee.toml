@@ -1,0 +1,17 @@
+# lychee link checker, run on every pull request by .github/workflows/ci.yml:
+#   lychee --offline --config lychee.toml './**/*.md'
+# Local links only: a link to another site is never fetched, so CI cannot fail on someone
+# else's outage. Catches links to decisions and tasks that a Backlog title edit renamed
+# (fix those with scripts/link_backlog_refs.py) and links to any file that moved.
+offline = true
+no_progress = true
+
+# Never published, or not ours. Rust regexes, matched against paths like ./data/x.md.
+exclude_path = [
+  '(^|/)\.venv[^/]*/',          # virtual environments (.venv, .venv-sentinel, .venv-d1)
+  '^(\./)?data/[^/]+/',         # datasets; the tracked data/README.md is still checked
+  '^(\./)?artifacts/',
+  '^(\./)?results/private/',
+  '^(\./)?\.claude/worktrees/', # other checkouts, when run from the main one
+  '(^|/)\.pytest_cache/',
+]
