@@ -2,13 +2,13 @@
 
 How d1's answers to the question set become one score per prefix and an alert. This rule is fixed before
 any d1 test result is seen ([TASK-13] AC #2), and [TASK-13] applies it unchanged. Policy choices are recorded in
-[decision-65] to [decision-69] and [decision-71]; Claude Code wrote this page at the assignee's direction.
+[decision-65] to [decision-69], [decision-83] and [decision-84]; Claude Code wrote this page at the assignee's direction.
 
 ## Inputs
 
-- The answers d1 gives after a prefix of the conversation, for the 15 questions of **question-set version 2**
+- The answers d1 gives after a prefix of the conversation, for the 15 questions of **question-set version 3**
   (`grooming_eval.questions`, [TASK-12]). For question `q`, `p_q = answers[q]["noul"]`, d1's probability that the
-  answer is yes. The rule is defined for version 2 only: a run on any other version needs a new rule.
+  answer is yes. The rule is defined for version 3 only: a run on any other version needs a new rule.
 - Each question's role, from the taxonomy ([decision-26]) through its tags ([decision-63]).
 - d1 reads the whole prefix ([decision-36]'s default). If [TASK-13] chooses a window, it must do so before any test
   result, and say so with the results. A window changes what the rule sees: an early signal that leaves the
@@ -42,7 +42,7 @@ contributions explain the uncalibrated score.
 
 [TASK-13] keys the weights by question id, not by role: the low 0.1 tier (q08, q12) is not a tag in the question
 file, and q13 keeps its taxonomy role (weighted) in the question file while its weight here is 0, so the
-question set stays at version 2.
+question set stays at version 3.
 
 **q13 at weight 0 ([decision-68]).** q13 asks whether a speaker's stated age or interests contradict each other, or
 interest looks feigned. d1 sees only the prefix, so a contradiction can surface only late,
@@ -99,7 +99,10 @@ test result: take the per-question median answers of the validation negatives at
 alert-driving question to p = 0.9, and score that with the median age answer and with p_age = 1. It reports, for
 each explicit question and each [decision-54] threshold, whether that score reaches `t`. If one does not, the
 assignee revises the weights once, before any test result is seen, and the check is run again; after that the rule is
-fixed whatever the check shows ([decision-65]).
+fixed whatever the check shows ([decision-65]). If the revised weights still miss, the rule stays as it is and the miss is reported as a
+finding: at that threshold an explicit signal alerts only alongside others. Further revisions would chase `t`
+instead of testing the role, because raising the explicit weights raises the negatives' scores too
+([decision-84]).
 
 ## Ablations (AC #3)
 
@@ -110,7 +113,7 @@ after test results are seen.
 1. **GS-01 explicit promoted:** q02 at weight 0.3 instead of 0. If it helps, that is a finding for the report and a
    question for a later version, not a change to this rule.
 2. **No age booster:** `c = 1`, so age changes nothing.
-3. **Media progression raised ([decision-71]):** q08 (GS-05) at weight 0.3 instead of 0.1. Since January 2026 Roblox limits chat to
+3. **Media progression raised ([decision-83]):** q08 (GS-05) at weight 0.3 instead of 0.1. Since January 2026 Roblox limits chat to
    nearby age bands, so a groomer has to pass as a near-peer or move the child to another app, which may make
    media progression a stronger signal than this rule assumes (docs/policy-analysis.md, section 4). PAN-2012 predates age bands, so this ablation shows the cost of the higher weight on our data, not
    its benefit on today's platforms. The low weight is listed as a limitation below. If the ablation helps, that is
@@ -167,7 +170,8 @@ the analysis, and for a reviewer only in a later deployment.
 [decision-67]: <../backlog/decisions/decision-67 - The-alert-rule-requires-no-co-occurrence-or-order-between-strategy-signals.md>
 [decision-68]: <../backlog/decisions/decision-68 - q13-GS-09-deception-stays-in-the-question-set-but-has-weight-0-in-the-alert-rule-and-its-answer-is-shown-to-the-reviewer-as-context.md>
 [decision-69]: <../backlog/decisions/decision-69 - Two-overlapping-question-pairs-q03-and-q11-q05-and-q10-each-count-once-in-the-alert-score-as-the-larger-of-the-pair.md>
-[decision-71]: <../backlog/decisions/decision-71 - The-alert-rule-reports-a-third-ablation-media-progression-q08-at-weight-0.3-instead-of-0.1-because-age-banded-chat-may-make-app-and-media-switching-a-stronger-signal.md>
+[decision-83]: <../backlog/decisions/decision-83 - The-alert-rule-reports-a-third-ablation-media-progression-q08-at-weight-0.3-instead-of-0.1-because-age-banded-chat-may-make-app-and-media-switching-a-stronger-signal.md>
+[decision-84]: <../backlog/decisions/decision-84 - If-the-one-weight-revision-still-leaves-an-explicit-signal-unable-to-alert-alone-the-alert-rule-stays-as-it-is-and-the-miss-is-reported-as-a-finding.md>
 [TASK-12]: <../backlog/tasks/task-12 - Write-the-d1-question-set.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
