@@ -1,12 +1,12 @@
 ---
-updated_date: '2026-12-08T19:39:16Z'
+updated_date: '2026-12-08T19:40:22Z'
 id: decision-78
 title: >-
   Sentinel and d1 comparison rows take both thresholds from the same realized
   validation negatives capped at 50 messages, and d1 is reported on the subset
   only
 date: '2026-12-08T19:38:10Z'
-status: proposed
+status: accepted
 ---
 ## Context
 
