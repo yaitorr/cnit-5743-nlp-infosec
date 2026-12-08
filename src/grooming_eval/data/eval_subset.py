@@ -14,7 +14,7 @@ Everything is pure: the same ids give the same order on any machine, in any inpu
 module reads only ids, splits and labels, never message text.
 """
 
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence, Set
 from enum import StrEnum
 from types import MappingProxyType
 from typing import Final
@@ -68,9 +68,10 @@ def interleave(
     """Merge ranked groups so each advances at the same share of its target.
 
     The next item comes from the group with the smallest share done (taken so far divided by its
-    target), ties in the mapping's order. A group stops at its target. The result has
+    target), ties in the order of ``orders``. A group stops at its target. The result has
     ``sum(targets.values())`` items, each paired with its group. Raises ``ValueError`` if the two
-    mappings have different groups, a target is below 1, or a group has fewer ids than its target.
+    mappings have different groups, a target is below 1, or a group has fewer ids than its target;
+    the message names the group.
     """
     raise NotImplementedError
 
@@ -79,14 +80,18 @@ def evaluation_order(conversations: Iterable[Conversation]) -> list[tuple[Group,
     """The whole decision-77 order, from the test and validation conversations.
 
     Each conversation goes to a group by its split and label: test positives, test negatives,
-    validation negatives. Validation positives belong to no group and are skipped. A train
-    conversation raises ``ValueError``: it should never reach an evaluation. Each group is ranked
-    with its own salt and the groups are merged with ``TARGETS``.
+    validation negatives. Validation positives belong to no group and are skipped. Each group is
+    ranked with its own salt and the groups are merged with ``TARGETS``, in ``Group``'s order.
+
+    Raises ``ValueError`` on a train conversation (it should never reach an evaluation), on an id
+    that appears twice anywhere in the input (in one group or across two, which ``realized`` could
+    not tell apart), when there are no test positives, and when a negative group has fewer
+    conversations than its target.
     """
     raise NotImplementedError
 
 
-def realized(order: Sequence[tuple[Group, str]], done: Collection[str]) -> list[tuple[Group, str]]:
+def realized(order: Sequence[tuple[Group, str]], done: Set[str]) -> list[tuple[Group, str]]:
     """The part of ``order`` a run finished, which is what gets reported.
 
     ``done`` holds the ids the run has saved results for. They must be exactly the first
