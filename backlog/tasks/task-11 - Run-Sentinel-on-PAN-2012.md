@@ -4,7 +4,7 @@ title: Run Sentinel on PAN-2012
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-08T15:05:42Z'
+updated_date: '2026-12-07T11:10:10Z'
 labels:
   - sentinel
   - experiment
@@ -63,6 +63,4 @@ First early-detection results for index matching. The default aggregator has a 1
 2026-12-07, clarification to the note above: only OperatingPoint.fpr and FlagRates.rate are properties; LatencyF1 stores precision, recall, f1, speed and f_latency as fields, so asdict keeps them.
 
 2026-12-07 (from TASK-10's alignment review, agreed with Yai): the threshold now comes from validation, not train (acceptance criterion #3, decision-58), so 'train or validation' in the 2026-12-07 note above reads as validation for Sentinel. The validation carve-out helper moved here from TASK-17 (#8). Each sweep row should carry OperatingPoint.max_fpr, so the grid value travels with its result; fpr and FlagRates.rate are properties, so write them explicitly if the file should carry rates, while LatencyF1's values are fields and asdict keeps them. 'Reviews per N' (TASK-17) counts PAN-2012 segments, not whole chats.
-
-2026-12-08 (agent, at Yai's direction, from TASK-35): TASK-35 fixes a shared evaluation subset of test (every positive, negatives in a stable hash order, prefixes capped at 50 messages) that d1 is scored on. For the paired comparison, the sweep adds an evaluation-set dimension: full (as now) and subset, where subset rows read the cached per-conversation Sentinel scores, ignore flags after message 50, and take the threshold from the same validation-negative sample d1 uses. Full-split rows keep the threshold from the whole carve-out. TASK-35's doc describes the dimension; this note asks for nothing to change in the full-split run.
 <!-- SECTION:NOTES:END -->
