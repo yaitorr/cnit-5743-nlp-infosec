@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-08T12:01:04Z'
+updated_date: '2026-12-08T12:07:33Z'
 labels:
   - d1
   - track-both
@@ -90,4 +90,6 @@ Hand-off: David (policy lead) owns this task and its framing. This task waits on
 2026-12-07: David approved the proposed brief edit's wording as written above (section: the d1 description; new wording 'Answers a set of yes/no questions, one or two per strategy' and 'evidence that any participant is a minor strengthens the other signals'). Per decision-55 it is published only after a team member approves it in PR #31.
 
 2026-12-08 (Claude Code, at Yai's direction): Yai reviewed every question for answerability by d1 as a yes/no question (AC #4), in PR #31. Six pass as written; nine (q01, q02, q04, q07, q08, q09, q12, q14, q15) have wording suggestions posted as inline review suggestions, for David to accept or answer; accepting any means version 3 (decision-64). Yai accepted q13 at weight 0 (decision-68). AC #4 ticked at Yai's instruction to record that the review is done.
+
+2026-12-08 (Claude Code, at Yai's direction): Yai approved the proposed brief edit in PR #31 (decision-55), and it is now published. In the brief's d1 description, 'typed questions (yes/no, pick one, rating)' became 'yes/no questions, one or two per strategy', and 'evidence that the other person is a minor' became 'evidence that any participant is a minor'. The brief's December 8 update line records the change.
 <!-- SECTION:NOTES:END -->
