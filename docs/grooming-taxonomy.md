@@ -2,11 +2,11 @@
 
 ## Purpose
 
-This taxonomy names the grooming and approach strategies that the d1 question set (TASK-12) asks about and
+This taxonomy names the grooming and approach strategies that the d1 question set ([TASK-12]) asks about and
 that the error analysis reports against. Every d1 question traces to one strategy ID below.
 
-It does not set thresholds, review capacity or the early-detection window. Those belong to TASK-17 and
-TASK-22.
+It does not set thresholds, review capacity or the early-detection window. Those belong to [TASK-17] and
+[TASK-22].
 
 ## How to read an entry
 
@@ -36,9 +36,9 @@ al. 2022, §5.2), so the age answer may not have arrived when another signal app
 or suppress those alerts. With no age evidence, the other signals still count, just lower. This is the one
 stated exception to "context-only never changes the score": age may change how much other signals count.
 Under a booster, "alert-driving" means a weight high enough to cross the review threshold alone, so the line
-between alert-driving and weighted is a matter of weight. TASK-25 sets the weights.
+between alert-driving and weighted is a matter of weight. [TASK-25] sets the weights.
 
-How the d1 answers combine into one conversation-level alert and score is not decided here. That is TASK-25
+How the d1 answers combine into one conversation-level alert and score is not decided here. That is [TASK-25]
 (see [Open questions](#open-questions)).
 
 ## Strategies
@@ -60,11 +60,11 @@ another source, it says so.
 - **Role:** explicit: context-only, except that age evidence acts as a booster (see "How to read an
   entry"). Peers ask these questions too. An et al. (2025, §3.1) label the stage where personal information
   is exchanged non-risky because it "can occur in regular dialogues". That is a labelling choice, not a
-  measured rate in benign chat (see Open questions). Implicit: weighted, because TASK-12 lists checking
+  measured rate in benign chat (see Open questions). Implicit: weighted, because [TASK-12] lists checking
   whether adults are around as a target strategy. In the policy lead's judgement, asking whether a child
   would tell anyone is also rare between peers.
 - **Note:** risk assessment starts early, often within the first 20% of a conversation (Black et al., 2015)
-  or the first 2 hours (Williams et al., 2013) (§5.2). TASK-22 may use this as a hint for the
+  or the first 2 hours (Williams et al., 2013) (§5.2). [TASK-22] may use this as a hint for the
   early-detection window, with the caveat that PAN-2012 is sting data capped at 150 messages (§6, §8).
   §8 also advises looking for "seemingly innocuous questions related to the minor's environment or
   validation of identity", which is why these asks stay visible to the reviewer as context.
@@ -111,9 +111,9 @@ another source, it says so.
   (An et al. 2025, Appendix B, Figure 8). Age evidence boosts the explicit form's weight rather than gating
   it, so explicit sexual talk without age evidence still counts, and adult cybersex is handled by its lower
   weight, not by exclusion. Whether such chats cross the review threshold is an empirical question for
-  TASK-15 and TASK-23. Bihani's PAN-2012 annotation protocol (2025, p. 67) labels grooming only when an age
+  [TASK-15] and [TASK-23]. Bihani's PAN-2012 annotation protocol (2025, p. 67) labels grooming only when an age
   discrepancy is stated or can be inferred, which is why age matters to this signal. The same booster applies
-  to the explicit forms of GS-06 and GS-10. TASK-25 sets the weights.
+  to the explicit forms of GS-06 and GS-10. [TASK-25] sets the weights.
 
 ### GS-05 Media progression
 
@@ -158,11 +158,11 @@ another source, it says so.
 - **Explicit form:** a direct proposal to meet, or concrete logistics for a meeting. A proposal is overt in
   its wording whatever its stated purpose.
 - **Implicit form:** none. A sexual purpose is a GS-04 signal appearing alongside the meeting, so whether a
-  meeting counts more when it follows sexualization is a co-occurrence question for TASK-25.
+  meeting counts more when it follows sexualization is a co-occurrence question for [TASK-25].
 - **Role:** explicit: weighted, at a low weight that counts mainly alongside other strategies, because
   meetings usually follow a built relationship and an assessed risk (§5.7.2).
 - **Decided knowingly:** this departs from An et al. (2025), who label the approach stage risky, and from
-  TASK-12, which lists pushing to meet as a target strategy. Meeting asks stay in the question set and in the
+  [TASK-12], which lists pushing to meet as a target strategy. Meeting asks stay in the question set and in the
   score. They do not alert alone, because peers plan meet-ups too.
 
 ### GS-09 Deception
@@ -191,7 +191,7 @@ another source, it says so.
 
 - **Authority** (§5.7.1): §6 finds authority absent from the online grooming literature, probably because
   online groomers are mostly strangers with no prior power over the child. "Acted as a mentor" in §5.1 is
-  about offline grooming. It is not among TASK-12's target strategies. The teaching-framed case is
+  about offline grooming. It is not among [TASK-12]'s target strategies. The teaching-framed case is
   covered under GS-04's implicit form.
 - **Substance use as a tool** (§5, after §5.7.5): §6 finds it absent from online grooming. The authors posit
   that online talk about alcohol serves risk assessment (GS-01).
@@ -205,10 +205,10 @@ another source, it says so.
 ## How the framing is used
 
 - **No automatic punishment.** Every alert goes to a human reviewer, and every alert, explicit or implicit,
-  counts against TASK-22's review-capacity budget.
+  counts against [TASK-22]'s review-capacity budget.
 - **One alert path.** The explicit/implicit tag is used to tag d1 questions and to report results. It is not
-  a separate alert path, which would skip the calibration and thresholds in TASK-17 and the
-  review-capacity arithmetic in TASK-22.
+  a separate alert path, which would skip the calibration and thresholds in [TASK-17] and the
+  review-capacity arithmetic in [TASK-22].
 - **What evaluation can show.** PAN-2012 has no strategy labels, so the analysis can show which questions
   separate positives from negatives, not how accurately each strategy is detected.
 - **Keyword baseline.** A rule-based baseline for the explicit forms, to show what d1 adds over keywords,
@@ -219,13 +219,13 @@ another source, it says so.
 - **Combining d1's answers into one alert.** Forms have roles, but this document does not define the rule
   that turns per-question probabilities into a conversation-level alert and score: the weights, how much age
   evidence boosts other signals, whether co-occurrence is required, and how the result is calibrated.
-  It is now TASK-25, which TASK-13 (AC #2) and TASK-17 depend on. It also settles co-occurrence questions
+  It is now [TASK-25], which [TASK-13] (AC #2) and [TASK-17] depend on. It also settles co-occurrence questions
   such as a meeting after sexualization (GS-08).
 - **How common risk-assessment asks are in benign chat.** An et al. (2025) do not measure this. What matters
-  is how much more common these asks are in positives than in negatives. TASK-25's ablation (AC #3) tests
+  is how much more common these asks are in positives than in negatives. [TASK-25]'s ablation (AC #3) tests
   this on d1's outputs, by comparing results with and without GS-01's explicit form as a weighted input. A
   direct count on PAN-2012 (counts and addresses only, never text) would answer the same question without
-  running a detector, but no task asks for it. If promoting the form helps, TASK-12 AC #2 would need
+  running a detector, but no task asks for it. If promoting the form helps, [TASK-12] AC #2 would need
   rewording.
 
 ## Sources
@@ -238,3 +238,13 @@ Full citations and what each source supports are in [`docs/references/`](referen
   split for sexualization and the reframing example.
 - An et al. (2025), turn-level early detection of sexual predators: the non-risky label for the
   personal-information stage, and adult cybersex as a hard negative.
+
+<!-- Backlog links, generated by scripts/link_backlog_refs.py: rerun it, do not edit. -->
+
+[TASK-12]: <../backlog/tasks/task-12 - Write-the-d1-question-set.md>
+[TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
+[TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
+[TASK-17]: <../backlog/tasks/task-17 - Calibration-and-review-threshold-analysis.md>
+[TASK-22]: <../backlog/tasks/task-22 - Frame-the-review-burden-and-operating-threshold.md>
+[TASK-23]: <../backlog/tasks/task-23 - Interpret-false-positive-patterns-on-benign-chat.md>
+[TASK-25]: <../backlog/tasks/task-25 - Define-how-strategy-signals-combine-into-a-conversation-level-alert.md>
