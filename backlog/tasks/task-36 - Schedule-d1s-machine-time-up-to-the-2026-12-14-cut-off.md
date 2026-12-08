@@ -4,7 +4,8 @@ title: Schedule d1's machine time up to the 2026-12-14 cut-off
 status: To Do
 assignee: []
 created_date: '2026-12-08T15:09:27Z'
-updated_date: '2026-12-08T16:36:44Z'
+updated_date: '2026-12-08T19:46:01Z'
+due_date: '2026-12-09'
 labels:
   - d1
   - track-both
@@ -49,4 +50,16 @@ d1 runs on one Apple-silicon machine (MPS float16, decision-20) and every d1 job
 2026-12-08 (Yai): CONDA gets 24 machine-hours on top of the PAN-2012 run, which stays at TASK-35's target (about 111 h); the extra day extends the d1 window beyond 2026-12-14 for CONDA only. Order: the PAN-2012 run first (its validation negatives set the threshold CONDA is read at), then CONDA in its own hash order with the 50-message cap until its 24 hours run out; if PAN-2012 slips, CONDA gets fewer conversations, never PAN-2012. Estimate before CONDA is loaded: roughly 30 to 70 s per conversation, so about 1,200 to 2,900 conversations, about plus or minus 1 pp on a 5% false-positive rate; to be measured from CONDA's lengths once TASK-15 has a loader.
 
 2026-12-08 (Yai): the d1 window may run to 2026-12-15, but report writing starts 2026-12-14, so the PAN-2012 run must finish before 2026-12-14 and CONDA uses the extra day. With TASK-35's measured cost (decision-77): reaching the target (about 111 h) by the start of 2026-12-14 needs d1 running by about the morning of 2026-12-09; reaching the floor (about 73 h) needs it running by about the evening of 2026-12-10. The PAN-2012 run stops by the clock at the start of report writing whatever it has reached (a clock stop, allowed by decision-77), and no PAN-2012 test result is read before it stops. CONDA then runs until 2026-12-15. d1 cannot start before the question set (PR 31) is frozen, so that merge is on the critical path.
+
+2026-12-08 (Yai): dates for the critical path. Backlog has no start-date field, so each task has a due date and a start-by line in its notes.
+| Task | Start by | Due |
+|---|---|---|
+| TASK-12 question set (PR 31) | now | 2026-12-09 morning, merged |
+| TASK-35 subset helper | now | 2026-12-09 morning |
+| TASK-36 this schedule | now | 2026-12-09 |
+| TASK-13 d1 on PAN-2012 | 2026-12-09 morning (target); 2026-12-10 evening at the latest (floor) | 2026-12-14, clock stop |
+| TASK-25 alert rule (PR 33) | | 2026-12-13, frozen before any test result is read |
+| TASK-11 Sentinel on PAN-2012 (PR 37) | | 2026-12-13 for full-split rows; comparison rows on 2026-12-14, after d1 stops |
+| TASK-15 CONDA loader and d1 run | loader by 2026-12-13; run from 2026-12-14 | 2026-12-15 |
+TASK-12, TASK-25 and TASK-11 get their dates in their own PRs, from their owners.
 <!-- SECTION:NOTES:END -->
