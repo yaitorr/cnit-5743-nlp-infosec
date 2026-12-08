@@ -5,6 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-08T15:05:34Z'
+updated_date: '2026-12-08T16:01:34Z'
 labels:
   - track-tech
   - experiment
@@ -44,4 +45,6 @@ d1 answers every question on every prefix of a conversation, and its cost grows 
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-08 (agent, at Yai's direction): Claude Code drives this task for Yai (decision-11); Yai sets direction and makes every design call, and the Definition of Done items about explaining the decisions are Yai's to attest. An alignment reviewer checked the plan before it was proposed (decision-38). Sizing inputs measured with d1's tokenizer on PAN-2012 as per-stratum totals only (no text, no ids). Follow-up: TASK-11's validation carve-out helper and this task's subset helper should share one hash primitive once both exist; TASK-11's files are owned by its own session.
+
+2026-12-08 (agent, at Yai's direction via the TASK-11 session): TASK-11's side of the evaluation-set dimension lives in draft PR #37 (branch yai/task-11-sentinel-pan2012); its sweep format is SweepFile, Grid and SweepRow in src/grooming_eval/evaluation.py. This branch does not edit TASK-11 or that module. Any change here that TASK-11 needs (subset definition, the 50-message cap, the validation-negative sample for subset thresholds) goes to the TASK-11 session or into this task's PR description with a link to PR #37.
 <!-- SECTION:NOTES:END -->
