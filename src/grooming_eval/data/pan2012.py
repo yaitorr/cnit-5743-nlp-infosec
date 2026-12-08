@@ -110,6 +110,16 @@ class Pan2012:
             raise FileNotFoundError(xml)
         return self._stream(split, xml, predators, flagged)
 
+    def predators(self, split: Split) -> frozenset[str]:
+        """The predator author ids of ``split``; only ``Split.TRAIN`` is served.
+
+        Used to build Sentinel's index from train predators' messages (decision-71). Test's list is
+        refused, so a test label can never reach an index or a threshold through this door. The ids
+        are opaque author handles: never print, log or write them. Not part of ``DatasetLoader``:
+        it is PAN-specific.
+        """
+        raise NotImplementedError
+
     def _stream(
         self,
         split: Split,

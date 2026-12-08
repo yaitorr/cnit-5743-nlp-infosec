@@ -22,9 +22,10 @@ logic can be tested where Sentinel is not installed.
 from __future__ import annotations
 
 import logging
+import math
 from collections.abc import Callable, Mapping, Sequence
 from functools import partial
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final, TypedDict
 
 import numpy as np
 
@@ -115,6 +116,45 @@ def prefix_aggregates(scores: Sequence[float], aggregator: Aggregator) -> list[f
     """
     array = np.asarray(scores, dtype=float)
     return [float(aggregator(array[:n])) for n in range(1, len(array) + 1)]
+
+
+def log_ratio(similarities_topk_pos, similarities_topk_neg) -> float:
+    """Sentinel's contrastive score for one text before it is clipped at zero (decision-74).
+
+    Passed to ``calculate_rare_class_affinity`` as its ``similarity_formula`` (which calls it with
+    these keyword names), together with ``min_score_to_consider=-inf`` (``UNCLIPPED``); either alone
+    still clips. It is the third value of Sentinel's ``contrastive_components``. Moved here from
+    ``scripts/measure_sentinel_noise_floor.py``.
+    """
+    raise NotImplementedError
+
+
+class ScorerOptions(TypedDict):
+    """Keyword options of ``SentinelDetector`` that set how a message is scored."""
+
+    similarity_formula: Callable[..., float]
+    min_score_to_consider: float
+
+
+UNCLIPPED: Final[ScorerOptions] = {
+    "similarity_formula": log_ratio,
+    "min_score_to_consider": -math.inf,
+}
+"""``SentinelDetector(index, aggregator=..., name=..., **UNCLIPPED)`` makes ``message_scores``
+return log ratios, which the run caches (decision-74). Do not mutate."""
+
+
+def clip_like_sentinel(
+    log_ratios: Sequence[float], *, min_score_to_consider: float = DEFAULT_MIN_SCORE_TO_CONSIDER
+) -> list[float]:
+    """The scores Sentinel returns, derived from log ratios (decision-74).
+
+    Sentinel clips twice: ``calculate_contrastive_score`` returns 0.0 for a log ratio at or below 0,
+    and ``calculate_rare_class_affinity`` sets a score below ``min_score_to_consider`` to 0.0. So a
+    log ratio ``x`` maps to ``x`` if ``x > 0 and x >= min_score_to_consider``, else ``0.0``. A test
+    checks this against Sentinel's own functions.
+    """
+    raise NotImplementedError
 
 
 def skewness_detector(index: SentinelLocalIndex, **options) -> SentinelDetector:
