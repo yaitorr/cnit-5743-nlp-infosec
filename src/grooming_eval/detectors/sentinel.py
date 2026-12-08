@@ -30,6 +30,7 @@ from typing import TYPE_CHECKING, Final, TypedDict
 import numpy as np
 
 from grooming_eval.data import Message
+from grooming_eval.scores import nan_positions
 from grooming_eval.show_chat import show_chat
 
 if TYPE_CHECKING:
@@ -126,7 +127,9 @@ def log_ratio(similarities_topk_pos, similarities_topk_neg) -> float:
     still clips. It is the third value of Sentinel's ``contrastive_components``. Moved here from
     ``scripts/measure_sentinel_noise_floor.py``.
     """
-    raise NotImplementedError
+    from sentinel.score_formulae import contrastive_components  # Sentinel is an optional extra
+
+    return contrastive_components(similarities_topk_pos, similarities_topk_neg)[2]
 
 
 class ScorerOptions(TypedDict):
@@ -152,9 +155,11 @@ def clip_like_sentinel(
     Sentinel clips twice: ``calculate_contrastive_score`` returns 0.0 for a log ratio at or below 0,
     and ``calculate_rare_class_affinity`` sets a score below ``min_score_to_consider`` to 0.0. So a
     log ratio ``x`` maps to ``x`` if ``x > 0 and x >= min_score_to_consider``, else ``0.0``. A test
-    checks this against Sentinel's own functions.
+    checks this against Sentinel's own functions. A NaN raises.
     """
-    raise NotImplementedError
+    if nan_at := nan_positions(log_ratios):  # NaN compares false: it would clip to 0.0 unseen
+        raise ValueError(f"NaN log ratio after message(s) {nan_at}")
+    return [float(x) if x > 0 and x >= min_score_to_consider else 0.0 for x in log_ratios]
 
 
 def skewness_detector(index: SentinelLocalIndex, **options) -> SentinelDetector:

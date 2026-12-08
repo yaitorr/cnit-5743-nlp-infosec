@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-08T16:01:15Z'
+updated_date: '2026-12-08T20:15:02Z'
 labels:
   - sentinel
   - experiment
@@ -38,6 +38,12 @@ documentation:
   - >-
     backlog/decisions/decision-76 -
     TASK-11s-sweep-grid-file-formats-environment-and-notebook-are-fixed-before-the-first-run.md
+  - >-
+    backlog/decisions/decision-79 -
+    Score-transforms-are-element-wise-a-sweep-over-a-slice-missing-a-class-raises-and-the-full-subset-dimension-enters-the-sweep-format-once-TASK-13-has-realized-its-ids.md
+  - >-
+    backlog/decisions/decision-80 -
+    The-validation-carve-out-and-the-evaluation-subset-draw-with-one-salted-hash-rule-hash_order-a-carve-out-groups-key-is-its-smallest-conversation-id.md
 priority: high
 type: task
 ordinal: 11000
@@ -115,4 +121,16 @@ Settled (decisions 71-75): index = train predators' messages vs sampled negative
 Still to fix from aggregate counts before scoring: neg_to_pos_ratio and seed. Contract reviewed by an architectural reviewer; findings applied (ids kept out of committed types, clipping rule corrected, sweep file type and private-path gate added).
 
 2026-12-08 (agent, at Yai's direction, from TASK-35): TASK-35 fixes a shared evaluation subset of test (every positive, negatives in a stable hash order, prefixes capped at 50 messages) that d1 is scored on. For the paired comparison, the sweep adds an evaluation-set dimension: full (as now) and subset, where subset rows read the cached per-conversation Sentinel scores, ignore flags after message 50, and take the threshold from the same validation-negative sample d1 uses. Full-split rows keep the threshold from the whole carve-out. TASK-35's doc describes the dimension; this note asks for nothing to change in the full-split run.
+
+2026-12-08 (agent, at Yai's direction, from TASK-35): decision-77 accepted (lands with TASK-35's PR). It fixes the subset the note above describes:
+- Groups: every test positive, 7,300 test negatives, 7,300 validation negatives drawn from this task's carve-out (floor 3,650 per negative group); the same sampling rate inside and outside the decision-56 slice. Check from aggregate counts that the carve-out has at least 7,300 validation negatives.
+- Order: per group, by the first 8 bytes (big-endian) of SHA-256(salt + NUL + conversation id), ties by id; salts and the ordering helper come from TASK-35 (src/grooming_eval/data/eval_subset.py), not from this task.
+- Interleaving: the group furthest from its target goes next. A d1 run stops by clock or budget, so the realized subset is a prefix of that order, and Sentinel's subset rows use exactly the ids d1 realized. Subset rows therefore wait for TASK-13's run; the full-split run does not.
+- Cap: subset rows score prefixes 1-50 only; a first flag after message 50 counts as not flagged.
+- Prevalence: on subset rows, metrics driven by false positives (precision, F1, latency-F1, reviews per 1,000) scale FP by 1 / the realized sampling fraction, so the sweep format needs that fraction and the scaled values alongside the raw counts.
+Still open in TASK-35: which threshold each comparison row uses (clarifying decisions 56 and 58).
+
+2026-12-08 (agent, at Yai's direction, from TASK-35): decision-78 accepted (lands with TASK-35's PR). Subset rows get their own threshold per configuration and max_fpr, chosen on all realized validation negatives capped at 50 messages and applied to every slice (decision-75); full-split rows keep the whole carve-out's uncapped threshold (decision-72). Every Sentinel sweep row carries a full/subset label; when the label enters SweepRow is still Yai's call (recommendation: once TASK-13 has realized the ids).
+
+2026-12-08, layers 2-3 (agent wrote the tests and implementation at Yai's direction): tests for every contract, revised after an adversarial quality review; implementation passes in the default environment and in A and B. Yai settled decision-79 (element-wise transforms; a slice missing a class raises; the full/subset label enters the sweep after TASK-13) and decision-80 (one hash rule, hash_order, shared with TASK-35's subset; carve-out SALT v2; a group's key is its smallest id). Code and architectural reviews applied: shared private_io.write_records/read_records/replacing (gzipped strict JSON lines, kind+schema+provenance header, atomic replace) for every per-conversation file, TASK-13's included; one is_private rule; infinite thresholds encoded in the sweep; IndexTexts and CarveOut redacted in pytest output; sweep refactored (slice membership hoisted, explicit metric fields). Open for Yai at the layer-3 checkpoint: the leakage check's cost on short chats (n_below_min_length), where near_tolerance lives (per grid vs per configuration), the sweep key's shape for TASK-18's two-stage cascade, slices as a sweep parameter for TASK-15, a typed sweep meta, cache provenance checks on read, and the blank-author rule in has_multiple_authors.
 <!-- SECTION:NOTES:END -->

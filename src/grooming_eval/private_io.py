@@ -1,17 +1,110 @@
-"""Where per-conversation output may be written: only under ``results/private/`` or ``artifacts/``.
+"""Per-conversation output: where it may be written, and the one file format it is written in.
 
-Both are git-ignored, and ``tests/test_repo_hygiene.py`` fails if anything under them is tracked
-(AGENTS.md, decision-40). Every writer of per-conversation output (the Sentinel cache, d1's
-per-prefix answers in TASK-13, the cascade's handoff in TASK-18) checks its path here first.
+**Where.** Only under ``results/private/`` or ``artifacts/``. Both are git-ignored, and
+``tests/test_repo_hygiene.py`` fails if anything under them is tracked (AGENTS.md, decision-40).
+
+**How.** ``write_records`` / ``read_records`` are the shared file mechanics for every
+per-conversation file (the Sentinel cache, d1's per-prefix answers in TASK-13, the cascade's handoff
+in TASK-18): gzipped JSON lines, strict JSON (no NaN or infinity), a header line naming the record
+``kind``, its ``schema`` version and the run's ``provenance``, and an atomic replace on success.
+Each task keeps its own record type and converts it to and from a plain mapping; only the mechanics
+are shared. ``replacing`` gives the same atomic replace to committed files (the sweep).
 """
 
+import gzip
+import json
+import os
+import tempfile
+from collections.abc import Iterable, Iterator, Mapping
+from contextlib import contextmanager
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PRIVATE_DIRS = ("results/private", "artifacts")
 
 
+def is_private(path: Path, *, root: Path = REPO_ROOT) -> bool:
+    """Whether ``path``, symlinks followed, lies under one of ``root``'s private directories.
+
+    The private directories are resolved too, so one that is itself a symlink (a worktree sharing
+    the main checkout's ``artifacts/``) still counts as private.
+    """
+    resolved = path.resolve()
+    return any(resolved.is_relative_to((root / d).resolve()) for d in PRIVATE_DIRS)
+
+
 def private_path(path: Path, *, root: Path = REPO_ROOT) -> Path:
     """``path`` resolved (symlinks followed), if it lies under one of ``root``'s private
     directories; otherwise ``ValueError``. Tests pass ``root=tmp_path``."""
-    raise NotImplementedError
+    if not is_private(path, root=root):
+        raise ValueError(
+            f"{path} is outside the private directories ({', '.join(PRIVATE_DIRS)}); "
+            "per-conversation output may only be written there"
+        )
+    return path.resolve()
+
+
+@contextmanager
+def replacing(path: Path) -> Iterator[Path]:
+    """A temporary file beside ``path``, moved onto ``path`` only if the block finishes.
+
+    A crash, a full disk or a refused value never leaves a truncated file that looks complete, and
+    two runs writing the same target never share a temporary name.
+    """
+    descriptor, name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".partial")
+    os.close(descriptor)
+    partial = Path(name)
+    try:
+        yield partial
+        partial.replace(path)
+    finally:
+        partial.unlink(missing_ok=True)
+
+
+def write_records(
+    records: Iterable[Mapping[str, object]],
+    path: Path,
+    *,
+    kind: str,
+    schema: int,
+    provenance: Mapping[str, object],
+    root: Path = REPO_ROOT,
+) -> int:
+    """Write ``records`` as gzipped JSON lines after a header; return how many were written.
+
+    The header is ``{"kind", "schema", "provenance"}``. ``path`` must pass
+    ``private_path(path, root=root)``; missing parent directories are created. Every line is strict
+    JSON, so a NaN or an infinity raises (a record type that needs infinities encodes them itself).
+    Written through ``replacing``: a refusal or a crash leaves no file that looks complete.
+    """
+    target = private_path(path, root=root)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    n = 0
+    with replacing(target) as partial, gzip.open(partial, "wt", encoding="utf-8") as handle:
+        header = {"kind": kind, "schema": schema, "provenance": dict(provenance)}
+        handle.write(_json_line(header))
+        for record in records:
+            handle.write(_json_line(record))
+            n += 1
+    return n
+
+
+@contextmanager
+def read_records(
+    path: Path, *, kind: str, schema: int
+) -> Iterator[tuple[Mapping[str, object], Iterator[dict]]]:
+    """``with read_records(p, kind=..., schema=...) as (provenance, records):``, streaming.
+
+    Raises ``ValueError`` unless the header names ``kind`` and ``schema``, so one task's file is
+    never read as another's. The file closes when the block ends, even if not every record was read.
+    """
+    with gzip.open(path, "rt", encoding="utf-8") as handle:
+        header = json.loads(handle.readline())
+        found = (header.get("kind"), header.get("schema"))
+        if found != (kind, schema):
+            raise ValueError(f"{path}: holds kind and schema {found}, expected {(kind, schema)}")
+        yield header["provenance"], (json.loads(line) for line in handle)
+
+
+def _json_line(value: object) -> str:
+    return json.dumps(value, allow_nan=False) + "\n"

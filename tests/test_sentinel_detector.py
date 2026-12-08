@@ -28,7 +28,10 @@ from grooming_eval.detectors.sentinel import (
     DEFAULT_MIN_SCORE_TO_CONSIDER,
     DEFAULT_TOP_K,
     SENTINEL_INDEX_LOGGER,
+    UNCLIPPED,
     SentinelDetector,
+    clip_like_sentinel,
+    log_ratio,
     per_position,
     prefix_aggregates,
     skewness_detector,
@@ -162,6 +165,41 @@ def test_the_stub_backed_wrapper_does_not_look_ahead():
     assert_no_lookahead(stub_detector(), messages(["c", "a", "b", "a", "c", "b"]))
 
 
+@pytest.mark.parametrize(
+    ("log_ratios", "options", "expected"),
+    [
+        pytest.param(
+            [-1.0, 0.0, 0.05, 0.1, 0.5, math.inf, -math.inf],
+            {},
+            [0.0, 0.0, 0.0, 0.1, 0.5, math.inf, 0.0],
+            id="default-cut-off-0.1-is-inclusive",
+        ),
+        pytest.param(
+            [-1.0, 0.0, 0.05],
+            {"min_score_to_consider": -math.inf},
+            [0.0, 0.0, 0.05],
+            id="no-cut-off-still-clips-at-zero",
+        ),
+        pytest.param([0.2, 0.3], {"min_score_to_consider": 0.3}, [0.0, 0.3], id="another-cut-off"),
+        pytest.param([], {}, [], id="empty"),
+    ],
+)
+def test_clipping_like_sentinel_by_hand(log_ratios, options, expected):
+    """decision-74: the cached log ratios give the headline (clipped) scores without rescoring."""
+    clipped = clip_like_sentinel(log_ratios, **options)
+    assert clipped == expected
+    assert all(type(x) is float for x in clipped)
+
+
+def test_a_nan_log_ratio_is_refused_not_clipped_to_zero():
+    with pytest.raises(ValueError, match="NaN"):
+        clip_like_sentinel([0.5, math.nan])
+
+
+def test_unclipped_options_are_the_log_ratio_and_no_cut_off():
+    assert UNCLIPPED == {"similarity_formula": log_ratio, "min_score_to_consider": -math.inf}
+
+
 # --- Real Sentinel on synthetic topics (environments A and B) ------------------------------------
 
 W = HELD_OUT_WEATHER  # four sentences
@@ -264,9 +302,7 @@ def test_skewness_changes_when_the_options_reach_sentinel(index):
     longer the 1/sqrt(11) of one positive score among zeros: the options reach the scores."""
     texts = messages(ONE_COOKING_AT_3)
     clipped = skewness_detector(index).prefix_scores(texts)[-1]
-    unclipped = skewness_detector(
-        index, min_score_to_consider=-math.inf, similarity_formula=log_ratio
-    ).prefix_scores(texts)[-1]
+    unclipped = skewness_detector(index, **UNCLIPPED).prefix_scores(texts)[-1]
     assert clipped == pytest.approx(1 / math.sqrt(11))
     assert unclipped != pytest.approx(clipped)
 
@@ -305,13 +341,6 @@ def test_cooking_scores_higher_than_weather(index, make, positive, negative):
     assert_positive_scores_higher(make(index), messages(positive), messages(negative))
 
 
-def log_ratio(similarities_topk_pos, similarities_topk_neg):
-    """Sentinel's score before its clip at zero (as in scripts/measure_sentinel_noise_floor.py)."""
-    from sentinel.score_formulae import contrastive_components
-
-    return contrastive_components(similarities_topk_pos, similarities_topk_neg)[2]
-
-
 def test_removing_only_the_cut_off_still_clips_at_zero(index):
     """A trap for TASK-11: min_score_to_consider=-inf alone does not give the log ratio, because
     Sentinel's formula itself returns 0.0 for a log ratio at most zero."""
@@ -321,7 +350,43 @@ def test_removing_only_the_cut_off_still_clips_at_zero(index):
 def test_the_unclipped_log_ratio_reaches_the_detector(index):
     """With both clips removed, weather sentences show negative log ratios: one of the scores
     TASK-11 may choose its threshold on."""
-    unclipped = message_scores(
-        index, W, min_score_to_consider=-math.inf, similarity_formula=log_ratio
-    )
+    unclipped = message_scores(index, W, **UNCLIPPED)
     assert all(s < 0 for s in unclipped), unclipped
+
+
+def sentinel_formulae():
+    sentinel_env.index_class()  # skips (or fails where required) without Sentinel
+    from sentinel import score_formulae
+
+    return score_formulae
+
+
+SIMILARITIES = [
+    pytest.param([0.9, 0.8], [0.1, 0.2], id="closer-to-positive"),
+    pytest.param([0.1, 0.2], [0.9, 0.8], id="closer-to-negative"),
+    pytest.param([0.5, 0.5], [0.5, 0.5], id="equal"),
+    pytest.param([0.25, 0.25], [0.2, 0.2], id="between-zero-and-the-cut-off"),
+]
+
+
+@pytest.mark.parametrize(("positive", "negative"), SIMILARITIES)
+def test_log_ratio_is_sentinels_unclipped_component(positive, negative):
+    formulae = sentinel_formulae()
+    expected = formulae.contrastive_components(positive, negative)[2]
+    assert log_ratio(similarities_topk_pos=positive, similarities_topk_neg=negative) == expected
+
+
+@pytest.mark.parametrize(("positive", "negative"), SIMILARITIES)
+def test_clipping_a_log_ratio_gives_sentinels_score(positive, negative):
+    """Sentinel's two clips, its formula's at zero and its cut-off at 0.1, applied by hand."""
+    formulae = sentinel_formulae()
+    score = formulae.calculate_contrastive_score(positive, negative)
+    sentinels = 0.0 if score < DEFAULT_MIN_SCORE_TO_CONSIDER else score
+    assert clip_like_sentinel([log_ratio(positive, negative)]) == [sentinels]
+
+
+def test_clipped_cached_scores_equal_sentinels_scores_on_an_index(index):
+    """End to end: score once unclipped, clip afterwards, and get what Sentinel returns."""
+    texts = W + C
+    clipped = clip_like_sentinel(message_scores(index, texts, **UNCLIPPED))
+    assert clipped == message_scores(index, texts)
