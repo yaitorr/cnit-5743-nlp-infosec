@@ -208,6 +208,17 @@ This section is analysis, not settled law. Each point says what it rests on.
    - *What it does not:* PAN-2012 has no age gate, so we cannot measure the shift or set weights for it. Meeting in person (q12) keeps its low weight and is not tested. And once a chat moves to another app, the platform's detector no longer sees it, so the alert has to come before the move. That makes earliness (the brief's "how early") the measure that matters most under age bands.
    - *Recommendation (proposed by Claude, accepted by David 2026-12-08):* a platform with age bands should re-check the weights of q08, q12 and q13 on its own labelled data before relying on ours.
 
+## 6. Open questions
+
+Still open after David's review (2026-12-08). None blocks the draft. Each needs a source or a decision before the final report.
+1. **Primary sources.** Check the secondary sources the draft flags against primary text: the MDL 3166 counts and the Ninth Circuit arbitration ruling (docket), the state-suit list (complaints), *Lawshe v. Verizon* (opinion), and the state table rows not read clause by clause (statutes or IAPP's tracker).
+2. **Moderation records under state law.** Are moderation and security records exempt from access and deletion rights in the states that matter? Only California's and Virginia's exceptions were read.
+3. **Other states.** Confirm North Carolina's 2025 bills on ncleg.gov, and fill the unchecked Iowa and Nevada cells.
+4. **COPPA and safety moderation.** Does the FTC's COPPA FAQ say anything directly about reviewing children's chats for safety?
+5. **Ages in PAN-2012.** How often an age is stated, in positives and negatives (an aggregate count Yai could run).
+6. **Decision records.** David's policy calls need Backlog decision records once PRs 31 and 33 merge.
+7. **Brief edits.** Three proposed edits (TASK-30 notes) need a team member's approval in PR 34.
+
 ## Sources (read 2026-12-07 unless noted)
 
 - REPORT Act, Pub. L. 118-59 (2024), govinfo.gov (read 2026-11-29).
