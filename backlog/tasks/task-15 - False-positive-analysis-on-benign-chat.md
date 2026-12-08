@@ -20,6 +20,7 @@ documentation:
   - >-
     backlog/decisions/decision-6 -
     Mojibake-is-recorded-as-a-shortcut-not-repaired-by-the-cleaner.md
+priority: high
 type: task
 ordinal: 15000
 ---

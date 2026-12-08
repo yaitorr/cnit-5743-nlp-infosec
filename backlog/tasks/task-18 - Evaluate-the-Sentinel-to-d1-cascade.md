@@ -4,7 +4,7 @@ title: Evaluate the Sentinel-to-d1 cascade
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-06T21:45:49Z'
+updated_date: '2026-12-07T11:06:38Z'
 labels:
   - experiment
   - cascade
@@ -13,6 +13,7 @@ milestone: m-3
 dependencies:
   - TASK-11
   - TASK-13
+priority: medium
 type: task
 ordinal: 18000
 ---

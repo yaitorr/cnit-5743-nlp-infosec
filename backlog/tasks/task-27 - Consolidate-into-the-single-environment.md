@@ -4,7 +4,7 @@ title: Consolidate into the single environment
 status: To Do
 assignee: []
 created_date: '2026-12-05T19:40:43Z'
-updated_date: '2026-12-05T19:40:57Z'
+updated_date: '2026-12-07T11:06:38Z'
 labels:
   - sentinel
   - d1
@@ -17,6 +17,7 @@ documentation:
   - >-
     backlog/decisions/decision-32 -
     Work-continues-in-environment-B-A-stays-the-reference-and-the-suite-must-pass-in-both-until-TASK-26.md
+priority: low
 type: chore
 ordinal: 26000
 ---

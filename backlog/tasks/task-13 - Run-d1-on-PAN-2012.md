@@ -16,6 +16,7 @@ dependencies:
   - TASK-12
   - TASK-25
   - TASK-22
+priority: high
 type: task
 ordinal: 13000
 ---
