@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-05T11:13:40Z'
-updated_date: '2026-12-08T11:00:00Z'
+updated_date: '2026-12-08T11:01:13Z'
 labels:
   - d1
   - track-both
@@ -29,6 +29,9 @@ documentation:
   - >-
     backlog/decisions/decision-68 -
     q13-GS-09-deception-stays-in-the-question-set-but-has-weight-0-in-the-alert-rule-and-its-answer-is-shown-to-the-reviewer-as-context.md
+  - >-
+    backlog/decisions/decision-69 -
+    Two-overlapping-question-pairs-q03-and-q11-q05-and-q10-each-count-once-in-the-alert-score-as-the-larger-of-the-pair.md
 priority: high
 type: task
 ordinal: 25000
@@ -76,4 +79,6 @@ d1 answers one question at a time, and the taxonomy (docs/grooming-taxonomy.md, 
 2026-12-07 second alignment review (before the PR): decision-67's window claim corrected; rule page clarified (strategy shares, calibration not additive, weights keyed by id, age lifts background, no-booster ablation measures the sting artifact, ablations never change the rule, single-author reporting per decision-56). David chose: realistic alert-alone probe with one revision before test; keep the rule and have TASK-15 report false-positive rates by chat length; uncovered checks (weight sensitivity, GS-01 count) noted only, no new task.
 
 2026-12-08 (David, from Yai's PR 31 review): q13 weight 0, shown to the reviewer as context (decision-68). docs/alert-rule.md updated; maximum score now 5.3 / 3.18.
+
+2026-12-08, from the PR 31 review (Yai and David): q03/q11 and q05/q10 can answer yes on the same evidence, because GS-01 implicit and GS-07, and GS-03 and GS-06 implicit, overlap in the taxonomy. The rule should not count one piece of evidence twice, so each pair counts once as the larger of the two (decision-69), and the per-strategy breakdown (AC #6) shows the uncounted answer as overlapping.
 <!-- SECTION:NOTES:END -->

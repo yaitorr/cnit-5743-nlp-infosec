@@ -18,10 +18,13 @@ any d1 test result is seen (TASK-13 AC #2), and TASK-13 applies it unchanged. Po
 ## The score
 
 ```
-score = sum over questions q of  w_q * p_q * g
+score = sum over terms t of  w_t * p_t * g
 g     = c + (1 - c) * p_age          (p_age = p for q01, the age-evidence question)
 c     = 0.6
 ```
+
+Each question is one term, except two overlapping pairs, which each form one term that takes the larger of the
+pair: `max(p_q03, p_q11)` and `max(p_q05, p_q10)`, weighted 0.3 (decision-69).
 
 | Role (decision-26) | Questions | Weight `w_q` |
 |---|---|---|
@@ -32,7 +35,7 @@ c     = 0.6
 | Context-only, shown to the reviewer: deception (GS-09, decision-68) | q13 | 0 |
 | Booster: age evidence (decision-27) | q01 | enters only through `g` |
 
-The highest possible score is 5.3 with clear age evidence and 3.18 without. The score is not a probability.
+The highest possible score is 4.7 with clear age evidence and 2.82 without. The score is not a probability.
 TASK-17 calibrates it before decision-52's cuts (0.02 at k = 50, 0.04 at k = 25) are applied. Calibration
 (isotonic or Platt) is not additive, so the calibrated score does not split into the contributions below; the
 contributions explain the uncalibrated score.
@@ -50,10 +53,16 @@ lower an alert.
 
 ### Why this shape (decision-65)
 
-- **Each strategy's share is exact.** The score is a sum, so each question's term is its contribution, and a
+- **Each strategy's share is exact.** The score is a sum, so each term is its contribution, and a
   strategy's share is the sum of its questions' terms (GS-01 = q02 + q03, GS-04 = q06 + q07, GS-06 = q09 + q10,
   GS-10 = q14 + q15; every other strategy has one question). So the analysis shows which strategies drove the
-  score (AC #6). The part each term gains from age, `w_q * p_q * (1 - c) * p_age`,
+  score (AC #6). A pair's term goes to the question that gave the larger answer; the other is shown as
+  "overlaps q.., not counted", so the reviewer sees both answers but one piece of evidence counts once.
+- **Overlapping pairs count once (decision-69).** q03 (GS-01 implicit, asking when the child is alone) and q11
+  (GS-07, asking the child to be alone), and q05 (GS-03, the relationship is special) and q10 (GS-06 implicit,
+  secrecy as what makes it special), can answer yes on the same message because their taxonomy entries overlap
+  (Yai's PR 31 review). Adding both would count one piece of evidence twice. Taking the larger keeps the signal
+  without the double count; TASK-13 tests sharper wording for these pairs before it freezes. The part each term gains from age, `w_q * p_q * (1 - c) * p_age`,
   can be shown on its own.
 - **No dilution.** Weights are not divided by their total, so one weighted signal counts the same however many
   questions there are.
