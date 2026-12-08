@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-08T10:03:17Z'
-updated_date: '2026-12-08T21:55:32Z'
+updated_date: '2026-12-08T22:00:13Z'
 labels:
   - track-policy
 milestone: m-3
@@ -64,4 +64,6 @@ The brief: compare sexual grooming with extremist recruitment in game chat (shar
 Created 2026-12-08 by Claude Code at David's request, from TASK-30's alignment review: the brief asks for this and no task covered it.
 
 2026-12-08: plan checked by an alignment reviewer; David accepted all eight recommendations (decisions 85 and 86). Claude Code writes the page at David's direction. Proposed brief edit (needs a team member's approval in this task's PR, decision-55): section 'Beyond sexual grooming', point 'Adapting to new harms'. Now: 'only writing new questions for d1'. Contradiction: d1's questions cannot be checked without labelled cases either. New wording: 'd1 needs only new questions to run, but labelled cases to check them.'
+
+2026-12-08: draft page docs/extremism-and-dataset-gap.md, written by Claude Code at David's direction, adversarially reviewed and fixed. David confirmed the details the page fills in: retention for the life of the IRB approval with yearly review and destruction at its end; an outside board (child safety, civil liberties, counter-extremism) that can stop collection; a third annotator for ties; donor withdrawal before analysis; no re-contact; one extremism code per divergent indicator; abuse material removed at the platform and the researchers' copy destroyed if any is found later; the extremism-only-with-grooming alert left as an open question for the report. Open: whether cases already reported to NCMEC can enter the dataset. EU law (DSA Art. 18, TCO scope) still to verify against the texts before the report.
 <!-- SECTION:NOTES:END -->
