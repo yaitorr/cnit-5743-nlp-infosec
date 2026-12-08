@@ -4,7 +4,7 @@ title: Run d1 on PAN-2012
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-08T19:46:00Z'
+updated_date: '2026-12-08T19:51:41Z'
 due_date: '2026-12-14'
 labels:
   - d1
@@ -34,6 +34,7 @@ First early-detection results for the typed-question decision model, on the same
 - [ ] #1 Per-question probabilities saved for every evaluated prefix (private results only)
 - [ ] #2 The alert rule from TASK-25 is applied unchanged, and it was fixed before any test result was seen
 - [ ] #3 Same split and threshold-setting protocol as Sentinel; aggregate results committed under results/
+- [ ] #4 A stopped d1 run resumes where it left off, losing at most the conversation in progress: each finished conversation's per-question answers (prefixes 1 to 50) are saved under results/private/ before the next starts, a restart rebuilds TASK-35's order and skips saved ids, and a test on synthetic data stops a run and checks the resumed output matches an uninterrupted one
 <!-- AC:END -->
 
 ## Definition of Done

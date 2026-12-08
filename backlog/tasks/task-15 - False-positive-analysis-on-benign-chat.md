@@ -4,7 +4,7 @@ title: False-positive analysis on benign chat
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-08T19:46:00Z'
+updated_date: '2026-12-08T19:51:41Z'
 due_date: '2026-12-15'
 labels:
   - bias
@@ -39,6 +39,7 @@ Bias focus area: which harmless conversations trip each detector? CONDA adds Dot
 - [ ] #3 Slang-heavy versus standard-English comparison with a stated grouping method
 - [ ] #4 Failure patterns described qualitatively without quoting raw chat; results aggregate only
 - [ ] #5 A CONDA loader implementing the DatasetLoader protocol (decision-1), with a smoke test that runs only when the data is present, like the PAN-2012 one
+- [ ] #6 A stopped d1 run on CONDA resumes where it left off, losing at most the conversation in progress: each finished conversation is saved under results/private/ before the next starts, a restart rebuilds CONDA's own hash order and skips saved ids, and a test on synthetic data stops a run and checks the resumed output matches an uninterrupted one
 <!-- AC:END -->
 
 ## Definition of Done
