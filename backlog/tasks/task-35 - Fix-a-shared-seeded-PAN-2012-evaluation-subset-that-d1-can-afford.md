@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-08T15:05:34Z'
-updated_date: '2026-12-08T19:46:01Z'
+updated_date: '2026-12-08T20:15:48Z'
 due_date: '2026-12-09'
 labels:
   - track-tech
@@ -57,4 +57,6 @@ d1 answers every question on every prefix of a conversation, and its cost grows 
 2026-12-08 (agent, at Yai's direction via the TASK-11 session): TASK-11's side of the evaluation-set dimension lives in draft PR #37 (branch yai/task-11-sentinel-pan2012); its sweep format is SweepFile, Grid and SweepRow in src/grooming_eval/evaluation.py. This branch does not edit TASK-11 or that module. Any change here that TASK-11 needs (subset definition, the 50-message cap, the validation-negative sample for subset thresholds) goes to the TASK-11 session or into this task's PR description with a link to PR #37.
 
 2026-12-08 (Yai, schedule): due the morning of 2026-12-09. TASK-13 cannot start until this helper gives it the order, and every hour after that comes off the PAN-2012 sample.
+
+2026-12-08 (agreed with the TASK-11 session): tests/test_eval_subset.py and PR 37's tests/test_hash_order.py both test hash_order. Whichever of the two PRs merges second moves this task's hash_order tests (known answer with a non-ASCII id, input order, permutation, nesting, repeat, salts, not id order) into tests/test_hash_order.py and drops the overlapping ones there.
 <!-- SECTION:NOTES:END -->
