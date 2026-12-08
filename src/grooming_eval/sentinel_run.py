@@ -11,6 +11,7 @@ Pure functions, testable without Sentinel installed (TASK-11):
   every configuration is evaluated from one scoring pass.
 """
 
+import json
 import math
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
@@ -33,6 +34,10 @@ transforms TASK-11 uses (``clip_like_sentinel`` and the identity) are."""
 
 CACHE_KIND = "sentinel-log-ratios"
 CACHE_SCHEMA = 1
+REQUIRED_PROVENANCE = frozenset({"carve_out_salt", "carve_out_share", "encoder_revision", "top_k"})
+"""Settings a cache must record and a reader must check (decision-81): a cache scored under
+another carve-out carries split tags that no longer match, and one scored under another encoder
+or ``top_k`` answers a different question."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -106,7 +111,9 @@ def write_cache(
     """Write the cache with ``private_io.write_records`` (kind ``CACHE_KIND``, ``CACHE_SCHEMA``);
     return how many records. ``provenance`` records the encoder revision, Sentinel commit,
     ``top_k``, index ratio and seed, and the carve-out salt. A NaN raises, naming the conversation.
-    Infinite log ratios are written as the strings ``"inf"`` and ``"-inf"`` (JSON has none)."""
+    Infinite log ratios are written as the strings ``"inf"`` and ``"-inf"`` (JSON has none).
+    Raises ``ValueError`` if ``provenance`` lacks any of ``REQUIRED_PROVENANCE``."""
+    _require(provenance, "provenance")
     return write_records(
         map(_to_json, records),
         path,
@@ -118,11 +125,30 @@ def write_cache(
 
 
 @contextmanager
-def read_cache(path: Path) -> Iterator[tuple[Mapping[str, object], Iterator[CachedConversation]]]:
-    """``with read_cache(p) as (provenance, records):``. The file closes when the block ends, even
-    if the records were not all read. Raises on another kind of file or an unknown schema."""
+def read_cache(
+    path: Path, *, expect: Mapping[str, object]
+) -> Iterator[tuple[Mapping[str, object], Iterator[CachedConversation]]]:
+    """``with read_cache(p, expect=...) as (provenance, records):``, streaming.
+
+    Raises ``ValueError`` on another kind of file, an unknown schema, or a provenance that differs
+    from ``expect`` on any of its keys (decision-81). ``expect`` must name every key in
+    ``REQUIRED_PROVENANCE``; it is compared as JSON reads it back, so a tuple matches the list the
+    file holds. The file closes when the block ends, even if the records were not all read.
+    """
+    _require(expect, "expect")
+    expected = json.loads(json.dumps(dict(expect)))
     with read_records(path, kind=CACHE_KIND, schema=CACHE_SCHEMA) as (provenance, rows):
+        missing = object()
+        if differing := sorted(k for k, v in expected.items() if provenance.get(k, missing) != v):
+            found = {k: provenance.get(k) for k in differing}
+            wanted = {k: expected[k] for k in differing}
+            raise ValueError(f"{path}: provenance {found} differs from the expected {wanted}")
         yield provenance, map(_from_json, rows)
+
+
+def _require(provenance: Mapping[str, object], name: str) -> None:
+    if missing := sorted(REQUIRED_PROVENANCE - provenance.keys()):
+        raise ValueError(f"{name} lacks {missing}, which every cache records (decision-81)")
 
 
 def scored(record: CachedConversation, setting: SentinelConfiguration) -> ScoredConversation:

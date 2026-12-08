@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-08T20:15:02Z'
+updated_date: '2026-12-08T20:23:59Z'
 labels:
   - sentinel
   - experiment
@@ -44,6 +44,9 @@ documentation:
   - >-
     backlog/decisions/decision-80 -
     The-validation-carve-out-and-the-evaluation-subset-draw-with-one-salted-hash-rule-hash_order-a-carve-out-groups-key-is-its-smallest-conversation-id.md
+  - >-
+    backlog/decisions/decision-81 -
+    Leakage-counts-short-chats-only-as-exact-repeats-the-near-threshold-tolerance-is-set-per-configuration-the-sweeps-meta-is-typed-and-a-cache-is-read-only-under-its-expected-provenance.md
 priority: high
 type: task
 ordinal: 11000
@@ -133,4 +136,6 @@ Still open in TASK-35: which threshold each comparison row uses (clarifying deci
 2026-12-08 (agent, at Yai's direction, from TASK-35): decision-78 accepted (lands with TASK-35's PR). Subset rows get their own threshold per configuration and max_fpr, chosen on all realized validation negatives capped at 50 messages and applied to every slice (decision-75); full-split rows keep the whole carve-out's uncapped threshold (decision-72). Every Sentinel sweep row carries a full/subset label; when the label enters SweepRow is still Yai's call (recommendation: once TASK-13 has realized the ids).
 
 2026-12-08, layers 2-3 (agent wrote the tests and implementation at Yai's direction): tests for every contract, revised after an adversarial quality review; implementation passes in the default environment and in A and B. Yai settled decision-79 (element-wise transforms; a slice missing a class raises; the full/subset label enters the sweep after TASK-13) and decision-80 (one hash rule, hash_order, shared with TASK-35's subset; carve-out SALT v2; a group's key is its smallest id). Code and architectural reviews applied: shared private_io.write_records/read_records/replacing (gzipped strict JSON lines, kind+schema+provenance header, atomic replace) for every per-conversation file, TASK-13's included; one is_private rule; infinite thresholds encoded in the sweep; IndexTexts and CarveOut redacted in pytest output; sweep refactored (slice membership hoisted, explicit metric fields). Open for Yai at the layer-3 checkpoint: the leakage check's cost on short chats (n_below_min_length), where near_tolerance lives (per grid vs per configuration), the sweep key's shape for TASK-18's two-stage cascade, slices as a sweep parameter for TASK-15, a typed sweep meta, cache provenance checks on read, and the blank-author rule in has_multiple_authors.
+
+2026-12-08 (agent, at Yai's direction): Yai agreed to all seven layer-3 review recommendations, recorded as decision-81. It supersedes two points of the checkpoint-1 grid note above: near_tolerance is now a per-configuration sweep argument recorded in every row (not a Grid field), and the leakage check counts short chats only as exact repeats (n_short_equal). The cascade's row key (TASK-18) and TASK-15's slices are left to those tasks. PAN-2012 has no blank authors (0 of 2,952,959 messages).
 <!-- SECTION:NOTES:END -->

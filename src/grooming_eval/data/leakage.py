@@ -22,16 +22,17 @@ Codes = tuple[int, ...]
 class LeakageCounts:
     """Counts only, safe to commit. Drop counts are (negatives, positives) of the index side.
 
-    Each index-side chat is counted once: in ``n_equal`` if it equals any test chat, else in
-    ``n_containing`` if it contains one, else in ``n_contained``; ``n_below_min_length`` only if
-    it matches nothing long enough. An empty chat counts nowhere.
+    Each dropped chat is counted once: in ``n_equal`` if it equals any test chat, else in
+    ``n_containing`` if it contains one, else in ``n_contained``. ``n_short_equal`` counts chats
+    too short to drop that exactly repeat a test chat (decision-81); a short chat merely inside a
+    longer one is not counted. An empty chat counts nowhere.
     """
 
     min_length: int
     n_equal: tuple[int, int]  # sequence equals a test chat's
     n_containing: tuple[int, int]  # contains a test chat's sequence, not equal
     n_contained: tuple[int, int]  # is contained in a test chat's sequence, not equal
-    n_below_min_length: tuple[int, int]  # would match, but the shorter has < min_length messages
+    n_short_equal: tuple[int, int]  # 1..min_length-1 messages, equal to a test chat: kept
     # Distinct message texts of the index-side chats kept after the drop (decision-73), before
     # index_texts drops decoys' lines and Sentinel downsamples negatives: an upper bound on what
     # the index itself shares.
@@ -50,10 +51,12 @@ def leakage(
 
     An index-side chat is dropped when its message-text sequence equals, contains, or is contained
     in a test chat's as a contiguous run, and the shorter of the two has at least ``min_length``
-    messages, so a one-line "hi" or an empty chat matches nothing. Runs are found from each chat's
-    rarest message, not by comparing all pairs (see ``_runs``). Shared-text counts are over the
-    distinct texts left on the index side after the drop. Raises ``ValueError`` unless the three
-    inputs are ``Split.TRAIN``, ``Split.VALIDATION`` and ``Split.TEST`` respectively.
+    messages, so a one-line "hi" or an empty chat is never dropped. Runs are found from each chat's
+    rarest message, not by comparing all pairs (see ``_runs``); shorter chats are only looked up
+    for exact repeats, which is where nearly all the cost of finding runs would go (decision-81).
+    Shared-text counts are over the distinct texts left on the index side after the drop. Raises
+    ``ValueError`` unless the three inputs are ``Split.TRAIN``, ``Split.VALIDATION`` and
+    ``Split.TEST`` respectively.
     """
     index_side = tuple(only(Split.TRAIN, index_side))
     validation = tuple(only(Split.VALIDATION, validation))
@@ -63,30 +66,32 @@ def leakage(
     index_codes = [_encode(c, code_of) for c in index_side]
     test_codes = [_encode(c, code_of) for c in test]
 
-    # For each index chat, the length of every test chat it shares a contiguous run with.
+    # For each index chat, the length of every test chat it shares a contiguous run with. The
+    # shorter chat of a pair is always the needle, so needles shorter than min_length are skipped:
+    # they could never cause a drop.
     partners: defaultdict[int, list[int]] = defaultdict(list)
-    for i, t in _runs(index_codes, test_codes):  # index chat inside (or equal to) a test chat
+    for i, t in _runs(index_codes, test_codes, min_length):  # index chat inside a test chat
         partners[i].append(len(test_codes[t]))
-    for t, i in _runs(test_codes, index_codes):  # test chat inside an index chat
+    for t, i in _runs(test_codes, index_codes, min_length):  # test chat inside an index chat
         partners[i].append(len(test_codes[t]))
 
     tallies: Counter[tuple[str, bool]] = Counter()  # (bucket, label) -> index-side chats
-    drop = set()
     for i, lengths in partners.items():
         n = len(index_codes[i])
-        long_enough = [m for m in lengths if min(n, m) >= min_length]
         # A run of the same length as the chat it sits in is the whole chat: equal.
-        if not long_enough:
-            bucket = "below"
-        elif n in long_enough:
+        if n in lengths:
             bucket = "equal"
-        elif min(long_enough) < n:
+        elif min(lengths) < n:
             bucket = "containing"
         else:
             bucket = "contained"
-        if bucket != "below":
-            drop.add(index_side[i].id)
         tallies[bucket, index_side[i].label] += 1
+    drop = {index_side[i].id for i in partners}
+
+    short_tests = {codes for codes in test_codes if 0 < len(codes) < min_length}
+    for codes, conversation in zip(index_codes, index_side, strict=True):
+        if 0 < len(codes) < min_length and codes in short_tests:
+            tallies["short_equal", conversation.label] += 1
 
     kept = {m.text for c in index_side if c.id not in drop for m in c.messages}
     return frozenset(drop), LeakageCounts(
@@ -94,7 +99,7 @@ def leakage(
         n_equal=(tallies["equal", False], tallies["equal", True]),
         n_containing=(tallies["containing", False], tallies["containing", True]),
         n_contained=(tallies["contained", False], tallies["contained", True]),
-        n_below_min_length=(tallies["below", False], tallies["below", True]),
+        n_short_equal=(tallies["short_equal", False], tallies["short_equal", True]),
         n_texts_shared_validation=len(kept & _texts(validation)),
         n_texts_shared_test=len(kept & _texts(test)),
     )
@@ -108,9 +113,11 @@ def _texts(conversations: Sequence[Conversation]) -> set[str]:
     return {m.text for c in conversations for m in c.messages}
 
 
-def _runs(needles: Sequence[Codes], haystacks: Sequence[Codes]) -> Iterator[tuple[int, int]]:
-    """Every ``(needle, haystack)`` pair where the needle is a contiguous run of the haystack
-    (equal included), each pair once. Empty needles match nothing.
+def _runs(
+    needles: Sequence[Codes], haystacks: Sequence[Codes], min_length: int
+) -> Iterator[tuple[int, int]]:
+    """Every ``(needle, haystack)`` pair where the needle, at least ``min_length`` messages long,
+    is a contiguous run of the haystack (equal included), each pair once.
 
     Each needle is looked up from its rarest message: a needle with a message no haystack has is
     ruled out at once, and otherwise only the places holding that message are checked. On
@@ -122,7 +129,7 @@ def _runs(needles: Sequence[Codes], haystacks: Sequence[Codes]) -> Iterator[tupl
         for position, code in enumerate(codes):
             places[code].append((h, position))
     for n, needle in enumerate(needles):
-        if not needle or any(code not in places for code in needle):
+        if len(needle) < max(min_length, 1) or any(code not in places for code in needle):
             continue
         offset = min(range(len(needle)), key=lambda k: len(places[needle[k]]))
         found = set()

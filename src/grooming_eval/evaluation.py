@@ -16,8 +16,9 @@ Nothing here reads text, and nothing written from it carries ids or dataset orde
 
 import json
 import math
-from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import asdict, dataclass
+import re
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from dataclasses import asdict, dataclass, fields
 from enum import StrEnum
 from pathlib import Path
 from types import MappingProxyType
@@ -25,6 +26,8 @@ from typing import NamedTuple
 
 from grooming_eval.data import Split, only
 from grooming_eval.data.base import MIN_MESSAGES
+from grooming_eval.data.leakage import LeakageCounts
+from grooming_eval.data.validation import CarveOutCounts
 from grooming_eval.harness import ScoredConversation, first_flag
 from grooming_eval.metrics import detection_curve, latency_f1, p_from_anchor, threshold_at_fpr
 from grooming_eval.private_io import is_private, replacing
@@ -86,15 +89,14 @@ class Grid:
 
     The latency penalty is given by its anchor ``m`` (the message at which a flag earns half
     credit), and ``p = p_from_anchor(m)``: 15 is decision-53's, 90 is Vogt's ``ln(3)/89``.
-    ``near_tolerance`` is how close a conversation's highest score may sit to the threshold before
-    its flag is counted as decided by batch noise (10 x noise_floor, decision-35).
+    Nothing here is in a detector's score units; the near-threshold tolerance, which is, is a
+    ``sweep`` argument (decision-81).
     """
 
     max_fprs: tuple[float, ...]
     p_anchors: tuple[int, ...]
     max_messages: int
     slices: tuple[Slice, ...]
-    near_tolerance: float
 
     def __post_init__(self) -> None:
         # A grid is fixed before the run; a malformed one would give silently odd rows.
@@ -104,8 +106,6 @@ class Grid:
                 raise ValueError(f"{name} must be non-empty without repeats, got {values}")
         if self.max_messages < 1:
             raise ValueError(f"max_messages must be at least 1, got {self.max_messages}")
-        if not self.near_tolerance >= 0:  # also refuses NaN
-            raise ValueError(f"near_tolerance must be at least 0, got {self.near_tolerance}")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -124,6 +124,7 @@ class SweepRow:
     p: float
     slice: Slice
     threshold: float
+    near_tolerance: float  # in this configuration's score units; see n_near_*
     selection_n_flagged: int
     selection_n_negatives: int
     validation_n_flagged: int
@@ -160,8 +161,15 @@ def sweep(
     validation: Sequence[ScoredConversation],
     test: Sequence[ScoredConversation],
     grid: Grid,
+    *,
+    near_tolerance: float,
 ) -> tuple[list[SweepRow], list[SweepCurve]]:
     """Every row and curve of ``grid`` for one configuration.
+
+    ``near_tolerance`` is how close a conversation's highest score may sit to the threshold before
+    its flag is counted as one batch noise could flip. It is in this configuration's score units,
+    so each configuration passes its own (for Sentinel, 10 x noise_floor, decision-35; approximate
+    for skewness) and every row records it (decision-81).
 
     For each ``max_fpr``: one threshold from ``threshold_at_fpr(selection_negatives(validation))``,
     applied unchanged to every slice of ``test`` (decision-75); ``latency_f1`` at each anchor's
@@ -170,6 +178,8 @@ def sweep(
     negatives (decision-79). Rows come out in grid order (``max_fpr``, then anchor, then
     slice; curves ``max_fpr`` then slice), never in conversation order.
     """
+    if not (math.isfinite(near_tolerance) and near_tolerance >= 0):
+        raise ValueError(f"near_tolerance must be finite and at least 0, got {near_tolerance}")
     test = list(only(Split.TEST, test))
     negatives = selection_negatives(validation)
     # Which records each slice holds does not depend on the threshold: decided once.
@@ -198,7 +208,7 @@ def sweep(
                 [test_maxima[i] for i in members],
                 validation_maxima[slice_],
                 point.threshold,
-                grid.near_tolerance,
+                near_tolerance,
             )
             results[slice_] = result
             curve = detection_curve(
@@ -229,6 +239,7 @@ def sweep(
                         p=p,
                         slice=slice_,
                         threshold=point.threshold,
+                        near_tolerance=near_tolerance,
                         selection_n_flagged=point.n_flagged,
                         selection_n_negatives=point.n_negatives,
                         validation_n_flagged=result.validation_n_flagged,
@@ -286,43 +297,118 @@ class _SliceResult(NamedTuple):
         )
 
 
+ID_LIKE_KEYS = frozenset({"id", "ids", "conversation_id", "conversation_ids", "author", "authors"})
+
+Setting = str | int | float
+"""A pin or setting value: one scalar, never a list, so no list of ids can ride along."""
+
+TOKEN = re.compile(r"[A-Za-z0-9_.:/+-]{1,64}")
+"""Every string in ``SweepMeta`` (keys, settings, names, the salt) must be one short token: no
+spaces or commas, so neither chat text nor a joined list of ids fits. A single id-shaped token
+cannot be told from a setting; that residue is accepted (decision-81)."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ReportedPoint:
+    """An operating point the report quotes, for example clipped skewness at a 5% target."""
+
+    configuration: Configuration
+    max_fpr: float
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SweepMeta:
+    """What a reader needs to trust and reproduce the sweep, built only from counts and scalars.
+
+    Typed rather than a free-form mapping, so nothing but these fields can reach the committed file
+    (decisions 40 and 81): ``pins`` (environment, encoder revision, Sentinel commit, versions) and
+    ``settings`` (``top_k``, the index ratio and seed, the leakage minimum, ...) hold one scalar per
+    str key, and no key may be id-like. ``leakage`` is ``None`` for a detector without an index
+    (d1). Annotations are not enforced by Python, so ``check_meta`` checks every leaf, here and
+    again in ``write_sweep`` (the dicts could be changed in between). Not hashable: it holds dicts.
+    """
+
+    dataset: str
+    pins: Mapping[str, Setting]
+    settings: Mapping[str, Setting]
+    carve_out: CarveOutCounts
+    leakage: LeakageCounts | None
+    reported: tuple[ReportedPoint, ...]
+
+    def __post_init__(self) -> None:
+        check_meta(self)
+
+
+def check_meta(meta: SweepMeta) -> None:
+    """Raise ``ValueError`` unless ``meta`` holds only its own types, counts and short tokens."""
+    reported = meta.reported if isinstance(meta.reported, tuple) else None
+    if (
+        not isinstance(meta.carve_out, CarveOutCounts)
+        or not (meta.leakage is None or isinstance(meta.leakage, LeakageCounts))
+        or reported is None
+        or not all(isinstance(p, ReportedPoint) for p in reported)
+        or not all(isinstance(p.configuration, Configuration) for p in reported)
+    ):
+        raise ValueError("meta's counts and reported points must be of their own types")
+    for name in ("pins", "settings"):
+        mapping = getattr(meta, name)
+        if found := sorted(str(k) for k in mapping if k in ID_LIKE_KEYS):
+            raise ValueError(f"{name} holds id-like keys {found}; the sweep carries no ids")
+        if bad := sorted(str(k) for k, v in mapping.items() if not isinstance(v, Setting)):
+            raise ValueError(f"{name} values must be one str, int or float each: {bad}")
+    for where, leaf in _leaves(asdict(meta), "meta"):
+        if isinstance(leaf, str) and not TOKEN.fullmatch(leaf):
+            raise ValueError(f"{where}: strings in meta must be short tokens ({TOKEN.pattern})")
+        if not isinstance(leaf, str | int | float | None):
+            raise ValueError(f"{where}: meta holds a {type(leaf).__name__}")
+
+
+def _leaves(value: object, where: str) -> Iterator[tuple[str, object]]:
+    """Every key (as a leaf of its own) and every scalar in a tree of dicts and lists. Keys must
+    be strings: JSON would turn any other key into one, so the meta would not read back equal."""
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if not isinstance(key, str):
+                raise ValueError(f"{where}: meta keys must be strings, not {type(key).__name__}")
+            yield f"{where} key", key
+            yield from _leaves(item, f"{where}.{key}")
+    elif isinstance(value, list | tuple):
+        for item in value:
+            if isinstance(item, str):  # count pairs are numbers; a list of strings is ids
+                raise ValueError(f"{where}: a list of strings in meta")
+            yield from _leaves(item, where)
+    else:
+        yield where, value
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SweepFile:
-    """The committed sweep (decision-39): counts and rates only, no ids, no text.
-
-    ``meta`` holds what a reader needs to trust and reproduce it: dataset, environment and pins,
-    the scoring settings, carve-out and leakage counts, index sizes, and ``reported``, the
-    operating points the report quotes (for example clipped skewness at 5%, with 1% alongside).
-    Format documented in ``docs/sweep-format.md``.
-    """
+    """The committed sweep (decision-39): counts and rates only, no ids, no text. Format
+    documented in ``docs/sweep-format.md``."""
 
     schema: int
     grid: Grid
-    meta: Mapping[str, object]
+    meta: SweepMeta
     rows: tuple[SweepRow, ...]
     curves: tuple[SweepCurve, ...]
 
 
-ID_LIKE_KEYS = frozenset({"id", "ids", "conversation_id", "conversation_ids", "author", "authors"})
-
-
 def write_sweep(sweep_file: SweepFile, path: Path) -> None:
     """Write ``sweep_file`` as indented JSON with ``allow_nan=False``. Refuses a path under a
-    ``private`` directory (the file is meant to be committed) and any key in ``ID_LIKE_KEYS`` at
-    any depth of ``meta``. An infinite threshold is written as ``"inf"`` or ``"-inf"``; any other
-    NaN or infinite value raises. The document is encoded first and written through
-    ``replacing``, so a refusal or a crash leaves no partial file.
+    ``private`` directory (the file is meant to be committed), and re-checks ``meta``. An infinite
+    threshold is written as ``"inf"`` or ``"-inf"``; any other NaN or infinite value raises. The
+    document is encoded first and written through ``replacing``, so a refusal or a crash leaves no
+    partial file.
 
     "Private" means a ``results/private`` or ``artifacts`` directory anywhere on the path, so the
     check holds for a path outside this checkout too."""
     if any(is_private(path, root=ancestor) for ancestor in path.absolute().parents):
         raise ValueError(f"{path} is in a private directory; the sweep is meant to be committed")
-    if found := _id_like_keys(sweep_file.meta):
-        raise ValueError(f"meta holds id-like keys {sorted(found)}; the sweep carries no ids")
+    check_meta(sweep_file.meta)
     document = {
         "schema": sweep_file.schema,
         "grid": asdict(sweep_file.grid),
-        "meta": sweep_file.meta,
+        "meta": asdict(sweep_file.meta),
         "rows": [asdict(row) | {"threshold": _number(row.threshold)} for row in sweep_file.rows],
         "curves": [asdict(curve) for curve in sweep_file.curves],
     }
@@ -350,7 +436,7 @@ def read_sweep(path: Path) -> SweepFile:
                 "slices": tuple(map(Slice, grid["slices"])),
             }
         ),
-        meta=document["meta"],
+        meta=_meta(document["meta"]),
         rows=tuple(
             SweepRow(**_labelled(row) | {"threshold": float(row["threshold"])})
             for row in document["rows"]
@@ -382,11 +468,24 @@ def _labelled(entry: dict) -> dict:
     }
 
 
-def _id_like_keys(value: object) -> set[str]:
-    """Keys in ``ID_LIKE_KEYS`` anywhere inside nested mappings and lists."""
-    if isinstance(value, Mapping):
-        found = {k for k in value if k in ID_LIKE_KEYS}
-        return found.union(*(_id_like_keys(v) for v in value.values()))
-    if isinstance(value, list | tuple):
-        return set().union(*(_id_like_keys(v) for v in value))
-    return set()
+def _meta(meta: dict) -> SweepMeta:
+    expected = {f.name for f in fields(SweepMeta)}
+    if meta.keys() != expected:
+        raise ValueError(f"meta has keys {sorted(meta)}, expected {sorted(expected)}")
+    leakage = meta["leakage"]
+    return SweepMeta(
+        dataset=meta["dataset"],
+        pins=meta["pins"],
+        settings=meta["settings"],
+        carve_out=_counts(CarveOutCounts, meta["carve_out"]),
+        leakage=None if leakage is None else _counts(LeakageCounts, leakage),
+        reported=tuple(
+            ReportedPoint(configuration=Configuration(**r["configuration"]), max_fpr=r["max_fpr"])
+            for r in meta["reported"]
+        ),
+    )
+
+
+def _counts[T](cls: type[T], values: dict) -> T:
+    """A counts dataclass as read: JSON turned its (negatives, positives) pairs into lists."""
+    return cls(**{k: tuple(v) if isinstance(v, list) else v for k, v in values.items()})

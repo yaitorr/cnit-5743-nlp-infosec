@@ -5,20 +5,25 @@ themselves come from ``grooming_eval.metrics``, tested on their own; what is tes
 conversations, thresholds and flags reach them.
 """
 
+import json
 import math
 from dataclasses import asdict, replace
 
 import pytest
 
 from grooming_eval.data import Split
+from grooming_eval.data.leakage import LeakageCounts
+from grooming_eval.data.validation import CarveOutCounts
 from grooming_eval.evaluation import (
     ID_LIKE_KEYS,
     SLICES,
     SWEEP_SCHEMA,
     Configuration,
     Grid,
+    ReportedPoint,
     Slice,
     SweepFile,
+    SweepMeta,
     flag_positions,
     in_flagged_slice,
     read_sweep,
@@ -121,18 +126,19 @@ def held_out_records():
     ]
 
 
+NEAR = 0.06  # 0.95 vs 0.9 and 0.85 vs 0.8 or 0.9 are within it; 0.99 vs 0.9 is not
+
 GRID = Grid(
     max_fprs=(0.1, 0.2),
     p_anchors=(15, 90),
     max_messages=LONG,
     slices=(Slice.FULL, Slice.FLAGGED),
-    near_tolerance=0.06,
 )
 
 
 @pytest.fixture(scope="module")
 def result():
-    return sweep(CONFIG, validation_set(), held_out_records(), GRID)
+    return sweep(CONFIG, validation_set(), held_out_records(), GRID, near_tolerance=NEAR)
 
 
 def row(rows, max_fpr, anchor, slice_):
@@ -250,22 +256,56 @@ def test_rows_and_curves_carry_no_ids(result):
 
 def test_the_test_side_must_be_test():
     with pytest.raises(ValueError, match="validation"):
-        sweep(CONFIG, validation_set(), validation_set(), GRID)
+        sweep(CONFIG, validation_set(), validation_set(), GRID, near_tolerance=NEAR)
 
 
 def test_a_slice_without_positives_stops_the_sweep():
     """decision-79: a slice with an empty class most likely means the wrong records were passed."""
     short_positives_only = [r for r in held_out_records() if r.label and len(r.scores) < LONG]
     with pytest.raises(ValueError, match="positive"):
-        sweep(CONFIG, validation_set(), [*short_positives_only, rec("n", [0.1] * LONG)], GRID)
+        sweep(
+            CONFIG,
+            validation_set(),
+            [*short_positives_only, rec("n", [0.1] * LONG)],
+            GRID,
+            near_tolerance=NEAR,
+        )
 
 
 def test_the_validation_side_must_be_validation():
     with pytest.raises(ValueError, match="test"):
-        sweep(CONFIG, held_out_records(), held_out_records(), GRID)
+        sweep(CONFIG, held_out_records(), held_out_records(), GRID, near_tolerance=NEAR)
 
 
 # --- The committed file ------------------------------------------------------------------------
+
+
+CARVE_OUT = CarveOutCounts(
+    share=0.2,
+    salt="test-salt",
+    n_groups=(20, 10),
+    n_validation_groups=(4, 2),
+    n_index_side=(16, 8),
+    n_validation=(4, 2),
+    largest_group=(1, 1),
+)
+LEAKAGE = LeakageCounts(
+    min_length=6,
+    n_equal=(1, 0),
+    n_containing=(0, 1),
+    n_contained=(0, 0),
+    n_short_equal=(2, 0),
+    n_texts_shared_validation=3,
+    n_texts_shared_test=5,
+)
+META = SweepMeta(
+    dataset="pan2012",
+    pins={"environment": "A", "encoder_revision": "abc"},
+    settings={"top_k": 5, "neg_to_pos_ratio": 10.0},
+    carve_out=CARVE_OUT,
+    leakage=LEAKAGE,
+    reported=(ReportedPoint(configuration=CONFIG, max_fpr=0.05),),
+)
 
 
 @pytest.fixture
@@ -274,7 +314,7 @@ def sweep_file(result):
     return SweepFile(
         schema=SWEEP_SCHEMA,
         grid=GRID,
-        meta={"dataset": "pan2012", "carve_out": {"n_validation": [4, 2]}, "reported": [0.05]},
+        meta=META,
         rows=tuple(rows),
         curves=tuple(curves),
     )
@@ -319,8 +359,6 @@ def test_an_infinite_threshold_survives_the_round_trip(tmp_path, sweep_file, thr
         pytest.param({"p_anchors": ()}, id="no-anchor"),
         pytest.param({"slices": (Slice.FULL, Slice.FULL)}, id="repeated-slice"),
         pytest.param({"max_messages": 0}, id="no-messages"),
-        pytest.param({"near_tolerance": -0.1}, id="negative-tolerance"),
-        pytest.param({"near_tolerance": math.nan}, id="nan-tolerance"),
     ],
 )
 def test_a_malformed_grid_is_refused(changes):
@@ -328,21 +366,108 @@ def test_a_malformed_grid_is_refused(changes):
         replace(GRID, **changes)
 
 
+@pytest.mark.parametrize("tolerance", [-0.1, math.nan, math.inf])
+def test_a_negative_or_nan_tolerance_is_refused(tolerance):
+    with pytest.raises(ValueError, match="near_tolerance"):
+        sweep(CONFIG, validation_set(), held_out_records(), GRID, near_tolerance=tolerance)
+
+
+def test_every_row_records_its_tolerance(result):
+    rows, _ = result
+    assert {r.near_tolerance for r in rows} == {NEAR}
+
+
 def test_a_private_path_is_refused(tmp_path, sweep_file):
     with pytest.raises(ValueError, match="private"):
         write_sweep(sweep_file, tmp_path / "results" / "private" / "sweep.json")
 
 
+def test_meta_round_trips_with_its_counts_types(tmp_path, sweep_file):
+    path = tmp_path / "sweep.json"
+    write_sweep(sweep_file, path)
+    back = read_sweep(path).meta
+    assert back == META
+    assert type(back.carve_out) is CarveOutCounts and type(back.leakage) is LeakageCounts
+
+
+def test_a_detector_without_an_index_has_no_leakage_counts(tmp_path, sweep_file):
+    without = replace(sweep_file, meta=replace(META, leakage=None))
+    path = tmp_path / "sweep.json"
+    write_sweep(without, path)
+    assert read_sweep(path).meta.leakage is None
+
+
 @pytest.mark.parametrize("key", sorted(ID_LIKE_KEYS))
-def test_id_like_keys_in_meta_are_refused_at_any_depth(tmp_path, sweep_file, key):
-    nested = replace(sweep_file, meta={"leakage": {"counts": [{key: "x"}]}})
+@pytest.mark.parametrize("field", ["pins", "settings"])
+def test_id_like_keys_are_refused_in_pins_and_settings(key, field):
     with pytest.raises(ValueError, match=key):
-        write_sweep(nested, tmp_path / "sweep.json")
+        replace(META, **{field: {key: "x"}})
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        pytest.param({"dataset": ["c1", "c2"]}, id="ids-as-dataset"),
+        pytest.param({"leakage": replace(LEAKAGE, n_equal=["c1", "c2"])}, id="ids-in-counts"),
+        pytest.param(
+            {"reported": (ReportedPoint(configuration=CONFIG, max_fpr=["c9"]),)},
+            id="ids-as-a-rate",
+        ),
+        pytest.param({"settings": {"ids_csv": "c1,c2,c3"}}, id="joined-ids"),
+        pytest.param({"dataset": "some chat text"}, id="text-with-spaces"),
+        pytest.param({"settings": {1: 5}}, id="non-str-key"),
+        pytest.param({"carve_out": {"n_validation": [4, 2]}}, id="untyped-counts"),
+    ],
+)
+def test_meta_refuses_anything_but_counts_and_short_tokens(changes):
+    """Python does not enforce annotations, so every leaf is checked (decision-81)."""
+    with pytest.raises(ValueError):
+        replace(META, **changes)
+
+
+def test_meta_changed_after_it_was_checked_is_refused_at_write(tmp_path, sweep_file):
+    meta = replace(META, settings={"top_k": 5})
+    meta.settings["dropped"] = ["c1", "c2"]  # the dict is still mutable after construction
+    with pytest.raises(ValueError, match="dropped"):
+        write_sweep(replace(sweep_file, meta=meta), tmp_path / "sweep.json")
     assert not (tmp_path / "sweep.json").exists()
 
 
+@pytest.mark.parametrize(
+    "settings",
+    [
+        pytest.param({"top_k": 5, "ratio": 10.0}, id="int-and-float"),
+        pytest.param({"normalize": True}, id="bool"),
+        pytest.param({}, id="empty"),
+    ],
+)
+def test_meta_values_keep_their_types_through_the_round_trip(tmp_path, sweep_file, settings):
+    meta = replace(META, settings=settings, reported=())
+    path = tmp_path / "sweep.json"
+    write_sweep(replace(sweep_file, meta=meta), path)
+    back = read_sweep(path).meta
+    assert back == meta
+    assert [type(v) for v in back.settings.values()] == [type(v) for v in settings.values()]
+
+
+def test_a_meta_with_unknown_keys_is_refused_on_read(tmp_path, sweep_file):
+    path = tmp_path / "sweep.json"
+    write_sweep(sweep_file, path)
+    document = json.loads(path.read_text())
+    document["meta"]["extra"] = 1
+    path.write_text(json.dumps(document))
+    with pytest.raises(ValueError, match="extra"):
+        read_sweep(path)
+
+
+def test_a_list_cannot_ride_along_in_settings():
+    """One scalar per key: a list of ids under an innocent name is refused too."""
+    with pytest.raises(ValueError, match="dropped"):
+        replace(META, settings={"dropped": ["c1", "c2"]})
+
+
 def test_nan_is_refused(tmp_path, sweep_file):
-    bad = replace(sweep_file, meta={"x": math.nan})
+    bad = replace(sweep_file, meta=replace(META, settings={"x": math.nan}))
     with pytest.raises(ValueError):
         write_sweep(bad, tmp_path / "sweep.json")
     assert not (tmp_path / "sweep.json").exists()  # json.dump writes in chunks

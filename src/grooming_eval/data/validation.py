@@ -60,8 +60,10 @@ def carve_out(train: Iterable[Conversation], *, share: float = VALIDATION_SHARE)
     """Re-tag ``share`` of train's author groups, per label, as ``Split.VALIDATION`` (decision-80).
 
     1. Join conversations that share any author (union-find over author ids). A blank author id
-       joins nothing: it means "unknown", not one person. A conversation with no messages is its
-       own group.
+       joins nothing: it means "unknown", not one person. (``has_multiple_authors`` counts a blank
+       author as one; PAN-2012 has none in 2,952,959 messages, counted 2026-12-08, so the two
+       rules agree there. Check before reusing this on another dataset.) A conversation with no
+       messages is its own group.
     2. A group is positive if any of its conversations is positive.
     3. Within positive groups and within negative groups separately, rank groups by
        ``hash_order(SALT, keys)``, where a group's key is its smallest conversation id, and take

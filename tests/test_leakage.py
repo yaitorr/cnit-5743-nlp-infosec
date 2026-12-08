@@ -8,6 +8,8 @@ from dataclasses import asdict
 
 import pytest
 from fakes import make_conversation
+from hypothesis import given
+from hypothesis import strategies as st
 
 from grooming_eval.data import Split
 from grooming_eval.data.base import MIN_MESSAGES
@@ -67,22 +69,27 @@ def test_order_matters():
     assert drop == frozenset()
 
 
-def test_a_match_shorter_than_the_minimum_is_counted_not_dropped():
-    """A five-message run (or a one-line "hi") is not evidence of a copied chat."""
+def test_a_short_exact_repeat_is_counted_not_dropped():
+    """decision-81: a five-message chat repeated verbatim is counted; one merely sitting inside a
+    longer chat (or a one-line "hi" inside thousands) is neither dropped nor counted."""
     five = SIX[:5]
     drop, counts = run(
         [index_chat("eq", five), index_chat("in", ["x", *five, "y"], label=True)],
         [held_out("t", five)],
     )
     assert drop == frozenset()
-    assert counts.n_below_min_length == (1, 1)
+    assert counts.n_short_equal == (1, 0)
 
 
-def test_the_minimum_applies_to_the_shorter_chat_whichever_side_it_is_on():
-    """A five-message index chat inside a seven-message test chat is too short to drop."""
-    drop, counts = run([index_chat("i", SIX[:5])], [held_out("t", ["x", *SIX[:5], "y"])])
+@pytest.mark.parametrize("short_side", ["index", "test"])
+def test_the_minimum_applies_to_the_shorter_chat_whichever_side_it_is_on(short_side):
+    """A five-message chat inside a seven-message one is too short to drop, on either side,
+    and is not a short repeat either: it is inside the other chat, not equal to it."""
+    short, long = SIX[:5], ["x", *SIX[:5], "y"]
+    index, test = (short, long) if short_side == "index" else (long, short)
+    drop, counts = run([index_chat("i", index)], [held_out("t", test)])
     assert drop == frozenset()
-    assert counts.n_below_min_length == (1, 0)
+    assert counts.n_short_equal == (0, 0)
 
 
 def test_the_default_minimum_is_min_messages():
@@ -99,7 +106,7 @@ def test_empty_chats_match_nothing():
     empty_index = index_chat("e", [])
     drop, counts = run([empty_index, index_chat("i", SIX)], [held_out("t", []), held_out("u", SIX)])
     assert drop == frozenset({"i"})
-    assert counts.n_below_min_length == (0, 0)
+    assert counts.n_short_equal == (0, 0)
 
 
 def test_one_index_chat_is_counted_once_however_many_test_chats_it_matches():
@@ -158,3 +165,77 @@ def test_the_test_side_must_be_test():
 def test_the_validation_side_must_be_validation():
     with pytest.raises(ValueError, match="test"):
         run([index_chat("i", SIX)], [held_out("t", ["a"])], validation=[held_out("v", ["a"])])
+
+
+# --- Against a brute-force reference ----------------------------------------------------------
+
+
+def _inside(needle, haystack):
+    return any(
+        haystack[k : k + len(needle)] == needle for k in range(len(haystack) - len(needle) + 1)
+    )
+
+
+def reference(index, test, min_length):
+    """All pairs compared directly: what ``leakage`` must agree with, however it finds runs."""
+    drop, buckets, short = set(), [], []
+    for cid, codes, label in index:
+        matched = [
+            t
+            for t in test
+            if min(len(codes), len(t)) >= max(min_length, 1)
+            and (_inside(codes, t) or _inside(t, codes))
+        ]
+        if matched:
+            drop.add(cid)
+            if codes in matched:
+                buckets.append(("equal", label))
+            elif any(len(t) < len(codes) for t in matched):
+                buckets.append(("containing", label))
+            else:
+                buckets.append(("contained", label))
+        if 0 < len(codes) < min_length and codes in test:
+            short.append(label)
+    tally = {
+        b: (buckets.count((b, False)), buckets.count((b, True)))
+        for b in ("equal", "containing", "contained")
+    }
+    return drop, tally, (short.count(False), short.count(True))
+
+
+# Three tokens and short chats, and index chats often cut from test chats (whole or a slice), so
+# equal, containing, contained and short repeats at every length near min_length all turn up.
+chats = st.lists(st.sampled_from("abc"), max_size=7).map(tuple)
+
+
+@st.composite
+def sides(draw):
+    test = draw(st.lists(chats, max_size=6))
+    index = []
+    for n in range(draw(st.integers(0, 6))):
+        if test and draw(st.booleans()):
+            source = draw(st.sampled_from(test))
+            start = draw(st.integers(0, len(source)))
+            codes = source[start : draw(st.integers(start, len(source)))]
+        else:
+            codes = draw(chats)
+        index.append((f"i{n}", codes, draw(st.booleans())))
+    return index, test
+
+
+@given(sides(), st.integers(1, 4))
+def test_drops_and_counts_match_comparing_every_pair(sides, min_length):
+    index, test = sides
+    drop, counts = run(
+        [index_chat(cid, list(codes), label=label) for cid, codes, label in index],
+        [held_out(f"t{n}", list(codes)) for n, codes in enumerate(test)],
+        min_length=min_length,
+    )
+    want_drop, want_tally, want_short = reference(index, test, min_length)
+    assert drop == want_drop
+    assert (counts.n_equal, counts.n_containing, counts.n_contained) == (
+        want_tally["equal"],
+        want_tally["containing"],
+        want_tally["contained"],
+    )
+    assert counts.n_short_equal == want_short

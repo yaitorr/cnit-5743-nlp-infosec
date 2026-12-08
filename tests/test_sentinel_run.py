@@ -17,6 +17,7 @@ from grooming_eval.evaluation import Configuration
 from grooming_eval.harness import ScoredConversation
 from grooming_eval.sentinel_run import (
     CACHE_SCHEMA,
+    REQUIRED_PROVENANCE,
     CachedConversation,
     SentinelConfiguration,
     index_texts,
@@ -83,7 +84,15 @@ def test_repr_shows_counts_not_texts():
 
 # --- The cache ---------------------------------------------------------------------------------
 
-PROVENANCE = {"encoder_revision": "abc", "top_k": 5, "neg_to_pos_ratio": 10, "seed": 0}
+PROVENANCE = {
+    "carve_out_salt": "grooming-eval/validation/v2",
+    "carve_out_share": 0.2,
+    "encoder_revision": "abc",
+    "top_k": 5,
+    "neg_to_pos_ratio": 10,
+    "seed": 0,
+}
+REQUIRED = {k: PROVENANCE[k] for k in REQUIRED_PROVENANCE}
 
 
 def record(cid="c1", log_ratios=(0.5, -0.2, 0.0), **changes):
@@ -110,7 +119,7 @@ def test_records_and_provenance_round_trip(tmp_path, cache_path):
         record("c3", (math.inf, -math.inf, 1e-300), has_multiple_authors=False),
     ]
     assert write_cache(records, cache_path, provenance=PROVENANCE, root=tmp_path) == 3
-    with read_cache(cache_path) as (provenance, back):
+    with read_cache(cache_path, expect=PROVENANCE) as (provenance, back):
         assert dict(provenance) == PROVENANCE
         back = list(back)
     assert back == records
@@ -125,6 +134,52 @@ def strict_json(line):
         raise ValueError(f"{constant} is not JSON")
 
     return json.loads(line, parse_constant=refuse)
+
+
+@pytest.mark.parametrize(
+    "expect",
+    [
+        pytest.param({**REQUIRED, "encoder_revision": "other"}, id="another-encoder"),
+        pytest.param({**REQUIRED, "carve_out_salt": "grooming-eval/validation/v1"}, id="old-salt"),
+        pytest.param({**PROVENANCE, "index_digest": "f00"}, id="key-not-recorded"),
+        pytest.param({**PROVENANCE, "top_k": 3}, id="one-key-of-several-differs"),
+    ],
+)
+def test_a_cache_from_other_settings_is_refused(tmp_path, cache_path, expect):
+    """decision-81: a cache scored under another carve-out or encoder is never read silently."""
+    write_cache([record()], cache_path, provenance=PROVENANCE, root=tmp_path)
+    differing = next(k for k in expect if PROVENANCE.get(k) != expect[k])
+    with pytest.raises(ValueError, match=differing), read_cache(cache_path, expect=expect):
+        pass
+
+
+def test_expecting_the_required_keys_is_enough(tmp_path, cache_path):
+    write_cache([record()], cache_path, provenance=PROVENANCE, root=tmp_path)
+    with read_cache(cache_path, expect=REQUIRED) as (_, records):
+        assert len(list(records)) == 1
+
+
+@pytest.mark.parametrize("key", sorted(REQUIRED_PROVENANCE))
+def test_a_cache_without_a_required_setting_is_not_written(tmp_path, cache_path, key):
+    provenance = {k: v for k, v in PROVENANCE.items() if k != key}
+    with pytest.raises(ValueError, match=key):
+        write_cache([record()], cache_path, provenance=provenance, root=tmp_path)
+    assert not cache_path.exists()
+
+
+@pytest.mark.parametrize("key", sorted(REQUIRED_PROVENANCE))
+def test_a_reader_must_check_every_required_setting(tmp_path, cache_path, key):
+    write_cache([record()], cache_path, provenance=PROVENANCE, root=tmp_path)
+    expect = {k: v for k, v in REQUIRED.items() if k != key}
+    with pytest.raises(ValueError, match=key), read_cache(cache_path, expect=expect):
+        pass
+
+
+def test_a_tuple_matches_the_list_json_reads_back(tmp_path, cache_path):
+    provenance = {**PROVENANCE, "max_fprs": (0.025, 0.05)}
+    write_cache([record()], cache_path, provenance=provenance, root=tmp_path)
+    with read_cache(cache_path, expect=provenance) as (_, records):
+        assert len(list(records)) == 1
 
 
 def test_the_file_is_gzipped_strict_json_lines_with_a_header(tmp_path, cache_path):
@@ -144,20 +199,22 @@ def test_the_file_is_gzipped_strict_json_lines_with_a_header(tmp_path, cache_pat
 def test_a_nan_is_refused_and_leaves_no_file(tmp_path, cache_path):
     records = [record("c1"), record("c2", log_ratios=(math.nan,))]  # fails after a good line
     with pytest.raises(ValueError):
-        write_cache(records, cache_path, provenance={}, root=tmp_path)
+        write_cache(records, cache_path, provenance=PROVENANCE, root=tmp_path)
     assert not cache_path.exists()
 
 
 def test_the_cache_only_goes_to_a_private_directory(tmp_path):
     with pytest.raises(ValueError, match="private"):
-        write_cache([record()], tmp_path / "results" / "c.jsonl.gz", provenance={}, root=tmp_path)
+        write_cache(
+            [record()], tmp_path / "results" / "c.jsonl.gz", provenance=PROVENANCE, root=tmp_path
+        )
 
 
 def test_an_unknown_schema_is_refused(cache_path):
     cache_path.parent.mkdir(parents=True)
     with gzip.open(cache_path, "wt", encoding="utf-8") as handle:
-        handle.write(json.dumps({"schema": CACHE_SCHEMA + 1, "provenance": {}}) + "\n")
-    with pytest.raises(ValueError, match="schema"), read_cache(cache_path):
+        handle.write(json.dumps({"schema": CACHE_SCHEMA + 1, "provenance": PROVENANCE}) + "\n")
+    with pytest.raises(ValueError, match="schema"), read_cache(cache_path, expect=REQUIRED):
         pass
 
 
@@ -166,9 +223,9 @@ def open_files() -> int:
 
 
 def test_the_file_is_open_inside_the_block_and_closed_when_it_ends_early(tmp_path, cache_path):
-    write_cache([record("c1"), record("c2")], cache_path, provenance={}, root=tmp_path)
+    write_cache([record("c1"), record("c2")], cache_path, provenance=PROVENANCE, root=tmp_path)
     before = open_files()
-    with read_cache(cache_path) as (_, records):
+    with read_cache(cache_path, expect=REQUIRED) as (_, records):
         next(records)
         assert open_files() == before + 1  # streamed, not read whole
     assert open_files() == before
