@@ -5,12 +5,16 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-08T15:05:34Z'
-updated_date: '2026-12-08T16:01:34Z'
+updated_date: '2026-12-08T16:36:33Z'
 labels:
   - track-tech
   - experiment
 milestone: m-1
 dependencies: []
+documentation:
+  - >-
+    backlog/decisions/decision-77 -
+    d1-and-Sentinel-are-compared-on-every-PAN-2012-test-positive-plus-7300-test-and-7300-validation-negatives-taken-in-a-salted-hash-order-with-prefixes-capped-at-50-messages.md
 priority: high
 ordinal: 29000
 ---
