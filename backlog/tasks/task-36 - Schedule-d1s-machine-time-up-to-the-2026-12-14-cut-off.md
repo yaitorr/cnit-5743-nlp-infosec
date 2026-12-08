@@ -4,7 +4,7 @@ title: Schedule d1's machine time up to the 2026-12-14 cut-off
 status: To Do
 assignee: []
 created_date: '2026-12-08T15:09:27Z'
-updated_date: '2026-12-08T15:11:59Z'
+updated_date: '2026-12-08T15:13:19Z'
 labels:
   - d1
   - track-both
@@ -41,4 +41,6 @@ d1 runs on one Apple-silicon machine (MPS float16, decision-20) and every d1 job
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-08 (agent, at Yai's direction, from TASK-35): options for fitting CONDA in. (1) A second d1 process on the same Mac shares one GPU, so it splits throughput rather than adding to it; a larger batch in one process is the better use, if the GPU is not yet saturated (TASK-35 is timing batch sizes 1, 4 and 16 with the 15 questions and will add the result here). (2) Scoring CONDA on CPU float32 alongside the MPS run adds capacity but mixes devices against decision-20: answers differ by up to 2.8e-3 in P(yes), and CONDA's false-positive rate is read at a threshold set on validation scored on MPS; it also competes for the CPU work the MPS process needs. (3) A second Apple-silicon machine on MPS float16 would add real capacity, but the team has only one machine (Yai, 2026-12-08). Yai's direction: d1 runs sequentially on the one machine, and if time is short CONDA takes a tighter cap (a smaller sample or fewer messages per conversation) before PAN-2012's subset or its 50-message cap is reduced. CONDA cannot start before TASK-15 obtains it and has a loader, nor before the question set and alert rule are frozen.
+
+2026-12-08 (Yai): "tighter cap" for CONDA means fewer conversations with the same 50-message cap as PAN-2012, never fewer messages per conversation. A shorter message cap gives each conversation fewer chances to be flagged and lowers CONDA's false-positive rate by construction, so the CONDA versus PAN-2012 negatives comparison (the brief's bias question) would partly measure the cap. A smaller sample only widens CONDA's confidence interval.
 <!-- SECTION:NOTES:END -->
