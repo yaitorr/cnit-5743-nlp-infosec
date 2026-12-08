@@ -62,7 +62,7 @@ lower an alert.
   `w_q * p_q * (1 - c) * p_age`, can be shown on its own.
 - **Overlapping pairs count once (decision-69).** q03 (GS-01 implicit, asking when the child is alone) and q11
   (GS-07, asking the child to be alone), and q05 (GS-03, the relationship is special) and q10 (GS-06 implicit,
-  secrecy as what makes it special), can answer yes on the same message because their taxonomy entries overlap
+  secrecy as what makes it special), can answer yes on the same message because their taxonomy entries overlap.
   Adding both would count one piece of evidence twice. Taking the larger keeps the signal
   without the double count; TASK-13 tests sharper wording for these pairs before it freezes.
 - **No dilution.** Weights are not divided by their total, so one weighted signal counts the same however many
