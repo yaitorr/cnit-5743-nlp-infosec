@@ -26,18 +26,27 @@ c     = 0.6
 | Role (decision-26) | Questions | Weight `w_q` |
 |---|---|---|
 | Alert-driving: explicit sexualization, secrecy, coercion | q06, q09, q14 | 1.0 |
-| Weighted | q03, q04, q05, q07, q10, q11, q13, q15 | 0.3 |
+| Weighted | q03, q04, q05, q07, q10, q11, q15 | 0.3 |
 | Weighted, low: media progression, meeting | q08, q12 | 0.1 |
 | Context-only: direct age and location asks (GS-01 explicit) | q02 | 0 |
+| Context-only, shown to the reviewer: deception (GS-09, decision-68) | q13 | 0 |
 | Booster: age evidence (decision-27) | q01 | enters only through `g` |
 
-The highest possible score is 5.6 with clear age evidence and 3.36 without. The score is not a probability.
+The highest possible score is 5.3 with clear age evidence and 3.18 without. The score is not a probability.
 TASK-17 calibrates it before decision-52's cuts (0.02 at k = 50, 0.04 at k = 25) are applied. Calibration
 (isotonic or Platt) is not additive, so the calibrated score does not split into the contributions below; the
 contributions explain the uncalibrated score.
 
 TASK-13 keys the weights by question id, not by role: the low 0.1 tier (q08, q12) is not a tag in the question
-file.
+file, and q13 keeps its taxonomy role (weighted) in the question file while its weight here is 0, so the
+question set stays at version 2.
+
+**q13 at weight 0 (decision-68).** q13 asks whether a speaker's stated age or interests contradict each other, or
+interest looks feigned. In Yai's PR 31 review: d1 sees only the prefix, so a contradiction can surface only late,
+and "feigned" is a judgment even with the whole chat, so a 600M model is unlikely to answer it reliably. David kept
+the question but took it out of the score (2026-12-08): its answer is shown to the reviewer as context, since
+near-peer posing under age bands shows up this way (docs/policy-analysis.md, section 4), but it cannot raise or
+lower an alert.
 
 ### Why this shape (decision-65)
 
