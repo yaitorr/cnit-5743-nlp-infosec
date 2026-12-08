@@ -46,8 +46,8 @@ question set stays at version 2.
 
 **q13 at weight 0 (decision-68).** q13 asks whether a speaker's stated age or interests contradict each other, or
 interest looks feigned. d1 sees only the prefix, so a contradiction can surface only late,
-and "feigned" is a judgment even with the whole chat, so a 600M model is unlikely to answer it reliably. David kept
-the question but took it out of the score (2026-12-08): its answer is shown to the reviewer as context, since
+and "feigned" is a judgment even with the whole chat, so a 600M model is unlikely to answer it reliably. The
+question stays but is out of the score ([decision-68](<../backlog/decisions/decision-68 - q13-GS-09-deception-stays-in-the-question-set-but-has-weight-0-in-the-alert-rule-and-its-answer-is-shown-to-the-reviewer-as-context.md>)): its answer is shown to the reviewer as context, since
 near-peer posing under age bands shows up this way (docs/policy-analysis.md, section 4), but it cannot raise or
 lower an alert.
 
@@ -99,7 +99,7 @@ test result: take the per-question median answers of the validation negatives at
 alert-driving question to p = 0.9, and score that with the median age answer and with p_age = 1. It reports, for
 each explicit question and each decision-54 threshold, whether that score reaches `t`. If one does not, David
 revises the weights once, before any test result is seen, and the check is run again; after that the rule is
-fixed whatever the check shows. (David's choice, 2026-12-07.)
+fixed whatever the check shows ([decision-65](<../backlog/decisions/decision-65 - d1s-alert-score-is-a-weighted-sum-of-its-answers-discounted-to-60-percent-of-each-term-when-there-is-no-age-evidence.md>)).
 
 ## Ablations (AC #3)
 
@@ -110,10 +110,9 @@ after test results are seen.
 1. **GS-01 explicit promoted:** q02 at weight 0.3 instead of 0. If it helps, that is a finding for the report and a
    question for a later version, not a change to this rule.
 2. **No age booster:** `c = 1`, so age changes nothing.
-3. **Media progression raised (decision-70):** q08 (GS-05) at weight 0.3 instead of 0.1. Since January 2026 Roblox limits chat to
+3. **Media progression raised ([decision-70](<../backlog/decisions/decision-70 - The-alert-rule-reports-a-third-ablation-media-progression-q08-at-weight-0.3-instead-of-0.1-because-age-banded-chat-may-make-app-and-media-switching-a-stronger-signal.md>)):** q08 (GS-05) at weight 0.3 instead of 0.1. Since January 2026 Roblox limits chat to
    nearby age bands, so a groomer has to pass as a near-peer or move the child to another app, which may make
-   media progression a stronger signal than this rule assumes (David, 2026-12-07; docs/policy-analysis.md,
-   section 4). PAN-2012 predates age bands, so this ablation shows the cost of the higher weight on our data, not
+   media progression a stronger signal than this rule assumes (docs/policy-analysis.md, section 4). PAN-2012 predates age bands, so this ablation shows the cost of the higher weight on our data, not
    its benefit on today's platforms. The low weight is listed as a limitation below. If the ablation helps, that is
    a finding and a question for a later version, as with the first ablation.
 
@@ -125,8 +124,8 @@ d1 rarely answers exactly 0, so every chat carries a small background score (ans
 without age evidence). Thresholds are set on each validation negative's highest prefix score, so a steady
 background is absorbed. The risk is the number of prefixes: the harness flags the first prefix that reaches a
 threshold, so a long harmless chat has many chances for one noisy set of answers to cross it. The overall
-false-positive rate still holds, but false positives may pile up on long chats. TASK-15 reports false-positive
-rates by chat length to show whether they do (David's choice, 2026-12-07).
+false-positive rate still holds, but false positives may pile up on long chats. 
+[TASK-15](<../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>) reports false-positive rates by chat length to show whether they do.
 
 ## Single-author conversations
 
