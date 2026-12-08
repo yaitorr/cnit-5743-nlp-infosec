@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-05T11:13:40Z'
-updated_date: '2026-12-08T14:07:20Z'
+updated_date: '2026-12-08T15:13:07Z'
 labels:
   - d1
   - track-both
@@ -33,7 +33,7 @@ documentation:
     backlog/decisions/decision-69 -
     Two-overlapping-question-pairs-q03-and-q11-q05-and-q10-each-count-once-in-the-alert-score-as-the-larger-of-the-pair.md
   - >-
-    backlog/decisions/decision-70 -
+    backlog/decisions/decision-71 -
     The-alert-rule-reports-a-third-ablation-media-progression-q08-at-weight-0.3-instead-of-0.1-because-age-banded-chat-may-make-app-and-media-switching-a-stronger-signal.md
 priority: high
 type: task
