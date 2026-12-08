@@ -4,10 +4,12 @@ title: Write the final report and record the 10-minute video
 status: To Do
 assignee: []
 created_date: '2026-12-08T10:03:18Z'
+updated_date: '2026-12-08T21:55:33Z'
 labels:
   - track-both
 milestone: m-3
-dependencies: []
+dependencies:
+  - TASK-33
 priority: high
 type: docs
 ordinal: 33000

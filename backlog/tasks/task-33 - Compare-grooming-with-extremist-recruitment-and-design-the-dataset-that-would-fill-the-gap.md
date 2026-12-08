@@ -7,11 +7,18 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-08T10:03:17Z'
-updated_date: '2026-12-08T21:51:30Z'
+updated_date: '2026-12-08T21:55:32Z'
 labels:
   - track-policy
 milestone: m-3
 dependencies: []
+documentation:
+  - >-
+    backlog/decisions/decision-85 -
+    TASK-33-compares-the-briefs-three-shared-indicators-and-four-divergent-ones-adds-a-section-on-adapting-detectors-to-new-harms-and-describes-d1s-extremism-questions-without-writing-them.md
+  - >-
+    backlog/decisions/decision-86 -
+    The-extremism-dataset-design-takes-confirmed-cases-from-platform-safety-records-and-harmless-examples-from-consented-donation-with-taxonomy-based-labels-and-IRB-oversight.md
 priority: high
 type: docs
 ordinal: 32000
@@ -28,6 +35,7 @@ The brief: compare sexual grooming with extremist recruitment in game chat (shar
 - [ ] #1 Comparison of indicators, shared and divergent, citing the brief's extremism sources
 - [ ] #2 Dataset-gap design: collection protocol, consent and oversight, labelling, retention and access, with no generated conversations
 - [ ] #3 Bias stakes stated: risk of over-flagging kids for religious, political or ironic speech
+- [ ] #4 Adapting to new harms: what each detector needs to cover a new harm (Sentinel an index of confirmed cases, d1 new questions plus labelled cases to check them), and what the extremism questions would need to cover
 <!-- AC:END -->
 
 ## Definition of Done
@@ -39,8 +47,21 @@ The brief: compare sexual grooming with extremist recruitment in game chat (shar
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Page docs/extremism-and-dataset-gap.md (branch stacked on PR 34; PR 34 merges first).
+2. Comparison: the brief's three shared indicators mapped to taxonomy strategies, plus four divergent ones; every claim cited, secondhand sources flagged (decision-85).
+3. Dataset-gap design at protocol level, no generated conversations: sources, consent, oversight, labels (decision-86), a rule for minors' sexual content, and its own retention rule set against the policy analysis's rules.
+4. Adapting to new harms (AC #4).
+5. Bias stakes, with the reporting route by jurisdiction.
+6. Alignment review again before the PR; plan in project files task-33/plan.md.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Created 2026-12-08 by Claude Code at David's request, from TASK-30's alignment review: the brief asks for this and no task covered it.
+
+2026-12-08: plan checked by an alignment reviewer; David accepted all eight recommendations (decisions 85 and 86). Claude Code writes the page at David's direction. Proposed brief edit (needs a team member's approval in this task's PR, decision-55): section 'Beyond sexual grooming', point 'Adapting to new harms'. Now: 'only writing new questions for d1'. Contradiction: d1's questions cannot be checked without labelled cases either. New wording: 'd1 needs only new questions to run, but labelled cases to check them.'
 <!-- SECTION:NOTES:END -->
