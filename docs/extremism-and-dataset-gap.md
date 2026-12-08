@@ -75,7 +75,7 @@ level of protocol and oversight ([decision-86]). We build none of it.
 ### What it must contain
 
 - **Confirmed cases.** Game-chat conversations in which recruitment of a minor was confirmed by an outcome, such
-  as a platform enforcement action or a law-enforcement referral, not by a keyword match. Every conversation
+  as a platform enforcement action, not by a keyword match. Cases reported to NCMEC are excluded (below). Every conversation
   is kept at full length, with the move to another platform noted where the platform knows of it.
 - **Harmless hard negatives.** Game chat from the same age groups that a detector is likely to confuse with
   recruitment, including religious talk, political argument, ironic edgy humour, history games with period
@@ -113,11 +113,17 @@ incident records contain no chat text.
 
 ### Material that cannot be kept
 
-Cases from 764-type networks can contain sexual images of minors. That is child sexual abuse material, which a
-US platform must report to NCMEC under 18 U.S.C. § 2258A and cannot hand to researchers. The protocol therefore
-removes any such material at the platform, before anything is shared. It keeps only the text, with a marker
-where something was removed. If annotators find such material later, they stop, the case is withdrawn, and the
-platform reports it. The researchers' copy of the whole case is destroyed inside the enclave, and the
+**Cases reported to NCMEC are excluded entirely, text included ([decision-87]).** Under 18 U.S.C. § 2258A a
+platform reports apparent child sexual abuse material and, since the REPORT Act, online enticement of a minor.
+Reported content is preserved for law enforcement, not reused (docs/policy-analysis.md, section 2), so no
+reported case becomes research data, even after the legal hold. The dataset therefore holds only cases a
+platform acted on without a report. The 764 overlap, where most cases are reportable, is studied with the
+grooming detectors and the published research in section 1, not with this dataset.
+
+Cases that were not reported can still contain sexual images of minors. The protocol removes any such material
+at the platform, before anything is shared, and keeps only the text, with a marker where something was
+removed. If annotators find such material later, they stop, the case is withdrawn, and the platform reports
+it. The researchers' copy of the whole case is destroyed inside the enclave, and the
 destruction is logged. This follows the policy analysis's rule that reported content is preserved for law
 enforcement, not reused (docs/policy-analysis.md, section 2).
 
@@ -218,5 +224,6 @@ enforcement, not reused (docs/policy-analysis.md, section 2).
 [decision-54]: <../backlog/decisions/decision-54 - Evaluate-false-positive-rates-of-2.5-5-preferred-and-10-fixed-on-held-out-data-with-1-for-comparison-only.md>
 [decision-85]: <../backlog/decisions/decision-85 - TASK-33-compares-the-briefs-three-shared-indicators-and-four-divergent-ones-adds-a-section-on-adapting-detectors-to-new-harms-and-describes-d1s-extremism-questions-without-writing-them.md>
 [decision-86]: <../backlog/decisions/decision-86 - The-extremism-dataset-design-takes-confirmed-cases-from-platform-safety-records-and-harmless-examples-from-consented-donation-with-taxonomy-based-labels-and-IRB-oversight.md>
+[decision-87]: <../backlog/decisions/decision-87 - Conversations-already-reported-to-NCMEC-never-enter-the-extremism-research-dataset-text-included.md>
 [TASK-25]: <../backlog/tasks/task-25 - Define-how-strategy-signals-combine-into-a-conversation-level-alert.md>
 [TASK-33]: <../backlog/tasks/task-33 - Compare-grooming-with-extremist-recruitment-and-design-the-dataset-that-would-fill-the-gap.md>
