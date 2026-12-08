@@ -4,7 +4,7 @@ title: Schedule d1's machine time up to the 2026-12-14 cut-off
 status: To Do
 assignee: []
 created_date: '2026-12-08T15:09:27Z'
-updated_date: '2026-12-08T15:23:19Z'
+updated_date: '2026-12-08T16:36:00Z'
 labels:
   - d1
   - track-both
@@ -45,4 +45,6 @@ d1 runs on one Apple-silicon machine (MPS float16, decision-20) and every d1 job
 2026-12-08 (Yai): "tighter cap" for CONDA means fewer conversations with the same 50-message cap as PAN-2012, never fewer messages per conversation. A shorter message cap gives each conversation fewer chances to be flagged and lowers CONDA's false-positive rate by construction, so the CONDA versus PAN-2012 negatives comparison (the brief's bias question) would partly measure the cap. A smaller sample only widens CONDA's confidence interval.
 
 2026-12-08 (agent, from TASK-35, measured): d1 on MPS float16 with the 15 questions of question-set version 2 (PR 31), synthetic states, median ms per prefix (all 15 questions in one request) at batch sizes 1 / 4 / 16: 647 / 666 / 770 at 162 input tokens, 1,904 / 1,830 / 2,094 at 428, 2,673 / 2,738 / 2,841 at 590, 5,059 / 5,489 / 5,743 at 1,068. Batching does not help: each request already runs 15 sequences and saturates the GPU, so a second process or a larger batch adds nothing. Fit per question: about 0.325 ms per input token. On PAN-2012 with the 50-message cap: about 68 s per flagged-slice negative, 2.5 s per other negative, 36 h for all test positives; TASK-35's target (all positives, 7,300 test and 7,300 validation negatives) is about 111 h, its floor (3,650 each) about 73 h.
+
+2026-12-08 (Yai): CONDA gets 24 machine-hours on top of the PAN-2012 run, which stays at TASK-35's target (about 111 h); the extra day extends the d1 window beyond 2026-12-14 for CONDA only. Order: the PAN-2012 run first (its validation negatives set the threshold CONDA is read at), then CONDA in its own hash order with the 50-message cap until its 24 hours run out; if PAN-2012 slips, CONDA gets fewer conversations, never PAN-2012. Estimate before CONDA is loaded: roughly 30 to 70 s per conversation, so about 1,200 to 2,900 conversations, about plus or minus 1 pp on a 5% false-positive rate; to be measured from CONDA's lengths once TASK-15 has a loader.
 <!-- SECTION:NOTES:END -->
