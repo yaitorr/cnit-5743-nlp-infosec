@@ -3,10 +3,11 @@ id: TASK-33
 title: >-
   Compare grooming with extremist recruitment and design the dataset that would
   fill the gap
-status: To Do
+status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-08T10:03:17Z'
+updated_date: '2026-12-08T21:51:30Z'
 labels:
   - track-policy
 milestone: m-3
