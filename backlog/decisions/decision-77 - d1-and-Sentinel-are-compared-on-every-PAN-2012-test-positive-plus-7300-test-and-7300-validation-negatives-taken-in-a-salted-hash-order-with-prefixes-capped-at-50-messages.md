@@ -1,11 +1,12 @@
 ---
+updated_date: '2026-12-08T19:35:48Z'
 id: decision-77
 title: >-
   d1 and Sentinel are compared on every PAN-2012 test positive plus 7,300 test
   and 7,300 validation negatives taken in a salted hash order, with prefixes
   capped at 50 messages
 date: '2026-12-08T16:36:29Z'
-status: proposed
+status: accepted
 ---
 ## Context
 
