@@ -43,6 +43,12 @@ CRITERIA = re.compile(r"(.+?) Answer yes if: (.+) Answer no if: (.+)")
 ROLE_WORDS = re.compile(r"\b(child|children|kid|offender|predator|victim|groom\w*)\b", re.I)
 
 
+def load_raw():
+    return json.loads(
+        files(questions_module).joinpath("d1_questions.json").read_text(encoding="utf-8")
+    )
+
+
 @pytest.fixture(scope="module")
 def question_set():
     return load()
@@ -111,18 +117,14 @@ def content_hash(entries) -> str:
 
 
 def test_the_version_matches_the_content(question_set):
-    data = json.loads(
-        files(questions_module).joinpath("d1_questions.json").read_text(encoding="utf-8")
-    )
+    data = load_raw()
     assert VERSION_HASHES.get(question_set.version) == content_hash(data["questions"]), (
         "the question set changed: bump its version and add the new hash to VERSION_HASHES"
     )
 
 
 def test_the_hash_sees_text_tag_and_order_changes_but_not_key_order():
-    data = json.loads(
-        files(questions_module).joinpath("d1_questions.json").read_text(encoding="utf-8")
-    )
+    data = load_raw()
     entries = data["questions"]
     base = content_hash(entries)
     assert content_hash([dict(reversed(list(e.items()))) for e in entries]) == base
@@ -196,6 +198,12 @@ def entry(qid="q01", strategy="GS-02", forms=("implicit",), role="weighted", **c
     ("entries", "error"),
     [
         pytest.param([entry(), entry()], "repeated", id="repeated-id"),
+        pytest.param([entry(qid="x01")], "two digits", id="id-not-q-shaped"),
+        pytest.param([entry(qid="q1")], "two digits", id="id-one-digit"),
+        pytest.param([entry(qid="q001")], "two digits", id="id-three-digits"),
+        pytest.param([entry(qid="q\u0660\u0662")], "two digits", id="id-non-ascii-digits"),
+        pytest.param([entry(qid="q01\n")], "two digits", id="id-trailing-newline"),
+        pytest.param([entry(qid=1)], "two digits", id="id-not-a-string"),
         pytest.param([entry(strategy="AGE")], "GS-NN", id="strategy-not-GS-NN"),
         pytest.param([entry(strategy="GS-041")], "GS-NN", id="strategy-three-digits"),
         pytest.param([entry(strategy="gs-04")], "GS-NN", id="strategy-lower-case"),
@@ -226,6 +234,27 @@ def entry(qid="q01", strategy="GS-02", forms=("implicit",), role="weighted", **c
 def test_parse_rejects_malformed_entries(entries, error):
     with pytest.raises(ValueError, match=error):
         parse({"version": 1, "questions": entries})
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        pytest.param({"version": 1}, id="missing"),
+        pytest.param({"version": 1, "questions": None}, id="null"),
+        pytest.param({"version": 1, "questions": "q01"}, id="string"),
+        pytest.param({"version": 1, "questions": {"q01": entry()}}, id="mapping"),
+    ],
+)
+def test_parse_rejects_questions_that_are_not_a_list(data):
+    with pytest.raises(ValueError, match="questions must be a list"):
+        parse(data)
+
+
+def test_questions_are_hashable_and_equal_ones_hash_alike(questions):
+    copy = parse(load_raw())
+    assert len(set(questions)) == len(questions)  # a mappingproxy field would raise TypeError
+    assert [hash(q) for q in copy.questions] == [hash(q) for q in questions]
+    assert copy.questions == questions
 
 
 @pytest.mark.parametrize("version", ["1", True, 0, None])
