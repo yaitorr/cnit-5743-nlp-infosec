@@ -4,7 +4,7 @@ title: Run d1 on PAN-2012
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-07T13:27:14Z'
+updated_date: '2026-12-08T11:00:53Z'
 labels:
   - d1
   - experiment
@@ -51,4 +51,6 @@ First early-detection results for the typed-question decision model, on the same
 2026-12-07 (from TASK-10's alignment review, agreed with Yai): 'same threshold-setting protocol as Sentinel' (#3) means d1's operating threshold is chosen on the same validation carve-out of train (decision-58), never on train or test, even though d1 is not built from train; reuse TASK-11's helper. Take p and the max_fpr values from TASK-22, and report on the full split and on the flagged slice (decision-56).
 
 2026-12-07, from TASK-12 (David's choice, written by Claude Code): save grooming_eval.questions.load().version with each run's results, so every result traces to the exact question wording and tags. Each version is pinned to a content hash (decision-64); version 2 is current.
+
+2026-12-08, from the PR 31 review (Yai and David): before the question wording freezes, compare two wordings on the validation carve-out. Version 2 (current) against sharper 'no' criteria for the overlapping pairs: q03 adds to 'no' "or a request that the other go somewhere private or be alone, rather than a question about when they are"; q11 adds "or only asking when the other is alone or supervised, without asking them to be alone"; q05 adds "or calling the relationship special only because it is kept secret". Measure whether the share of prefixes where both questions in a pair answer yes goes down without lowering recall. Version 2 stays unless the comparison shows a benefit; adopting the new wording means version 3 and a new hash (decision-64).
 <!-- SECTION:NOTES:END -->
