@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-08T15:57:38Z'
+updated_date: '2026-12-08T16:01:15Z'
 labels:
   - sentinel
   - experiment
@@ -113,4 +113,6 @@ Settled (decisions 71-75): index = train predators' messages vs sampled negative
 - Sentinel top_k: 5; near_tolerance: 10 x noise_floor (decision-35)
 - leakage min_length: 6 (decision-73); index sides deduplicated (decision-71)
 Still to fix from aggregate counts before scoring: neg_to_pos_ratio and seed. Contract reviewed by an architectural reviewer; findings applied (ids kept out of committed types, clipping rule corrected, sweep file type and private-path gate added).
+
+2026-12-08 (agent, at Yai's direction, from TASK-35): TASK-35 fixes a shared evaluation subset of test (every positive, negatives in a stable hash order, prefixes capped at 50 messages) that d1 is scored on. For the paired comparison, the sweep adds an evaluation-set dimension: full (as now) and subset, where subset rows read the cached per-conversation Sentinel scores, ignore flags after message 50, and take the threshold from the same validation-negative sample d1 uses. Full-split rows keep the threshold from the whole carve-out. TASK-35's doc describes the dimension; this note asks for nothing to change in the full-split run.
 <!-- SECTION:NOTES:END -->
