@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-07T19:44:28Z'
-updated_date: '2026-12-09T03:59:03Z'
+updated_date: '2026-12-09T10:56:05Z'
 labels:
   - track-policy
   - privacy
@@ -81,6 +81,8 @@ Also 2026-12-08 (David): stricter of accused's and child's state law applies; fo
 2026-12-09 (Yai's call, written by Claude Code): checking the MDL 3166 docket is optional. Proposed brief edit 1 already gives the count as approximate ('about 200'), so it needs only a team member's approval, not a docket check first. The policy analysis cites the tracker's figures as approximate.
 
 2026-12-09 (Claude Code, at Yai's direction): Yai approved brief edit 1 in PR #34 (decision-55), and it is now published. 'Why now' now reads 'By late 2026, about 200 federal lawsuits over grooming on Roblox and Discord had been consolidated into a single case (MDL 3166), and more than a dozen states and counties had sued Roblox.', followed by the existing sentence on age checks. The count comes from the case tracker and is given as approximate; no docket check (optional). The brief's December 9 update line records it. All three proposed brief edits are now published.
+
+2026-12-09 (Claude Code, at Yai's direction): David checked decisions 90 to 95 in PR #34 and confirmed that each says what he decided, so their accepted status stands.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
