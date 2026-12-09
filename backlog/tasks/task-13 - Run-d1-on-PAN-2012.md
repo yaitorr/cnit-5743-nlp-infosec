@@ -4,7 +4,8 @@ title: Run d1 on PAN-2012
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-09T03:49:01Z'
+updated_date: '2026-12-09T18:52:12Z'
+due_date: '2026-12-14'
 labels:
   - d1
   - experiment
@@ -14,8 +15,9 @@ dependencies:
   - TASK-9
   - TASK-10
   - TASK-12
-  - TASK-25
   - TASK-22
+  - TASK-25
+  - TASK-35
 priority: high
 type: task
 ordinal: 13000
@@ -32,6 +34,7 @@ First early-detection results for the typed-question decision model, on the same
 - [ ] #1 Per-question probabilities saved for every evaluated prefix (private results only)
 - [ ] #2 The alert rule from TASK-25 is applied unchanged, and it was fixed before any test result was seen
 - [ ] #3 Same split and threshold-setting protocol as Sentinel; aggregate results committed under results/
+- [ ] #4 A stopped d1 run resumes where it left off, losing at most the conversation in progress: each finished conversation's per-question answers (prefixes 1 to 50) are saved under results/private/ before the next starts, a restart rebuilds TASK-35's order and skips saved ids, and a test on synthetic data stops a run and checks the resumed output matches an uninterrupted one
 <!-- AC:END -->
 
 ## Definition of Done
@@ -58,5 +61,19 @@ First early-detection results for the typed-question decision model, on the same
 
 2026-12-08 (Claude Code, at Yai's direction): the pair-wording comparison above (sharper no-criteria for q03/q11 and q05/q10) is dropped for this run. It needs two d1 runs on the validation carve-out, and scoring starts on 2026-12-09 with version 3 frozen (decision-82). If it is revisited after the run, adopting the wording would mean version 4, not version 3 as the earlier note says.
 
+2026-12-08 (agent, at Yai's direction, from TASK-35): d1 is scored on the shared evaluation subset TASK-35 fixes (every test positive, test and validation negatives in a stable hash order, prefixes capped at 50 messages), not on the full test split. Score validation and test negatives in that hash order and save after each conversation, so a stopped run resumes and what finished is still a random sample; stop by clock or budget, never by results.
+
+2026-12-08 (Yai, schedule): start by the morning of 2026-12-09 to reach decision-77's target, and by the evening of 2026-12-10 at the latest for its floor. Due 2026-12-14: the run stops by the clock when report writing starts. It needs TASK-12's question set (PR 31) merged and TASK-35's order by the start. TASK-25's alert rule is due 2026-12-13, not before the start, on the condition that this run saves every question's P(yes) for every prefix, so the rule can be applied after scoring. The rule is frozen before any PAN-2012 test result is read.
+
+2026-12-08 (Yai): Yai runs this with the agent later on 2026-12-08. Before the run can start (checked 2026-12-08, evening):
+- Question set v2 (TASK-12, PR 31): open, review required. d1 needs it frozen.
+- Validation carve-out (decision-72, TASK-11, PR 37): carve_out is still a stub. The subset's validation negatives come from it, so this blocks the start.
+- Evaluation order (TASK-35): implemented and tested on yai/task-35-eval-subset (evaluation_order, realized), not merged yet.
+- Resumable runner: none exists. It should reuse TASK-11's cache format (sentinel_run write_cache/read_cache, private_io.private_path) with an append mode instead of a second format (asked of the TASK-11 session). It passes only messages 1 to 50 to prefix_answers, saves each conversation before the next, and on restart skips saved ids, with realized() checking the result.
+- Configuration to record: MPS float16, batch size 1 (decision-77), question-set version, d1 snapshot revision, TASK-35's subset version.
+- The Mac stays awake and on power for the whole run; claim this task when the run starts.
+
 2026-12-09, from TASK-30 (Yai's call, written by Claude Code): report, as an aggregate, the share of positive and of negative conversations where q01 (age evidence) answers yes, from the answers the run already saves. In PAN-2012's positives the 'child' is an adult decoy, so a stated age may mark a sting log rather than a minor; this share explains the no-booster ablation's result. No separate count over chat text.
+
+2026-12-09 (Claude Code, at Yai's direction, from TASK-35's second alignment review; left to this task's owner): status of the start list of 2026-12-08. Question set version 3 is frozen and merged (decision-82); the carve-out is merged with TASK-11 (decision-103: 8,995 validation negatives); TASK-35's order (evaluation_order, realized) reaches main with TASK-35's PR; no resumable runner exists yet. Cost: TASK-35 timed question-set version 2, whose prompts are about 9% shorter than version 3's, and version 3 has not been re-timed. From TASK-35's committed counts and TASK-36's per-conversation rates (an estimate, not a measurement), the target is about 102 machine-hours, not 111, because validation has fewer flagged-slice negatives than test (17% against 25%); the floor point is reached after about 51 hours, with about half the positives scored. realized() refuses a gap, so a conversation d1 cannot score stops the run: what to do with one (retry, or a recorded skip policy) is this task's decision before the run starts.
 <!-- SECTION:NOTES:END -->
