@@ -19,7 +19,7 @@ Management Framework (AI RMF 1.0, NIST AI 100-1, 2023), so the list has a source
 | Accountability | Accountable and transparent |
 | Fairness | Fair, with harmful bias managed |
 | Privacy | Privacy-enhanced |
-| Robustness | Valid and reliable (NIST discusses robustness there); security as one line |
+| Robustness | Valid and reliable (NIST discusses robustness there). Security, NIST's separate "secure and resilient", is folded in as one line ([decision-89]) |
 
 ## The matrix (AC #1)
 
@@ -29,7 +29,7 @@ Management Framework (AI RMF 1.0, NIST AI 100-1, 2023), so the list has a source
 | **Accountability** | No decision of its own: every alert goes to a human ([decision-28]). | Same. | Every alert is reviewed by a person. A second, independent review comes before any report to NCMEC, except in imminent danger. The moderation record is kept. All of this is draft policy until [TASK-30]'s PR merges. |
 | **Fairness** | Pending [TASK-15], [TASK-23]: who is wrongly flagged, on PAN-2012's harmless chats and CONDA game chat. | Pending [TASK-15], [TASK-23]. | Reviewers carry the false-flag cost; review burden is set in [decision-52] and [decision-54]. No measure of reviewer bias. |
 | **Privacy** | Stores examples in its index. A smoke test on synthetic text shows a saved index writes its plaintext corpus (docs/sentinel-environment.md). The full check is pending [TASK-29], and the comparison is pending [TASK-24]. Embedding inversion is a stretch goal ([TASK-16]). | Keeps nothing, but needs long windows of conversation as input. Pending [TASK-24]. | Retention rules: 90 days for unflagged and cleared chats, at least a year for reported ones (policy analysis, draft). |
-| **Robustness** | Validity on PAN-2012 is pending [TASK-11]. Evasion is not tested. | Validity is pending [TASK-13]. Evasion is not tested. Runs its own code when loaded, which was read before use and is pinned (docs/d1-environment.md). | Second review and the time limit guard against one reviewer's error. No measure of reviewer agreement. |
+| **Robustness** | Validity on PAN-2012 is pending [TASK-11]. Evasion is not tested. | Validity is pending [TASK-13]. Evasion is not tested. Runs its own code when loaded, which was read before use and is pinned (docs/d1-environment.md). | A second, independent review before any report guards against one reviewer's false positive. No measure of reviewer agreement. |
 
 ## Bias and subjectivity
 
@@ -47,7 +47,7 @@ but its thresholds are set on it.
 
 - **Sentinel** flags what resembles its index. Speech that looks like the index's harmful side, through
   slang, topic or style, is flagged more, whatever its intent.
-- **d1's** flags depend on how we worded the questions (version 3), on the alert rule's hand-set weights, and
+- **d1's** flags depend on how we worded the questions (question set version 3, docs/threat-model.md), on the alert rule's weights, set before any result ([TASK-25]), and
   on the thresholds.
 - Who is flagged more is a measured question. The candidates are gamer slang and trash talk, near-peers
   aged 18 to 20, and adult-only explicit chat. The answer is pending [TASK-15] and [TASK-23].
@@ -83,17 +83,17 @@ judgments, not the truth.
   Minimizing the index costs recall.
 - **d1** stores nothing, but it reads better with longer windows of conversation. Minimizing the window
   costs the signals that need history (the threat model's implicit forms).
-- **Review cost** ([decision-52]) was set at k = 50, not 100, partly for privacy: fewer reviews means fewer
-  people reading children's chats.
+- **Review cost** was lowered from k = 100 to k = 50 partly for privacy ([decision-52]): fewer reviews means
+  fewer people reading children's chats.
 
 ### Overall retention
 
 | What | Kept for | Source |
 |---|---|---|
-| Unflagged chats | Deleted 90 days after scoring | Policy analysis (draft) |
-| Chats cleared at review | Text deleted 90 days after the decision; the moderation record is kept | Policy analysis (draft) |
+| Unflagged chats | Deleted 90 days after scoring | Policy analysis, section 3 (draft) |
+| Chats cleared at review | Text deleted 90 days after the decision; the moderation record is kept | Policy analysis, section 3 (draft) |
 | Reported chats | At least 1 year (REPORT Act), then deleted unless law enforcement asks | Policy analysis, section 2 |
-| Moderation records (flag, score, decision, dates) | Kept, to see patterns over time | Policy analysis (draft) |
+| Moderation records (flag, score, decision, dates) | Kept, to see patterns over time | Policy analysis, section 3 (draft) |
 | Sentinel's index | No end date unless one is set | Pending [TASK-29], [TASK-24] |
 
 The index and the moderation record outlive the chats they came from.
@@ -114,6 +114,8 @@ Our repository already keeps per-conversation output out of anything published, 
 aggregates ([decision-40]).
 
 ## Gaps and recommendations (AC #2)
+
+The recommendations below are proposals for a platform, for the report to adopt or drop.
 
 - **Fairness and validity are not known yet.** Until [TASK-11], [TASK-13], [TASK-15] and [TASK-23] report,
   no claim about either detector's fairness or accuracy can be made.
@@ -156,6 +158,7 @@ aggregates ([decision-40]).
 [TASK-16]: <../backlog/tasks/task-16 - Embedding-inversion-test-on-Sentinels-index.md>
 [TASK-23]: <../backlog/tasks/task-23 - Interpret-false-positive-patterns-on-benign-chat.md>
 [TASK-24]: <../backlog/tasks/task-24 - Write-the-privacy-comparison-index-matching-vs-d1.md>
+[TASK-25]: <../backlog/tasks/task-25 - Define-how-strategy-signals-combine-into-a-conversation-level-alert.md>
 [TASK-29]: <../backlog/tasks/task-29 - Verify-what-Sentinels-index-keeps-and-compare-it-with-d1s-inputs.md>
 [TASK-30]: <../backlog/tasks/task-30 - Write-the-policy-analysis-NCMEC-reporting-COPPA-state-privacy-law-Roblox-litigation-and-age-assurance.md>
 [TASK-32]: <../backlog/tasks/task-32 - Write-the-trustworthy-computing-analysis-course-step-5.md>
