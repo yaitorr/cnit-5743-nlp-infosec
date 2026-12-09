@@ -3,11 +3,11 @@ id: TASK-33
 title: >-
   Compare grooming with extremist recruitment and design the dataset that would
   fill the gap
-status: In Progress
+status: Done
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-08T10:03:17Z'
-updated_date: '2026-12-08T22:02:41Z'
+updated_date: '2026-12-09T11:55:19Z'
 labels:
   - track-policy
 milestone: m-3
@@ -22,6 +22,12 @@ documentation:
   - >-
     backlog/decisions/decision-87 -
     Conversations-already-reported-to-NCMEC-never-enter-the-extremism-research-dataset-text-included.md
+  - >-
+    backlog/decisions/decision-99 -
+    Any-case-in-which-apparent-abuse-material-or-enticement-of-a-minor-is-found-at-any-stage-is-reported-and-excluded-from-the-extremism-research-dataset-text-included.md
+  - >-
+    backlog/decisions/decision-100 -
+    The-extremism-dataset-is-kept-for-the-life-of-its-IRB-approval-an-outside-board-can-stop-collection-a-third-annotator-settles-ties-and-donors-can-withdraw-before-analysis.md
 priority: high
 type: docs
 ordinal: 32000
@@ -35,19 +41,19 @@ The brief: compare sexual grooming with extremist recruitment in game chat (shar
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Comparison of indicators, shared and divergent, citing the brief's extremism sources
-- [ ] #2 Dataset-gap design: collection protocol, consent and oversight, labelling, retention and access, with no generated conversations
-- [ ] #3 Bias stakes stated: risk of over-flagging kids for religious, political or ironic speech
-- [ ] #4 Adapting to new harms: what each detector needs to cover a new harm (Sentinel an index of confirmed cases, d1 new questions plus labelled cases to check them), and what the extremism questions would need to cover
+- [x] #1 Comparison of indicators, shared and divergent, citing the brief's extremism sources
+- [x] #2 Dataset-gap design: collection protocol, consent and oversight, labelling, retention and access, with no generated conversations
+- [x] #3 Bias stakes stated: risk of over-flagging kids for religious, political or ironic speech
+- [x] #4 Adapting to new harms: what each detector needs to cover a new harm (Sentinel an index of confirmed cases, d1 new questions plus labelled cases to check them), and what the extremism questions would need to cover
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 If code changed: ruff check and pytest pass
-- [ ] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
-- [ ] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
-- [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
-- [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
+- [x] #1 If code changed: ruff check and pytest pass
+- [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
+- [x] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
+- [x] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
+- [x] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -71,4 +77,20 @@ Created 2026-12-08 by Claude Code at David's request, from TASK-30's alignment r
 2026-12-08: draft page docs/extremism-and-dataset-gap.md, written by Claude Code at David's direction, adversarially reviewed and fixed. David confirmed the details the page fills in: retention for the life of the IRB approval with yearly review and destruction at its end; an outside board (child safety, civil liberties, counter-extremism) that can stop collection; a third annotator for ties; donor withdrawal before analysis; no re-contact; one extremism code per divergent indicator; abuse material removed at the platform and the researchers' copy destroyed if any is found later; the extremism-only-with-grooming alert left as an open question for the report. Open: whether cases already reported to NCMEC can enter the dataset. EU law (DSA Art. 18, TCO scope) still to verify against the texts before the report.
 
 2026-12-08: David chose to exclude cases already reported to NCMEC from the dataset, text included (decision-87).
+
+2026-12-09: review changes by Claude Code at Yai's direction (repo owner, reviewing; David agreed that Yai proceed without him). Restored decision-70, deleted by accident in 9959734. Decision-99 replaces decision-87: any case with apparent abuse material or enticement found at any stage is reported and excluded, since removing images at the platform creates the knowledge that requires a report. Decision-100 records the details David confirmed on 2026-12-08, moved from these notes. Page: the divergence now also runs from grooming's side (no GS-04, maybe no GS-06, so only coercion could alert alone); the fourth extremism code is coerced self-harm or violence, not 764 membership; DSA Art. 18 and the TCO Regulation's Art. 14(5) and recital 14 read on EUR-Lex 2026-12-09, so EU law is verified; the US-EU reporting route is an open question for the report, as decision-94 covers state privacy law only. Brief edit approved by Yai as proposed.
+
+2026-12-09: further review changes by Claude Code at Yai's direction, made directly instead of as review comments (David to catch up): the grooming comparison set holds only cases stopped before enticement, so the overlap is measured only in part; d1 needs labelled cases again whenever its questions change, kept in the enclave, never in the deployed detector; extremism questions are a separate recruitment variant, leaving the frozen version 3 grooming set (decision-82) unchanged; full-length conversations are kept so earliness can be measured.
+
+2026-12-09 (Claude Code, at Yai's direction, preparing to close): ACs checked against the page after review: #1 sections 1 (shared table, divergent indicators from both sides, who starts contact); #2 section 2 (sources, consent and oversight, labels, abuse material, retention and access; no conversations generated); #3 section 4; #4 section 3. DoD #1: no code changed; ruff check, ruff format --check and pytest pass (580 passed, 77 skipped). DoD #2: no data or chat text; the hygiene test passes in that run. DoD #3: page read as rendered on GitHub at 5288139, link check and lychee clean. DoD #4: not applicable to a document; sources and read dates stand in. DoD #5 is David's to attest; the agent has not attested it. Brief edit approved by Yai in PR 38 (decision-55); publishing is pending Yai's go-ahead on the draft. Once David attests DoD #5, the task can be marked Done.
+
+2026-12-09: David attested DoD #5 (can explain the decisions without help), after Yai's review changes (decisions 99 and 100). Ticked by Claude Code at David's word.
+
+2026-12-09 (Claude Code, at Yai's direction): Yai approved the brief edit in PR #38 (decision-55), and it is now published. In 'Beyond sexual grooming', 'Adapting to new harms' now reads 'Covering a new harm means building a new index of confirmed cases for Sentinel. d1 needs only new questions to run, but labeled cases to check them. That difference matters most where confirmed cases are scarce.' (US spelling, as in the rest of the brief). The update line for December 9 says what changed.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Wrote docs/extremism-and-dataset-gap.md, comparing sexual grooming with extremist recruitment in game chat and designing the dataset that would let detectors be tested on recruitment. Claude Code drafted it at David's direction; review changes were made by Claude Code at Yai's direction, with David's agreement. It maps the brief's three shared indicators to the taxonomy and adds four divergent ones, read from both sides: recruitment lacks the signals that can alert alone, except coercion. The dataset design stays at protocol level: platform trust-and-safety records and consented teen donation, taxonomy codes plus four extremism codes, an IRB and an outside board, two annotators, a secure enclave, retention for the life of the IRB approval, and any case with abuse material or enticement reported and excluded (decisions 86, 99, 100). It says what each detector needs to cover a new harm (Sentinel keeps an index; d1 needs labelled cases to check its questions, kept in the enclave), and sets out bias stakes and US and EU reporting routes (DSA Art. 18, TCO Art. 14(5), read on EUR-Lex). No data used and no conversations generated. Verified: ruff and pytest pass, link check and lychee clean, page read as rendered. For the report (TASK-34): the US-EU reporting route, whether an extremism signal should alert only with a grooming signal, and the partial grooming comparison set. The brief edit to 'Adapting to new harms' was approved in PR 38 (decision-55).
+<!-- SECTION:FINAL_SUMMARY:END -->

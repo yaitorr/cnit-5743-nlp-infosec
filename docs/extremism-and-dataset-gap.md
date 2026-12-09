@@ -9,8 +9,8 @@ recruitment, where no labelled data exists. It does four things:
 4. It sets out who would be wrongly flagged.
 
 It uses no data and runs no model. It generates no conversation, grooming or extremist, and nothing in it is to
-be read as one. The scope follows [decision-85]. The dataset design follows [decision-86]. Claude Code wrote
-this page at the assignee's direction.
+be read as one. The scope follows [decision-85]. The dataset design follows [decision-86], [decision-99] and
+[decision-100]. Claude Code wrote this page at the assignee's direction, with changes from review.
 
 ## 1. Where the two funnels meet and where they part (AC #1)
 
@@ -58,6 +58,12 @@ These four have no counterpart in the grooming taxonomy.
   The Logic's report and have not seen the brief itself. For these cases a grooming detector is already the
   right tool. Its sexualization (GS-04) and coercion (GS-10) questions apply as written.
 
+The divergence also runs the other way. Recruitment outside the 764 overlap has no sexualization (GS-04), and, as
+above, may need no request for secrecy (GS-06). Of the three signals that can raise an alert on their own in the
+alert rule ([TASK-25]), explicit sexualization, secrecy and coercion, only coercion (GS-10) would remain. A
+grooming detector would flag such recruitment only through a threat or an accumulation of weaker signals, so it
+should not be expected to catch recruitment early.
+
 ### Who starts the contact
 
 PAN-2012's positives are stings: the offender contacts a decoy, and the decoy is more compliant than a real
@@ -75,17 +81,21 @@ level of protocol and oversight ([decision-86]). We build none of it.
 ### What it must contain
 
 - **Confirmed cases.** Game-chat conversations in which recruitment of a minor was confirmed by an outcome, such
-  as a platform enforcement action, not by a keyword match. Cases reported to NCMEC are excluded (below). Every conversation
-  is kept at full length, with the move to another platform noted where the platform knows of it.
+  as a platform enforcement action, not by a keyword match. Cases with abuse material or enticement are
+  excluded (below). Every conversation is kept at full length, so earliness can be measured message by message,
+  as on PAN-2012. The move to another platform is noted where the platform knows of it.
 - **Harmless hard negatives.** Game chat from the same age groups that a detector is likely to confuse with
   recruitment, including religious talk, political argument, ironic edgy humour, history games with period
   symbols, and trash talk.
-- **Grooming cases for comparison**, labelled the same way, so the overlap in section 1 can be measured.
+- **Grooming cases for comparison**, labelled the same way, from the same platform records. Confirmed grooming
+  usually amounts to enticement, which is reported and so excluded ([decision-99]). This set therefore holds only
+  cases stopped before that point, and the overlap in section 1 can be measured only in part.
 
 ### Where it comes from
 
 - **Confirmed cases: platform trust-and-safety records.** A platform shares conversations it has already acted
-  on, under a data-sharing agreement and with IRB approval. These are real cases, labelled by outcome. Getting
+  on, under a data-sharing agreement and with the approval of an institutional review board (IRB), the ethics
+  committee that must approve research involving people. These are real cases, labelled by outcome. Getting
   a platform to agree is the hardest step.
 - **Harmless examples: consented data donation.** Teens donate their own game chat, with parental permission
   and the teen's own assent. Donors can see what they gave and withdraw it at any time before analysis.
@@ -105,7 +115,9 @@ incident records contain no chat text.
 ### Labels
 
 - **Codes.** Annotators use the grooming taxonomy's strategy codes plus four extremism-only codes, one for each
-  divergent indicator in section 1. With one scheme, both harms can be measured with the same questions.
+  divergent indicator in section 1 ([decision-100]). The fourth codes what a chat shows of the 764 networks,
+  coerced self-harm or violence, not membership of a network, which a chat cannot show. With one scheme, both
+  harms can be measured with the same questions.
 - **Two annotators.** Each conversation gets two independent annotators. Where they disagree, a third
   annotator settles it, and agreement is reported per code.
 - **Annotator welfare.** Annotators work limited hours, have support available, and can opt out of a case.
@@ -113,19 +125,18 @@ incident records contain no chat text.
 
 ### Material that cannot be kept
 
-**Cases reported to NCMEC are excluded entirely, text included ([decision-87]).** Under 18 U.S.C. § 2258A a
-platform reports apparent child sexual abuse material and, since the REPORT Act, online enticement of a minor.
-Reported content is preserved for law enforcement, not reused (docs/policy-analysis.md, section 2), so no
-reported case becomes research data, even after the legal hold. The dataset therefore holds only cases a
-platform acted on without a report. The 764 overlap, where most cases are reportable, is studied with the
-grooming detectors and the published research in section 1, not with this dataset.
+**Any case in which apparent child sexual abuse material or online enticement of a minor is found, at any
+stage, is reported and excluded, text included ([decision-99]).** Under 18 U.S.C. § 2258A a platform that
+knows of apparent child sexual abuse material must report it, and since the REPORT Act child sex trafficking
+and online enticement of a minor too. Removing an image means someone has seen it, so a case cannot be kept
+with its images removed: finding them makes it a reported case. Reported content is preserved for law
+enforcement, not reused (docs/policy-analysis.md, section 2), so no reported case becomes research data, even
+after the legal hold. The dataset therefore holds only cases a platform acted on in which no such material or
+enticement was found. The 764 overlap, where most cases are reportable, is studied with the grooming detectors
+and the published research in section 1, not with this dataset.
 
-Cases that were not reported can still contain sexual images of minors. The protocol removes any such material
-at the platform, before anything is shared, and keeps only the text, with a marker where something was
-removed. If annotators find such material later, they stop, the case is withdrawn, and the platform reports
-it. The researchers' copy of the whole case is destroyed inside the enclave, and the
-destruction is logged. This follows the policy analysis's rule that reported content is preserved for law
-enforcement, not reused (docs/policy-analysis.md, section 2).
+If annotators find such material later, they stop, the case is withdrawn, and the platform reports it. The
+researchers' copy of the whole case is destroyed inside the enclave, and the destruction is logged.
 
 ### Retention and access
 
@@ -143,13 +154,14 @@ enforcement, not reused (docs/policy-analysis.md, section 2).
 - **Sentinel** can only recognise what its index holds. To cover recruitment, it needs an index of confirmed
   recruitment conversations. Those are the cases that are scarcest, and the most sensitive to keep. Every
   stored example is a copy of a child's conversation that must be retained for as long as the detector runs.
-- **d1** needs only new questions to *run*. To know whether they work, it needs labelled cases. Unlike
-  Sentinel, it does not need to keep them afterwards. A validation set can be scored once inside the enclave
-  and then left there.
+- **d1** needs only new questions to *run*. To know whether they work, it needs labelled cases, and needs them
+  again whenever the questions change. Unlike Sentinel, it does not hold them in the deployed system: they stay
+  in the enclave under the dataset's retention rule, and the deployed detector carries only its questions.
 - **What the extremism questions would need to cover.** They would cover the four divergent indicators in
   section 1. Each needs its own "answer no if" criteria, because each has a common innocent form: a heated
   political argument, an edgy joke, a history game, a battle-royale "massacre". The shared indicators reuse the
-  grooming questions on trust, secrecy and moving elsewhere, with recruitment examples added to the criteria.
+  grooming questions on trust, secrecy and moving elsewhere as a separate recruitment variant, leaving the
+  frozen version 3 grooming set ([decision-82]) unchanged.
   We do not write the questions here. Without labelled data, nothing could check them.
 
 ## 4. Bias stakes: who would be wrongly flagged (AC #3)
@@ -169,15 +181,25 @@ enforcement, not reused (docs/policy-analysis.md, section 2).
   specific offences to NCMEC: apparent child sexual abuse material and, since the REPORT Act, child sex
   trafficking and online enticement. A 764-type case falls under it where it involves such material or
   enticement. Coerced self-harm with no sexual element, and extremist recruitment as such, do not. We found
-  no general federal duty to report them. In the EU, Article 18 of the Digital Services Act requires a hosting
-  service that suspects a crime threatening someone's life or safety to inform the police or judicial
-  authorities of the Member State concerned promptly, or Europol if it cannot tell which state that is. A
-  764-type case of coerced self-harm can fall under it. The Terrorist Content Online Regulation covers only
-  content disseminated to the public, meaning made available to a potentially unlimited number of people
-  (Art. 2(3)). The EU Fundamental Rights Agency reads that as leaving private messaging outside its scope, so
-  it would not reach private or invite-only game chat, though it may reach a public server or open game channel.
-  A wrong flag can therefore reach police by different routes
-  depending on the jurisdiction, and the policy analysis's stricter-law rule would apply.
+  no general federal duty to report them.
+
+  In the EU, Article 18 of the Digital Services Act applies to providers of hosting services, which a game's
+  chat likely is, since it stores what users post. A provider that becomes aware of information giving rise to
+  a suspicion of a criminal offence involving a threat to someone's life or safety must promptly inform the
+  police or judicial authorities of the Member State where the offence happens or where the suspect or the
+  victim is. If it cannot tell which state that is, it informs the authorities of the state where it is
+  established or has its legal representative, or Europol, or both (Art. 18(2)). A 764-type case of coerced
+  self-harm can fall under it. The Terrorist Content Online Regulation adds a narrower duty: a hosting provider
+  that becomes aware of terrorist content involving an imminent threat to life must inform the authorities of
+  the Member States concerned (Art. 14(5)). That regulation covers only content disseminated to the public,
+  made available to a potentially unlimited number of people (Art. 2(3)). Its recital 14 places private
+  messaging outside its scope, and counts a group as public only where people join automatically, without a
+  human deciding who gets in. So it would not reach a vetted, invite-only server, though it may reach an open
+  server or game channel.
+
+  A wrong flag can therefore reach police by different routes depending on the jurisdiction. Which route
+  applies when a case spans the US and the EU is an open question for the report: the policy analysis's
+  stricter-law rule ([decision-94]) covers state privacy law, not reporting.
 - **What this means for thresholds.** The review-burden figures ([decision-54]) were set for grooming. An
   extremism detector would need its own false-positive rates, measured on the harmless hard negatives in
   section 2, before any threshold is chosen. An open question for the report: until those rates exist, should
@@ -218,18 +240,19 @@ enforcement, not reused (docs/policy-analysis.md, section 2).
   Institute for Counter-Terrorism. https://ict.org.il/gaming-to-grooming/
 - The Logic. Report on a Public Safety Canada brief about extremist and violent groups on Roblox.
   https://thelogic.co/?p=2133224 (secondhand: the brief itself was not seen).
-- Regulation (EU) 2022/2065 (Digital Services Act), Art. 18. Regulation (EU) 2021/784 (Terrorist Content
-  Online), Art. 2(3). 18 U.S.C. § 2258A, through the policy analysis's sources. Art. 18 checked on 2026-12-09
-  against a transcription of the Official Journal text (OJ L 277, 27.10.2022); the TCO scope against the
-  Belgian regulator's (BIPT) guidance and the EU Fundamental Rights Agency's 2025 report *Regulating online
-  terrorist content*, not the regulation's own recitals.
+- Regulation (EU) 2022/2065 (Digital Services Act), Art. 18 and recital 14 (OJ L 277, 27.10.2022).
+  Regulation (EU) 2021/784 (Terrorist Content Online), Arts. 2(3) and 14(5) and recital 14 (OJ L 172,
+  17.5.2021). Both read on EUR-Lex on 2026-12-09. 18 U.S.C. § 2258A, through the policy analysis's sources.
 
 <!-- Backlog links, generated by scripts/link_backlog_refs.py: rerun it, do not edit. -->
 
 [decision-28]: <../backlog/decisions/decision-28 - Every-alert-goes-to-a-human-reviewer-through-one-alert-path-and-the-explicit-or-implicit-tag-is-for-tagging-and-reporting.md>
 [decision-54]: <../backlog/decisions/decision-54 - Evaluate-false-positive-rates-of-2.5-5-preferred-and-10-fixed-on-held-out-data-with-1-for-comparison-only.md>
+[decision-82]: <../backlog/decisions/decision-82 - The-d1-question-set-moves-to-version-3-taking-the-nine-wording-changes-from-the-TASK-12-answerability-review-and-is-frozen-for-the-PAN-2012-run.md>
 [decision-85]: <../backlog/decisions/decision-85 - TASK-33-compares-the-briefs-three-shared-indicators-and-four-divergent-ones-adds-a-section-on-adapting-detectors-to-new-harms-and-describes-d1s-extremism-questions-without-writing-them.md>
 [decision-86]: <../backlog/decisions/decision-86 - The-extremism-dataset-design-takes-confirmed-cases-from-platform-safety-records-and-harmless-examples-from-consented-donation-with-taxonomy-based-labels-and-IRB-oversight.md>
-[decision-87]: <../backlog/decisions/decision-87 - Conversations-already-reported-to-NCMEC-never-enter-the-extremism-research-dataset-text-included.md>
+[decision-94]: <../backlog/decisions/decision-94 - Each-case-follows-the-stricter-of-the-accused-persons-and-the-childs-state-privacy-law-and-the-strictest-applicable-law-when-a-state-is-unknown.md>
+[decision-99]: <../backlog/decisions/decision-99 - Any-case-in-which-apparent-abuse-material-or-enticement-of-a-minor-is-found-at-any-stage-is-reported-and-excluded-from-the-extremism-research-dataset-text-included.md>
+[decision-100]: <../backlog/decisions/decision-100 - The-extremism-dataset-is-kept-for-the-life-of-its-IRB-approval-an-outside-board-can-stop-collection-a-third-annotator-settles-ties-and-donors-can-withdraw-before-analysis.md>
 [TASK-25]: <../backlog/tasks/task-25 - Define-how-strategy-signals-combine-into-a-conversation-level-alert.md>
 [TASK-33]: <../backlog/tasks/task-33 - Compare-grooming-with-extremist-recruitment-and-design-the-dataset-that-would-fill-the-gap.md>

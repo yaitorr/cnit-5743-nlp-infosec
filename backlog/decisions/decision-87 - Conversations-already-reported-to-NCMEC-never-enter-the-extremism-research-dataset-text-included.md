@@ -1,10 +1,12 @@
 ---
+superseded_by: decision-99
+updated_date: '2026-12-09T11:36:52Z'
 id: decision-87
 title: >-
   Conversations already reported to NCMEC never enter the extremism research
   dataset, text included
 date: '2026-12-08T22:02:41Z'
-status: accepted
+status: superseded
 ---
 ## Context
 
