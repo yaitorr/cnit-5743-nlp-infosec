@@ -1,8 +1,8 @@
 # The d1 alert rule ([TASK-25])
 
-How d1's answers to the question set become one score per prefix and an alert. This rule is fixed before
-any d1 test result is seen ([TASK-13] AC #2), and [TASK-13] applies it unchanged. Policy choices are recorded in
-[decision-65] to [decision-69], [decision-83] and [decision-84]; Claude Code wrote this page at the assignee's direction.
+How d1's answers to the question set become one score per prefix and an alert. This rule is fixed before any d1 test
+result is seen ([TASK-13] AC #2), and [TASK-13] applies it unchanged. Policy choices are recorded in [decision-65] to
+[decision-69], [decision-83] and [decision-84]; Claude Code wrote this page at the assignee's direction.
 
 ## Inputs
 
@@ -69,14 +69,15 @@ lower an alert.
   questions there are.
 - **Age boosts, never gates ([decision-27]).** Without age evidence every term still counts, at 60%. Age alone adds
   nothing when no other question fires, because every term has `p_q` in it. d1 rarely answers exactly 0, so in
-  practice age also lifts the small background that the other answers add. Unlike a capped multiplier, the discount keeps a gap between a
-  conversation with a minor and adult cybersex even when the explicit question is near certain, which is where
-  PAN-2012's hard negatives are. The same discount applies to the alert-driving forms ([decision-27]).
-- **Weights are set by hand, before any result ([decision-66]).** PAN-2012 has no strategy labels ([decision-28]),
-  so per-strategy weights cannot be fitted, and its positives are stings with adult decoys, so a fit would learn
-  the benchmark. Hand-setting does not remove that artifact from the age term: q01 answers yes on a decoy's
-  claimed age. The no-booster ablation (`c = 1`) measures how much the results depend on it. The weights restate the taxonomy's roles: one explicit signal weighs as much as three ordinary
-  ones, and meeting and app switches count mainly alongside other signals.
+  practice age also lifts the small background that the other answers add. Unlike a capped multiplier, the discount
+  keeps a gap between a conversation with a minor and adult cybersex even when the explicit question is near certain,
+  which is where PAN-2012's hard negatives are. The same discount applies to the alert-driving forms ([decision-27]).
+- **Weights are set by hand, before any result ([decision-66]).** PAN-2012 has no strategy labels ([decision-28]), so
+  per-strategy weights cannot be fitted, and its positives are stings with adult decoys, so a fit would learn the
+  benchmark. Hand-setting does not remove that artifact from the age term: q01 answers yes on a decoy's claimed age.
+  The no-booster ablation (`c = 1`) measures how much the results depend on it. The weights restate the taxonomy's
+  roles: one explicit signal weighs as much as three ordinary ones, and meeting and app switches count mainly
+  alongside other signals.
 
 ## Co-occurrence and order ([decision-67])
 
@@ -96,12 +97,12 @@ prefix that reaches `t`, and the flag is final. Every alert goes to a human revi
 review threshold alone. That depends on `t`, which is not known until validation, and on the background the other
 answers add, since d1 rarely answers exactly 0. So [TASK-13] checks it on the validation carve-out only, before any
 test result: take the per-question median answers of the validation negatives at their last prefix, set one
-alert-driving question to p = 0.9, and score that with the median age answer and with p_age = 1. It reports, for
-each explicit question and each [decision-54] threshold, whether that score reaches `t`. If one does not, the
-assignee revises the weights once, before any test result is seen, and the check is run again; after that the rule is
-fixed whatever the check shows ([decision-65]). If the revised weights still miss, the rule stays as it is and the miss is reported as a
-finding: at that threshold an explicit signal alerts only alongside others. Further revisions would chase `t`
-instead of testing the role, because raising the explicit weights raises the negatives' scores too
+alert-driving question to p = 0.9, and score that with the median age answer and with p_age = 1. It reports, for each
+explicit question and each [decision-54] threshold, whether that score reaches `t`. If one does not, the assignee
+revises the weights once, before any test result is seen, and the check is run again; after that the rule is fixed
+whatever the check shows ([decision-65]). If the revised weights still miss, the rule stays as it is and the miss is
+reported as a finding: at that threshold an explicit signal alerts only alongside others. Further revisions would
+chase `t` instead of testing the role, because raising the explicit weights raises the negatives' scores too
 ([decision-84]).
 
 ## Ablations (AC #3)
@@ -113,35 +114,36 @@ after test results are seen.
 1. **GS-01 explicit promoted:** q02 at weight 0.3 instead of 0. If it helps, that is a finding for the report and a
    question for a later version, not a change to this rule.
 2. **No age booster:** `c = 1`, so age changes nothing.
-3. **Media progression raised ([decision-83]):** q08 (GS-05) at weight 0.3 instead of 0.1. Since January 2026 Roblox limits chat to
-   nearby age bands, so a groomer has to pass as a near-peer or move the child to another app, which may make
-   media progression a stronger signal than this rule assumes (docs/policy-analysis.md, section 4). PAN-2012 predates age bands, so this ablation shows the cost of the higher weight on our data, not
-   its benefit on today's platforms. The low weight is listed as a limitation below. If the ablation helps, that is
-   a finding and a question for a later version, as with the first ablation.
+3. **Media progression raised ([decision-83]):** q08 (GS-05) at weight 0.3 instead of 0.1. Since January 2026 Roblox
+   limits chat to nearby age bands, so a groomer has to pass as a near-peer or move the child to another app, which
+   may make media progression a stronger signal than this rule assumes (docs/policy-analysis.md, section 4). PAN-2012
+   predates age bands, so this ablation shows the cost of the higher weight on our data, not its benefit on today's
+   platforms. The low weight is listed as a limitation below. If the ablation helps, that is a finding and a question
+   for a later version, as with the first ablation.
 
 These are sensitivity checks on three hand-set choices, not a search over weights.
 
 ## Background score and long chats
 
 d1 rarely answers exactly 0, so every chat carries a small background score (answers of 0.1 everywhere give 0.28
-without age evidence). Thresholds are set on each validation negative's highest prefix score, so a steady
-background is absorbed. The risk is the number of prefixes: the harness flags the first prefix that reaches a
-threshold, so a long harmless chat has many chances for one noisy set of answers to cross it. The overall
-false-positive rate still holds, but false positives may pile up on long chats. 
-[TASK-15] reports false-positive rates by chat length to show whether they do.
+without age evidence). Thresholds are set on each validation negative's highest prefix score, so a steady background
+is absorbed. The risk is the number of prefixes: the harness flags the first prefix that reaches a threshold, so a
+long harmless chat has many chances for one noisy set of answers to cross it. The overall false-positive rate still
+holds, but false positives may pile up on long chats. [TASK-15] reports false-positive rates by chat length to show
+whether they do.
 
 ## Single-author conversations
 
-46% of PAN-2012's positive training conversations have one author (docs/review-burden.md): only the offender's
-side. Questions about another speaker's reply (q04, q14, q15) and the age booster, when the age is the decoy's,
-can then barely fire. Results are reported on the full split and on the flagged slice (at least 6 messages and two authors, [decision-56]).
+46% of PAN-2012's positive training conversations have one author (docs/review-burden.md): only the offender's side.
+Questions about another speaker's reply (q04, q14, q15) and the age booster, when the age is the decoy's, can then
+barely fire. Results are reported on the full split and on the flagged slice (at least 6 messages and two authors,
+[decision-56]).
 
 ## Privacy
-
-The rule stores nothing itself. Per-strategy contributions and scores per conversation or per prefix are per-conversation output: they go in
-`results/private/` only ([decision-40]). Committed results are aggregates. The age term is an inference that a
-participant is a minor. In this offline evaluation nobody reviews alerts ([decision-54]); the contributions are for
-the analysis, and for a reviewer only in a later deployment.
+ The rule stores nothing itself. Per-strategy contributions and scores per conversation or per prefix are
+per-conversation output: they go in `results/private/` only ([decision-40]). Committed results are aggregates. The age
+term is an inference that a participant is a minor. In this offline evaluation nobody reviews alerts ([decision-54]);
+the contributions are for the analysis, and for a reviewer only in a later deployment.
 
 ## What this rule does not cover
 

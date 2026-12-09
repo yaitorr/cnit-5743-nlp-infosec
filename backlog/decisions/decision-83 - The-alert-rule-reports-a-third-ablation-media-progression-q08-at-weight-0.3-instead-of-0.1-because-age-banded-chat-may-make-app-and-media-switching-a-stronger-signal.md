@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-09T03:17:19Z'
 id: decision-83
 title: >-
   The alert rule reports a third ablation, media progression (q08) at weight 0.3
@@ -16,7 +17,7 @@ Roblox has limited chat to nearby age bands since January 2026, so a groomer has
 ## Decision
 
 <!-- SECTION:DECISION:BEGIN -->
-The assignee of TASK-25 (David, 2026-12-07): test it and note it as a limitation. Ablation 3 scores q08 at 0.3 instead of 0.1, with its own thresholds set on the validation carve-out (decision-54), reported beside the main rule. It adds to decision-66's two ablations; decision-66's weights stand. Earlier drafts on the TASK-25 branch numbered this decision 70, then 71; renumbered to avoid ids taken on main and on the TASK-11 branch.
+The assignee of TASK-25 (David, 2026-12-07): test it and note it as a limitation. Ablation 3 scores q08 at 0.3 instead of 0.1, with its own thresholds set on the validation carve-out (decision-54), reported beside the main rule. It adds to decision-66's two ablations; decision-66's weights stand.
 <!-- SECTION:DECISION:END -->
 
 ## Consequences
