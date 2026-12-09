@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@yaitorr'
 created_date: '2026-12-08T15:05:34Z'
-updated_date: '2026-12-09T19:19:47Z'
+updated_date: '2026-12-09T19:21:42Z'
 due_date: '2026-12-09'
 labels:
   - track-tech
@@ -71,6 +71,8 @@ d1 answers every question on every prefix of a conversation, and its cost grows 
 - 'In review' bullet. Now: 'The design of the Sentinel run on PAN-2012, the trustworthy-computing analysis, and the plan for the report and video.' Proposed: 'The trustworthy-computing analysis, and the plan for the report and video.'
 - 'Next, before the report' bullet. Now begins: 'Sentinel's and d1's first results on PAN-2012;' Proposed: 'd1's results on PAN-2012, and both detectors compared on the shared sample;'
 - Update note, added to December 9: '"Where we stand" now lists Sentinel's first results and the shared sample as done.'
+
+2026-12-09 (Claude Code, at Yai's direction): Yai approved the 'Where we stand' brief edit; the approval is recorded on PR 44 (https://github.com/yaitorr/cnit-5743-nlp-infosec/pull/44#issuecomment-7562993542), posted from Yai's account at their request. Published to the brief the same day, with a line in its December 9 update note.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
