@@ -1,10 +1,10 @@
 ---
 id: TASK-36
 title: Schedule d1's machine time up to the 2026-12-14 cut-off
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-08T15:09:27Z'
-updated_date: '2026-12-09T19:52:06Z'
+updated_date: '2026-12-09T19:53:45Z'
 due_date: '2026-12-09'
 labels:
   - d1
@@ -12,6 +12,10 @@ labels:
 milestone: m-1
 dependencies:
   - TASK-35
+documentation:
+  - >-
+    backlog/decisions/decision-105 -
+    If-a-d1-run-slips-what-finished-is-reported-with-its-size-and-a-task-reports-Sentinel-alone-only-where-d1-has-nothing-usable.md
 priority: high
 ordinal: 30000
 ---
@@ -26,7 +30,7 @@ d1 runs on one Apple-silicon machine (MPS float16, decision-20) and every d1 job
 <!-- AC:BEGIN -->
 - [x] #1 Every planned d1 job (TASK-13 validation and test subset, TASK-15 on CONDA, and the checks from TASK-12 and TASK-25) is listed with its cost in machine-hours, computed from TASK-35's measured per-conversation cost or measured the same way
 - [x] #2 A run order and calendar up to 2026-12-14 ranks the jobs by what the report needs (decision-59) and states which job each later one waits for
-- [ ] #3 What is dropped or reported with Sentinel alone if a job slips is decided by the team, David included, and recorded as a decision
+- [x] #3 What is dropped or reported with Sentinel alone if a job slips is decided by the team, David included, and recorded as a decision
 <!-- AC:END -->
 
 ## Definition of Done
@@ -35,7 +39,7 @@ d1 runs on one Apple-silicon machine (MPS float16, decision-20) and every d1 job
 - [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
 - [x] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
 - [x] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
-- [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
+- [x] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -120,4 +124,12 @@ Alternatives: options B and C above.
 The numbers in brackets are for the team to set: 24 h keeps a 5% FPR within about plus or minus 1 pp, and 500 conversations keep CONDA's within about plus or minus 2 pp.
 
 2026-12-09 (Claude Code, at Yai's direction): ticked AC #1-#2 and DoD #1-#4 with evidence. AC #1: the costing table above, covering every planned d1 job, from TASK-35's measured rates, accepted by Yai. AC #2: the run order and calendar above, accepted by Yai, with what each job waits for. DoD #1: no code changed. DoD #2: no data or chat text; token counts come from the question file only, and the hygiene and link tests pass (63 passed, 3 skipped). DoD #3: the tables were read back in backlog task view --plain. DoD #4: the inputs (TASK-35's rates, results/pan2012_eval_subset_counts.json, 0.325 ms per token per question, d1's encode at the pinned snapshot) are cited above. Not ticked: AC #3 waits for the team's agreement, David included, and then the decision; DoD #5 is Yai's attestation. The task stays open until both are done.
+
+2026-12-09 (Claude Code, at Yai's direction): AC #3 settled as decision-105. Yai approved the draft decision in chat with the thresholds as drafted (24 machine-hours, 500 CONDA conversations); per Yai, David deferred to Yai on this. DoD #5 ticked at Yai's word when Yai asked to approve and close the task. No alignment review was run on this schedule before closing.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Scheduled d1's one machine up to the report cut-off. AC #1: every planned d1 job costed from TASK-35's measured rates, without re-timing on MPS (Yai's choice). TASK-13 needs about 103.5 to 105 machine-hours at decision-77's target and about 52 at the floor; CONDA keeps a fixed 24; the TASK-25 checks and ablations need no d1 calls; the TASK-12 wording check stays dropped. TASK-35 timed question-set version 2, and the range covers version 3 as d1 reads it and with nothing cut. AC #2: run order and calendar. TASK-13 runs until 00:00 EST on 2026-12-14 (hard start date 2026-12-11 12:00); the TASK-25 check runs on saved answers before any test result is read; CONDA runs from 12-14 to 12-15, and the runner takes a stop time so the two runs hand over at midnight. The target is out of reach: a start on the night of 2026-12-09 reaches about 91%. AC #3: decision-105 says what is reported if a run slips. Found on the way: d1's prompt cuts a yes/no question's instructions at 95 tokens, which in version 3 cut q01, q07 and q08; a separate task fits the question set to d1's criteria field (version 4), and TASK-13 waits on it. Follow-ups: update the costs once version 4's token count is known; Sentinel on CONDA is not costed but shares the Mac. Claude Code drafted the costing, the calendar and the options at Yai's direction; Yai made every choice.
+<!-- SECTION:FINAL_SUMMARY:END -->
