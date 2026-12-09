@@ -9,7 +9,8 @@ updated_date: '2026-12-09T11:21:16Z'
 labels:
   - track-both
 milestone: m-3
-dependencies: []
+dependencies:
+  - TASK-33
 priority: high
 type: docs
 ordinal: 33000
