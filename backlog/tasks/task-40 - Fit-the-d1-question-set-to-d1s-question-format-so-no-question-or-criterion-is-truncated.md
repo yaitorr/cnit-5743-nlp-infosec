@@ -3,11 +3,11 @@ id: TASK-40
 title: >-
   Fit the d1 question set to d1's question format so no question or criterion is
   truncated
-status: In Progress
+status: Done
 assignee:
   - '@yaitorr'
 created_date: '2026-12-09T19:41:28Z'
-updated_date: '2026-12-09T20:11:38Z'
+updated_date: '2026-12-09T20:13:14Z'
 labels:
   - d1
   - track-both
@@ -38,9 +38,9 @@ d1's pinned `prompt.encode` keeps 95 tokens of a yes/no question's `instructions
 <!-- DOD:BEGIN -->
 - [x] #1 If code changed: ruff check and pytest pass
 - [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
-- [ ] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
+- [x] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
 - [x] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
-- [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
+- [x] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -67,6 +67,8 @@ Per prefix, all 15 questions: version 4 = 1,566 question-side tokens; version 3 
 2026-12-09 - After the architectural and second alignment reviews: q07 restores "e.g." (dropping "or relationships" to fit), q08's probe now needs a following ask for a call or camera, q10's no side no longer contradicts its example; the loader also rejects d1's delimiter syntax <| in any text. q10's false option is now 32 tokens, so the per-prefix question-side total is 1,567 (not 1,566). The plan expected about 1,400; the complete no sides added tokens. AC #2 reworded at Yai's direction (close without waiting for David; he reviews in the PR and may reopen). Not done here: a content hash a run can record next to the d1 snapshot revision (architectural review) belongs to TASK-13's run record.
 
 2026-12-09 - PR opened: https://github.com/yaitorr/cnit-5743-nlp-infosec/pull/46; its description lists every changed criterion for David.
+
+2026-12-09 - DoD #3 and #5 ticked by the agent on Yai's explicit instruction, as Yai's attestation (Yai inspected the rendered wording comparison and PR description, and confirms the owner can explain the decisions). David's review of the wording happens in PR 46 after the fact; he may reopen this task.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
