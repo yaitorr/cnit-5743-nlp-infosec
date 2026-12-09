@@ -37,7 +37,8 @@ which a catch counts as early ([decision-53]).
 [PNG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-review-cost.png) ·
 [spec](figures/sentinel-review-cost.vl.json)
 
-`sentinel-review-cost` serves the brief's second question, *who is wrongly flagged*, as a trade-off.
+`sentinel-review-cost` shows what a review threshold costs, where the brief's two halves meet, as a
+trade-off.
 Each dot is one threshold Sentinel could run at: across, the first reviews it would cost per 1,000
 conversations on a platform where grooming is rare (a person reads every flag, and nearly every flag
 there is a false alarm); up, the share of grooming it catches. Targets that chose the same threshold

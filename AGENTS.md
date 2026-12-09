@@ -43,7 +43,7 @@ not for the author.
   `mo.ui.tabs`, `mo.accordion`, and a plotting library's figure as a cell's output). A bespoke solution
   must pair well with those components, and its reason is given where it is introduced: in the pull
   request, or in a decision when it sets a pattern for other notebooks. The site runs no Python, so
-  controls that recompute cells do nothing there.
+  controls that recompute cells do nothing there ([decision-104]).
 - Look at the rendered page, not only whether the export succeeded, at desktop width and at phone width
   (375 px): layouts reflow, and tables and charts stay readable.
 
@@ -200,5 +200,6 @@ Do not edit Backlog task, draft, document, decision, or milestone markdown files
 [decision-32]: <backlog/decisions/decision-32 - Work-continues-in-environment-B-A-stays-the-reference-and-the-suite-must-pass-in-both-until-TASK-26.md>
 [decision-38]: <backlog/decisions/decision-38 - Every-task-plan-is-checked-against-the-project-brief-and-an-alignment-reviewer-checks-the-plan-for-tasks-others-build-on.md>
 [decision-55]: <backlog/decisions/decision-55 - Brief-drift-is-a-reviewer-finding-and-a-brief-change-needs-a-team-members-approval-in-the-pull-request-that-carries-it.md>
+[decision-104]: <backlog/decisions/decision-104 - The-results-page-uses-marimo-components-that-work-without-a-kernel-such-as-tabs-and-tables-and-still-no-control-whose-value-recomputes-other-cells.md>
 [TASK-26]: <backlog/tasks/task-26 - Spike-B-evaluate-gates-2-and-3-for-the-single-environment.md>
 [TASK-27]: <backlog/tasks/task-27 - Consolidate-into-the-single-environment.md>

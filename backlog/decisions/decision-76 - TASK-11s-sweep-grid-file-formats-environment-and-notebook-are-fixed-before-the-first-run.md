@@ -1,10 +1,11 @@
 ---
+updated_date: '2026-12-09T17:42:25Z'
 id: decision-76
 title: >-
   TASK-11's sweep grid, file formats, environment and notebook are fixed before
   the first run
 date: '2026-12-08T15:18:52Z'
-status: accepted
+status: accepted; notebook clause replaced by decision-104
 ---
 ## Context
 

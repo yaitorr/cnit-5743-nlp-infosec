@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-09T17:41:15Z'
+updated_date: '2026-12-09T17:42:47Z'
 labels:
   - sentinel
   - experiment
@@ -65,6 +65,9 @@ documentation:
   - >-
     backlog/decisions/decision-103 -
     The-carve-out-keeps-PAN-2012s-20200-chat-negative-author-group-whole-on-the-index-side-and-Sentinels-index-keeps-every-distinct-benign-text-about-24-1.md
+  - >-
+    backlog/decisions/decision-104 -
+    The-results-page-uses-marimo-components-that-work-without-a-kernel-such-as-tabs-and-tables-and-still-no-control-whose-value-recomputes-other-cells.md
 priority: high
 type: task
 ordinal: 11000
@@ -78,7 +81,7 @@ First early-detection results for index matching. The default aggregator has a 1
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Index built from the train split minus the validation carve-out (decision-72), with no test conversation or near-duplicate in it
+- [ ] #1 Index built from the train split minus the validation carve-out (decision-72), with every index chat dropped that equals, contains or is contained in a test chat; chats shorter than the leakage minimum are compared only as exact repeats, which are counted and kept (decisions 73 and 81)
 - [ ] #2 Default skewness run and top_k_mean (k=3) sensitivity run reported separately
 - [ ] #3 Operating threshold set at a fixed low false-positive rate on validation negatives (author groups of train re-tagged Split.VALIDATION and left out of the index, decision-72), never on indexed train conversations or on test; the run asserts the split of every conversation it chooses the threshold on
 - [ ] #4 Aggregate results committed under results/; per-conversation scores only under results/private/
@@ -86,7 +89,7 @@ First early-detection results for index matching. The default aggregator has a 1
 - [ ] #6 Aggregate metrics over that grid committed under results/, each with its n (denominator) and numerator, on the full test split (single-author conversations included) and on the flagged slice (decision-56), in a file format documented for TASK-13 and TASK-18 to reuse; a sweep file is read by cell and refuses a repeated or off-grid cell when built or read (decision-101)
 - [ ] #7 Default and top_k_mean results, read from the committed sweep, shown in notebooks/overview.py, with values over fewer than 10 conversations greyed out and labelled, and test-set exploration kept visibly apart from the reported operating point
 - [ ] #8 Validation carve-out helper (decision-72): re-tags a share of train chosen by a stable hash of each conversation's author group as Split.VALIDATION, tested to be deterministic and to share no conversation or author with the conversations the index is built from, for TASK-13, TASK-17 and TASK-18 to reuse; its share and stratification recorded as a decision before the first run
-- [ ] #9 notebooks/overview.py has a section per result-producing task (TASK-11, 13, 15, 16, 17, 18, 28), shaped by their criteria and decisions, with readable placeholders for tasks not yet done
+- [ ] #9 notebooks/overview.py has a section per result-producing task (TASK-11, 13, 15, 16, 17, 18, 28, 29), shaped by their criteria and decisions, with readable placeholders for tasks not yet done
 - [ ] #10 The results page carries a short data section (headline counts from committed results/pan2012_structure.json and the sweep's carve-out and leakage counts) and, ahead of TASK-17, a review-cost section computed from the sweep at each target: first and second reviews per 1,000 test conversations (decision-92), first reviews where grooming is rare against decision-57's review budget, and grooming missed, each rate with its n and numerator
 - [ ] #11 The page's tables and charts use marimo's documented components and idioms, and the rendered page is inspected at desktop and at phone width (375 px)
 - [ ] #12 report/ is set up for TASK-34: grooming_eval.figures draws each report figure from committed results only (decision-39); scripts/build_figures.py writes its Vega-Lite spec, SVG and PNG; git keeps the specs, the figures CI workflow fails a pull request whose spec is stale, the Pages workflow publishes SVG and PNG after merge (decision-102), and report/README.md links and describes each figure
@@ -201,6 +204,17 @@ Steps to reproduce (environment A, offline, fastest device, here MPS float32, de
 - Page: uv run --group notebooks marimo export html notebooks/overview.py -o site/index.html --no-include-code.
 
 The agent wrote all of this task's code, tests and docs at Yai's direction (decision-8). Definition of Done #5 (the owner can explain the decisions without help) is Yai's to attest, as is every acceptance criterion. Still to do: layer 6 (alignment re-review for drift, then a PR into main, asking before pushing) and the brief edit proposed on 2026-12-08, which a team member approves in the PR (decision-55).
+
+2026-12-09, alignment re-review before the PR (agent, at Yai's direction). Applied with Yai:
+- This branch's decision-82 is renumbered decision-103 (content unchanged), because main's decision-82 (d1 question set) took the number first. Older notes here that cite decision-82 for the carve-out mean decision-103.
+- decision-104 (agreed by Yai) replaces decision-76's "no marimo UI controls" clause: components that work without a kernel (tabs, tables) are allowed, controls that recompute cells are not.
+- AC #1 reworded to match decisions 73 and 81: short chats that exactly repeat a test chat (2,745 negative and 113 positive) stay in the index and are counted. AC #9 adds TASK-29 (what is retained), and the page gets its placeholder.
+- The 2026-12-05 note (choose the threshold on unclamped scores) is superseded by decision-74: the reported points use clipped scores, and unclipped scores are a sensitivity run.
+- Yai approves decision-102 (the report figure pipeline for TASK-34) and the AGENTS.md marimo rule for the team. David has been told on his report PR, so no separate sign-off is sought.
+- TASK-18's AC #1 now places the stage-1 hand-off in results/private/, not artifacts/, because it is per-conversation output.
+- Finding for TASK-13 and the report, from the committed sweep (m=15 rows): thresholds do not transfer evenly from validation to test. Unclipped skewness reaches about twice its validation rate on test (full split: 2.0% vs 1.0%, 6.0% vs 2.5%, 11.0% vs 5.0%). On the flagged slice, clipped skewness at the 5% target reaches 18.0% on validation and 10.8% on test. Clipped scores run the 5% and 10% targets at about 3.1% on validation. decision-103 expected test's rate at or below the target; that holds for the other three configurations, not for unclipped skewness.
+- Thresholds were chosen on MPS float32; TASK-26's gates compare on CPU float32, so TASK-26 needs a CPU rescore (docs/spike-b-tolerances.md says so).
+Still open: whether the page's Wilson 95% intervals get a decision.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

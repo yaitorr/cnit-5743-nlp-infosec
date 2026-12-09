@@ -854,13 +854,15 @@ def _(mo, pending):
             mo.md(
                 """
                 ## What does each design keep?
-
-                A saved Sentinel index keeps the raw text it was built from, so reading it needs no
-                attack; the report compares that with what d1 needs as input.
-
-                ### Can stored embeddings be turned back into text?
                 """
             ),
+            pending(
+                "TASK-29",
+                "What a saved Sentinel index keeps (the text it was built from, its embeddings or "
+                "both), checked against the pinned code, and what Sentinel and d1 each keep and "
+                "need as input.",
+            ),
+            mo.md("### Can stored embeddings be turned back into text?"),
             pending(
                 "TASK-16, stretch goal",
                 "How much text an inversion model recovers from Sentinel's embeddings, measured "
