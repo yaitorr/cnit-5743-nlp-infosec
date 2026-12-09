@@ -97,7 +97,7 @@ are exact.
 
 ### Which score a threshold is chosen on
 
-Settled by TASK-11 (decision-74): Sentinel's headline results choose their threshold on the clipped
+Settled by [TASK-11] ([decision-74]): Sentinel's headline results choose their threshold on the clipped
 score Sentinel returns, and a sensitivity run chooses it on the unclipped log ratio. Both come from one
 cache of per-message log ratios, and the clipped score is derived from it by Sentinel's own rule, which
 a test pins against `calculate_contrastive_score`. Sentinel clips a score twice: its formula returns
@@ -229,6 +229,7 @@ The real-model tests need the pinned encoder and d1 snapshot (`scripts/fetch_enc
 [decision-36]: <../backlog/decisions/decision-36 - The-d1-wrapper-suggests-a-speaker-numbered-transcript-defaults-to-the-whole-prefix-with-an-optional-window-and-checks-state-length-before-any-model-call.md>
 [decision-37]: <../backlog/decisions/decision-37 - GROOMING_SHOW_CHAT-is-one-switch-read-only-through-grooming_eval.show_chat-and-governs-every-place-that-withholds-chat-text-by-default.md>
 [decision-58]: <../backlog/decisions/decision-58 - Train-test-separation-is-structural-validation-is-its-own-split-tag-TASK-11-builds-the-carve-out-and-every-detectors-threshold-comes-from-it.md>
+[decision-74]: <../backlog/decisions/decision-74 - Sentinels-headline-PAN-2012-results-use-its-clipped-scores-with-unclipped-log-ratios-as-a-sensitivity-run-both-derived-from-one-cache-of-per-message-log-ratios.md>
 [TASK-7]: <../backlog/tasks/task-7 - Measure-Sentinel-noise-floor-in-environment-A.md>
 [TASK-9]: <../backlog/tasks/task-9 - Build-the-early-detection-harness.md>
 [TASK-10]: <../backlog/tasks/task-10 - Implement-latency-weighted-F1-and-early-detection-curves.md>
