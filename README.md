@@ -176,6 +176,19 @@ Aggregate results are published as a static marimo export via GitHub Pages
 (`.github/workflows/pages.yml`). The datasets cannot be redistributed, so the site never includes them.
 Notebooks hide their code by default; see `AGENTS.md`.
 
+To preview the page before merging, marimo is enough:
+
+```bash
+uv run --group notebooks marimo run notebooks/overview.py --watch
+```
+
+serves it as readers see it (code hidden), reloading on save. For the exact file GitHub Pages
+publishes, export with CI's flags and open `site/index.html` (git-ignored) in a browser:
+
+```bash
+uv run --group notebooks marimo export html notebooks/overview.py -o site/index.html --no-include-code --watch
+```
+
 ## License
 
 Code is MIT-licensed (see `LICENSE`). The license covers this repository's code only, not the datasets

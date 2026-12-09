@@ -5,6 +5,11 @@ Rules for any notebook that gets exported (the site is PUBLIC); see AGENTS.md:
   * Never display raw chat text, not even a "sample message".
   * Code is stripped from the export (--no-include-code). Opt a cell in with
     mo.show_code(...) only when it strengthens a point or informs the reader.
+
+Layout (decision-39, TASK-11 AC #9): one section per question of the project brief, one subsection
+per experiment task. A task fills its subsection when it lands; until then the subsection says what
+it will show. Results are read from committed sweeps through grooming_eval.evaluation.read_sweep,
+so every detector's file is read the same way.
 """
 
 import marimo
@@ -20,44 +25,867 @@ def _():
 
 
 @app.cell
+def _():
+    from pathlib import Path
+
+    # results/ sits next to notebooks/; resolve from this file so cwd doesn't matter.
+    results_dir = Path(__file__).resolve().parents[1] / "results"
+    return (results_dir,)
+
+
+@app.cell
+def _(mo):
+    def pending(task: str, shows: str):
+        """A placeholder for a section whose experiment has not landed yet."""
+        return mo.callout(mo.md(f"**Not run yet ({task}).** {shows}"), kind="neutral")
+
+    return (pending,)
+
+
+@app.cell
 def _(mo):
     mo.md(
         """
         # Catching grooming early, and what it costs kids' privacy
 
-        Roblox Sentinel vs. Liquid AI d1-omni-600M (and a cascade of the two) on PAN-2012.
-        The datasets can't be redistributed, so this page shows **aggregate results only**.
+        Roblox Sentinel and Liquid AI d1-omni-600M, run on the same PAN-2012 conversations. The
+        datasets can't be redistributed, so this page shows **aggregate results only**: counts,
+        rates and curves, never a conversation. Methods and conclusions are in the final report.
+
+        Every threshold is chosen on held-out training conversations for a target false-positive
+        rate and then applied unchanged to the test split. Each detector reports its results at a
+        5% target, with 1% alongside; 2.5% and 10% appear where its test results are explored.
+        Rates carry their counts and a 95% interval. A value computed over fewer than 10
+        conversations is greyed out and marked †: it is mostly noise.
         """
     )
     return
 
 
 @app.cell
-def _():
-    from pathlib import Path
+def _(Rate, mo, results_dir, sentinel):
+    import json
 
-    # results/ sits next to notebooks/; resolve from this file so cwd doesn't matter.
-    results_dir = Path(__file__).resolve().parents[1] / "results"
-    # Aggregates are committed as JSON or CSV. Only top-level files count, so
-    # nothing inside results/private/ is ever listed.
-    result_files = sorted(
-        path
-        for path in results_dir.iterdir()
-        if path.is_file() and path.suffix in {".csv", ".json"}
+    _structure = json.loads((results_dir / "pan2012_structure.json").read_text("utf-8"))
+    _train, _test = _structure["train"], _structure["test"]
+    _test_grooming = Rate(_test["positive_conversations"], _test["conversations"])
+    _train_grooming = Rate(_train["positive_conversations"], _train["conversations"])
+    _long = _test["by_class"]["positive"]
+    _tiles = [
+        mo.stat(
+            f"{_test['conversations']:,}",
+            label="Test conversations",
+            caption=f"{_test_grooming.k:,} grooming ({_test_grooming.percent()})",
+        ),
+        mo.stat(
+            f"{_train['conversations']:,}",
+            label="Training conversations",
+            caption=f"{_train_grooming.k:,} grooming ({_train_grooming.percent()})",
+        ),
+        mo.stat(
+            f"{100 * _long['share_with_at_least_6_nonempty_messages']:.0f}%",
+            label="Test grooming chats with 6+ messages",
+            caption=f"median {_long['nonempty_messages']['median']:.0f}: mostly short segments",
+        ),
+    ]
+    _notes = [
+        f"{_structure['predator_ids_shared_between_train_and_test']} of the "
+        f"{_test['predator_ids_listed']} predators in the test split also appear in training."
+    ]
+    if sentinel is not None:
+        _carve, _leak = sentinel.meta.carve_out, sentinel.meta.leakage
+        _dropped = [
+            sum(pair[i] for pair in (_leak.n_equal, _leak.n_containing, _leak.n_contained))
+            for i in (0, 1)
+        ]
+        _notes += [
+            f"Thresholds are set on {sum(_carve.n_validation):,} training conversations held out "
+            f"({_carve.n_validation[1]:,} grooming), {100 * _carve.share:.0f}% of training's "
+            "author groups, so no author is on both sides (decision-72). Groups differ in size, "
+            "so the share of conversations differs from the share of groups.",
+            f"Sentinel's index comes from the other {sum(_carve.n_index_side):,} "
+            f"({_carve.n_index_side[1]:,} grooming), less the conversations that repeat, "
+            "contain or sit inside a test conversation (decision-73): "
+            f"{_dropped[0]:,} harmless and {_dropped[1]:,} grooming.",
+        ]
+    mo.vstack(
+        [
+            mo.md(
+                """
+                ## The data
+
+                PAN-2012's sexual predator identification corpus (Inches and Crestani, 2012):
+                online chats, a small share of them with a sexual predator. Its organisers cut
+                chats wherever a gap passed 25 minutes and kept conversations of up to about 150
+                messages, so many grooming conversations are short segments of longer exchanges.
+                """
+            ),
+            mo.hstack(_tiles, justify="start", wrap=True, gap=0),
+            mo.md("\n".join(f"- {note}" for note in _notes)),
+        ]
     )
-    return (result_files,)
+    return
 
 
 @app.cell
-def _(mo, result_files):
-    if not result_files:
-        status = mo.callout(
-            mo.md("No aggregate results committed yet. Experiments will appear here."),
-            kind="info",
+def _(mo):
+    mo.md(
+        """
+        ## How early does each detector catch grooming?
+
+        For each grooming conversation, the message at which a detector first flags it. Results
+        are reported on the full test split and on the conversations with at least 6 messages and
+        two or more authors, which is closer to the filtered datasets in the literature.
+        """
+    )
+    return
+
+
+@app.cell
+def _(results_dir):
+    from grooming_eval.evaluation import read_sweep
+
+    _path = results_dir / "sentinel_pan2012_sweep.json"
+    sentinel = read_sweep(_path) if _path.exists() else None
+    return (sentinel,)
+
+
+@app.cell
+def _(mo):
+    from typing import NamedTuple
+
+    from grooming_eval.data.base import MIN_MESSAGES
+    from grooming_eval.detectors.sentinel import DEFAULT_MIN_SIZE_OF_SCORES as SKEWNESS_FLOOR
+    from grooming_eval.evaluation import EARLY_ANCHOR, Slice
+    from grooming_eval.report import (
+        AGGREGATOR_NAMES,
+        MIN_N,
+        SCORE_NAMES,
+        UNRELIABLE,
+        Rate,
+        caught,
+        false_alarms,
+        flags_any_positive_score,
+        median_first_flag,
+        precision,
+        share_caught_by,
+        share_flagged_by,
+        target_name,
+        targets_by_threshold,
+        validation_false_alarms,
+    )
+
+    SLICE_NAMES = {
+        Slice.FULL: "All test chats",
+        Slice.FLAGGED: f"{MIN_MESSAGES}+ messages, 2+ authors",
+    }
+    GREY = "#9c9c9c"
+    NEAR_TOOLTIP = (
+        "Grooming / harmless conversations whose highest score sits close enough to the "
+        "threshold, on either side, that numerical noise could flip whether they are flagged."
+    )
+
+    class Over(NamedTuple):
+        """A number computed over ``n`` conversations, greyed out under ``MIN_N``."""
+
+        text: str
+        n: int
+
+    class PerThousand(NamedTuple):
+        """A ``Rate`` shown per 1,000 conversations instead of in percent."""
+
+        rate: Rate
+
+    def configuration_name(configuration):
+        name = f"{SCORE_NAMES[configuration.score]}, {AGGREGATOR_NAMES[configuration.aggregator]}"
+        return name[0].upper() + name[1:]
+
+    def threshold_text(threshold):
+        if flags_any_positive_score(threshold):
+            return "any score above 0"
+        return f"score ≥ {threshold:.3g}"
+
+    def lines(first, *rest):
+        """A table cell of one line in normal type and the rest in small type."""
+        return mo.Html(first + "".join(f"<br><small>{line}</small>" for line in rest))
+
+    def target_cell(max_fprs, threshold):
+        return lines(" = ".join(target_name(f) for f in max_fprs), threshold_text(threshold))
+
+    def results_table(rows, *, intervals=True, tooltips=None):
+        """A read-only table for the static page. Cells may be a ``Rate`` (shown with its interval
+        and count) or an ``Over``; either is greyed out and marked when it rests on too few
+        conversations (TASK-11 AC #7)."""
+
+        def shown(value):
+            if isinstance(value, PerThousand):
+                rate = value.rate
+                detail = [f"95%: {rate.interval(per=1000)}"] if intervals and rate.n else []
+                return lines(rate.per_thousand(), *detail, rate.counts())
+            if isinstance(value, Rate):
+                detail = [f"95%: {value.interval()}"] if intervals and value.n else []
+                return lines(value.percent(), *detail, value.counts())
+            if isinstance(value, Over):
+                return value.text + ("" if value.n >= MIN_N else UNRELIABLE)
+            return value
+
+        unreliable = {
+            (str(i), column)  # mo.ui.table passes style_cell the row's position as a string
+            for i, row in enumerate(rows)
+            for column, value in row.items()
+            if (isinstance(value, Rate) and not value.reliable)
+            or (isinstance(value, PerThousand) and not value.rate.reliable)
+            or (isinstance(value, Over) and value.n < MIN_N)
+        }
+        return mo.ui.table(
+            [{column: shown(value) for column, value in row.items()} for row in rows],
+            selection=None,
+            pagination=False,
+            show_column_summaries=False,
+            show_data_types=False,
+            show_download=False,
+            show_search=False,
+            freeze_columns_left=[next(iter(rows[0]))],
+            header_tooltip=tooltips,
+            style_cell=lambda row, column, _value: (
+                {"color": GREY} if (row, column) in unreliable else {}
+            ),
+        )
+
+    def f_latency_text(sweep, configuration, max_fpr, slice_):
+        return " / ".join(
+            f"{sweep.row(configuration, max_fpr=max_fpr, p_anchor=a, slice_=slice_).f_latency:.3f}"
+            for a in sweep.grid.p_anchors
+        )
+
+    def half_caught_text(curve, row):
+        half = median_first_flag(curve, row.tp)
+        if half is not None:
+            return str(half)
+        return "–" if row.tp == 0 else f"after {curve.messages_seen[-1]}"
+
+    def operating_tabs(sweep, configuration, max_fprs):
+        """One tab per slice, each with what the targets catch and what they cost."""
+        anchors = " / ".join(str(a) for a in sweep.grid.p_anchors)
+        f_latency = f"Latency-weighted F1 ({anchors})"
+        tabs = {}
+        for slice_ in sweep.grid.slices:
+            detection, cost = [], []
+            for max_fpr in max_fprs:
+                row = sweep.row(
+                    configuration, max_fpr=max_fpr, p_anchor=EARLY_ANCHOR, slice_=slice_
+                )
+                curve = sweep.curve(configuration, max_fpr=max_fpr, slice_=slice_)
+                target = target_cell([max_fpr], row.threshold)
+                detection.append(
+                    {
+                        "Target": target,
+                        "Grooming caught": caught(row),
+                        f"Caught by message {EARLY_ANCHOR}": share_caught_by(curve, EARLY_ANCHOR),
+                        "Half caught by message": Over(half_caught_text(curve, row), row.tp),
+                        f_latency: Over(
+                            f_latency_text(sweep, configuration, max_fpr, slice_), row.tp
+                        ),
+                    }
+                )
+                cost.append(
+                    {
+                        "Target": target,
+                        "False alarms, validation": validation_false_alarms(row),
+                        "False alarms, test": false_alarms(row),
+                        "Precision": precision(row),
+                        "False alarms per catch": Over(
+                            f"{row.fp / row.tp:.2f}" if row.tp else "–", row.tp
+                        ),
+                    }
+                )
+            tabs[SLICE_NAMES[slice_]] = mo.vstack(
+                [
+                    mo.md("**How much and how early it catches**"),
+                    results_table(
+                        detection,
+                        tooltips={
+                            "Half caught by message": "The message by which half of the caught "
+                            "grooming conversations had been flagged.",
+                            f_latency: "F1 times a speed score that falls the later a catch "
+                            "comes; half credit at the anchor message.",
+                        },
+                    ),
+                    mo.md("**What it costs**"),
+                    results_table(
+                        cost,
+                        tooltips={
+                            "False alarms, validation": "Share of this tab's held-out harmless "
+                            "conversations the threshold flags. The threshold was chosen on all "
+                            "of them, so on longer chats this can exceed the target.",
+                            "False alarms per catch": "False alarms raised for each grooming "
+                            "conversation caught.",
+                        },
+                    ),
+                ]
+            )
+        return mo.ui.tabs(tabs)
+
+    def greying_note(sweep):
+        """Whether the greying rule touched anything in this sweep, from the smallest count behind
+        any rate or timing value on the page."""
+        smallest = min(
+            n
+            for r in sweep.rows
+            for n in (r.tp + r.fn, r.fp + r.tn, r.tp + r.fp, r.validation_n_negatives, r.tp)
+        )
+        if smallest >= MIN_N:
+            return (
+                f"No value in this section rests on fewer than {MIN_N} conversations, so none is "
+                f"greyed out (the smallest count behind one is {smallest:,})."
+            )
+        return f"Values over fewer than {MIN_N} conversations are greyed out and marked †."
+
+    return (
+        EARLY_ANCHOR,
+        NEAR_TOOLTIP,
+        Over,
+        PerThousand,
+        Rate,
+        SKEWNESS_FLOOR,
+        SLICE_NAMES,
+        Slice,
+        caught,
+        configuration_name,
+        f_latency_text,
+        false_alarms,
+        flags_any_positive_score,
+        greying_note,
+        operating_tabs,
+        precision,
+        results_table,
+        share_caught_by,
+        share_flagged_by,
+        target_cell,
+        target_name,
+        targets_by_threshold,
+        validation_false_alarms,
+    )
+
+
+@app.cell
+def _(
+    EARLY_ANCHOR,
+    Rate,
+    SKEWNESS_FLOOR,
+    SLICE_NAMES,
+    Slice,
+    caught,
+    configuration_name,
+    false_alarms,
+    flags_any_positive_score,
+    greying_note,
+    mo,
+    operating_tabs,
+    pending,
+    sentinel,
+    share_caught_by,
+    target_name,
+    validation_false_alarms,
+):
+    _intro = mo.md(
+        f"""
+        ### Sentinel (index matching)
+
+        Sentinel compares each new message with messages from known grooming chats and from
+        harmless chats, and scores the conversation so far. Its default score is the skewness of
+        those message scores, which it leaves at 0 until a conversation has {SKEWNESS_FLOOR}
+        messages.
+        """
+    )
+    if sentinel is None:
+        _body = pending(
+            "TASK-11",
+            "Latency-weighted F1 and recall at each target false-positive rate, and the share of "
+            "grooming conversations caught by each message count.",
         )
     else:
-        status = mo.md("**Result files:** " + ", ".join(f"`{p.name}`" for p in result_files))
-    status
+        _blocks = []
+        for _config in dict.fromkeys(p.configuration for p in sentinel.meta.reported):
+            _targets = [p.max_fpr for p in sentinel.meta.reported if p.configuration == _config]
+            _main = max(_targets)
+            _full = {
+                f: sentinel.row(_config, max_fpr=f, p_anchor=EARLY_ANCHOR, slice_=Slice.FULL)
+                for f in sentinel.grid.max_fprs
+            }
+            _row = _full[_main]
+            _slice_row = sentinel.row(
+                _config, max_fpr=_main, p_anchor=EARLY_ANCHOR, slice_=Slice.FLAGGED
+            )
+            _tied = [f for f in sentinel.grid.max_fprs if _full[f].threshold == _row.threshold]
+            _curve = sentinel.curve(_config, max_fpr=_main, slice_=Slice.FULL)
+            _flagged_curve = sentinel.curve(_config, max_fpr=_main, slice_=Slice.FLAGGED)
+            _caught, _false_alarms = caught(_row), false_alarms(_row)
+            _tiles = mo.hstack(
+                [
+                    mo.stat(_caught.percent(), label="Grooming caught", caption=_caught.counts()),
+                    mo.stat(
+                        share_caught_by(_curve, EARLY_ANCHOR).percent(),
+                        label=f"Caught by message {EARLY_ANCHOR}",
+                        caption="the project's 'early'",
+                    ),
+                    mo.stat(
+                        _false_alarms.percent(),
+                        label="False alarms",
+                        caption=_false_alarms.counts() + " harmless",
+                    ),
+                ],
+                justify="start",
+                wrap=True,
+                gap=0,
+            )
+            _reached = Rate(_row.selection_n_flagged, _row.selection_n_negatives).percent()
+            _prevalence = Rate(_curve.n_positives, _curve.n_positives + _curve.n_negatives)
+            _prevalence_long = Rate(
+                _flagged_curve.n_positives,
+                _flagged_curve.n_positives + _flagged_curve.n_negatives,
+            )
+            _longer = SLICE_NAMES[Slice.FLAGGED]
+            _notes = []
+            if flags_any_positive_score(_row.threshold):
+                _shared = (
+                    " The " + " and ".join(target_name(f) for f in _tied) + " targets share it."
+                    if len(_tied) > 1
+                    else ""
+                )
+                _notes.append(
+                    f"- **The {target_name(_main)} target reaches only {_reached} on "
+                    "validation.** Its threshold flags any score above 0. Most harmless "
+                    "conversations score exactly 0, so a threshold at 0 would flag nearly every "
+                    f"conversation, and none in between exists.{_shared}"
+                )
+            _notes += [
+                "- **Longer chats are flagged more often.** The threshold is chosen on all "
+                "held-out harmless conversations, many of them short and scoring 0. On chats with "
+                f"{_longer.replace(',', ' and')} the same threshold flags "
+                f"{validation_false_alarms(_slice_row).percent()} of harmless validation chats "
+                f"and {false_alarms(_slice_row).percent()} of harmless test chats, and catches a "
+                f"larger share of grooming ({caught(_slice_row).percent()}; second tab).",
+                "- **Precision depends on how common grooming is.** It is "
+                f"{_prevalence.percent()} of test conversations here ({_prevalence_long.percent()}"
+                " of the longer chats); where grooming is rarer, precision is lower at the same "
+                "recall and false-alarm rate.",
+                "- **Latency-weighted F1** multiplies F1 by a speed score that falls the later a "
+                "catch comes, half credit at the anchor message. The two anchors can rank the "
+                "targets differently, and the values are not directly comparable with Vogt et "
+                "al.'s.",
+                f"- **Near the threshold.** At the {target_name(_main)} target, "
+                f"{_row.n_near_negatives:,} harmless and {_row.n_near_positives:,} grooming "
+                "conversations on all test chats have a highest score close enough to the "
+                "threshold, on either side, that numerical noise could flip whether they are "
+                "flagged: a deliberately generous count (decision-97).",
+                "- Intervals are 95% Wilson intervals, holding the threshold fixed. "
+                + greying_note(sentinel),
+            ]
+            _blocks.append(
+                mo.callout(
+                    mo.vstack(
+                        [
+                            mo.md(
+                                "#### Reported operating points\n\n"
+                                f"{configuration_name(_config)} at the "
+                                + " and ".join(target_name(f) for f in _targets)
+                                + " targets, named before the test results were seen "
+                                f"(decision-76). At the {target_name(_main)} target, on all test "
+                                "chats:"
+                            ),
+                            _tiles,
+                            operating_tabs(sentinel, _config, _targets),
+                            mo.md("\n".join(_notes)),
+                        ],
+                        gap=1,
+                    ),
+                    kind="info",
+                )
+            )
+        _body = mo.vstack(_blocks)
+    mo.vstack([_intro, _body])
+    return
+
+
+@app.cell
+def _(SKEWNESS_FLOOR, mo, operating_tabs, sentinel):
+    from grooming_eval.sentinel_run import CLIPPED_TOP3_MEAN
+
+    if sentinel is None:
+        _out = mo.md("")
+    else:
+        _targets = sorted({p.max_fpr for p in sentinel.meta.reported}, reverse=True)
+        _out = mo.vstack(
+            [
+                mo.md(
+                    f"""
+                    #### Sensitivity run: mean of the three highest message scores
+
+                    The same scores averaged over each conversation's three highest messages,
+                    which can flag from the first message. It shows how much of Sentinel's timing
+                    comes from the {SKEWNESS_FLOOR}-message minimum, so that a gap against d1 is
+                    not blamed on that minimum. Same targets, chosen the same way.
+                    """
+                ),
+                operating_tabs(sentinel, CLIPPED_TOP3_MEAN, _targets),
+            ]
+        )
+    _out
+    return
+
+
+@app.cell
+def _(
+    EARLY_ANCHOR,
+    SKEWNESS_FLOOR,
+    Slice,
+    mo,
+    results_table,
+    sentinel,
+    share_caught_by,
+    share_flagged_by,
+):
+    from grooming_eval.figures import how_early_panels, how_early_series
+
+    if sentinel is None:
+        _out = mo.md("")
+    else:
+        _series = how_early_series(sentinel)
+        _curves = [sentinel.curve(c, max_fpr=f, slice_=Slice.FULL) for c, f, _ in _series]
+        _end = sentinel.grid.max_messages
+        _late = "; ".join(
+            f"{label.lower()}, {r.tp - curve.positives_flagged[-1]:,} catches and "
+            f"{r.fp - curve.negatives_flagged[-1]:,} false alarms"
+            for (c, f, label), curve in zip(_series, _curves, strict=True)
+            for r in [sentinel.row(c, max_fpr=f, p_anchor=EARLY_ANCHOR, slice_=Slice.FULL)]
+        )
+        _caught_panel, _flagged_panel = how_early_panels(sentinel)
+
+        _rows = [
+            {"By message": str(_m)}
+            | {
+                label: share_caught_by(c, _m)
+                for (_, _, label), c in zip(_series, _curves, strict=True)
+            }
+            | {
+                f"False alarms, {label[0].lower()}{label[1:]}": share_flagged_by(c, _m)
+                for (_, _, label), c in zip(_series, _curves, strict=True)
+            }
+            for _m in (SKEWNESS_FLOOR, EARLY_ANCHOR, 20, 30, 50, 100, _end)
+        ]
+        _out = mo.vstack(
+            [
+                mo.md(
+                    f"""
+                    #### How early
+
+                    The share of grooming conversations first flagged by each message (top), and
+                    the share of harmless ones (bottom, on its own smaller scale), on all test
+                    chats. Grey lines mark message {SKEWNESS_FLOOR}, the earliest skewness can flag,
+                    and message {EARLY_ANCHOR}, by which the project counts a catch as early. A
+                    curve flattens partly because conversations end: a chat of 20 messages can't be
+                    caught any later.
+                    Flags after message {_end} are off the chart: {_late}.
+                    """
+                ),
+                _caught_panel,
+                _flagged_panel,
+                mo.accordion({"The chart as a table": results_table(_rows, intervals=False)}),
+            ]
+        )
+    _out
+    return
+
+
+@app.cell
+def _(
+    NEAR_TOOLTIP,
+    Over,
+    SLICE_NAMES,
+    caught,
+    configuration_name,
+    EARLY_ANCHOR,
+    f_latency_text,
+    false_alarms,
+    mo,
+    precision,
+    results_table,
+    sentinel,
+    target_cell,
+    targets_by_threshold,
+    validation_false_alarms,
+):
+    if sentinel is None:
+        _out = mo.md("")
+    else:
+        _anchors = " / ".join(str(a) for a in sentinel.grid.p_anchors)
+        _configs = list(dict.fromkeys(r.configuration for r in sentinel.rows))
+        _tabs = {}
+        for _slice in sentinel.grid.slices:
+            _items = []
+            for _config in _configs:
+                _rows = []
+                for _fs, _r in targets_by_threshold(sentinel, _config, _slice):
+                    _rows.append(
+                        {
+                            "Target": target_cell(_fs, _r.threshold),
+                            "Grooming caught": caught(_r),
+                            "False alarms, validation": validation_false_alarms(_r),
+                            "False alarms, test": false_alarms(_r),
+                            "Precision": precision(_r),
+                            f"Latency-weighted F1 ({_anchors})": Over(
+                                f_latency_text(sentinel, _config, _fs[0], _slice), _r.tp
+                            ),
+                            "Near threshold": f"{_r.n_near_positives:,} / {_r.n_near_negatives:,}",
+                        }
+                    )
+                _items += [
+                    mo.md(f"**{configuration_name(_config)}**"),
+                    results_table(
+                        _rows, intervals=False, tooltips={"Near threshold": NEAR_TOOLTIP}
+                    ),
+                ]
+            _tabs[SLICE_NAMES[_slice]] = mo.vstack(_items)
+        _out = mo.vstack(
+            [
+                mo.md("#### Exploring the test results"),
+                mo.callout(
+                    mo.md(
+                        "**Not chosen in advance.** Every setting and target the run swept, for "
+                        "context. The best-looking row is not a result: picking it after seeing "
+                        "test would overstate what Sentinel does. Targets that share a threshold "
+                        "share a row. Unclipped log ratios are the scores before Sentinel cuts "
+                        f"them at {sentinel.meta.settings['clip_cut_off']} (decision-74), a check "
+                        "on that choice; their false-alarm rate on test can run well above the "
+                        "rate reached on validation."
+                    ),
+                    kind="warn",
+                ),
+                mo.accordion({"Every setting and target swept": mo.ui.tabs(_tabs)}),
+            ]
+        )
+    _out
+    return
+
+
+@app.cell
+def _(mo, pending):
+    mo.vstack(
+        [
+            mo.md("### d1-omni-600M (question answering)"),
+            pending(
+                "TASK-13",
+                "The same metrics for d1, at thresholds chosen on the same held-out conversations, "
+                "so the two detectors can be compared row by row.",
+            ),
+        ]
+    )
+    return
+
+
+@app.cell
+def _(mo, pending):
+    mo.vstack(
+        [
+            mo.md("### Do first flags land on suspicious messages?"),
+            pending(
+                "TASK-28",
+                "Of the grooming conversations each detector catches, the share first flagged at "
+                "or after the first message PAN-2012's annotators marked as suspicious. Only test "
+                "conversations with such a mark count; the rest are reported separately.",
+            ),
+        ]
+    )
+    return
+
+
+@app.cell
+def _(mo, pending):
+    mo.vstack(
+        [
+            mo.md("### Sentinel screening for d1 (cascade)"),
+            pending(
+                "TASK-18, if time allows",
+                "Whether letting d1 look only at what Sentinel flags keeps the catches and cuts "
+                "the false alarms, compared with each detector alone.",
+            ),
+        ]
+    )
+    return
+
+
+@app.cell
+def _(mo, pending):
+    mo.vstack(
+        [
+            mo.md(
+                """
+                ## Who gets wrongly flagged?
+
+                ### False positives on harmless chat
+                """
+            ),
+            pending(
+                "TASK-15",
+                "False-positive rates at the operating threshold on PAN-2012's non-grooming "
+                "conversations and on Dota 2 game chat (CONDA), and slang-heavy versus "
+                "standard-English chat compared.",
+            ),
+        ]
+    )
+    return
+
+
+@app.cell
+def _(
+    PerThousand,
+    Rate,
+    Slice,
+    configuration_name,
+    false_alarms,
+    mo,
+    pending,
+    results_table,
+    sentinel,
+    target_cell,
+    target_name,
+    targets_by_threshold,
+):
+    from grooming_eval.figures import review_cost
+    from grooming_eval.report import (
+        REVIEW_BUDGET,
+        REVIEW_BUDGET_RANGE,
+        first_reviews,
+        missed,
+        reviews_per_thousand,
+        second_reviews,
+    )
+
+    _heading = mo.md(
+        """
+        ## What does a review threshold cost?
+
+        ### Reviews and missed cases
+        """
+    )
+    _later = pending(
+        "TASK-13 and TASK-17, if time allows",
+        "The same costs for d1, and how well each detector's scores are calibrated.",
+    )
+    if sentinel is None:
+        _out = mo.vstack([_heading, _later])
+    else:
+        _config = sentinel.meta.reported[0].configuration
+        _main = max(p.max_fpr for p in sentinel.meta.reported if p.configuration == _config)
+        _groups = targets_by_threshold(sentinel, _config, Slice.FULL)
+        _table = [
+            {
+                "Target": target_cell(_fs, _r.threshold),
+                "Reviews per 1,000": f"{reviews_per_thousand(_r):.1f}",
+                "First reviews per 1,000": PerThousand(first_reviews(_r)),
+                "Second reviews per 1,000": PerThousand(second_reviews(_r)),
+                "Grooming missed": missed(_r),
+                "First reviews where grooming is rare": PerThousand(false_alarms(_r)),
+            }
+            for _fs, _r in _groups
+        ]
+        (_row,) = [r for fs, r in _groups if _main in fs]
+        _first, _second = first_reviews(_row), second_reviews(_row)
+        _rare = false_alarms(_row)
+        _low, _high = REVIEW_BUDGET_RANGE
+        _out = mo.vstack(
+            [
+                _heading,
+                mo.md(
+                    f"{configuration_name(_config)} on all test chats, where "
+                    f"{Rate(_row.tp + _row.fn, _first.n).percent()} of conversations are grooming. "
+                    f"At the {target_name(_main)} target, reviewers would first read "
+                    f"**{_first.per_thousand(0)} of every 1,000 conversations**. On a platform "
+                    "where grooming is rare, nearly every first review is a false alarm: about "
+                    f"**{_rare.per_thousand(0)} per 1,000**. Decision-57 puts the working budget "
+                    f"at {REVIEW_BUDGET} first reviews per 1,000 (plausibly {_low} to {_high}). "
+                    f"Second reviews before a report to NCMEC add {_second.per_thousand(0)} per "
+                    f"1,000 here (decision-92). Sentinel would still miss "
+                    f"**{missed(_row).percent()} of grooming conversations**."
+                ),
+                review_cost(sentinel),
+                results_table(
+                    _table,
+                    tooltips={
+                        "Reviews per 1,000": "First and second reviews per 1,000 test "
+                        "conversations, at this split's prevalence.",
+                        "First reviews per 1,000": "Every flagged conversation is read by a "
+                        "person before any action (decision-92).",
+                        "Second reviews per 1,000": "A second, independent review before any "
+                        "report to NCMEC: one per grooming conversation caught, which is also the "
+                        "number of reports sent (decision-92).",
+                        "First reviews where grooming is rare": "Where grooming is far rarer "
+                        "than here, first reviews come almost all from false alarms: about the "
+                        "false-alarm rate times 1,000, as decision-57's budget assumes.",
+                    },
+                ),
+                mo.md(
+                    "\n".join(
+                        [
+                            "- **Prevalence.** Grooming is "
+                            f"{_row.tp + _row.fn:,} of {_first.n:,} test conversations here, far "
+                            "more than on a real platform, so the last column is the better guide "
+                            "to a platform's load.",
+                            "- **Second reviews** assume the first reviewer confirms every catch "
+                            "and clears every false alarm; tie-break reviews between disagreeing "
+                            "reviewers are not counted.",
+                            "- Each review takes 5 to 7 minutes (decision-57). Targets that share "
+                            "a threshold share a row.",
+                        ]
+                    )
+                ),
+                _later,
+            ]
+        )
+    _out
+    return
+
+
+@app.cell
+def _(mo, pending):
+    mo.vstack(
+        [
+            mo.md(
+                """
+                ## What does each design keep?
+                """
+            ),
+            pending(
+                "TASK-29",
+                "What a saved Sentinel index keeps (the text it was built from, its embeddings or "
+                "both), checked against the pinned code, and what Sentinel and d1 each keep and "
+                "need as input.",
+            ),
+            mo.md("### Can stored embeddings be turned back into text?"),
+            pending(
+                "TASK-16, stretch goal",
+                "How much text an inversion model recovers from Sentinel's embeddings, measured "
+                "first on harmless text and reported in aggregate only.",
+            ),
+        ]
+    )
+    return
+
+
+@app.cell
+def _(mo, results_dir):
+    # Only top-level files count, so nothing inside results/private/ is ever listed.
+    _files = sorted(
+        path.name
+        for path in results_dir.iterdir()
+        if path.is_file() and path.suffix in {".csv", ".json"}
+    )
+    mo.md(
+        "## Files behind this page\n\n"
+        + (", ".join(f"`{name}`" for name in _files) or "None yet.")
+        + "\n\nAll in the repository's `results/` directory."
+    )
     return
 
 

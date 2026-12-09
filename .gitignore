@@ -30,6 +30,10 @@ results/private/
 
 # Local build of the static results site (CI deploys it with the GitHub Pages actions).
 site/
+# Report figures: only each figure's Vega-Lite spec is committed; the Pages workflow renders SVG
+# and PNG after merge and publishes them with the site (decision-102).
+report/figures/*.svg
+report/figures/*.png
 __marimo__/
 
 # --- Python / tooling ------------------------------------------------------------

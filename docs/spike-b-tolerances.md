@@ -128,11 +128,17 @@ content.
 
 ## Open items
 
-- **Operating threshold (gates 2 and 3).** It does not exist yet ([TASK-11], [TASK-22]). Gates 1a and 1b
-  use the log ratio, but gates 2 and 3 are about flag decisions, which depend on the scores Sentinel
-  returns and on how it aggregates them per conversation. Which score the threshold is chosen on,
-  and so what gates 2 and 3 compare, is open, and has to be settled before gates 2 and 3 are evaluated ([TASK-26], split out of
-  [TASK-8] because it needs [TASK-11], which chooses the threshold). A threshold below 0.1 cannot be expressed on the returned scores.
+- **Operating threshold (gates 2 and 3).** Gates 1a and 1b use the log ratio, but gates 2 and 3 are
+  about flag decisions, which depend on the scores Sentinel returns and on how it aggregates them per
+  conversation. [TASK-11] chose its thresholds in environment A on MPS in float32 ([decision-96]), not on the CPU
+  float32 these gates compare on, on validation negatives, per configuration and target rate
+  ([decision-75]), and committed them in
+  `results/sentinel_pan2012_sweep.json`. The reported points use the clipped score Sentinel returns;
+  the unclipped log ratio is a sensitivity run ([decision-74]). Which of them gates 2 and 3 compare is
+  still [TASK-26]'s to settle with the owner before either gate is evaluated (its criterion #1). One
+  thing to weigh: on clipped scores the 5% and 10% targets share a threshold just above 0, so a flag
+  there turns on whether a log ratio crosses the 0.1 cut-off, the cliff this file's 2026-12-05 entry
+  describes ([decision-97] counts such flags as near the threshold).
 
 - **Gate 3 was restated on 2026-11-24** after counting positives ([TASK-2]; see
   `docs/pan2012-structure.md`). P = 3,737 positive test conversations (any predator author), so one
@@ -163,10 +169,13 @@ content.
 [decision-23]: <../backlog/decisions/decision-23 - Spike-B-holds-every-condition-but-the-libraries-fixed-and-a-failed-gate-1a-is-attributed-by-token-ids-then-embeddings-then-scores.md>
 [decision-24]: <../backlog/decisions/decision-24 - Spike-B-gates-1a-and-1b-compare-Sentinels-log-ratio-and-noise_floor-is-its-batch-size-noise-on-CPU-float32.md>
 [decision-31]: <../backlog/decisions/decision-31 - Spike-B-adopts-the-single-environment-provisionally-gates-1a-and-1b-pass-with-A-and-B-identical-pending-gates-2-and-3-in-TASK-26.md>
+[decision-74]: <../backlog/decisions/decision-74 - Sentinels-headline-PAN-2012-results-use-its-clipped-scores-with-unclipped-log-ratios-as-a-sensitivity-run-both-derived-from-one-cache-of-per-message-log-ratios.md>
+[decision-75]: <../backlog/decisions/decision-75 - One-operating-threshold-per-detector-configuration-and-target-rate-chosen-on-all-validation-negatives-applies-to-the-full-split-and-the-flagged-slice-alike.md>
+[decision-96]: <../backlog/decisions/decision-96 - TASK-11-encodes-on-the-fastest-device-the-machine-has-in-float32-and-records-which.md>
+[decision-97]: <../backlog/decisions/decision-97 - For-clipped-Sentinel-scores-a-flag-counts-as-near-the-threshold-when-a-log-ratio-sits-within-tolerance-of-the-clipping-cut-off-or-when-one-is-above-the-cut-off-and-the-highest-score-is-within-tolerance-of-the-threshold.md>
 [TASK-2]: <../backlog/tasks/task-2 - Inspect-PAN-2012-structure-and-count-positives.md>
 [TASK-7]: <../backlog/tasks/task-7 - Measure-Sentinel-noise-floor-in-environment-A.md>
 [TASK-8]: <../backlog/tasks/task-8 - Spike-B-compare-Sentinel-in-a-single-environment-against-A.md>
 [TASK-10]: <../backlog/tasks/task-10 - Implement-latency-weighted-F1-and-early-detection-curves.md>
 [TASK-11]: <../backlog/tasks/task-11 - Run-Sentinel-on-PAN-2012.md>
-[TASK-22]: <../backlog/tasks/task-22 - Frame-the-review-burden-and-operating-threshold.md>
 [TASK-26]: <../backlog/tasks/task-26 - Spike-B-evaluate-gates-2-and-3-for-the-single-environment.md>

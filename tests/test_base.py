@@ -135,6 +135,21 @@ class TestHygiene:
         else:
             assert explanation is None  # pytest's default for != never drills into fields
 
+    def test_records_holding_chat_are_redacted_too(self, monkeypatch):
+        """Index texts and the carve-out hold text, so their comparisons are redacted as well."""
+        from grooming_eval.data.validation import carve_out
+        from grooming_eval.sentinel_run import IndexTexts
+
+        monkeypatch.delenv("GROOMING_SHOW_CHAT", raising=False)
+        texts = IndexTexts(positive=(SECRET_TEXT,), negative=())
+        split = carve_out(
+            [conv((Message(index=1, line=1, author="a", text=SECRET_TEXT),))], share=0.5
+        )
+        for a, b in ((texts, IndexTexts(positive=(), negative=())), (split, split)):
+            explanation = redaction.explain("==", a, b)
+            assert explanation is not None
+            assert SECRET_TEXT not in "".join(explanation)
+
     def test_explicit_opt_out_restores_default_diff(self, monkeypatch):
         monkeypatch.setenv("GROOMING_SHOW_CHAT", "1")
         a = Message(index=1, line=1, author="a", text="x")
