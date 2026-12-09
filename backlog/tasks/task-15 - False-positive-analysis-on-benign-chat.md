@@ -4,7 +4,7 @@ title: False-positive analysis on benign chat
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-07T14:17:30Z'
+updated_date: '2026-12-09T03:22:24Z'
 labels:
   - bias
   - experiment
@@ -61,4 +61,8 @@ Input from TASK-3 (see docs/dataset-interface.md, scripts/probe_mojibake.py): en
 2026-12-07, from TASK-12 (David's choice, written by Claude Code): d1 questions q08, q13 and q14 tell d1 to answer no for game coordination, in-game threats, trash talk or jokes both speakers treat as play. These exclusions should cut false alarms on gamer chats, but offenders also use games as cover. Check both ways: how many benign gaming chats are still flagged, and whether positives in a gaming context are missed because of the exclusions.
 
 2026-12-07, from TASK-25 (David's choice, written by Claude Code): report false-positive rates by chat length. The d1 alert rule (docs/alert-rule.md) is a sum over 15 answers, and d1 rarely answers exactly 0, so long harmless chats might drift up toward a threshold. Aggregate rates per length bin only, committed under the usual rules (decision-40).
+
+2026-12-09 (Claude Code, at Yai's direction), correcting the 2026-12-07 note from TASK-25: the alert score has a fixed set of terms, so a long chat's score does not grow with its length. The length risk is the number of prefixes: the harness flags the first prefix that reaches a threshold, so a long harmless chat has more chances for one noisy set of answers to cross it (docs/alert-rule.md, 'Background score and long chats'). Reporting false-positive rates by chat length still answers it.
+
+2026-12-09 (Claude Code, at Yai's direction), correcting the 2026-12-07 note from TASK-12: in question-set version 3 (decision-82) q14 no longer excludes trash talk both speakers treat as play; it excludes named in-game actions (killing a character, destroying a base, kicking someone from a team). The game exclusions to check are now q02 (game account or in-game location), q08 (voice or a server to coordinate a game), q12 (meeting inside a game) and q14 (in-game threats); q06 and q07 exclude sexual words used as trash talk, and q13 excludes a joke both treat as a joke.
 <!-- SECTION:NOTES:END -->
