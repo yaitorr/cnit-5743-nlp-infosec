@@ -1,13 +1,13 @@
 # Latency-weighted F1 and detection-rate curves
 
-Design record for TASK-10. Synthetic values only: no message text, author id or conversation id from a
+Design record for [TASK-10]. Synthetic values only: no message text, author id or conversation id from a
 dataset appears here. Code: `src/grooming_eval/metrics/latency.py`, re-exported from `grooming_eval.metrics`.
 Tests: `tests/test_latency_metrics.py`.
 
 ## The question
 
 The brief's first question is how many messages into a grooming conversation each detector first flags it,
-at a fixed low false-positive rate. Plain F1 says whether a conversation was flagged, not when. TASK-10 adds
+at a fixed low false-positive rate. Plain F1 says whether a conversation was flagged, not when. [TASK-10] adds
 two measures on top of the harness's first-flag positions (`docs/early-detection-harness.md`):
 
 - **Latency-weighted F1** (Vogt et al., 2021), the headline number: F1 discounted by how late the typical
@@ -38,8 +38,8 @@ so `exp` cannot overflow.
 
 Vogt anchors `p` where about 20 grooming messages have been exchanged in the median labelled ChatCoder2
 chat, which is message 90, and rejects the median chat length (1,055 messages) as far too late. This
-project keeps that value only so results can be compared with his (decision-41). `p_from_anchor(m)` gives
-the `p` for TASK-22's answer to "how many messages in is early", and results will switch to it and say so.
+project keeps that value only so results can be compared with his ([decision-41]). `p_from_anchor(m)` gives
+the `p` for [TASK-22]'s answer to "how many messages in is early", and results will switch to it and say so.
 
 ### Worked example (the AC1 test)
 
@@ -60,7 +60,7 @@ The median means one very late catch does not move speed: flags at 1, 45 and 100
 
 ### Conventions that are ours, not Vogt's
 
-The paper does not cover these cases. The first two are decision-43, the rest decision-51:
+The paper does not cover these cases. The first two are [decision-43], the rest [decision-51]:
 
 - **No true positives:** `speed` is `None`, because a median of nothing is undefined. `f_latency` is 0.0,
   as F1 is.
@@ -79,9 +79,9 @@ The paper does not cover these cases. The first two are decision-43, the rest de
 ## The functions
 
 Every scoring function takes plain values: a label per conversation and its first-flag position
-(decision-42). Only `threshold_at_fpr` takes scores. None needs a dataset, an id or text, so Sentinel, d1
+([decision-42]). Only `threshold_at_fpr` takes scores. None needs a dataset, an id or text, so Sentinel, d1
 and the cascade are scored the same way. The module imports nothing from the harness or the dataset layer;
-its NaN check comes from the leaf module `grooming_eval.scores` (decision-50).
+its NaN check comes from the leaf module `grooming_eval.scores` ([decision-50]).
 
 | Function | Returns |
 |---|---|
@@ -94,12 +94,12 @@ its NaN check comes from the leaf module `grooming_eval.scores` (decision-50).
 
 In a run, the steps are: choose the threshold on selection negatives, ones the detector was not built
 from and never test (for Sentinel that means validation, since its index is built from train and train
-conversations score too high; TASK-11), apply it to each test conversation with
+conversations score too high; [TASK-11]), apply it to each test conversation with
 `first_flag`, then pass the labels and positions to `latency_f1` and `detection_curve`. The glue from
-`ScoredConversation` records to these lists belongs to TASK-11, the first run.
+`ScoredConversation` records to these lists belongs to [TASK-11], the first run.
 
-Every result carries the counts behind its values, as decision-39 asks of committed sweeps (n and
-numerator for every metric) and decision-46 of these metrics. `OperatingPoint.fpr` and `FlagRates.rate`
+Every result carries the counts behind its values, as [decision-39] asks of committed sweeps (n and
+numerator for every metric) and [decision-46] of these metrics. `OperatingPoint.fpr` and `FlagRates.rate`
 are properties computed from those counts, so `dataclasses.asdict` keeps the counts and drops the derived
 rates; `LatencyF1` stores its values as fields.
 
@@ -108,7 +108,7 @@ rates; `LatencyF1` stores its values as fields.
 The threshold is set so that at most `max_fpr` of the selection negatives are ever flagged. A negative is
 flagged at `t` if any of its prefix scores is `>= t`, the rule `first_flag` applies, so it is flagged exactly
 when its maximum score is at least `t`. Every threshold between two neighbouring maxima flags the same
-negatives, so the function returns the lowest of that range (decision-48, superseding decision-44): the
+negatives, so the function returns the lowest of that range ([decision-48], superseding [decision-44]): the
 float just above the highest maximum that would push the rate past the target.
 
 Ties are common: many negatives score exactly 0.0, because Sentinel clips and its skewness aggregate is 0.0
@@ -136,17 +136,17 @@ floating point, so a target of exactly 57/100 allows 57.
 ### The curve
 
 `flag_rate_by_k` counts, for one group, how many conversations were flagged at or before each message k.
-The denominator is the whole group at every k (decision-45): a positive that ended at message 3 unflagged
+The denominator is the whole group at every k ([decision-45]): a positive that ended at message 3 unflagged
 is still a miss at message 50. So the curve never decreases.
 
-The range k = 1..`max_messages` has no default (decision-49): the caller fixes it in the sweep grid, so
+The range k = 1..`max_messages` has no default ([decision-49]): the caller fixes it in the sweep grid, so
 every detector, threshold and slice gets curves of the same length, never a range read off the data. With
 `max_messages` at least the latest flag, the curve ends at full-length recall (positives) and the overall
 false-positive rate (negatives); a later flag falls outside the curve, so the last point is then lower.
 
-Counts travel with rates (decision-46). "Reviews per N conversations" for the policy analysis (TASK-17,
-TASK-22) is a direct reading, and `flag_rate_by_k` works on a group with no positives, such as benign game
-chat (TASK-15).
+Counts travel with rates ([decision-46]). "Reviews per N conversations" for the policy analysis ([TASK-17],
+[TASK-22]) is a direct reading, and `flag_rate_by_k` works on a group with no positives, such as benign game
+chat ([TASK-15]).
 
 ## Limits on PAN-2012
 
@@ -158,7 +158,7 @@ chat (TASK-15).
   150 messages (55 train and 13 test conversations exceed the cap, `docs/pan2012-structure.md`), so
   "message 5" means five messages into a segment, not into the chat. Vogt computes speed on full-length
   grooming chats and F1 on segments (Sec. 5.1); here both are on segments, so our speed is not comparable
-  with his. PANC, which would fix this, is not expected (decision-47).
+  with his. PANC, which would fix this, is not expected ([decision-47]).
 - **The curve is ours.** Vogt sweeps a "skepticism" setting rather than fixing a false-positive rate
   (Fig. 4), so the curve has no published counterpart.
 
@@ -191,15 +191,36 @@ No model, data or seed is involved.
 
 | Decision | Summary |
 |---|---|
-| decision-39, decision-40 | The results notebook reads committed sweeps; every metric carries its n and numerator |
-| decision-41 | `p` is an argument; the default is Vogt's `ln(3)/89` |
-| decision-42 | Metrics take labels and first-flag positions only |
-| decision-43 | Speed is `None` without true positives; zero denominators give 0.0 |
-| decision-44 | Superseded by decision-48 |
-| decision-45 | The curve counts every positive at every message count |
-| decision-46 | Counts travel with rates; `flag_rate_by_k` is public |
-| decision-47 | PANC is not expected; PAN-2012 is the evaluation dataset |
-| decision-48 | The threshold is the lowest value that keeps the selection rate within the target |
-| decision-49 | The curve's range is a required argument |
-| decision-50 | NaN checks live in the leaf module `grooming_eval.scores` |
-| decision-51 | Empty positives are misses, a curve refuses an empty class, positions are integers |
+| [decision-39], [decision-40] | The results notebook reads committed sweeps; every metric carries its n and numerator |
+| [decision-41] | `p` is an argument; the default is Vogt's `ln(3)/89` |
+| [decision-42] | Metrics take labels and first-flag positions only |
+| [decision-43] | Speed is `None` without true positives; zero denominators give 0.0 |
+| [decision-44] | Superseded by [decision-48] |
+| [decision-45] | The curve counts every positive at every message count |
+| [decision-46] | Counts travel with rates; `flag_rate_by_k` is public |
+| [decision-47] | PANC is not expected; PAN-2012 is the evaluation dataset |
+| [decision-48] | The threshold is the lowest value that keeps the selection rate within the target |
+| [decision-49] | The curve's range is a required argument |
+| [decision-50] | NaN checks live in the leaf module `grooming_eval.scores` |
+| [decision-51] | Empty positives are misses, a curve refuses an empty class, positions are integers |
+
+<!-- Backlog links, generated by scripts/link_backlog_refs.py: rerun it, do not edit. -->
+
+[decision-39]: <../backlog/decisions/decision-39 - The-results-notebook-is-one-static-page-of-experiment-results-read-from-committed-aggregates-and-the-report-carries-the-narrative.md>
+[decision-40]: <../backlog/decisions/decision-40 - Statistics-over-conversations-may-be-committed-at-any-granularity-per-conversation-rows-chat-text-and-the-data-itself-stay-out.md>
+[decision-41]: <../backlog/decisions/decision-41 - Latency-weighted-F1-takes-the-penalty-constant-p-as-an-argument-defaulting-to-Vogts-ln3-89.md>
+[decision-42]: <../backlog/decisions/decision-42 - Metrics-take-labels-and-first-flag-positions-only-never-records-or-datasets.md>
+[decision-43]: <../backlog/decisions/decision-43 - Speed-is-undefined-without-true-positives-and-precision-recall-and-F1-are-0.0-when-their-denominator-is-0.md>
+[decision-44]: <../backlog/decisions/decision-44 - The-threshold-at-a-fixed-false-positive-rate-is-the-lowest-that-stays-within-the-target-and-reports-the-rate-reached.md>
+[decision-45]: <../backlog/decisions/decision-45 - The-detection-rate-curve-counts-every-positive-at-every-message-count.md>
+[decision-46]: <../backlog/decisions/decision-46 - Metric-results-carry-counts-next-to-rates-and-flag_rate_by_k-is-public-for-single-group-rates.md>
+[decision-47]: <../backlog/decisions/decision-47 - Assume-PANC-will-not-be-obtained-PAN-2012-is-the-evaluation-dataset.md>
+[decision-48]: <../backlog/decisions/decision-48 - The-threshold-at-a-fixed-false-positive-rate-is-the-lowest-value-that-keeps-the-selection-rate-within-the-target.md>
+[decision-49]: <../backlog/decisions/decision-49 - The-detection-rate-curves-range-is-a-required-argument-never-read-off-the-data.md>
+[decision-50]: <../backlog/decisions/decision-50 - NaN-checks-on-scores-live-in-a-leaf-module-grooming_eval.scores-shared-by-the-harness-and-the-metrics.md>
+[decision-51]: <../backlog/decisions/decision-51 - An-empty-positive-counts-as-a-miss-a-curve-refuses-an-empty-class-and-flag-positions-must-be-integers.md>
+[TASK-10]: <../backlog/tasks/task-10 - Implement-latency-weighted-F1-and-early-detection-curves.md>
+[TASK-11]: <../backlog/tasks/task-11 - Run-Sentinel-on-PAN-2012.md>
+[TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
+[TASK-17]: <../backlog/tasks/task-17 - Calibration-and-review-threshold-analysis.md>
+[TASK-22]: <../backlog/tasks/task-22 - Frame-the-review-burden-and-operating-threshold.md>

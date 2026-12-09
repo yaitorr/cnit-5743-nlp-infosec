@@ -1,8 +1,9 @@
 name: publish-results
 
 # Exports notebooks to static HTML and deploys them with GitHub's own Pages actions
-# (no gh-pages branch). The notebooks read only committed aggregate files in results/,
-# so no dataset is needed here.
+# (no gh-pages branch), with the report's figures rendered beside them under figures/
+# (decision-102). Both read only committed aggregate files in results/, so no dataset is
+# needed here.
 #
 # One-time repo setting: Settings > Pages > Build and deployment > Source = "GitHub Actions".
 on:
@@ -11,6 +12,8 @@ on:
     paths:
       - "notebooks/**"
       - "results/**"
+      - "src/**" # the notebook imports the package's report and figure code
+      - "scripts/build_figures.py"
       - "pyproject.toml"
       - "uv.lock"
       - ".github/workflows/pages.yml"
@@ -38,6 +41,10 @@ jobs:
         run: |
           uv run --no-dev --group notebooks \
             marimo export html notebooks/overview.py -o site/index.html --no-include-code
+
+      # SVG, PNG and spec per figure, rendered here on Linux and published at <site>/figures/.
+      - name: Render the report's figures
+        run: uv run --no-dev --group notebooks python scripts/build_figures.py --output site/figures
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:

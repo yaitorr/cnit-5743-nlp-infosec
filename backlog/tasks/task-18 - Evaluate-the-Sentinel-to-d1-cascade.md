@@ -4,7 +4,7 @@ title: Evaluate the Sentinel-to-d1 cascade
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-07T11:06:38Z'
+updated_date: '2026-12-09T17:42:47Z'
 labels:
   - experiment
   - cascade
@@ -26,7 +26,7 @@ Sentinel screens everything and d1 takes a closer look at what Sentinel flags. T
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Stage 1 writes flagged conversation ids and prefixes to artifacts/; stage 2 reads them in the d1 environment
+- [ ] #1 Stage 1 runs where Sentinel is installed: from TASK-11's private message-score cache and the committed sweep's thresholds it writes flagged conversation ids and first-flag prefixes to results/private/ with grooming_eval.private_io; stage 2 reads that file in the d1 environment, which can read the cache but not rebuild Sentinel's per-configuration scores (decision-98)
 - [ ] #2 Early-detection and false-positive results compared with each detector alone, using the same metrics and splits
 - [ ] #3 A prediction of the cascade's effect on recall and false positives is written before running and compared with the outcome
 <!-- AC:END -->
@@ -46,4 +46,6 @@ Sentinel screens everything and d1 takes a closer look at what Sentinel flags. T
 2026-12-05 (agent, at Yai's direction, from TASK-8): AC 1's two-stage file handoff exists because Sentinel and d1 lived in separate environments. Spike B found them compatible in one environment (decision-31, provisional on TASK-26), and TASK-27 consolidates into it. If TASK-26 passes before this task starts, the cascade can run in one process and AC 1 should be revised with the owner first.
 
 2026-12-06 (agent, at Yai's direction): report aggregate results in the sweep file format TASK-11 sets, so notebooks/overview.py can compare detectors on the same grid (decision-39).
+
+2026-12-09 (agent, at Yai's direction as repo owner): AC #1 revised. The hand-off is per-conversation output, so it belongs in results/private/ (git-ignored), not artifacts/. TASK-11 left a private cache of per-message log ratios there, read through grooming_eval.private_io with a provenance check. Sentinel's aggregators are needed to rebuild per-configuration scores, so stage 1 runs in Sentinel's environment (decision-98).
 <!-- SECTION:NOTES:END -->

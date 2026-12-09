@@ -4,7 +4,7 @@ title: Calibration and review-threshold analysis
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-07T11:16:36Z'
+updated_date: '2026-12-09T18:29:27Z'
 labels:
   - experiment
   - track-both
@@ -46,6 +46,21 @@ Calibration results tell a platform what a review threshold costs: how many conv
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-07 (from TASK-10's alignment review, agreed with Yai): the validation carve-out helper that decision-2 gave this task is now built in TASK-11 (decision-58, which supersedes decision-2); reuse it rather than building another. 'Reviews per N conversations' counts PAN-2012 segments, which are cut at 25-minute gaps and nominally capped at 150 messages, not whole chats, so a platform's per-chat review load differs; say so when presenting to the policy lead. Report on the full split and on the flagged slice (decision-56).
+
+2026-12-07 (David, policy lead; from the policy analysis, TASK-30): beside reviews per N and missed positives, please also report, at each cut: (a) reviewer time including the second independent review now required before any NCMEC report (TASK-30, docs/policy-analysis.md), which TASK-22's budget does not include; (b) the number of reports that would be sent; (c) the number of conversations kept at any one time under the 90-day deletion date for unflagged and review-cleared chats and the one-year preservation of reported ones. These follow from the counts by arithmetic; on PAN-2012 they inherit its artificial share of positives, so present them as an illustration of the method.
+
+2026-12-09 (agent, at Yai's direction, from TASK-11): TASK-11's results page already reports, at each of Sentinel's target rates on PAN-2012's test split, with each rate's n and numerator:
+- first reviews per 1,000 (every flag);
+- second reviews per 1,000 (every catch, decision-92);
+- first reviews where grooming is rare, against decision-57's budget;
+- grooming missed.
+
+Against David's 2026-12-07 note:
+- (b) Reports that would be sent: covered. They equal the second reviews, assuming the first reviewer escalates exactly the real catches. That assumption is the policy lead's to confirm.
+- (a) Reviewer time: partly covered. The page gives review counts and decision-57's 5 to 7 minutes per review, not total time.
+- (c) Conversations kept under the 90-day and one-year retention rules: not covered.
+
+Sentinel only; d1's rows wait for TASK-13. Code: grooming_eval.report.
 <!-- SECTION:NOTES:END -->
 
 ## Comments

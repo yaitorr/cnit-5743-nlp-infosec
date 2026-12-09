@@ -29,14 +29,16 @@ d1 = [
 [dependency-groups]
 dev = [
     "hypothesis>=6",
+    "markdown-it-py>=4,<5",
     "pytest>=8",
     "ruff>=0.8",
 ]
 # Analysis notebooks + static export. Notebooks read committed aggregate results only,
 # never data/, so the exported site can be built anywhere (including CI).
 notebooks = [
+    "altair>=6.4.0",
     "marimo",
-    "matplotlib",
+    "vl-convert-python>=1.9.0.post1",
 ]
 
 [tool.uv]

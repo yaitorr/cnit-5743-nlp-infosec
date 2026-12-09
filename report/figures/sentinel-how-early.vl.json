@@ -1,0 +1,5658 @@
+{
+ "$schema": "https://vega.github.io/schema/vega-lite/v6.4.1.json",
+ "config": {
+  "axis": {
+   "domainColor": "#e7e7e7",
+   "gridColor": "#e7e7e7",
+   "labelColor": "#666666",
+   "labelFontSize": 12,
+   "tickColor": "#e7e7e7",
+   "titleColor": "#191919",
+   "titleFontSize": 14,
+   "titleFontWeight": "normal"
+  },
+  "axisX": {
+   "grid": false
+  },
+  "background": "white",
+  "font": "Helvetica, Arial, sans-serif",
+  "legend": {
+   "labelColor": "#191919",
+   "labelFontSize": 13,
+   "symbolStrokeWidth": 3
+  },
+  "padding": 8,
+  "view": {
+   "continuousHeight": 300,
+   "continuousWidth": 300,
+   "stroke": null
+  }
+ },
+ "spacing": 8,
+ "vconcat": [
+  {
+   "height": 162,
+   "layer": [
+    {
+     "data": {
+      "values": [
+       {
+        "message": 10
+       },
+       {
+        "message": 15
+       }
+      ]
+     },
+     "encoding": {
+      "x": {
+       "field": "message",
+       "type": "quantitative"
+      }
+     },
+     "mark": {
+      "color": "#b8b8b8",
+      "type": "rule"
+     }
+    },
+    {
+     "data": {
+      "values": [
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 1,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 2,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 3,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 4,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 5,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 6,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 7,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 8,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 9,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 7.546160021407546,
+        "flagged": 0.502011348098632,
+        "message": 10,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 8.322183569708322,
+        "flagged": 0.5634416841159646,
+        "message": 11,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 8.83061279100883,
+        "flagged": 0.6261931026282936,
+        "message": 12,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 9.446079743109445,
+        "flagged": 0.6981920986055974,
+        "message": 13,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 10.034787262510035,
+        "flagged": 0.7483932334154606,
+        "message": 14,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 10.48969761841049,
+        "flagged": 0.8210527706402626,
+        "message": 15,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 11.051645705111051,
+        "flagged": 0.8877674366375808,
+        "message": 16,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 11.907947551511908,
+        "flagged": 0.9551426438823972,
+        "message": 17,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 12.336098474712337,
+        "flagged": 1.0244994748697083,
+        "message": 18,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 12.951565426812952,
+        "flagged": 1.0852692696395427,
+        "message": 19,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 13.486754080813487,
+        "flagged": 1.1506628531418643,
+        "message": 20,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 13.995183302113995,
+        "flagged": 1.218698601634179,
+        "message": 21,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 14.717687985014718,
+        "flagged": 1.2794683964040134,
+        "message": 22,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 15.065560610115066,
+        "flagged": 1.3290089899663784,
+        "message": 23,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 15.413433235215413,
+        "flagged": 1.377228501033747,
+        "message": 24,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 15.734546427615735,
+        "flagged": 1.4294112595861048,
+        "message": 25,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 16.135937918116134,
+        "flagged": 1.4888599718609428,
+        "message": 26,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 16.67112657211667,
+        "flagged": 1.5337767766908204,
+        "message": 27,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 16.885202033716887,
+        "flagged": 1.5760514165307054,
+        "message": 28,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 17.34011238961734,
+        "flagged": 1.6176655151230919,
+        "message": 29,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 17.607706716617606,
+        "flagged": 1.6586190724679803,
+        "message": 30,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 18.009098207118008,
+        "flagged": 1.703535877297858,
+        "message": 31,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 18.41048969761841,
+        "flagged": 1.7365629396727678,
+        "message": 32,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 18.945678351618945,
+        "flagged": 1.7709110845426743,
+        "message": 33,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 19.266791544019267,
+        "flagged": 1.8006354406800933,
+        "message": 34,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 19.56114530371956,
+        "flagged": 1.8316808793125086,
+        "message": 35,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 19.748461332619748,
+        "flagged": 1.8647079416874186,
+        "message": 36,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 20.016055659620015,
+        "flagged": 1.8931112153298413,
+        "message": 37,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 20.203371688520203,
+        "flagged": 1.9195328652297692,
+        "message": 38,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 20.604763179020605,
+        "flagged": 1.9393491026547154,
+        "message": 39,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 20.952635804120952,
+        "flagged": 1.9604864225746577,
+        "message": 40,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 21.193470698421194,
+        "flagged": 1.9836053662370947,
+        "message": 41,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 21.54134332352154,
+        "flagged": 2.0133297223745137,
+        "message": 42,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 21.862456515921863,
+        "flagged": 2.0364486660369505,
+        "message": 43,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 21.88921594862189,
+        "flagged": 2.0622097746893804,
+        "message": 44,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 22.21032914102221,
+        "flagged": 2.0820260121143264,
+        "message": 45,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 22.451164035322453,
+        "flagged": 2.103163332034269,
+        "message": 46,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 22.71875836232272,
+        "flagged": 2.123640110706713,
+        "message": 47,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 22.95959325662296,
+        "flagged": 2.149401219359143,
+        "message": 48,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 23.146909285523147,
+        "flagged": 2.169217456784089,
+        "message": 49,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 23.307465881723306,
+        "flagged": 2.18705207046654,
+        "message": 50,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 23.494781910623495,
+        "flagged": 2.2042261429014935,
+        "message": 51,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 23.735616804923737,
+        "flagged": 2.2214002153364465,
+        "message": 52,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 23.976451699223976,
+        "flagged": 2.2405559115138947,
+        "message": 53,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 24.19052716082419,
+        "flagged": 2.255087818958855,
+        "message": 54,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 24.35108375702435,
+        "flagged": 2.2735829738888045,
+        "message": 55,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 24.51164035322451,
+        "flagged": 2.288775422581263,
+        "message": 56,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 24.59191865132459,
+        "flagged": 2.302646788778725,
+        "message": 57,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 24.77923468022478,
+        "flagged": 2.3171786962236856,
+        "message": 58,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 24.913031843724912,
+        "flagged": 2.325105191193664,
+        "message": 59,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 25.02006957452502,
+        "flagged": 2.340958181133621,
+        "message": 60,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 25.18062617072518,
+        "flagged": 2.354169006083585,
+        "message": 61,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 25.341182766925343,
+        "flagged": 2.3687009135285453,
+        "message": 62,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 25.474979930425476,
+        "flagged": 2.379930114736015,
+        "message": 63,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 25.528498795825527,
+        "flagged": 2.391819857190982,
+        "message": 64,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 25.66229595932566,
+        "flagged": 2.4023885171509534,
+        "message": 65,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 25.742574257425744,
+        "flagged": 2.416259883348416,
+        "message": 66,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 25.876371420925878,
+        "flagged": 2.4294707082983797,
+        "message": 67,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 26.09044688252609,
+        "flagged": 2.4387182857633545,
+        "message": 68,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 26.35804120952636,
+        "flagged": 2.4512685694658205,
+        "message": 69,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 26.545357238426547,
+        "flagged": 2.4624977706732896,
+        "message": 70,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 26.572116671126572,
+        "flagged": 2.4710848068907665,
+        "message": 71,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 26.73267326732673,
+        "flagged": 2.480332384355741,
+        "message": 72,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 26.83971099812684,
+        "flagged": 2.487598338078221,
+        "message": 73,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 26.893229863526894,
+        "flagged": 2.4981669980381924,
+        "message": 74,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.027027027027028,
+        "flagged": 2.506754034255669,
+        "message": 75,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.134064757827133,
+        "flagged": 2.516662152968142,
+        "message": 76,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.24110248862724,
+        "flagged": 2.5245886479381205,
+        "message": 77,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.267861921327267,
+        "flagged": 2.529872977918106,
+        "message": 78,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.4016590848274,
+        "flagged": 2.535157307898092,
+        "message": 79,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.42841851752743,
+        "flagged": 2.54308380286807,
+        "message": 80,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.50869681562751,
+        "flagged": 2.5503497565905504,
+        "message": 81,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.562215681027563,
+        "flagged": 2.555634086570536,
+        "message": 82,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.696012844527697,
+        "flagged": 2.5642211227880125,
+        "message": 83,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.696012844527697,
+        "flagged": 2.5708265352629946,
+        "message": 84,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.749531709927748,
+        "flagged": 2.575450323995482,
+        "message": 85,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.776291142627777,
+        "flagged": 2.5820557364704637,
+        "message": 86,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.803050575327802,
+        "flagged": 2.586679525202951,
+        "message": 87,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.856569440727856,
+        "flagged": 2.5899822314404424,
+        "message": 88,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.963607171527965,
+        "flagged": 2.592624396430435,
+        "message": 89,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.043885469628044,
+        "flagged": 2.598569267657919,
+        "message": 90,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.043885469628044,
+        "flagged": 2.605174680132901,
+        "message": 91,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.07064490232807,
+        "flagged": 2.611119551360385,
+        "message": 92,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.07064490232807,
+        "flagged": 2.6157433400928722,
+        "message": 93,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.15092320042815,
+        "flagged": 2.621027670072858,
+        "message": 94,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.204442065828204,
+        "flagged": 2.6263120000528435,
+        "message": 95,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.231201498528232,
+        "flagged": 2.6296147062903343,
+        "message": 96,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.257960931228258,
+        "flagged": 2.6368806600128143,
+        "message": 97,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.364998662028366,
+        "flagged": 2.638862283755309,
+        "message": 98,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.418517527428417,
+        "flagged": 2.6421649899928,
+        "message": 99,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.445276960128446,
+        "flagged": 2.645467696230291,
+        "message": 100,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.47203639282847,
+        "flagged": 2.648109861220284,
+        "message": 101,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.605833556328605,
+        "flagged": 2.651412567457775,
+        "message": 102,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.65935242172866,
+        "flagged": 2.6540547324477677,
+        "message": 103,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.712871287128714,
+        "flagged": 2.654715273695266,
+        "message": 104,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.712871287128714,
+        "flagged": 2.6599996036752516,
+        "message": 105,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.73963071982874,
+        "flagged": 2.6599996036752516,
+        "message": 106,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.793149585228793,
+        "flagged": 2.664623392407739,
+        "message": 107,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.793149585228793,
+        "flagged": 2.6666050161502337,
+        "message": 108,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.793149585228793,
+        "flagged": 2.670568263635223,
+        "message": 109,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.81990901792882,
+        "flagged": 2.6738709698727137,
+        "message": 110,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.846668450628847,
+        "flagged": 2.6765131348627067,
+        "message": 111,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.9001873160289,
+        "flagged": 2.680476382347696,
+        "message": 112,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.9001873160289,
+        "flagged": 2.681136923595194,
+        "message": 113,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.9001873160289,
+        "flagged": 2.6831185473376884,
+        "message": 114,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.9001873160289,
+        "flagged": 2.685100171080183,
+        "message": 115,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.926946748728927,
+        "flagged": 2.6864212535751797,
+        "message": 116,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.926946748728927,
+        "flagged": 2.6864212535751797,
+        "message": 117,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.926946748728927,
+        "flagged": 2.6877423360701758,
+        "message": 118,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.98046561412898,
+        "flagged": 2.6890634185651723,
+        "message": 119,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.007225046829006,
+        "flagged": 2.691045042307667,
+        "message": 120,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.007225046829006,
+        "flagged": 2.6917055835551653,
+        "message": 121,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.033984479529035,
+        "flagged": 2.6936872072976596,
+        "message": 122,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.06074391222906,
+        "flagged": 2.6936872072976596,
+        "message": 123,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.06074391222906,
+        "flagged": 2.6956688310401544,
+        "message": 124,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.06074391222906,
+        "flagged": 2.6969899135351505,
+        "message": 125,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.06074391222906,
+        "flagged": 2.698310996030147,
+        "message": 126,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.087503344929086,
+        "flagged": 2.6989715372776453,
+        "message": 127,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.087503344929086,
+        "flagged": 2.6989715372776453,
+        "message": 128,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.087503344929086,
+        "flagged": 2.700292619772642,
+        "message": 129,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.087503344929086,
+        "flagged": 2.70095316102014,
+        "message": 130,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.14102221032914,
+        "flagged": 2.7016137022676383,
+        "message": 131,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.16778164302917,
+        "flagged": 2.7016137022676383,
+        "message": 132,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.16778164302917,
+        "flagged": 2.7016137022676383,
+        "message": 133,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.16778164302917,
+        "flagged": 2.7016137022676383,
+        "message": 134,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.16778164302917,
+        "flagged": 2.702274243515136,
+        "message": 135,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.16778164302917,
+        "flagged": 2.702274243515136,
+        "message": 136,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.16778164302917,
+        "flagged": 2.702274243515136,
+        "message": 137,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.194541075729195,
+        "flagged": 2.704255867257631,
+        "message": 138,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.22130050842922,
+        "flagged": 2.704255867257631,
+        "message": 139,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.22130050842922,
+        "flagged": 2.704916408505129,
+        "message": 140,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.22130050842922,
+        "flagged": 2.704916408505129,
+        "message": 141,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.22130050842922,
+        "flagged": 2.704916408505129,
+        "message": 142,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.22130050842922,
+        "flagged": 2.7055769497526274,
+        "message": 143,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.22130050842922,
+        "flagged": 2.7055769497526274,
+        "message": 144,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.22130050842922,
+        "flagged": 2.7055769497526274,
+        "message": 145,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.22130050842922,
+        "flagged": 2.7055769497526274,
+        "message": 146,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.24805994112925,
+        "flagged": 2.7055769497526274,
+        "message": 147,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.24805994112925,
+        "flagged": 2.7055769497526274,
+        "message": 148,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.24805994112925,
+        "flagged": 2.7062374910001257,
+        "message": 149,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.24805994112925,
+        "flagged": 2.7062374910001257,
+        "message": 150,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 1,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 2,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 3,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 4,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 5,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 6,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 7,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 8,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 9,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 7.546160021407546,
+        "flagged": 0.502011348098632,
+        "message": 10,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 8.322183569708322,
+        "flagged": 0.5634416841159646,
+        "message": 11,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 8.83061279100883,
+        "flagged": 0.6261931026282936,
+        "message": 12,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 9.446079743109445,
+        "flagged": 0.6981920986055974,
+        "message": 13,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 10.034787262510035,
+        "flagged": 0.7483932334154606,
+        "message": 14,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 10.115065560610114,
+        "flagged": 0.7490537746629589,
+        "message": 15,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 10.141824993310141,
+        "flagged": 0.7510353984054534,
+        "message": 16,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 10.168584426010169,
+        "flagged": 0.7523564809004498,
+        "message": 17,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 10.222103291410223,
+        "flagged": 0.7549986458904426,
+        "message": 18,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 10.32914102221033,
+        "flagged": 0.7589618933754319,
+        "message": 19,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 10.382659887610382,
+        "flagged": 0.7629251408604211,
+        "message": 20,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 10.382659887610382,
+        "flagged": 0.7668883883454102,
+        "message": 21,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 10.436178753010436,
+        "flagged": 0.7701910945829012,
+        "message": 22,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 10.543216483810543,
+        "flagged": 0.7715121770778977,
+        "message": 23,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 10.65025421461065,
+        "flagged": 0.7754754245628869,
+        "message": 24,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 10.81081081081081,
+        "flagged": 0.779438672047876,
+        "message": 25,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 10.971367407010971,
+        "flagged": 0.7814202957903706,
+        "message": 26,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.024886272411026,
+        "flagged": 0.7847230020278616,
+        "message": 27,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.051645705111051,
+        "flagged": 0.786044084522858,
+        "message": 28,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.131924003211132,
+        "flagged": 0.7886862495128508,
+        "message": 29,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.15868343591116,
+        "flagged": 0.7886862495128508,
+        "message": 30,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.15868343591116,
+        "flagged": 0.7893467907603491,
+        "message": 31,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.15868343591116,
+        "flagged": 0.7893467907603491,
+        "message": 32,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.15868343591116,
+        "flagged": 0.7900073320078472,
+        "message": 33,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.15868343591116,
+        "flagged": 0.7913284145028436,
+        "message": 34,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.15868343591116,
+        "flagged": 0.7913284145028436,
+        "message": 35,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.15868343591116,
+        "flagged": 0.7913284145028436,
+        "message": 36,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.185442868611185,
+        "flagged": 0.7913284145028436,
+        "message": 37,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.212202301311212,
+        "flagged": 0.7913284145028436,
+        "message": 38,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.265721166711266,
+        "flagged": 0.7913284145028436,
+        "message": 39,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.265721166711266,
+        "flagged": 0.7913284145028436,
+        "message": 40,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.265721166711266,
+        "flagged": 0.7913284145028436,
+        "message": 41,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.265721166711266,
+        "flagged": 0.7919889557503418,
+        "message": 42,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.292480599411293,
+        "flagged": 0.79264949699784,
+        "message": 43,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.292480599411293,
+        "flagged": 0.79264949699784,
+        "message": 44,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.292480599411293,
+        "flagged": 0.79264949699784,
+        "message": 45,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.292480599411293,
+        "flagged": 0.79264949699784,
+        "message": 46,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.292480599411293,
+        "flagged": 0.79264949699784,
+        "message": 47,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.292480599411293,
+        "flagged": 0.79264949699784,
+        "message": 48,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.292480599411293,
+        "flagged": 0.79264949699784,
+        "message": 49,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.292480599411293,
+        "flagged": 0.79264949699784,
+        "message": 50,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.292480599411293,
+        "flagged": 0.79264949699784,
+        "message": 51,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.292480599411293,
+        "flagged": 0.79264949699784,
+        "message": 52,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.292480599411293,
+        "flagged": 0.79264949699784,
+        "message": 53,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.292480599411293,
+        "flagged": 0.79264949699784,
+        "message": 54,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.292480599411293,
+        "flagged": 0.79264949699784,
+        "message": 55,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.319240032111319,
+        "flagged": 0.79264949699784,
+        "message": 56,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.319240032111319,
+        "flagged": 0.79264949699784,
+        "message": 57,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.319240032111319,
+        "flagged": 0.79264949699784,
+        "message": 58,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.319240032111319,
+        "flagged": 0.79264949699784,
+        "message": 59,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.319240032111319,
+        "flagged": 0.79264949699784,
+        "message": 60,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.319240032111319,
+        "flagged": 0.79264949699784,
+        "message": 61,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.319240032111319,
+        "flagged": 0.79264949699784,
+        "message": 62,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.319240032111319,
+        "flagged": 0.79264949699784,
+        "message": 63,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.319240032111319,
+        "flagged": 0.79264949699784,
+        "message": 64,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.319240032111319,
+        "flagged": 0.79264949699784,
+        "message": 65,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.345999464811346,
+        "flagged": 0.79264949699784,
+        "message": 66,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.345999464811346,
+        "flagged": 0.79264949699784,
+        "message": 67,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.345999464811346,
+        "flagged": 0.79264949699784,
+        "message": 68,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.372758897511373,
+        "flagged": 0.79264949699784,
+        "message": 69,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 70,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 71,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 72,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 73,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 74,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 75,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 76,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 77,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 78,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 79,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 80,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 81,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 82,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 83,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 84,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 85,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 86,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 87,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 88,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 89,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 90,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 91,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 92,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 93,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 94,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 95,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 96,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 97,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 98,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 99,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 100,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 101,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 102,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 103,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 104,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 105,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 106,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 107,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 108,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 109,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 110,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 111,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 112,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 113,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 114,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 115,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 116,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 117,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 118,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 119,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 120,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 121,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 122,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 123,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 124,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 125,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 126,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 127,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 128,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 129,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 130,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 131,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 132,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 133,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 134,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 135,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 136,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 137,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 138,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 139,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 140,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 141,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 142,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 143,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 144,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 145,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 146,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 147,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 148,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 149,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 150,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 1.552047096601552,
+        "flagged": 0.0746411609672966,
+        "message": 1,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 2.568905539202569,
+        "flagged": 0.1796672193195104,
+        "message": 2,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 3.559004549103559,
+        "flagged": 0.3441419899465622,
+        "message": 3,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 4.4688252609044685,
+        "flagged": 0.4742686157037076,
+        "message": 4,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 5.512443136205513,
+        "flagged": 0.5614600603734701,
+        "message": 5,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 6.1011506556061015,
+        "flagged": 0.6195876901533116,
+        "message": 6,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 6.9039336366069035,
+        "flagged": 0.6810180261706442,
+        "message": 7,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 7.546160021407546,
+        "flagged": 0.7490537746629589,
+        "message": 8,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 8.50949959860851,
+        "flagged": 0.8236949356302554,
+        "message": 9,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 9.17848541610918,
+        "flagged": 0.8890885191325772,
+        "message": 10,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 9.954508964409955,
+        "flagged": 0.9498583139024116,
+        "message": 11,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 10.462938185710463,
+        "flagged": 1.0126097324147407,
+        "message": 12,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 11.078405137811078,
+        "flagged": 1.0846087283920445,
+        "message": 13,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 11.667112657211668,
+        "flagged": 1.1348098632019077,
+        "message": 14,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 12.122023013112122,
+        "flagged": 1.2074694004267097,
+        "message": 15,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 12.683971099812684,
+        "flagged": 1.2741840664240278,
+        "message": 16,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 13.540272946213541,
+        "flagged": 1.3415592736688442,
+        "message": 17,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 13.968423869413968,
+        "flagged": 1.4109161046561554,
+        "message": 18,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 14.583890821514585,
+        "flagged": 1.4716858994259896,
+        "message": 19,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 15.11907947551512,
+        "flagged": 1.5370794829283114,
+        "message": 20,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 15.627508696815628,
+        "flagged": 1.605115231420626,
+        "message": 21,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 16.35001337971635,
+        "flagged": 1.6658850261904605,
+        "message": 22,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 16.6978860048167,
+        "flagged": 1.7154256197528255,
+        "message": 23,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 17.045758629917046,
+        "flagged": 1.7636451308201941,
+        "message": 24,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 17.366871822317368,
+        "flagged": 1.815827889372552,
+        "message": 25,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 17.76826331281777,
+        "flagged": 1.8752766016473899,
+        "message": 26,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 18.303451966818304,
+        "flagged": 1.9201934064772674,
+        "message": 27,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 18.517527428418518,
+        "flagged": 1.9624680463171522,
+        "message": 28,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 18.972437784318974,
+        "flagged": 2.004082144909539,
+        "message": 29,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 19.24003211131924,
+        "flagged": 2.0450357022544274,
+        "message": 30,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 19.641423601819643,
+        "flagged": 2.089952507084305,
+        "message": 31,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 20.042815092320044,
+        "flagged": 2.122979569459215,
+        "message": 32,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 20.57800374632058,
+        "flagged": 2.157327714329121,
+        "message": 33,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 20.899116938720898,
+        "flagged": 2.18705207046654,
+        "message": 34,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 21.193470698421194,
+        "flagged": 2.2180975090989556,
+        "message": 35,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 21.380786727321382,
+        "flagged": 2.2511245714738655,
+        "message": 36,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 21.64838105432165,
+        "flagged": 2.2795278451162884,
+        "message": 37,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 21.835697083221834,
+        "flagged": 2.3059494950162165,
+        "message": 38,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 22.237088573722236,
+        "flagged": 2.3257657324411625,
+        "message": 39,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 22.584961198822587,
+        "flagged": 2.3469030523611045,
+        "message": 40,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 22.825796093122825,
+        "flagged": 2.370021996023542,
+        "message": 41,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 23.173668718223173,
+        "flagged": 2.3997463521609608,
+        "message": 42,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 23.494781910623495,
+        "flagged": 2.4228652958233976,
+        "message": 43,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 23.52154134332352,
+        "flagged": 2.4486264044758275,
+        "message": 44,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 23.84265453572384,
+        "flagged": 2.4684426419007734,
+        "message": 45,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 24.083489430024084,
+        "flagged": 2.489579961820716,
+        "message": 46,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 24.35108375702435,
+        "flagged": 2.51005674049316,
+        "message": 47,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 24.59191865132459,
+        "flagged": 2.53581784914559,
+        "message": 48,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 24.77923468022478,
+        "flagged": 2.555634086570536,
+        "message": 49,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 24.93979127642494,
+        "flagged": 2.5734687002529872,
+        "message": 50,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 25.127107305325126,
+        "flagged": 2.5906427726879406,
+        "message": 51,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 25.367942199625368,
+        "flagged": 2.6078168451228936,
+        "message": 52,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 25.60877709392561,
+        "flagged": 2.6269725413003413,
+        "message": 53,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 25.822852555525824,
+        "flagged": 2.641504448745302,
+        "message": 54,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 25.983409151725983,
+        "flagged": 2.6599996036752516,
+        "message": 55,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 26.143965747926146,
+        "flagged": 2.67519205236771,
+        "message": 56,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 26.224244046026225,
+        "flagged": 2.6890634185651723,
+        "message": 57,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 26.411560074926413,
+        "flagged": 2.7035953260101326,
+        "message": 58,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 26.545357238426547,
+        "flagged": 2.7115218209801113,
+        "message": 59,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 26.652394969226652,
+        "flagged": 2.7273748109200677,
+        "message": 60,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 26.812951565426815,
+        "flagged": 2.740585635870032,
+        "message": 61,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 26.973508161626974,
+        "flagged": 2.7551175433149924,
+        "message": 62,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 27.107305325127108,
+        "flagged": 2.766346744522462,
+        "message": 63,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 27.160824190527162,
+        "flagged": 2.778236486977429,
+        "message": 64,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 27.294621354027296,
+        "flagged": 2.7888051469374004,
+        "message": 65,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 27.374899652127375,
+        "flagged": 2.8026765131348625,
+        "message": 66,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 27.50869681562751,
+        "flagged": 2.815887338084827,
+        "message": 67,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 27.722772277227723,
+        "flagged": 2.8251349155498016,
+        "message": 68,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 27.99036660422799,
+        "flagged": 2.837685199252267,
+        "message": 69,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 28.17768263312818,
+        "flagged": 2.8489144004597367,
+        "message": 70,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 28.204442065828204,
+        "flagged": 2.857501436677213,
+        "message": 71,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 28.364998662028366,
+        "flagged": 2.8667490141421883,
+        "message": 72,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 28.47203639282847,
+        "flagged": 2.8740149678646683,
+        "message": 73,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 28.525555258228525,
+        "flagged": 2.8845836278246395,
+        "message": 74,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 28.65935242172866,
+        "flagged": 2.893170664042116,
+        "message": 75,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 28.766390152528768,
+        "flagged": 2.903078782754589,
+        "message": 76,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 28.873427883328873,
+        "flagged": 2.9110052777245676,
+        "message": 77,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 28.9001873160289,
+        "flagged": 2.9162896077045533,
+        "message": 78,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.033984479529035,
+        "flagged": 2.921573937684539,
+        "message": 79,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.06074391222906,
+        "flagged": 2.929500432654517,
+        "message": 80,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.14102221032914,
+        "flagged": 2.9367663863769975,
+        "message": 81,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.194541075729195,
+        "flagged": 2.942050716356983,
+        "message": 82,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.32833823922933,
+        "flagged": 2.9506377525744596,
+        "message": 83,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.32833823922933,
+        "flagged": 2.9572431650494413,
+        "message": 84,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.381857104629383,
+        "flagged": 2.961866953781929,
+        "message": 85,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.408616537329408,
+        "flagged": 2.968472366256911,
+        "message": 86,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.435375970029437,
+        "flagged": 2.973096154989398,
+        "message": 87,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.488894835429488,
+        "flagged": 2.9763988612268895,
+        "message": 88,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.595932566229596,
+        "flagged": 2.979041026216882,
+        "message": 89,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.676210864329676,
+        "flagged": 2.984985897444366,
+        "message": 90,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.676210864329676,
+        "flagged": 2.991591309919348,
+        "message": 91,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.702970297029704,
+        "flagged": 2.9975361811468315,
+        "message": 92,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.702970297029704,
+        "flagged": 3.0021599698793193,
+        "message": 93,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.783248595129784,
+        "flagged": 3.0074442998593045,
+        "message": 94,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.83676746052984,
+        "flagged": 3.01272862983929,
+        "message": 95,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.863526893229864,
+        "flagged": 3.0160313360767814,
+        "message": 96,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.89028632592989,
+        "flagged": 3.0232972897992614,
+        "message": 97,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.997324056729997,
+        "flagged": 3.025278913541756,
+        "message": 98,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.05084292213005,
+        "flagged": 3.028581619779247,
+        "message": 99,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.077602354830077,
+        "flagged": 3.0318843260167383,
+        "message": 100,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.104361787530106,
+        "flagged": 3.034526491006731,
+        "message": 101,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.23815895103024,
+        "flagged": 3.0378291972442217,
+        "message": 102,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.29167781643029,
+        "flagged": 3.0404713622342148,
+        "message": 103,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.345196681830345,
+        "flagged": 3.041131903481713,
+        "message": 104,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.345196681830345,
+        "flagged": 3.0464162334616987,
+        "message": 105,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.371956114530374,
+        "flagged": 3.0464162334616987,
+        "message": 106,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.425474979930424,
+        "flagged": 3.051040022194186,
+        "message": 107,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.425474979930424,
+        "flagged": 3.0530216459366804,
+        "message": 108,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.425474979930424,
+        "flagged": 3.05698489342167,
+        "message": 109,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.452234412630453,
+        "flagged": 3.0602875996591608,
+        "message": 110,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.47899384533048,
+        "flagged": 3.0629297646491533,
+        "message": 111,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.532512710730533,
+        "flagged": 3.066893012134143,
+        "message": 112,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.532512710730533,
+        "flagged": 3.0675535533816407,
+        "message": 113,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.532512710730533,
+        "flagged": 3.0695351771241355,
+        "message": 114,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.532512710730533,
+        "flagged": 3.0715168008666303,
+        "message": 115,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.559272143430558,
+        "flagged": 3.0728378833616263,
+        "message": 116,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.559272143430558,
+        "flagged": 3.0728378833616263,
+        "message": 117,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.559272143430558,
+        "flagged": 3.074158965856623,
+        "message": 118,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.612791008830612,
+        "flagged": 3.0754800483516194,
+        "message": 119,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.63955044153064,
+        "flagged": 3.0774616720941137,
+        "message": 120,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.63955044153064,
+        "flagged": 3.078122213341612,
+        "message": 121,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.666309874230667,
+        "flagged": 3.0801038370841067,
+        "message": 122,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.693069306930692,
+        "flagged": 3.0801038370841067,
+        "message": 123,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.693069306930692,
+        "flagged": 3.0820854608266015,
+        "message": 124,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.693069306930692,
+        "flagged": 3.0834065433215976,
+        "message": 125,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.693069306930692,
+        "flagged": 3.084727625816594,
+        "message": 126,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.71982873963072,
+        "flagged": 3.0853881670640924,
+        "message": 127,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.71982873963072,
+        "flagged": 3.0853881670640924,
+        "message": 128,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.71982873963072,
+        "flagged": 3.086709249559089,
+        "message": 129,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.71982873963072,
+        "flagged": 3.087369790806587,
+        "message": 130,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.773347605030775,
+        "flagged": 3.088030332054085,
+        "message": 131,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.8001070377308,
+        "flagged": 3.088030332054085,
+        "message": 132,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.8001070377308,
+        "flagged": 3.088030332054085,
+        "message": 133,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.8001070377308,
+        "flagged": 3.088030332054085,
+        "message": 134,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.8001070377308,
+        "flagged": 3.088690873301583,
+        "message": 135,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.8001070377308,
+        "flagged": 3.088690873301583,
+        "message": 136,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.8001070377308,
+        "flagged": 3.088690873301583,
+        "message": 137,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.826866470430826,
+        "flagged": 3.090672497044078,
+        "message": 138,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.853625903130855,
+        "flagged": 3.090672497044078,
+        "message": 139,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.853625903130855,
+        "flagged": 3.0913330382915762,
+        "message": 140,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.853625903130855,
+        "flagged": 3.0913330382915762,
+        "message": 141,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.853625903130855,
+        "flagged": 3.0913330382915762,
+        "message": 142,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.853625903130855,
+        "flagged": 3.0919935795390745,
+        "message": 143,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.853625903130855,
+        "flagged": 3.0919935795390745,
+        "message": 144,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.853625903130855,
+        "flagged": 3.0919935795390745,
+        "message": 145,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.853625903130855,
+        "flagged": 3.0919935795390745,
+        "message": 146,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.88038533583088,
+        "flagged": 3.0919935795390745,
+        "message": 147,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.88038533583088,
+        "flagged": 3.0919935795390745,
+        "message": 148,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.88038533583088,
+        "flagged": 3.0926541207865723,
+        "message": 149,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.88038533583088,
+        "flagged": 3.0926541207865723,
+        "message": 150,
+        "series": "Top-3 mean, 5% target"
+       }
+      ]
+     },
+     "encoding": {
+      "color": {
+       "field": "series",
+       "legend": {
+        "columns": 1,
+        "orient": "top",
+        "title": null
+       },
+       "scale": {
+        "domain": [
+         "Skewness, 5% target",
+         "Skewness, 1% target",
+         "Top-3 mean, 5% target"
+        ],
+        "range": [
+         "#257de0",
+         "#f47230",
+         "#00b894"
+        ]
+       },
+       "type": "nominal"
+      },
+      "tooltip": [
+       {
+        "field": "series",
+        "title": "Line",
+        "type": "nominal"
+       },
+       {
+        "field": "message",
+        "title": "Messages seen",
+        "type": "quantitative"
+       },
+       {
+        "field": "caught",
+        "format": ".1f",
+        "title": "Grooming caught (%)",
+        "type": "quantitative"
+       }
+      ],
+      "x": {
+       "axis": {
+        "labels": false,
+        "title": null,
+        "values": [
+         1,
+         10,
+         15,
+         30,
+         50,
+         100,
+         150
+        ]
+       },
+       "field": "message",
+       "scale": {
+        "domain": [
+         1,
+         150
+        ],
+        "nice": false
+       },
+       "type": "quantitative"
+      },
+      "y": {
+       "axis": {
+        "minExtent": 30
+       },
+       "field": "caught",
+       "scale": {
+        "domainMin": 0
+       },
+       "title": "Grooming caught (%)",
+       "type": "quantitative"
+      }
+     },
+     "mark": {
+      "strokeWidth": 2,
+      "type": "line"
+     }
+    }
+   ],
+   "width": 640
+  },
+  {
+   "height": 108,
+   "layer": [
+    {
+     "data": {
+      "values": [
+       {
+        "message": 10
+       },
+       {
+        "message": 15
+       }
+      ]
+     },
+     "encoding": {
+      "x": {
+       "field": "message",
+       "type": "quantitative"
+      }
+     },
+     "mark": {
+      "color": "#b8b8b8",
+      "type": "rule"
+     }
+    },
+    {
+     "data": {
+      "values": [
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 1,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 2,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 3,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 4,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 5,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 6,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 7,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 8,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 9,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 7.546160021407546,
+        "flagged": 0.502011348098632,
+        "message": 10,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 8.322183569708322,
+        "flagged": 0.5634416841159646,
+        "message": 11,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 8.83061279100883,
+        "flagged": 0.6261931026282936,
+        "message": 12,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 9.446079743109445,
+        "flagged": 0.6981920986055974,
+        "message": 13,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 10.034787262510035,
+        "flagged": 0.7483932334154606,
+        "message": 14,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 10.48969761841049,
+        "flagged": 0.8210527706402626,
+        "message": 15,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 11.051645705111051,
+        "flagged": 0.8877674366375808,
+        "message": 16,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 11.907947551511908,
+        "flagged": 0.9551426438823972,
+        "message": 17,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 12.336098474712337,
+        "flagged": 1.0244994748697083,
+        "message": 18,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 12.951565426812952,
+        "flagged": 1.0852692696395427,
+        "message": 19,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 13.486754080813487,
+        "flagged": 1.1506628531418643,
+        "message": 20,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 13.995183302113995,
+        "flagged": 1.218698601634179,
+        "message": 21,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 14.717687985014718,
+        "flagged": 1.2794683964040134,
+        "message": 22,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 15.065560610115066,
+        "flagged": 1.3290089899663784,
+        "message": 23,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 15.413433235215413,
+        "flagged": 1.377228501033747,
+        "message": 24,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 15.734546427615735,
+        "flagged": 1.4294112595861048,
+        "message": 25,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 16.135937918116134,
+        "flagged": 1.4888599718609428,
+        "message": 26,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 16.67112657211667,
+        "flagged": 1.5337767766908204,
+        "message": 27,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 16.885202033716887,
+        "flagged": 1.5760514165307054,
+        "message": 28,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 17.34011238961734,
+        "flagged": 1.6176655151230919,
+        "message": 29,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 17.607706716617606,
+        "flagged": 1.6586190724679803,
+        "message": 30,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 18.009098207118008,
+        "flagged": 1.703535877297858,
+        "message": 31,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 18.41048969761841,
+        "flagged": 1.7365629396727678,
+        "message": 32,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 18.945678351618945,
+        "flagged": 1.7709110845426743,
+        "message": 33,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 19.266791544019267,
+        "flagged": 1.8006354406800933,
+        "message": 34,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 19.56114530371956,
+        "flagged": 1.8316808793125086,
+        "message": 35,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 19.748461332619748,
+        "flagged": 1.8647079416874186,
+        "message": 36,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 20.016055659620015,
+        "flagged": 1.8931112153298413,
+        "message": 37,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 20.203371688520203,
+        "flagged": 1.9195328652297692,
+        "message": 38,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 20.604763179020605,
+        "flagged": 1.9393491026547154,
+        "message": 39,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 20.952635804120952,
+        "flagged": 1.9604864225746577,
+        "message": 40,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 21.193470698421194,
+        "flagged": 1.9836053662370947,
+        "message": 41,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 21.54134332352154,
+        "flagged": 2.0133297223745137,
+        "message": 42,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 21.862456515921863,
+        "flagged": 2.0364486660369505,
+        "message": 43,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 21.88921594862189,
+        "flagged": 2.0622097746893804,
+        "message": 44,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 22.21032914102221,
+        "flagged": 2.0820260121143264,
+        "message": 45,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 22.451164035322453,
+        "flagged": 2.103163332034269,
+        "message": 46,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 22.71875836232272,
+        "flagged": 2.123640110706713,
+        "message": 47,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 22.95959325662296,
+        "flagged": 2.149401219359143,
+        "message": 48,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 23.146909285523147,
+        "flagged": 2.169217456784089,
+        "message": 49,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 23.307465881723306,
+        "flagged": 2.18705207046654,
+        "message": 50,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 23.494781910623495,
+        "flagged": 2.2042261429014935,
+        "message": 51,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 23.735616804923737,
+        "flagged": 2.2214002153364465,
+        "message": 52,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 23.976451699223976,
+        "flagged": 2.2405559115138947,
+        "message": 53,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 24.19052716082419,
+        "flagged": 2.255087818958855,
+        "message": 54,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 24.35108375702435,
+        "flagged": 2.2735829738888045,
+        "message": 55,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 24.51164035322451,
+        "flagged": 2.288775422581263,
+        "message": 56,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 24.59191865132459,
+        "flagged": 2.302646788778725,
+        "message": 57,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 24.77923468022478,
+        "flagged": 2.3171786962236856,
+        "message": 58,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 24.913031843724912,
+        "flagged": 2.325105191193664,
+        "message": 59,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 25.02006957452502,
+        "flagged": 2.340958181133621,
+        "message": 60,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 25.18062617072518,
+        "flagged": 2.354169006083585,
+        "message": 61,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 25.341182766925343,
+        "flagged": 2.3687009135285453,
+        "message": 62,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 25.474979930425476,
+        "flagged": 2.379930114736015,
+        "message": 63,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 25.528498795825527,
+        "flagged": 2.391819857190982,
+        "message": 64,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 25.66229595932566,
+        "flagged": 2.4023885171509534,
+        "message": 65,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 25.742574257425744,
+        "flagged": 2.416259883348416,
+        "message": 66,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 25.876371420925878,
+        "flagged": 2.4294707082983797,
+        "message": 67,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 26.09044688252609,
+        "flagged": 2.4387182857633545,
+        "message": 68,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 26.35804120952636,
+        "flagged": 2.4512685694658205,
+        "message": 69,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 26.545357238426547,
+        "flagged": 2.4624977706732896,
+        "message": 70,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 26.572116671126572,
+        "flagged": 2.4710848068907665,
+        "message": 71,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 26.73267326732673,
+        "flagged": 2.480332384355741,
+        "message": 72,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 26.83971099812684,
+        "flagged": 2.487598338078221,
+        "message": 73,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 26.893229863526894,
+        "flagged": 2.4981669980381924,
+        "message": 74,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.027027027027028,
+        "flagged": 2.506754034255669,
+        "message": 75,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.134064757827133,
+        "flagged": 2.516662152968142,
+        "message": 76,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.24110248862724,
+        "flagged": 2.5245886479381205,
+        "message": 77,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.267861921327267,
+        "flagged": 2.529872977918106,
+        "message": 78,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.4016590848274,
+        "flagged": 2.535157307898092,
+        "message": 79,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.42841851752743,
+        "flagged": 2.54308380286807,
+        "message": 80,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.50869681562751,
+        "flagged": 2.5503497565905504,
+        "message": 81,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.562215681027563,
+        "flagged": 2.555634086570536,
+        "message": 82,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.696012844527697,
+        "flagged": 2.5642211227880125,
+        "message": 83,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.696012844527697,
+        "flagged": 2.5708265352629946,
+        "message": 84,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.749531709927748,
+        "flagged": 2.575450323995482,
+        "message": 85,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.776291142627777,
+        "flagged": 2.5820557364704637,
+        "message": 86,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.803050575327802,
+        "flagged": 2.586679525202951,
+        "message": 87,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.856569440727856,
+        "flagged": 2.5899822314404424,
+        "message": 88,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 27.963607171527965,
+        "flagged": 2.592624396430435,
+        "message": 89,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.043885469628044,
+        "flagged": 2.598569267657919,
+        "message": 90,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.043885469628044,
+        "flagged": 2.605174680132901,
+        "message": 91,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.07064490232807,
+        "flagged": 2.611119551360385,
+        "message": 92,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.07064490232807,
+        "flagged": 2.6157433400928722,
+        "message": 93,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.15092320042815,
+        "flagged": 2.621027670072858,
+        "message": 94,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.204442065828204,
+        "flagged": 2.6263120000528435,
+        "message": 95,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.231201498528232,
+        "flagged": 2.6296147062903343,
+        "message": 96,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.257960931228258,
+        "flagged": 2.6368806600128143,
+        "message": 97,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.364998662028366,
+        "flagged": 2.638862283755309,
+        "message": 98,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.418517527428417,
+        "flagged": 2.6421649899928,
+        "message": 99,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.445276960128446,
+        "flagged": 2.645467696230291,
+        "message": 100,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.47203639282847,
+        "flagged": 2.648109861220284,
+        "message": 101,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.605833556328605,
+        "flagged": 2.651412567457775,
+        "message": 102,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.65935242172866,
+        "flagged": 2.6540547324477677,
+        "message": 103,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.712871287128714,
+        "flagged": 2.654715273695266,
+        "message": 104,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.712871287128714,
+        "flagged": 2.6599996036752516,
+        "message": 105,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.73963071982874,
+        "flagged": 2.6599996036752516,
+        "message": 106,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.793149585228793,
+        "flagged": 2.664623392407739,
+        "message": 107,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.793149585228793,
+        "flagged": 2.6666050161502337,
+        "message": 108,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.793149585228793,
+        "flagged": 2.670568263635223,
+        "message": 109,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.81990901792882,
+        "flagged": 2.6738709698727137,
+        "message": 110,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.846668450628847,
+        "flagged": 2.6765131348627067,
+        "message": 111,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.9001873160289,
+        "flagged": 2.680476382347696,
+        "message": 112,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.9001873160289,
+        "flagged": 2.681136923595194,
+        "message": 113,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.9001873160289,
+        "flagged": 2.6831185473376884,
+        "message": 114,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.9001873160289,
+        "flagged": 2.685100171080183,
+        "message": 115,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.926946748728927,
+        "flagged": 2.6864212535751797,
+        "message": 116,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.926946748728927,
+        "flagged": 2.6864212535751797,
+        "message": 117,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.926946748728927,
+        "flagged": 2.6877423360701758,
+        "message": 118,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 28.98046561412898,
+        "flagged": 2.6890634185651723,
+        "message": 119,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.007225046829006,
+        "flagged": 2.691045042307667,
+        "message": 120,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.007225046829006,
+        "flagged": 2.6917055835551653,
+        "message": 121,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.033984479529035,
+        "flagged": 2.6936872072976596,
+        "message": 122,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.06074391222906,
+        "flagged": 2.6936872072976596,
+        "message": 123,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.06074391222906,
+        "flagged": 2.6956688310401544,
+        "message": 124,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.06074391222906,
+        "flagged": 2.6969899135351505,
+        "message": 125,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.06074391222906,
+        "flagged": 2.698310996030147,
+        "message": 126,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.087503344929086,
+        "flagged": 2.6989715372776453,
+        "message": 127,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.087503344929086,
+        "flagged": 2.6989715372776453,
+        "message": 128,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.087503344929086,
+        "flagged": 2.700292619772642,
+        "message": 129,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.087503344929086,
+        "flagged": 2.70095316102014,
+        "message": 130,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.14102221032914,
+        "flagged": 2.7016137022676383,
+        "message": 131,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.16778164302917,
+        "flagged": 2.7016137022676383,
+        "message": 132,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.16778164302917,
+        "flagged": 2.7016137022676383,
+        "message": 133,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.16778164302917,
+        "flagged": 2.7016137022676383,
+        "message": 134,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.16778164302917,
+        "flagged": 2.702274243515136,
+        "message": 135,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.16778164302917,
+        "flagged": 2.702274243515136,
+        "message": 136,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.16778164302917,
+        "flagged": 2.702274243515136,
+        "message": 137,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.194541075729195,
+        "flagged": 2.704255867257631,
+        "message": 138,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.22130050842922,
+        "flagged": 2.704255867257631,
+        "message": 139,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.22130050842922,
+        "flagged": 2.704916408505129,
+        "message": 140,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.22130050842922,
+        "flagged": 2.704916408505129,
+        "message": 141,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.22130050842922,
+        "flagged": 2.704916408505129,
+        "message": 142,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.22130050842922,
+        "flagged": 2.7055769497526274,
+        "message": 143,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.22130050842922,
+        "flagged": 2.7055769497526274,
+        "message": 144,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.22130050842922,
+        "flagged": 2.7055769497526274,
+        "message": 145,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.22130050842922,
+        "flagged": 2.7055769497526274,
+        "message": 146,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.24805994112925,
+        "flagged": 2.7055769497526274,
+        "message": 147,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.24805994112925,
+        "flagged": 2.7055769497526274,
+        "message": 148,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.24805994112925,
+        "flagged": 2.7062374910001257,
+        "message": 149,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 29.24805994112925,
+        "flagged": 2.7062374910001257,
+        "message": 150,
+        "series": "Skewness, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 1,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 2,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 3,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 4,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 5,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 6,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 7,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 8,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 9,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 7.546160021407546,
+        "flagged": 0.502011348098632,
+        "message": 10,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 8.322183569708322,
+        "flagged": 0.5634416841159646,
+        "message": 11,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 8.83061279100883,
+        "flagged": 0.6261931026282936,
+        "message": 12,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 9.446079743109445,
+        "flagged": 0.6981920986055974,
+        "message": 13,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 10.034787262510035,
+        "flagged": 0.7483932334154606,
+        "message": 14,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 10.115065560610114,
+        "flagged": 0.7490537746629589,
+        "message": 15,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 10.141824993310141,
+        "flagged": 0.7510353984054534,
+        "message": 16,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 10.168584426010169,
+        "flagged": 0.7523564809004498,
+        "message": 17,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 10.222103291410223,
+        "flagged": 0.7549986458904426,
+        "message": 18,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 10.32914102221033,
+        "flagged": 0.7589618933754319,
+        "message": 19,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 10.382659887610382,
+        "flagged": 0.7629251408604211,
+        "message": 20,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 10.382659887610382,
+        "flagged": 0.7668883883454102,
+        "message": 21,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 10.436178753010436,
+        "flagged": 0.7701910945829012,
+        "message": 22,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 10.543216483810543,
+        "flagged": 0.7715121770778977,
+        "message": 23,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 10.65025421461065,
+        "flagged": 0.7754754245628869,
+        "message": 24,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 10.81081081081081,
+        "flagged": 0.779438672047876,
+        "message": 25,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 10.971367407010971,
+        "flagged": 0.7814202957903706,
+        "message": 26,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.024886272411026,
+        "flagged": 0.7847230020278616,
+        "message": 27,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.051645705111051,
+        "flagged": 0.786044084522858,
+        "message": 28,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.131924003211132,
+        "flagged": 0.7886862495128508,
+        "message": 29,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.15868343591116,
+        "flagged": 0.7886862495128508,
+        "message": 30,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.15868343591116,
+        "flagged": 0.7893467907603491,
+        "message": 31,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.15868343591116,
+        "flagged": 0.7893467907603491,
+        "message": 32,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.15868343591116,
+        "flagged": 0.7900073320078472,
+        "message": 33,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.15868343591116,
+        "flagged": 0.7913284145028436,
+        "message": 34,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.15868343591116,
+        "flagged": 0.7913284145028436,
+        "message": 35,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.15868343591116,
+        "flagged": 0.7913284145028436,
+        "message": 36,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.185442868611185,
+        "flagged": 0.7913284145028436,
+        "message": 37,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.212202301311212,
+        "flagged": 0.7913284145028436,
+        "message": 38,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.265721166711266,
+        "flagged": 0.7913284145028436,
+        "message": 39,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.265721166711266,
+        "flagged": 0.7913284145028436,
+        "message": 40,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.265721166711266,
+        "flagged": 0.7913284145028436,
+        "message": 41,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.265721166711266,
+        "flagged": 0.7919889557503418,
+        "message": 42,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.292480599411293,
+        "flagged": 0.79264949699784,
+        "message": 43,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.292480599411293,
+        "flagged": 0.79264949699784,
+        "message": 44,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.292480599411293,
+        "flagged": 0.79264949699784,
+        "message": 45,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.292480599411293,
+        "flagged": 0.79264949699784,
+        "message": 46,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.292480599411293,
+        "flagged": 0.79264949699784,
+        "message": 47,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.292480599411293,
+        "flagged": 0.79264949699784,
+        "message": 48,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.292480599411293,
+        "flagged": 0.79264949699784,
+        "message": 49,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.292480599411293,
+        "flagged": 0.79264949699784,
+        "message": 50,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.292480599411293,
+        "flagged": 0.79264949699784,
+        "message": 51,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.292480599411293,
+        "flagged": 0.79264949699784,
+        "message": 52,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.292480599411293,
+        "flagged": 0.79264949699784,
+        "message": 53,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.292480599411293,
+        "flagged": 0.79264949699784,
+        "message": 54,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.292480599411293,
+        "flagged": 0.79264949699784,
+        "message": 55,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.319240032111319,
+        "flagged": 0.79264949699784,
+        "message": 56,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.319240032111319,
+        "flagged": 0.79264949699784,
+        "message": 57,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.319240032111319,
+        "flagged": 0.79264949699784,
+        "message": 58,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.319240032111319,
+        "flagged": 0.79264949699784,
+        "message": 59,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.319240032111319,
+        "flagged": 0.79264949699784,
+        "message": 60,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.319240032111319,
+        "flagged": 0.79264949699784,
+        "message": 61,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.319240032111319,
+        "flagged": 0.79264949699784,
+        "message": 62,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.319240032111319,
+        "flagged": 0.79264949699784,
+        "message": 63,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.319240032111319,
+        "flagged": 0.79264949699784,
+        "message": 64,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.319240032111319,
+        "flagged": 0.79264949699784,
+        "message": 65,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.345999464811346,
+        "flagged": 0.79264949699784,
+        "message": 66,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.345999464811346,
+        "flagged": 0.79264949699784,
+        "message": 67,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.345999464811346,
+        "flagged": 0.79264949699784,
+        "message": 68,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.372758897511373,
+        "flagged": 0.79264949699784,
+        "message": 69,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 70,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 71,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 72,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 73,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 74,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 75,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 76,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 77,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 78,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 79,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 80,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 81,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 82,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 83,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 84,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 85,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 86,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.3995183302114,
+        "flagged": 0.79264949699784,
+        "message": 87,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 88,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 89,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 90,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 91,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 92,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 93,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 94,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 95,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 96,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 97,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 98,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 99,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 100,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 101,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 102,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 103,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 104,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 105,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 106,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 107,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 108,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 109,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 110,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 111,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 112,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 113,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 114,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 115,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 116,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 117,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 118,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 119,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 120,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 121,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 122,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 123,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 124,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 125,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 126,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 127,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 128,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 129,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 130,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 131,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 132,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 133,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 134,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 135,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 136,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 137,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 138,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 139,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 140,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 141,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 142,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 143,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 144,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 145,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 146,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 147,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 148,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 149,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 11.426277762911427,
+        "flagged": 0.79264949699784,
+        "message": 150,
+        "series": "Skewness, 1% target"
+       },
+       {
+        "caught": 1.552047096601552,
+        "flagged": 0.0746411609672966,
+        "message": 1,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 2.568905539202569,
+        "flagged": 0.1796672193195104,
+        "message": 2,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 3.559004549103559,
+        "flagged": 0.3441419899465622,
+        "message": 3,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 4.4688252609044685,
+        "flagged": 0.4742686157037076,
+        "message": 4,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 5.512443136205513,
+        "flagged": 0.5614600603734701,
+        "message": 5,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 6.1011506556061015,
+        "flagged": 0.6195876901533116,
+        "message": 6,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 6.9039336366069035,
+        "flagged": 0.6810180261706442,
+        "message": 7,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 7.546160021407546,
+        "flagged": 0.7490537746629589,
+        "message": 8,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 8.50949959860851,
+        "flagged": 0.8236949356302554,
+        "message": 9,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 9.17848541610918,
+        "flagged": 0.8890885191325772,
+        "message": 10,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 9.954508964409955,
+        "flagged": 0.9498583139024116,
+        "message": 11,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 10.462938185710463,
+        "flagged": 1.0126097324147407,
+        "message": 12,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 11.078405137811078,
+        "flagged": 1.0846087283920445,
+        "message": 13,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 11.667112657211668,
+        "flagged": 1.1348098632019077,
+        "message": 14,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 12.122023013112122,
+        "flagged": 1.2074694004267097,
+        "message": 15,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 12.683971099812684,
+        "flagged": 1.2741840664240278,
+        "message": 16,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 13.540272946213541,
+        "flagged": 1.3415592736688442,
+        "message": 17,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 13.968423869413968,
+        "flagged": 1.4109161046561554,
+        "message": 18,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 14.583890821514585,
+        "flagged": 1.4716858994259896,
+        "message": 19,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 15.11907947551512,
+        "flagged": 1.5370794829283114,
+        "message": 20,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 15.627508696815628,
+        "flagged": 1.605115231420626,
+        "message": 21,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 16.35001337971635,
+        "flagged": 1.6658850261904605,
+        "message": 22,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 16.6978860048167,
+        "flagged": 1.7154256197528255,
+        "message": 23,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 17.045758629917046,
+        "flagged": 1.7636451308201941,
+        "message": 24,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 17.366871822317368,
+        "flagged": 1.815827889372552,
+        "message": 25,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 17.76826331281777,
+        "flagged": 1.8752766016473899,
+        "message": 26,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 18.303451966818304,
+        "flagged": 1.9201934064772674,
+        "message": 27,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 18.517527428418518,
+        "flagged": 1.9624680463171522,
+        "message": 28,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 18.972437784318974,
+        "flagged": 2.004082144909539,
+        "message": 29,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 19.24003211131924,
+        "flagged": 2.0450357022544274,
+        "message": 30,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 19.641423601819643,
+        "flagged": 2.089952507084305,
+        "message": 31,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 20.042815092320044,
+        "flagged": 2.122979569459215,
+        "message": 32,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 20.57800374632058,
+        "flagged": 2.157327714329121,
+        "message": 33,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 20.899116938720898,
+        "flagged": 2.18705207046654,
+        "message": 34,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 21.193470698421194,
+        "flagged": 2.2180975090989556,
+        "message": 35,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 21.380786727321382,
+        "flagged": 2.2511245714738655,
+        "message": 36,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 21.64838105432165,
+        "flagged": 2.2795278451162884,
+        "message": 37,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 21.835697083221834,
+        "flagged": 2.3059494950162165,
+        "message": 38,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 22.237088573722236,
+        "flagged": 2.3257657324411625,
+        "message": 39,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 22.584961198822587,
+        "flagged": 2.3469030523611045,
+        "message": 40,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 22.825796093122825,
+        "flagged": 2.370021996023542,
+        "message": 41,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 23.173668718223173,
+        "flagged": 2.3997463521609608,
+        "message": 42,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 23.494781910623495,
+        "flagged": 2.4228652958233976,
+        "message": 43,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 23.52154134332352,
+        "flagged": 2.4486264044758275,
+        "message": 44,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 23.84265453572384,
+        "flagged": 2.4684426419007734,
+        "message": 45,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 24.083489430024084,
+        "flagged": 2.489579961820716,
+        "message": 46,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 24.35108375702435,
+        "flagged": 2.51005674049316,
+        "message": 47,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 24.59191865132459,
+        "flagged": 2.53581784914559,
+        "message": 48,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 24.77923468022478,
+        "flagged": 2.555634086570536,
+        "message": 49,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 24.93979127642494,
+        "flagged": 2.5734687002529872,
+        "message": 50,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 25.127107305325126,
+        "flagged": 2.5906427726879406,
+        "message": 51,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 25.367942199625368,
+        "flagged": 2.6078168451228936,
+        "message": 52,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 25.60877709392561,
+        "flagged": 2.6269725413003413,
+        "message": 53,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 25.822852555525824,
+        "flagged": 2.641504448745302,
+        "message": 54,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 25.983409151725983,
+        "flagged": 2.6599996036752516,
+        "message": 55,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 26.143965747926146,
+        "flagged": 2.67519205236771,
+        "message": 56,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 26.224244046026225,
+        "flagged": 2.6890634185651723,
+        "message": 57,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 26.411560074926413,
+        "flagged": 2.7035953260101326,
+        "message": 58,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 26.545357238426547,
+        "flagged": 2.7115218209801113,
+        "message": 59,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 26.652394969226652,
+        "flagged": 2.7273748109200677,
+        "message": 60,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 26.812951565426815,
+        "flagged": 2.740585635870032,
+        "message": 61,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 26.973508161626974,
+        "flagged": 2.7551175433149924,
+        "message": 62,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 27.107305325127108,
+        "flagged": 2.766346744522462,
+        "message": 63,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 27.160824190527162,
+        "flagged": 2.778236486977429,
+        "message": 64,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 27.294621354027296,
+        "flagged": 2.7888051469374004,
+        "message": 65,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 27.374899652127375,
+        "flagged": 2.8026765131348625,
+        "message": 66,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 27.50869681562751,
+        "flagged": 2.815887338084827,
+        "message": 67,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 27.722772277227723,
+        "flagged": 2.8251349155498016,
+        "message": 68,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 27.99036660422799,
+        "flagged": 2.837685199252267,
+        "message": 69,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 28.17768263312818,
+        "flagged": 2.8489144004597367,
+        "message": 70,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 28.204442065828204,
+        "flagged": 2.857501436677213,
+        "message": 71,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 28.364998662028366,
+        "flagged": 2.8667490141421883,
+        "message": 72,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 28.47203639282847,
+        "flagged": 2.8740149678646683,
+        "message": 73,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 28.525555258228525,
+        "flagged": 2.8845836278246395,
+        "message": 74,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 28.65935242172866,
+        "flagged": 2.893170664042116,
+        "message": 75,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 28.766390152528768,
+        "flagged": 2.903078782754589,
+        "message": 76,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 28.873427883328873,
+        "flagged": 2.9110052777245676,
+        "message": 77,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 28.9001873160289,
+        "flagged": 2.9162896077045533,
+        "message": 78,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.033984479529035,
+        "flagged": 2.921573937684539,
+        "message": 79,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.06074391222906,
+        "flagged": 2.929500432654517,
+        "message": 80,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.14102221032914,
+        "flagged": 2.9367663863769975,
+        "message": 81,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.194541075729195,
+        "flagged": 2.942050716356983,
+        "message": 82,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.32833823922933,
+        "flagged": 2.9506377525744596,
+        "message": 83,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.32833823922933,
+        "flagged": 2.9572431650494413,
+        "message": 84,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.381857104629383,
+        "flagged": 2.961866953781929,
+        "message": 85,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.408616537329408,
+        "flagged": 2.968472366256911,
+        "message": 86,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.435375970029437,
+        "flagged": 2.973096154989398,
+        "message": 87,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.488894835429488,
+        "flagged": 2.9763988612268895,
+        "message": 88,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.595932566229596,
+        "flagged": 2.979041026216882,
+        "message": 89,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.676210864329676,
+        "flagged": 2.984985897444366,
+        "message": 90,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.676210864329676,
+        "flagged": 2.991591309919348,
+        "message": 91,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.702970297029704,
+        "flagged": 2.9975361811468315,
+        "message": 92,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.702970297029704,
+        "flagged": 3.0021599698793193,
+        "message": 93,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.783248595129784,
+        "flagged": 3.0074442998593045,
+        "message": 94,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.83676746052984,
+        "flagged": 3.01272862983929,
+        "message": 95,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.863526893229864,
+        "flagged": 3.0160313360767814,
+        "message": 96,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.89028632592989,
+        "flagged": 3.0232972897992614,
+        "message": 97,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 29.997324056729997,
+        "flagged": 3.025278913541756,
+        "message": 98,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.05084292213005,
+        "flagged": 3.028581619779247,
+        "message": 99,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.077602354830077,
+        "flagged": 3.0318843260167383,
+        "message": 100,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.104361787530106,
+        "flagged": 3.034526491006731,
+        "message": 101,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.23815895103024,
+        "flagged": 3.0378291972442217,
+        "message": 102,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.29167781643029,
+        "flagged": 3.0404713622342148,
+        "message": 103,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.345196681830345,
+        "flagged": 3.041131903481713,
+        "message": 104,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.345196681830345,
+        "flagged": 3.0464162334616987,
+        "message": 105,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.371956114530374,
+        "flagged": 3.0464162334616987,
+        "message": 106,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.425474979930424,
+        "flagged": 3.051040022194186,
+        "message": 107,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.425474979930424,
+        "flagged": 3.0530216459366804,
+        "message": 108,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.425474979930424,
+        "flagged": 3.05698489342167,
+        "message": 109,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.452234412630453,
+        "flagged": 3.0602875996591608,
+        "message": 110,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.47899384533048,
+        "flagged": 3.0629297646491533,
+        "message": 111,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.532512710730533,
+        "flagged": 3.066893012134143,
+        "message": 112,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.532512710730533,
+        "flagged": 3.0675535533816407,
+        "message": 113,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.532512710730533,
+        "flagged": 3.0695351771241355,
+        "message": 114,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.532512710730533,
+        "flagged": 3.0715168008666303,
+        "message": 115,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.559272143430558,
+        "flagged": 3.0728378833616263,
+        "message": 116,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.559272143430558,
+        "flagged": 3.0728378833616263,
+        "message": 117,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.559272143430558,
+        "flagged": 3.074158965856623,
+        "message": 118,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.612791008830612,
+        "flagged": 3.0754800483516194,
+        "message": 119,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.63955044153064,
+        "flagged": 3.0774616720941137,
+        "message": 120,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.63955044153064,
+        "flagged": 3.078122213341612,
+        "message": 121,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.666309874230667,
+        "flagged": 3.0801038370841067,
+        "message": 122,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.693069306930692,
+        "flagged": 3.0801038370841067,
+        "message": 123,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.693069306930692,
+        "flagged": 3.0820854608266015,
+        "message": 124,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.693069306930692,
+        "flagged": 3.0834065433215976,
+        "message": 125,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.693069306930692,
+        "flagged": 3.084727625816594,
+        "message": 126,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.71982873963072,
+        "flagged": 3.0853881670640924,
+        "message": 127,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.71982873963072,
+        "flagged": 3.0853881670640924,
+        "message": 128,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.71982873963072,
+        "flagged": 3.086709249559089,
+        "message": 129,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.71982873963072,
+        "flagged": 3.087369790806587,
+        "message": 130,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.773347605030775,
+        "flagged": 3.088030332054085,
+        "message": 131,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.8001070377308,
+        "flagged": 3.088030332054085,
+        "message": 132,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.8001070377308,
+        "flagged": 3.088030332054085,
+        "message": 133,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.8001070377308,
+        "flagged": 3.088030332054085,
+        "message": 134,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.8001070377308,
+        "flagged": 3.088690873301583,
+        "message": 135,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.8001070377308,
+        "flagged": 3.088690873301583,
+        "message": 136,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.8001070377308,
+        "flagged": 3.088690873301583,
+        "message": 137,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.826866470430826,
+        "flagged": 3.090672497044078,
+        "message": 138,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.853625903130855,
+        "flagged": 3.090672497044078,
+        "message": 139,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.853625903130855,
+        "flagged": 3.0913330382915762,
+        "message": 140,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.853625903130855,
+        "flagged": 3.0913330382915762,
+        "message": 141,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.853625903130855,
+        "flagged": 3.0913330382915762,
+        "message": 142,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.853625903130855,
+        "flagged": 3.0919935795390745,
+        "message": 143,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.853625903130855,
+        "flagged": 3.0919935795390745,
+        "message": 144,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.853625903130855,
+        "flagged": 3.0919935795390745,
+        "message": 145,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.853625903130855,
+        "flagged": 3.0919935795390745,
+        "message": 146,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.88038533583088,
+        "flagged": 3.0919935795390745,
+        "message": 147,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.88038533583088,
+        "flagged": 3.0919935795390745,
+        "message": 148,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.88038533583088,
+        "flagged": 3.0926541207865723,
+        "message": 149,
+        "series": "Top-3 mean, 5% target"
+       },
+       {
+        "caught": 30.88038533583088,
+        "flagged": 3.0926541207865723,
+        "message": 150,
+        "series": "Top-3 mean, 5% target"
+       }
+      ]
+     },
+     "encoding": {
+      "color": {
+       "field": "series",
+       "legend": null,
+       "scale": {
+        "domain": [
+         "Skewness, 5% target",
+         "Skewness, 1% target",
+         "Top-3 mean, 5% target"
+        ],
+        "range": [
+         "#257de0",
+         "#f47230",
+         "#00b894"
+        ]
+       },
+       "type": "nominal"
+      },
+      "tooltip": [
+       {
+        "field": "series",
+        "title": "Line",
+        "type": "nominal"
+       },
+       {
+        "field": "message",
+        "title": "Messages seen",
+        "type": "quantitative"
+       },
+       {
+        "field": "flagged",
+        "format": ".1f",
+        "title": "Harmless flagged (%)",
+        "type": "quantitative"
+       }
+      ],
+      "x": {
+       "axis": {
+        "labels": true,
+        "title": "Messages seen",
+        "values": [
+         1,
+         10,
+         15,
+         30,
+         50,
+         100,
+         150
+        ]
+       },
+       "field": "message",
+       "scale": {
+        "domain": [
+         1,
+         150
+        ],
+        "nice": false
+       },
+       "type": "quantitative"
+      },
+      "y": {
+       "axis": {
+        "minExtent": 30
+       },
+       "field": "flagged",
+       "scale": {
+        "domainMin": 0
+       },
+       "title": "Harmless flagged (%)",
+       "type": "quantitative"
+      }
+     },
+     "mark": {
+      "strokeWidth": 2,
+      "type": "line"
+     }
+    }
+   ],
+   "width": 640
+  }
+ ]
+}

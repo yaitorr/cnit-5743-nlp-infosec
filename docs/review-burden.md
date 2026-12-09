@@ -1,16 +1,16 @@
 # Review burden and operating threshold
 
-Policy framing for TASK-22 (Frame the review burden and operating threshold). Each **Decision** line
+Policy framing for [TASK-22] (Frame the review burden and operating threshold). Each **Decision** line
 records the policy lead's choice and its date, with the reasoning below it.
 
 ## Purpose
 
 Several tasks need a threshold or a notion of "early" that technical results alone cannot set:
 
-- The latency penalty (TASK-10) is set from "how many messages in is early", and the runs plot a
+- The latency penalty ([TASK-10]) is set from "how many messages in is early", and the runs plot a
   detection-rate curve at fixed false-positive rates.
-- TASK-15 reports false-positive rates at an operating threshold.
-- TASK-17 needs thresholds worth testing, reported as reviews per N conversations and missed positives.
+- [TASK-15] reports false-positive rates at an operating threshold.
+- [TASK-17] needs thresholds worth testing, reported as reviews per N conversations and missed positives.
 
 This document says what a platform could plausibly accept. It does not compute any results.
 
@@ -117,9 +117,9 @@ extra reviews to catch one more positive. That is a marginal rate (extra reviews
 section 1's 25 per 1,000 is a total budget, so the two cannot be compared directly. Whether the budget or
 k binds first depends on the ROC slope and prevalence: at the budget's threshold, unnecessary reviews per
 extra catch are about (1 − π)·ΔFPR / (π·ΔTPR), and the budget binds first while that is still below k.
-TASK-17 measures it. The budget is probably the practical limit.
+[TASK-17] measures it. The budget is probably the practical limit.
 
-If the combined score the reviewer sees (TASK-25's rule, calibrated in TASK-17 AC #4) is a calibrated
+If the combined score the reviewer sees ([TASK-25]'s rule, calibrated in [TASK-17] AC #4) is a calibrated
 probability, the cost-minimising rule is to flag when it exceeds 1/(1 + k) = 1/51 ≈ 0.0196 (about 2%). On
 a live platform the operating threshold would be the stricter of the two: the threshold from k, or the
 one the section 1 budget allows. Section 4 tests both separately.
@@ -149,14 +149,14 @@ one the section 1 budget allows. Section 4 tests both separately.
 ## 3. What counts as early (AC #3)
 
 > Recommendation for what counts as early, stated as a message count m (non-empty messages) so it can
-> set the latency penalty in TASK-10 via p = ln(3)/(m − 1).
+> set the latency penalty in [TASK-10] via p = ln(3)/(m − 1).
 
-At message m the latency penalty is 0.5. TASK-10's default stays Vogt et al.'s m = 90, for comparison
-(decision-41); the runs (TASK-11, TASK-13) pass the value chosen here and say so.
+At message m the latency penalty is 0.5. [TASK-10]'s default stays Vogt et al.'s m = 90, for comparison
+([decision-41]); the runs ([TASK-11], [TASK-13]) pass the value chosen here and say so.
 
 **Inputs**
 
-- TASK-10's implementation notes. Vogt et al. (2021) anchor the penalty at about 20 grooming messages,
+- [TASK-10]'s implementation notes. Vogt et al. (2021) anchor the penalty at about 20 grooming messages,
   which is message 90 in their median labelled chat. They rejected anchoring at the median chat length
   as far too late.
 - PAN-2012 positives: median 5 non-empty messages, and only 48.4% have 6 or more. Conversations are
@@ -165,7 +165,7 @@ At message m the latency penalty is 0.5. TASK-10's default stays Vogt et al.'s m
   often starts in the first 20% of a conversation (Black et al., 2015), and sexual content can appear
   early.
 - To avoid: m = 5, the median positive length. Speed would then measure segment length, not earliness
-  (TASK-10 notes).
+  ([TASK-10] notes).
 
 **Decision:** m = 15 non-empty messages, so p = ln(3)/14 ≈ 0.0785. _(Chosen by David on 2026-12-05. It
 replaces the earlier working range of 8 to 10 after the aggregate count below.)_
@@ -216,9 +216,9 @@ two-author positives that recovers 42 chats, and the 41 whose times go backwards
   capped at 150 messages. Vogt et al.'s m = 90, set on full-length chats, would put most warnings in the
   flat start of the penalty, where early and late warnings look the same.
 - **Scoped to PAN-2012.** Future practical testing may use more complete or thorough chat logs, such as
-  PANC, which keeps grooming chats at full length (TASK-14), or real platform logs. On those, m should be
+  PANC, which keeps grooming chats at full length ([TASK-14]), or real platform logs. On those, m should be
   revisited, possibly toward an anchor closer to Vogt et al.'s. PANC is not expected for this project
-  (decision-47), so this is guidance for later work.
+  ([decision-47]), so this is guidance for later work.
 - **Cost:** results are not directly comparable with Vogt et al. (2021). The runs can report F_latency at
   m = 90 alongside for comparison.
 
@@ -228,8 +228,8 @@ about 95% of conversations.
 
 ## 4. Candidate operating thresholds (AC #4)
 
-> Candidate operating thresholds proposed for TASK-15 and TASK-17 to evaluate, including candidate
-> false-positive rates (for example 1% and 5%) for the TASK-10 detection-rate curve.
+> Candidate operating thresholds proposed for [TASK-15] and [TASK-17] to evaluate, including candidate
+> false-positive rates (for example 1% and 5%) for the [TASK-10] detection-rate curve.
 
 **Terms**
 
@@ -241,14 +241,14 @@ about 95% of conversations.
 - **Detection rate:** the share of grooming conversations that are flagged.
 - **Fixed on held-out data:** the threshold is chosen on data the detector was not built from and used
   unchanged on the test split, so results are not tuned on the data they are scored on. For both
-  detectors that is a validation carve-out of train (TASK-11): Sentinel's index is built from train, and
-  d1 follows the same protocol (decision-58).
-- **Detection-rate curve (TASK-10):** with the threshold fixed, the share of grooming conversations
+  detectors that is a validation carve-out of train ([TASK-11]): Sentinel's index is built from train, and
+  d1 follows the same protocol ([decision-58]).
+- **Detection-rate curve ([TASK-10]):** with the threshold fixed, the share of grooming conversations
   flagged by message 1, 2, 3 and so on. Section 3's m = 15 says where on this curve "early" ends.
 
 Lowering the threshold catches more grooming but sends more harmless conversations to review. Raising it
 does the opposite. d1 has not been run yet, so this section proposes thresholds worth testing, and
-TASK-15 and TASK-17 measure what happens at each.
+[TASK-15] and [TASK-17] measure what happens at each.
 
 **Inputs**
 
@@ -266,19 +266,19 @@ TASK-15 and TASK-17 measure what happens at each.
 | 1% | For comparison with published results only (the curve at 1%), not an operating candidate | about 10 |
 
 Also test the probability threshold implied by section 2's k = 50: flag when the combined score the
-reviewer sees (TASK-25's output) is above 1/(1 + k) = 1/51 ≈ 0.02. For comparison, also report k = 25
+reviewer sees ([TASK-25]'s output) is above 1/(1 + k) = 1/51 ≈ 0.02. For comparison, also report k = 25
 (1/26 ≈ 0.04), to see how the results differ when a miss is valued at 25 reviews rather than 50; k stays
-50. TASK-17 checks both cuts against calibration. That calibration is at PAN-2012's prevalence: rescale
+50. [TASK-17] checks both cuts against calibration. That calibration is at PAN-2012's prevalence: rescale
 before using either cut anywhere else.
 
-TASK-15 reports false-positive rates at 2.5%, 5% and 10%. TASK-17 reports reviews per 1,000 conversations
-and missed positives at each. The detection-rate curve (TASK-10's metric, drawn from the TASK-11 and
-TASK-13 runs) is at 5%, with 1% alongside for comparison.
+[TASK-15] reports false-positive rates at 2.5%, 5% and 10%. [TASK-17] reports reviews per 1,000 conversations
+and missed positives at each. The detection-rate curve ([TASK-10]'s metric, drawn from the [TASK-11] and
+[TASK-13] runs) is at 5%, with 1% alongside for comparison.
 
-For the cascade (TASK-18), 2.5%, 5% and 10% are its final alert rates, what reaches a reviewer after d1's
+For the cascade ([TASK-18]), 2.5%, 5% and 10% are its final alert rates, what reaches a reviewer after d1's
 second look, so it is compared with each detector alone at the same review load. Each stage also reports
 its own rate: Sentinel's screen has to be looser than the final rate, since d1 can only drop flags, and
-its value is TASK-18's call.
+its value is [TASK-18]'s call.
 
 **Preference:** at this testing stage, an offline evaluation on PAN-2012, prefer the setting that misses
 fewer grooming chats: a false positive would only send a chat to human review, and offline nobody reviews
@@ -298,14 +298,14 @@ a live platform would be held to section 1's budget.
   conversations. In the offline evaluation no harmless child's chat is actually reviewed, so the higher
   rates are measured to show what fewer misses would cost. On a live platform, section 1's budget and the
   privacy limits from section 2 apply.
-- **No threshold guarantees zero misses.** A lower threshold reduces misses, and TASK-17 will show by how
+- **No threshold guarantees zero misses.** A lower threshold reduces misses, and [TASK-17] will show by how
   much. Some grooming conversations may score low at any threshold.
 
 ## Caveats
 
 - PAN-2012's prevalence (2.4% on test) is not a platform's. Any number per 1,000 conversations must say
   which prevalence it assumes.
-- PAN-2012 latency is measured within segments, not whole conversations (TASK-10 notes).
+- PAN-2012 latency is measured within segments, not whole conversations ([TASK-10] notes).
 - The online grooming literature leans on sting and decoy data, which may not represent real victims
   (Ringenberg et al., 2022, §6 to §8).
 
@@ -323,3 +323,18 @@ a live platform would be held to section 1's budget.
   <https://about.roblox.com/newsroom/2025/07/roblox-ai-moderation-massive-scale>
 - Roblox. (2025b, August 7). *Open sourcing Roblox Sentinel: Our approach to preemptive risk detection*.
   Roblox newsroom. <https://about.roblox.com/newsroom/2025/08/open-sourcing-roblox-sentinel-preemptive-risk-detection>
+
+<!-- Backlog links, generated by scripts/link_backlog_refs.py: rerun it, do not edit. -->
+
+[decision-41]: <../backlog/decisions/decision-41 - Latency-weighted-F1-takes-the-penalty-constant-p-as-an-argument-defaulting-to-Vogts-ln3-89.md>
+[decision-47]: <../backlog/decisions/decision-47 - Assume-PANC-will-not-be-obtained-PAN-2012-is-the-evaluation-dataset.md>
+[decision-58]: <../backlog/decisions/decision-58 - Train-test-separation-is-structural-validation-is-its-own-split-tag-TASK-11-builds-the-carve-out-and-every-detectors-threshold-comes-from-it.md>
+[TASK-10]: <../backlog/tasks/task-10 - Implement-latency-weighted-F1-and-early-detection-curves.md>
+[TASK-11]: <../backlog/tasks/task-11 - Run-Sentinel-on-PAN-2012.md>
+[TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
+[TASK-14]: <../backlog/tasks/task-14 - Obtain-ChatCoder2-and-build-PANC.md>
+[TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
+[TASK-17]: <../backlog/tasks/task-17 - Calibration-and-review-threshold-analysis.md>
+[TASK-18]: <../backlog/tasks/task-18 - Evaluate-the-Sentinel-to-d1-cascade.md>
+[TASK-22]: <../backlog/tasks/task-22 - Frame-the-review-burden-and-operating-threshold.md>
+[TASK-25]: <../backlog/tasks/task-25 - Define-how-strategy-signals-combine-into-a-conversation-level-alert.md>
