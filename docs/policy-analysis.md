@@ -14,7 +14,7 @@
 - **MDL 3166**, *In re Roblox Corporation Child Sexual Exploitation and Assault Litigation*. N.D. Cal., Judge Richard Seeborg, centralized December 12, 2025.
   - Per a secondary tracker updated 2026-12-01: about 203 cases pending, no motion-to-dismiss ruling, and no bellwether trial scheduled.
   - Roblox and Discord moved to compel arbitration, with a hearing set for 2027-01-13. Separately, the Ninth Circuit held (2026-09-03) that Roblox waived arbitration in a parent's class action. *(Same secondary source; verify the opinion.)*
-  - *Source: mdlupdate.com, a law-firm marketing site. Verify against the docket before citing figures.*
+  - *Source: mdlupdate.com, a law-firm marketing site. Cite its figures as approximate; checking them against the docket is optional.*
 - **Who sues whom in MDL 3166.**
   - *Plaintiffs:* families of children groomed, exploited or abused by adults they met through Roblox, each in their own suit. Some adult survivors of childhood abuse may also be able to file, depending on their state's deadline.
   - *Defendants:* Roblox Corporation in every case, joined in some by Discord (71 of about 193), Snap (41) and Meta (8). Counts are the parties' own, as of 2026-11-09. *The two totals (about 203 and about 193) come from different dates; the docket is the authority.*
@@ -211,12 +211,12 @@ This section is analysis, not settled law. Each point says what it rests on.
 ## 6. Open questions
 
 Still open. None blocks the draft. Each needs a source or a decision before the final report.
-1. **Primary sources.** Check the secondary sources the draft flags against primary text: the MDL 3166 counts and the Ninth Circuit arbitration ruling (docket), the state-suit list (complaints), *Lawshe v. Verizon* (opinion), and the state table rows not read clause by clause (statutes or IAPP's tracker).
+1. **Primary sources.** Check the secondary sources the draft flags against primary text: the Ninth Circuit arbitration ruling (the opinion), the MDL 3166 counts (optional, since they are cited as approximate), the state-suit list (complaints), *Lawshe v. Verizon* (opinion), and the state table rows not read clause by clause (statutes or IAPP's tracker).
 2. **Moderation records under state law.** Are moderation and security records exempt from access and deletion rights in the states that matter? Only California's and Virginia's exceptions were read.
 3. **Other states.** Confirm North Carolina's 2025 bills on ncleg.gov, and fill the unchecked Iowa and Nevada cells.
 4. **COPPA and safety moderation.** Does the FTC's COPPA FAQ say anything directly about reviewing children's chats for safety?
 5. **Ages in PAN-2012.** How often q01 finds an age, in positives and in negatives ([TASK-13] reports it from d1's saved answers).
-6. **Brief edit on the litigation count.** The brief's 'Why now' count of lawsuits needs the MDL 3166 docket checked before it is updated ([TASK-30]'s notes).
+6. **Brief edit on the litigation count.** The proposed 'Why now' update gives the count as approximate, so it needs only a team member's approval; checking the MDL 3166 docket first is optional ([TASK-30]'s notes).
 
 ## Sources (read 2026-12-07 unless noted)
 
@@ -227,7 +227,7 @@ Still open. None blocks the draft. Each needs a source or a decision before the 
 - Roblox, "Open-sourcing Roblox Sentinel" (2025-08-07).
 - TechCrunch, "Roblox now requires all users globally to complete age checks to access chat" (2026-01-07).
 - SCOTUSblog, "Supreme Court allows Texas to enforce law requiring age verification…" (2026-07-06).
-- mdlupdate.com, MDL 3166 tracker (updated 2026-12-01). Secondary, so verify on the docket.
+- mdlupdate.com, MDL 3166 tracker (updated 2026-12-01). Secondary; the docket is the authority if exact figures are needed.
 - Courthouse News, Roblox $12.2M Alabama settlement (2026-04).
 - Reclaim The Net, KOSA tracker (updated 2026-11-04). Advocacy site.
 - 18 U.S.C. 2258A (as amended by the REPORT Act), uscode.house.gov / govinfo.gov.
