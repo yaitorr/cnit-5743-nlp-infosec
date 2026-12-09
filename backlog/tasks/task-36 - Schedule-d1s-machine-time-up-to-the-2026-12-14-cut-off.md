@@ -4,7 +4,7 @@ title: Schedule d1's machine time up to the 2026-12-14 cut-off
 status: To Do
 assignee: []
 created_date: '2026-12-08T15:09:27Z'
-updated_date: '2026-12-09T19:48:46Z'
+updated_date: '2026-12-09T19:52:06Z'
 due_date: '2026-12-09'
 labels:
   - d1
@@ -24,17 +24,17 @@ d1 runs on one Apple-silicon machine (MPS float16, decision-20) and every d1 job
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Every planned d1 job (TASK-13 validation and test subset, TASK-15 on CONDA, and the checks from TASK-12 and TASK-25) is listed with its cost in machine-hours, computed from TASK-35's measured per-conversation cost or measured the same way
-- [ ] #2 A run order and calendar up to 2026-12-14 ranks the jobs by what the report needs (decision-59) and states which job each later one waits for
+- [x] #1 Every planned d1 job (TASK-13 validation and test subset, TASK-15 on CONDA, and the checks from TASK-12 and TASK-25) is listed with its cost in machine-hours, computed from TASK-35's measured per-conversation cost or measured the same way
+- [x] #2 A run order and calendar up to 2026-12-14 ranks the jobs by what the report needs (decision-59) and states which job each later one waits for
 - [ ] #3 What is dropped or reported with Sentinel alone if a job slips is decided by the team, David included, and recorded as a decision
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 If code changed: ruff check and pytest pass
-- [ ] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
-- [ ] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
-- [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
+- [x] #1 If code changed: ruff check and pytest pass
+- [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
+- [x] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
+- [x] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
@@ -118,4 +118,6 @@ Decision: (1) If TASK-13 stops below the floor with at least [24] machine-hours 
 Consequences: the headline comparison survives a late start, with wider intervals; decision-77's stopping rule is amended for this run.
 Alternatives: options B and C above.
 The numbers in brackets are for the team to set: 24 h keeps a 5% FPR within about plus or minus 1 pp, and 500 conversations keep CONDA's within about plus or minus 2 pp.
+
+2026-12-09 (Claude Code, at Yai's direction): ticked AC #1-#2 and DoD #1-#4 with evidence. AC #1: the costing table above, covering every planned d1 job, from TASK-35's measured rates, accepted by Yai. AC #2: the run order and calendar above, accepted by Yai, with what each job waits for. DoD #1: no code changed. DoD #2: no data or chat text; token counts come from the question file only, and the hygiene and link tests pass (63 passed, 3 skipped). DoD #3: the tables were read back in backlog task view --plain. DoD #4: the inputs (TASK-35's rates, results/pan2012_eval_subset_counts.json, 0.325 ms per token per question, d1's encode at the pinned snapshot) are cited above. Not ticked: AC #3 waits for the team's agreement, David included, and then the decision; DoD #5 is Yai's attestation. The task stays open until both are done.
 <!-- SECTION:NOTES:END -->
