@@ -4,7 +4,7 @@ title: Write the final report and record the 10-minute video
 status: To Do
 assignee: []
 created_date: '2026-12-08T10:03:18Z'
-updated_date: '2026-12-08T21:55:33Z'
+updated_date: '2026-12-09T00:02:48Z'
 labels:
   - track-both
 milestone: m-3
@@ -41,4 +41,6 @@ Final deliverables (week 8): written report (50%) and 10-minute video (30%), don
 
 <!-- SECTION:NOTES:BEGIN -->
 Created 2026-12-08 by Claude Code at David's request, from TASK-30's alignment review: the brief asks for this and no task covered it. Work starts Monday 2026-12-14 per decision-59. Priority set High as a final deliverable; adjust if it conflicts with decision-59's rule on dependencies.
+
+2026-12-08, from TASK-32 (decision-89): the report's ethics and trustworthiness discussion should draw on docs/trustworthy-computing.md, which summarises fairness, privacy, transparency, accountability and robustness across both detectors and the review process.
 <!-- SECTION:NOTES:END -->
