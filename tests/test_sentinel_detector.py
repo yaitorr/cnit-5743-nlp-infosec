@@ -34,6 +34,7 @@ from grooming_eval.detectors.sentinel import (
     log_ratio,
     per_position,
     prefix_aggregates,
+    scores_by_text,
     skewness_detector,
     top_k_mean_detector,
 )
@@ -51,7 +52,8 @@ from scripts import load_script
 
 
 class StubIndex:
-    """Answers like ``calculate_rare_class_affinity``: a score per distinct text, keyed by text."""
+    """Answers like ``calculate_rare_class_affinity``: a score per distinct text, keyed by text.
+    A text it has no score for is left out of the answer."""
 
     def __init__(self, score_by_text):
         self.score_by_text = score_by_text
@@ -59,7 +61,8 @@ class StubIndex:
 
     def calculate_rare_class_affinity(self, texts, **options):
         self.calls.append((list(texts), options))
-        return SimpleNamespace(observation_scores={t: self.score_by_text[t] for t in texts})
+        scores = {t: self.score_by_text[t] for t in texts if t in self.score_by_text}
+        return SimpleNamespace(observation_scores=scores)
 
 
 SCORE_BY_TEXT = {"a": 1.0, "b": 2.0, "c": 4.0}
@@ -86,6 +89,51 @@ def test_each_distinct_text_is_sent_once_with_the_options():
             },
         )
     ]
+
+
+def test_texts_across_conversations_are_scored_once_each_in_chunks():
+    """What a run uses (decision-34): one pass over a split's distinct texts, first seen first."""
+    index = StubIndex({"a": 1.0, "b": 2.0, "c": 4.0, "d": 8.0, "e": 16.0})
+    progress = []
+    scores = scores_by_text(
+        index,
+        iter(["a", "b", "a", "c", "d", "b", "e"]),  # any iterable, read once
+        chunk_size=2,
+        on_chunk=lambda done, total: progress.append((done, total)),
+        top_k=3,
+    )
+    assert scores == {"a": 1.0, "b": 2.0, "c": 4.0, "d": 8.0, "e": 16.0}
+    assert index.calls == [
+        (["a", "b"], {"explain": False, "top_k": 3}),
+        (["c", "d"], {"explain": False, "top_k": 3}),
+        (["e"], {"explain": False, "top_k": 3}),
+    ]
+    assert progress == [(2, 5), (4, 5), (5, 5)]
+
+
+@pytest.mark.parametrize("chunk_size", [0, -1])
+def test_a_chunk_size_below_one_is_refused(chunk_size):
+    with pytest.raises(ValueError, match="chunk_size"):
+        scores_by_text(StubIndex(SCORE_BY_TEXT), ["a"], chunk_size=chunk_size)
+
+
+def test_a_text_sentinel_returns_no_score_for_is_counted_not_named():
+    index = StubIndex({"a": 1.0})
+    with pytest.raises(ValueError, match="no score for 1 distinct") as error:
+        scores_by_text(index, ["a", "zz-unscored"])
+    assert "zz-unscored" not in str(error.value)
+
+
+def test_without_a_chunk_size_every_text_goes_in_one_call():
+    index = StubIndex(SCORE_BY_TEXT)
+    assert scores_by_text(index, ["c", "a", "c"]) == {"c": 4.0, "a": 1.0}
+    assert index.calls == [(["c", "a"], {"explain": False})]
+
+
+def test_no_texts_make_no_call():
+    index = StubIndex(SCORE_BY_TEXT)
+    assert scores_by_text(index, [], chunk_size=2) == {}
+    assert index.calls == []
 
 
 def test_sentinels_own_defaults_are_used_unless_overridden():

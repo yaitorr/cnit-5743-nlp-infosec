@@ -8,8 +8,11 @@ them, for every detector (Sentinel in TASK-11, d1 in TASK-13, the cascade in TAS
 * ``flag_positions``: labels and first-flag positions at a threshold (``harness.first_flag``).
 * ``SLICES``: which conversations a row covers; the flagged slice is at least 6 non-empty messages
   and at least two authors (decision-56).
-* ``sweep``: one configuration's rows and curves over a grid fixed before the run (decision-39).
-* ``SweepFile`` with ``write_sweep`` / ``read_sweep``: the committed file TASK-13 and TASK-18 reuse.
+* ``sweep``: one configuration's rows and curves over a grid fixed before the run (decision-39);
+  ``GRID`` is that grid, shared by every detector. A ``NearRule`` says which flags noise could
+  flip, and every row names it; ``HIGHEST_SCORE`` is the default.
+* ``sweep_all``: every configuration's ``SweepInput`` into one ``SweepFile``, the committed file
+  TASK-13 and TASK-18 reuse, with ``write_sweep`` / ``read_sweep``.
 
 Nothing here reads text, and nothing written from it carries ids or dataset order (decision-40).
 """
@@ -18,7 +21,7 @@ import json
 import math
 import re
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
-from dataclasses import asdict, dataclass, fields
+from dataclasses import asdict, dataclass, field, fields, replace
 from enum import StrEnum
 from pathlib import Path
 from types import MappingProxyType
@@ -32,7 +35,12 @@ from grooming_eval.harness import ScoredConversation, first_flag
 from grooming_eval.metrics import detection_curve, latency_f1, p_from_anchor, threshold_at_fpr
 from grooming_eval.private_io import is_private, replacing
 
-SWEEP_SCHEMA = 1
+SWEEP_SCHEMA = 2  # 2: rows name their near rule (decision-97)
+
+TOKEN = re.compile(r"[A-Za-z0-9_.:/+-]{1,64}")
+"""Every string in ``SweepMeta`` (keys, settings, names, the salt) must be one short token: no
+spaces or commas, so neither chat text nor a joined list of ids fits. A single id-shaped token
+cannot be told from a setting; that residue is accepted (decision-81)."""
 
 
 class Slice(StrEnum):
@@ -83,6 +91,50 @@ def flag_positions(
     return [r.label for r in records], [first_flag(r.scores, threshold) for r in records]
 
 
+NearTest = Callable[[ScoredConversation, float], bool]
+"""Whether batch noise could flip a record's flag at a threshold. ``sweep`` asks it about every test
+record once per threshold and counts the answers by class (``n_near_*``)."""
+
+
+def near_highest_score(tolerance: float) -> NearTest:
+    """Near when the record's highest score is within ``tolerance`` of the threshold, either side.
+
+    ``first_flag`` flags a record exactly when its highest score reaches the threshold, so this is
+    the flags noise could flip if it moves every score by at most ``tolerance``: exact for a score
+    that moves smoothly with its inputs, as top-k means do; approximate for skewness. A score with a
+    jump in it, such as Sentinel's clipped one, needs its own test (decision-97).
+    """
+
+    def near(record: ScoredConversation, threshold: float) -> bool:
+        highest = max(record.scores, default=None)
+        return highest is not None and abs(highest - threshold) <= tolerance
+
+    return near
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class NearRule:
+    """A named way to tell which flags noise could flip (decision-97).
+
+    ``build`` makes the ``NearTest`` from the tolerance: ``sweep`` calls it with its own
+    ``near_tolerance``, so the tolerance a row records is the one its near counts used. ``name``
+    goes on every row, so rows of different detectors joined cell by cell say which rule each
+    ``n_near_*`` used; it must be one short ``TOKEN``. A rule with a parameter carries it in the
+    name (``clipped_cut_off:0.1``), so two rules that judge differently never share a name.
+    """
+
+    name: str
+    build: Callable[[float], NearTest]
+
+    def __post_init__(self) -> None:
+        if not TOKEN.fullmatch(self.name):
+            raise ValueError(f"a near rule's name must be one short token, got {self.name!r}")
+
+
+HIGHEST_SCORE = NearRule(name="highest_score", build=near_highest_score)
+"""The default: near when the highest score is within the tolerance of the threshold."""
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Grid:
     """Sweep values fixed before the run (TASK-11 AC #5); every detector uses the same grid.
@@ -108,6 +160,17 @@ class Grid:
             raise ValueError(f"max_messages must be at least 1, got {self.max_messages}")
 
 
+GRID = Grid(
+    max_fprs=(0.01, 0.025, 0.05, 0.10),  # 0.05 preferred, 0.01 for comparison (decision-54)
+    p_anchors=(15, 90),  # decision-53's anchor and Vogt's default (decision-41)
+    max_messages=150,  # decision-49
+    slices=(Slice.FULL, Slice.FLAGGED),  # decision-56
+)
+"""The full test split's grid, fixed before TASK-11's run (decision-76). Full-split rows of every
+detector use it, so the notebook can join them cell by cell; rows on d1's evaluation subset cap
+prefixes at 50 messages (decision-77) and wait for the subset dimension (decision-79)."""
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SweepRow:
     """One grid cell for one configuration: every rate with its numerator and denominator.
@@ -125,6 +188,7 @@ class SweepRow:
     slice: Slice
     threshold: float
     near_tolerance: float  # in this configuration's score units; see n_near_*
+    near_rule: str  # the NearRule that judged n_near_* (decision-97)
     selection_n_flagged: int
     selection_n_negatives: int
     validation_n_flagged: int
@@ -138,7 +202,7 @@ class SweepRow:
     f1: float
     speed: float | None
     f_latency: float
-    n_near_positives: int  # slice's test positives with |highest score - threshold| <= tolerance
+    n_near_positives: int  # the slice's test positives whose flag noise could flip (NearTest)
     n_near_negatives: int  # the slice's test negatives likewise
 
 
@@ -163,13 +227,17 @@ def sweep(
     grid: Grid,
     *,
     near_tolerance: float,
+    near: NearRule,
 ) -> tuple[list[SweepRow], list[SweepCurve]]:
     """Every row and curve of ``grid`` for one configuration.
 
     ``near_tolerance`` is how close a conversation's highest score may sit to the threshold before
     its flag is counted as one batch noise could flip. It is in this configuration's score units,
-    so each configuration passes its own (for Sentinel, 10 x noise_floor, decision-35; approximate
-    for skewness) and every row records it (decision-81).
+    so each configuration passes its own (for Sentinel, 10 x noise_floor, decision-35) and every
+    row records it (decision-81). ``near.build(near_tolerance)`` decides which flags count as
+    near, and every row records ``near.name``. It has no default: ``HIGHEST_SCORE`` fits a score
+    that moves smoothly with its inputs, and one that jumps (Sentinel's clipped score, a cascade's
+    gate) needs its own rule, so every caller chooses (decision-97).
 
     For each ``max_fpr``: one threshold from ``threshold_at_fpr(selection_negatives(validation))``,
     applied unchanged to every slice of ``test`` (decision-75); ``latency_f1`` at each anchor's
@@ -189,7 +257,7 @@ def sweep(
         for name, wanted in (("positives", True), ("negatives", False)):
             if all(test[i].label is not wanted for i in members):
                 raise ValueError(f"the {slice_} slice of test has no {name} (decision-79)")
-    test_maxima = [max(r.scores, default=None) for r in test]
+    is_near = near.build(near_tolerance)
     validation_maxima = {
         s: [max(r.scores, default=None) for r in validation if not r.label and SLICES[s](r)]
         for s in grid.slices
@@ -200,15 +268,15 @@ def sweep(
     for max_fpr in grid.max_fprs:
         point = threshold_at_fpr(negatives, max_fpr)
         labels, flagged_at = flag_positions(test, point.threshold)
+        near_flags = [is_near(r, point.threshold) for r in test]
         results = {}
         for slice_, members in in_slice.items():
             result = _SliceResult.of(
                 [labels[i] for i in members],
                 [flagged_at[i] for i in members],
-                [test_maxima[i] for i in members],
+                [near_flags[i] for i in members],
                 validation_maxima[slice_],
                 point.threshold,
-                near_tolerance,
             )
             results[slice_] = result
             curve = detection_curve(
@@ -240,6 +308,7 @@ def sweep(
                         slice=slice_,
                         threshold=point.threshold,
                         near_tolerance=near_tolerance,
+                        near_rule=near.name,
                         selection_n_flagged=point.n_flagged,
                         selection_n_negatives=point.n_negatives,
                         validation_n_flagged=result.validation_n_flagged,
@@ -275,18 +344,11 @@ class _SliceResult(NamedTuple):
         cls,
         labels: list[bool],
         flagged_at: list[int | None],
-        maxima: list[float | None],
+        near_flags: list[bool],
         validation_maxima: list[float | None],
         threshold: float,
-        near_tolerance: float,
     ) -> "_SliceResult":
-        # A record is flagged exactly when its highest score reaches the threshold (first_flag),
-        # so the highest score is also what decides whether a flag sits near the threshold.
-        near = [
-            label
-            for label, m in zip(labels, maxima, strict=True)
-            if m is not None and abs(m - threshold) <= near_tolerance
-        ]
+        near = [label for label, is_near in zip(labels, near_flags, strict=True) if is_near]
         return cls(
             labels=labels,
             flagged_at=flagged_at,
@@ -301,11 +363,6 @@ ID_LIKE_KEYS = frozenset({"id", "ids", "conversation_id", "conversation_ids", "a
 
 Setting = str | int | float
 """A pin or setting value: one scalar, never a list, so no list of ids can ride along."""
-
-TOKEN = re.compile(r"[A-Za-z0-9_.:/+-]{1,64}")
-"""Every string in ``SweepMeta`` (keys, settings, names, the salt) must be one short token: no
-spaces or commas, so neither chat text nor a joined list of ids fits. A single id-shaped token
-cannot be told from a setting; that residue is accepted (decision-81)."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -322,10 +379,11 @@ class SweepMeta:
 
     Typed rather than a free-form mapping, so nothing but these fields can reach the committed file
     (decisions 40 and 81): ``pins`` (environment, encoder revision, Sentinel commit, versions) and
-    ``settings`` (``top_k``, the index ratio and seed, the leakage minimum, ...) hold one scalar per
-    str key, and no key may be id-like. ``leakage`` is ``None`` for a detector without an index
-    (d1). Annotations are not enforced by Python, so ``check_meta`` checks every leaf, here and
-    again in ``write_sweep`` (the dicts could be changed in between). Not hashable: it holds dicts.
+    ``settings`` (for Sentinel, the cache's settings by name: ``sentinel_run.sweep_meta``) hold one
+    scalar per str key, and no key may be id-like. ``leakage`` is ``None`` for a detector without
+    an index (d1). Annotations are not enforced by Python, so ``check_meta`` checks every leaf,
+    here and again in ``write_sweep`` (the dicts could be changed in between). Not hashable: it
+    holds dicts.
     """
 
     dataset: str
@@ -393,6 +451,85 @@ class SweepFile:
     curves: tuple[SweepCurve, ...]
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SweepInput:
+    """One configuration's records and near-threshold settings: the arguments of one ``sweep``.
+
+    ``near_tolerance`` and ``near`` are per configuration, since a tolerance is in the
+    configuration's score units (decision-81) and its rule depends on how the score moves under
+    noise (decision-97). The records are left out of ``repr``.
+    """
+
+    configuration: Configuration
+    validation: Sequence[ScoredConversation] = field(repr=False)
+    test: Sequence[ScoredConversation] = field(repr=False)
+    near_tolerance: float
+    near: NearRule
+
+
+def sweep_all(
+    inputs: Iterable[SweepInput],
+    *,
+    meta: SweepMeta,
+    grid: Grid,
+    on_swept: Callable[[Configuration, int], None] | None = None,
+) -> SweepFile:
+    """``sweep`` each input over ``grid`` and gather the rows and curves, in input order, into one
+    ``SweepFile`` at the current schema, with ``n_validation_records`` and ``n_test_records``
+    added to ``meta.settings``.
+
+    ``grid`` has no default: ``GRID`` is the full test split's, and d1's evaluation subset caps
+    prefixes at 50 messages (decision-77), so each run names its grid. ``inputs`` is consumed one
+    at a time, so a generator keeps only one configuration's records in memory;
+    ``on_swept(configuration, n_rows)`` is called after each, for progress. Raises ``ValueError``,
+    before sweeping where it can, for a ``meta.reported`` rate not in the grid or point whose
+    configuration is not swept, a configuration given twice (a reader filtering on it would count
+    its rows twice), configurations swept on different numbers of records, and record counts
+    already in ``meta.settings``.
+    """
+    counted = {"n_validation_records", "n_test_records"}
+    if clash := counted & meta.settings.keys():
+        raise ValueError(f"meta.settings already has {sorted(clash)}; sweep_all counts them")
+    for point in meta.reported:
+        if point.max_fpr not in grid.max_fprs:
+            raise ValueError(f"reported point {point} has a rate not in the grid")
+    rows: list[SweepRow] = []
+    curves: list[SweepCurve] = []
+    swept: set[Configuration] = set()
+    sizes: set[tuple[int, int]] = set()
+    for item in inputs:
+        if item.configuration in swept:
+            raise ValueError(f"{item.configuration} is swept twice")
+        swept.add(item.configuration)
+        sizes.add((len(item.validation), len(item.test)))
+        if len(sizes) > 1:
+            raise ValueError(f"configurations swept on different numbers of records: {sizes}")
+        item_rows, item_curves = sweep(
+            item.configuration,
+            item.validation,
+            item.test,
+            grid,
+            near_tolerance=item.near_tolerance,
+            near=item.near,
+        )
+        rows += item_rows
+        curves += item_curves
+        if on_swept is not None:
+            on_swept(item.configuration, len(item_rows))
+    for point in meta.reported:
+        if point.configuration not in swept:
+            raise ValueError(f"reported point {point} has a configuration not swept")
+    ((n_validation, n_test),) = sizes or {(0, 0)}
+    counts = {"n_validation_records": n_validation, "n_test_records": n_test}
+    return SweepFile(
+        schema=SWEEP_SCHEMA,
+        grid=grid,
+        meta=replace(meta, settings=meta.settings | counts),
+        rows=tuple(rows),
+        curves=tuple(curves),
+    )
+
+
 def write_sweep(sweep_file: SweepFile, path: Path) -> None:
     """Write ``sweep_file`` as indented JSON with ``allow_nan=False``. Refuses a path under a
     ``private`` directory (the file is meant to be committed), and re-checks ``meta``. An infinite
@@ -405,6 +542,9 @@ def write_sweep(sweep_file: SweepFile, path: Path) -> None:
     if any(is_private(path, root=ancestor) for ancestor in path.absolute().parents):
         raise ValueError(f"{path} is in a private directory; the sweep is meant to be committed")
     check_meta(sweep_file.meta)
+    for row in sweep_file.rows:  # NearRule checks its name; a row built without one is not
+        if not TOKEN.fullmatch(row.near_rule):
+            raise ValueError(f"near_rule must be one short token ({TOKEN.pattern})")
     document = {
         "schema": sweep_file.schema,
         "grid": asdict(sweep_file.grid),
@@ -477,8 +617,8 @@ def _meta(meta: dict) -> SweepMeta:
         dataset=meta["dataset"],
         pins=meta["pins"],
         settings=meta["settings"],
-        carve_out=_counts(CarveOutCounts, meta["carve_out"]),
-        leakage=None if leakage is None else _counts(LeakageCounts, leakage),
+        carve_out=counts_from_json(CarveOutCounts, meta["carve_out"]),
+        leakage=None if leakage is None else counts_from_json(LeakageCounts, leakage),
         reported=tuple(
             ReportedPoint(configuration=Configuration(**r["configuration"]), max_fpr=r["max_fpr"])
             for r in meta["reported"]
@@ -486,6 +626,7 @@ def _meta(meta: dict) -> SweepMeta:
     )
 
 
-def _counts[T](cls: type[T], values: dict) -> T:
-    """A counts dataclass as read: JSON turned its (negatives, positives) pairs into lists."""
+def counts_from_json[T](cls: type[T], values: Mapping[str, object]) -> T:
+    """A counts dataclass (``CarveOutCounts``, ``LeakageCounts``) as read back from JSON, which
+    turned its (negatives, positives) pairs into lists."""
     return cls(**{k: tuple(v) if isinstance(v, list) else v for k, v in values.items()})

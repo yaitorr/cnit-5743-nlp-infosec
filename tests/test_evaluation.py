@@ -15,20 +15,25 @@ from grooming_eval.data import Split
 from grooming_eval.data.leakage import LeakageCounts
 from grooming_eval.data.validation import CarveOutCounts
 from grooming_eval.evaluation import (
+    HIGHEST_SCORE,
     ID_LIKE_KEYS,
     SLICES,
     SWEEP_SCHEMA,
     Configuration,
     Grid,
+    NearRule,
     ReportedPoint,
     Slice,
     SweepFile,
+    SweepInput,
     SweepMeta,
     flag_positions,
     in_flagged_slice,
+    near_highest_score,
     read_sweep,
     selection_negatives,
     sweep,
+    sweep_all,
     write_sweep,
 )
 from grooming_eval.harness import ScoredConversation
@@ -138,7 +143,9 @@ GRID = Grid(
 
 @pytest.fixture(scope="module")
 def result():
-    return sweep(CONFIG, validation_set(), held_out_records(), GRID, near_tolerance=NEAR)
+    return sweep(
+        CONFIG, validation_set(), held_out_records(), GRID, near_tolerance=NEAR, near=HIGHEST_SCORE
+    )
 
 
 def row(rows, max_fpr, anchor, slice_):
@@ -229,6 +236,65 @@ def test_near_threshold_counts_both_sides_by_class_within_the_slice(
     assert (r.n_near_positives, r.n_near_negatives) == expected
 
 
+@pytest.mark.parametrize(
+    ("scores", "expected"),
+    [
+        pytest.param([0.25, 0.75, 0.0], True, id="highest-at-the-upper-edge"),
+        pytest.param([0.25, 0.0], True, id="highest-at-the-lower-edge"),
+        pytest.param([0.875, 0.5], False, id="highest-outside-though-last-is-at-the-threshold"),
+        pytest.param([], False, id="empty"),
+    ],
+)
+def test_the_default_near_test_compares_the_highest_score_inclusively(scores, expected):
+    assert near_highest_score(0.25)(rec("c", scores), 0.5) is expected
+
+
+def test_a_given_near_test_decides_the_near_counts_at_each_rows_threshold():
+    """The sweep builds the near test from its own tolerance, asks it about every test record at
+    each threshold it chose, and counts its answers by class within the slice, whatever the
+    highest scores are."""
+    asked, built_with = [], []
+
+    def near(record, threshold):
+        asked.append((record.id, threshold))
+        return record.id in {"p-short", "n-short"}  # neither is long enough for the flagged slice
+
+    def build(tolerance):
+        built_with.append(tolerance)
+        return near
+
+    rule = NearRule(name="short_ones", build=build)
+    rows, _ = sweep(
+        CONFIG, validation_set(), held_out_records(), GRID, near_tolerance=NEAR, near=rule
+    )
+    assert built_with == [NEAR]
+    assert {r.near_rule for r in rows} == {"short_ones"}
+    for r in rows:
+        assert (r.n_near_positives, r.n_near_negatives) == (
+            (1, 1) if r.slice is Slice.FULL else (0, 0)
+        )
+    thresholds = {r.max_fpr: r.threshold for r in rows}
+    assert sorted(asked) == sorted(
+        (record.id, thresholds[f]) for f in GRID.max_fprs for record in held_out_records()
+    )
+    assert {r.near_tolerance for r in rows} == {NEAR}
+
+
+def test_every_row_names_the_near_rule_it_was_given(result):
+    """A reader joining detectors' rows cell by cell can tell which rule each near count used
+    (decision-97). The name is pinned: it is what committed rows say."""
+    rows, _ = result
+    assert HIGHEST_SCORE.name == "highest_score"
+    assert {r.near_rule for r in rows} == {"highest_score"}
+
+
+@pytest.mark.parametrize("name", ["", "two words", "a,b", "x" * 65])
+def test_a_near_rule_name_must_be_one_short_token(name):
+    """It is written on every committed row, so nothing but a short label fits there."""
+    with pytest.raises(ValueError, match="name"):
+        NearRule(name=name, build=near_highest_score)
+
+
 def test_curves_span_the_fixed_range_with_their_counts(result):
     _, curves = result
     assert [(c.max_fpr, c.slice) for c in curves] == [
@@ -256,7 +322,14 @@ def test_rows_and_curves_carry_no_ids(result):
 
 def test_the_test_side_must_be_test():
     with pytest.raises(ValueError, match="validation"):
-        sweep(CONFIG, validation_set(), validation_set(), GRID, near_tolerance=NEAR)
+        sweep(
+            CONFIG,
+            validation_set(),
+            validation_set(),
+            GRID,
+            near_tolerance=NEAR,
+            near=HIGHEST_SCORE,
+        )
 
 
 def test_a_slice_without_positives_stops_the_sweep():
@@ -269,12 +342,20 @@ def test_a_slice_without_positives_stops_the_sweep():
             [*short_positives_only, rec("n", [0.1] * LONG)],
             GRID,
             near_tolerance=NEAR,
+            near=HIGHEST_SCORE,
         )
 
 
 def test_the_validation_side_must_be_validation():
     with pytest.raises(ValueError, match="test"):
-        sweep(CONFIG, held_out_records(), held_out_records(), GRID, near_tolerance=NEAR)
+        sweep(
+            CONFIG,
+            held_out_records(),
+            held_out_records(),
+            GRID,
+            near_tolerance=NEAR,
+            near=HIGHEST_SCORE,
+        )
 
 
 # --- The committed file ------------------------------------------------------------------------
@@ -323,6 +404,9 @@ def sweep_file(result):
 def test_the_sweep_file_round_trips(tmp_path, sweep_file):
     path = tmp_path / "results" / "sweep.json"
     path.parent.mkdir()
+    # One row with a rule of its own, so a reader that filled the name in would fail here.
+    rows = (replace(sweep_file.rows[0], near_rule="custom:1"), *sweep_file.rows[1:])
+    sweep_file = replace(sweep_file, rows=rows)
     write_sweep(sweep_file, path)
     back = read_sweep(path)
     assert back == sweep_file
@@ -369,12 +453,134 @@ def test_a_malformed_grid_is_refused(changes):
 @pytest.mark.parametrize("tolerance", [-0.1, math.nan, math.inf])
 def test_a_negative_or_nan_tolerance_is_refused(tolerance):
     with pytest.raises(ValueError, match="near_tolerance"):
-        sweep(CONFIG, validation_set(), held_out_records(), GRID, near_tolerance=tolerance)
+        sweep(
+            CONFIG,
+            validation_set(),
+            held_out_records(),
+            GRID,
+            near_tolerance=tolerance,
+            near=HIGHEST_SCORE,
+        )
 
 
 def test_every_row_records_its_tolerance(result):
     rows, _ = result
     assert {r.near_tolerance for r in rows} == {NEAR}
+
+
+# --- Every configuration into one file ----------------------------------------------------------
+
+OTHER = Configuration(detector="sentinel", score="clipped", aggregator="top3_mean")
+
+
+def sweep_input(configuration=CONFIG, *, near=HIGHEST_SCORE):
+    return SweepInput(
+        configuration=configuration,
+        validation=validation_set(),
+        test=held_out_records(),
+        near_tolerance=NEAR,
+        near=near,
+    )
+
+
+def reported_in_grid(meta=META):
+    return replace(meta, reported=(ReportedPoint(configuration=CONFIG, max_fpr=0.1),))
+
+
+def test_sweep_all_joins_each_configurations_rows_and_curves_in_input_order():
+    rule = NearRule(name="other_rule", build=near_highest_score)
+    file = sweep_all(
+        [sweep_input(), sweep_input(OTHER, near=rule)], meta=reported_in_grid(), grid=GRID
+    )
+    rows_1, curves_1 = sweep(
+        CONFIG, validation_set(), held_out_records(), GRID, near_tolerance=NEAR, near=HIGHEST_SCORE
+    )
+    rows_2, curves_2 = sweep(
+        OTHER, validation_set(), held_out_records(), GRID, near_tolerance=NEAR, near=rule
+    )
+    counted = {"n_validation_records": len(validation_set()), "n_test_records": 5}
+    assert file == SweepFile(
+        schema=SWEEP_SCHEMA,
+        grid=GRID,
+        meta=replace(reported_in_grid(), settings=META.settings | counted),
+        rows=(*rows_1, *rows_2),
+        curves=(*curves_1, *curves_2),
+    )
+
+
+def test_sweep_all_takes_one_configuration_at_a_time():
+    """A generator's next input is pulled only after the previous one is swept, so a caller's
+    lazy inputs hold one configuration's records at a time."""
+    events = []
+
+    def inputs():
+        for configuration in (CONFIG, OTHER):
+            events.append(("pulled", configuration))
+            yield sweep_input(configuration)
+
+    sweep_all(
+        inputs(),
+        meta=reported_in_grid(),
+        grid=GRID,
+        on_swept=lambda configuration, _n: events.append(("swept", configuration)),
+    )
+    assert events == [("pulled", CONFIG), ("swept", CONFIG), ("pulled", OTHER), ("swept", OTHER)]
+
+
+def test_configurations_swept_on_different_records_are_refused():
+    """Their rows would not be comparable, and the file records one count of each."""
+    fewer = replace(sweep_input(OTHER), validation=validation_set()[:-1])
+    with pytest.raises(ValueError, match="different numbers"):
+        sweep_all([sweep_input(), fewer], meta=reported_in_grid(), grid=GRID)
+
+
+def test_record_counts_given_in_the_meta_are_refused():
+    """sweep_all counts them from the records it sweeps, so a caller cannot record others."""
+    meta = replace(reported_in_grid(), settings=META.settings | {"n_test_records": 99})
+    with pytest.raises(ValueError, match="n_test_records"):
+        sweep_all([sweep_input()], meta=meta, grid=GRID)
+
+
+def test_a_reported_rate_outside_the_grid_is_refused_before_anything_is_swept():
+    def inputs():
+        raise AssertionError("swept before the meta was checked")
+        yield
+
+    meta = replace(META, reported=(ReportedPoint(configuration=CONFIG, max_fpr=0.05),))
+    with pytest.raises(ValueError, match="not in the grid"):
+        sweep_all(inputs(), meta=meta, grid=GRID)
+
+
+def test_sweep_all_reports_each_configuration_as_it_finishes():
+    done = []
+    sweep_all(
+        [sweep_input(), sweep_input(OTHER)],
+        meta=reported_in_grid(),
+        grid=GRID,
+        on_swept=lambda configuration, n_rows: done.append((configuration, n_rows)),
+    )
+    n = len(GRID.max_fprs) * len(GRID.p_anchors) * len(GRID.slices)
+    assert done == [(CONFIG, n), (OTHER, n)]
+
+
+def test_a_configuration_swept_twice_is_refused():
+    """Its rows would sit twice in the file, and a reader filtering on it would count both."""
+    with pytest.raises(ValueError, match="twice"):
+        sweep_all([sweep_input(), sweep_input()], meta=reported_in_grid(), grid=GRID)
+
+
+@pytest.mark.parametrize(
+    "point",
+    [
+        pytest.param(ReportedPoint(configuration=OTHER, max_fpr=0.1), id="configuration-not-swept"),
+        pytest.param(ReportedPoint(configuration=CONFIG, max_fpr=0.05), id="rate-not-in-grid"),
+    ],
+)
+def test_a_reported_point_must_be_a_row_of_the_file(point):
+    """The report quotes these rows: one the file does not hold is a typo the reader would find
+    only when the notebook comes up empty."""
+    with pytest.raises(ValueError, match="reported"):
+        sweep_all([sweep_input()], meta=replace(META, reported=(point,)), grid=GRID)
 
 
 def test_a_private_path_is_refused(tmp_path, sweep_file):
@@ -473,8 +679,19 @@ def test_nan_is_refused(tmp_path, sweep_file):
     assert not (tmp_path / "sweep.json").exists()  # json.dump writes in chunks
 
 
-def test_an_unknown_schema_is_refused(tmp_path):
+@pytest.mark.parametrize("name", ["two words", ""])
+def test_a_row_whose_near_rule_is_not_one_token_is_not_written(tmp_path, sweep_file, name):
+    """A row built or edited without a NearRule is checked too, before anything is written."""
+    rows = (replace(sweep_file.rows[0], near_rule=name), *sweep_file.rows[1:])
+    with pytest.raises(ValueError, match="near_rule"):
+        write_sweep(replace(sweep_file, rows=rows), tmp_path / "sweep.json")
+    assert not (tmp_path / "sweep.json").exists()
+
+
+@pytest.mark.parametrize("schema", [999, 1])
+def test_an_unknown_schema_is_refused(tmp_path, schema):
+    """Schema 1 rows had no near_rule (decision-97), so a file of that schema is refused too."""
     path = tmp_path / "sweep.json"
-    path.write_text('{"schema": 999}', encoding="utf-8")
+    path.write_text(json.dumps({"schema": schema}), encoding="utf-8")
     with pytest.raises(ValueError, match="schema"):
         read_sweep(path)

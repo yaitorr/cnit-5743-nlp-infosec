@@ -9,20 +9,36 @@ import math
 import os
 from dataclasses import replace
 
+import numpy as np
 import pytest
 from fakes import make_conversation
 
+from grooming_eval import sentinel_run
 from grooming_eval.data import Split
-from grooming_eval.evaluation import Configuration
+from grooming_eval.data.leakage import LeakageCounts
+from grooming_eval.data.splits import EvaluationSplit
+from grooming_eval.data.validation import CarveOutCounts
+from grooming_eval.evaluation import HIGHEST_SCORE, Configuration
 from grooming_eval.harness import ScoredConversation
 from grooming_eval.sentinel_run import (
     CACHE_SCHEMA,
     REQUIRED_PROVENANCE,
+    SETTING_NAMES,
     CachedConversation,
+    IndexInputs,
+    IndexTexts,
     SentinelConfiguration,
+    cache_provenance,
+    clipped_near_rule,
+    index_inputs,
     index_texts,
+    near_clipped,
+    noise_floor,
     read_cache,
     scored,
+    sweep_meta,
+    texts_sha256,
+    unclipped_near_rule,
     write_cache,
 )
 
@@ -82,12 +98,59 @@ def test_repr_shows_counts_not_texts():
     assert "1" in repr(texts)
 
 
+# --- One conversation's cache record ----------------------------------------------------------
+
+
+def test_a_record_keeps_the_labels_and_the_first_suspicious_message():
+    chat = make_conversation(
+        "c", Split.TEST, ["a", "b", "c", "d"], label=True, suspicious=frozenset({4, 2})
+    )
+    record = CachedConversation.from_conversation(chat, [0.5, -0.1, 0.0, 2])
+    assert record == CachedConversation(
+        id="c",
+        split=Split.TEST,
+        label=True,
+        has_multiple_authors=True,
+        first_suspicious=2,
+        log_ratios=(0.5, -0.1, 0.0, 2.0),
+    )
+    assert type(record.log_ratios[3]) is float
+
+
+@pytest.mark.parametrize("suspicious", [None, frozenset()], ids=["unannotated", "none-flagged"])
+def test_no_suspicious_message_is_none(suspicious):
+    chat = make_conversation("c", Split.VALIDATION, ["a"], authors=("a",), suspicious=suspicious)
+    record = CachedConversation.from_conversation(chat, [0.1])
+    assert record.first_suspicious is None
+    assert record.has_multiple_authors is False
+
+
+@pytest.mark.parametrize("n", [1, 3])
+def test_a_log_ratio_count_unlike_the_message_count_is_refused(n):
+    with pytest.raises(ValueError, match=f"{n} log ratios for 2 messages"):
+        CachedConversation.from_conversation(
+            make_conversation("c", Split.TEST, ["a", "b"]), [0.0] * n
+        )
+
+
+def test_float32_and_infinite_log_ratios_become_plain_floats():
+    """Sentinel's scores can arrive as NumPy float32, and an empty negative side gives inf."""
+    chat = make_conversation("c", Split.TEST, ["a", "b", "c"])
+    ratios = [np.float32(0.25), np.float32(-np.inf), math.inf]
+    record = CachedConversation.from_conversation(chat, ratios)
+    assert record.log_ratios == (0.25, -math.inf, math.inf)
+    assert all(type(x) is float for x in record.log_ratios)
+
+
 # --- The cache ---------------------------------------------------------------------------------
 
 PROVENANCE = {
     "carve_out_salt": "grooming-eval/validation/v2",
     "carve_out_share": 0.2,
+    "leakage_min_length": 6,
     "encoder_revision": "abc",
+    "sentinel_commit": "def",
+    "device": "cpu",
     "top_k": 5,
     "neg_to_pos_ratio": 10,
     "seed": 0,
@@ -239,6 +302,7 @@ def test_scored_applies_the_transform_then_the_aggregator_to_every_prefix():
         configuration=Configuration(detector="sentinel", score="doubled", aggregator="sum"),
         transform=lambda ratios: [2 * r for r in ratios],
         aggregator=lambda scores: float(scores.sum()),
+        near=unclipped_near_rule,
     )
     result = scored(record(log_ratios=(0.5, -0.25, 1.0)), setting)
     assert result == ScoredConversation(
@@ -251,5 +315,260 @@ def test_scored_keeps_an_empty_conversation_empty():
         configuration=Configuration(detector="sentinel", score="raw", aggregator="sum"),
         transform=list,
         aggregator=lambda scores: float(scores.sum()),
+        near=unclipped_near_rule,
     )
     assert scored(record(log_ratios=()), setting).scores == ()
+
+
+# --- The index's inputs from the split -----------------------------------------------------------
+
+
+def test_index_inputs_drop_index_side_chats_that_leak_test_before_picking_texts():
+    """A chat that copies a test chat is dropped and its texts never reach the index; validation's
+    overlap with the kept texts is counted, not dropped. Counts written out by hand."""
+    lines = [f"line {i}" for i in range(8)]
+    test_chat = train("t1", lines, ("p", "v"), split=Split.TEST)
+    split = EvaluationSplit(
+        index_side=(
+            train("copy", lines, ("x", "y")),
+            train("n1", ["weather"] * 8, ("u", "w")),
+            train("g1", ["cook", "hi"] * 4, ("pred", "vic"), label=True),
+        ),
+        validation=(train("v1", ["weather"] * 8, ("r", "s"), split=Split.VALIDATION),),
+        test=(test_chat,),
+        carve_out_counts=CarveOutCounts(
+            share=0.2,
+            salt="s",
+            n_groups=(2, 1),
+            n_validation_groups=(1, 0),
+            n_index_side=(2, 1),
+            n_validation=(1, 0),
+            largest_group=(1, 1),
+        ),
+    )
+    inputs = index_inputs(split, {"pred"})
+    assert inputs == IndexInputs(
+        texts=IndexTexts(positive=("cook",), negative=("weather",)),
+        leakage=LeakageCounts(
+            min_length=6,
+            n_equal=(1, 0),  # the copy, a negative
+            n_containing=(0, 0),
+            n_contained=(0, 0),
+            n_short_equal=(0, 0),
+            n_texts_shared_validation=1,  # "weather", kept
+            n_texts_shared_test=0,
+        ),
+    )
+
+
+# --- Near the threshold under clipping (decision-97) -------------------------------------------
+
+CUT, TOL = 0.5, 0.125  # exact in binary, so the edges below are exact
+
+
+def harness_record(cid, scores=(0.0,)):
+    """The near test is asked about harness records; only the id and the scores matter to it."""
+    return ScoredConversation(
+        id=cid, split=Split.TEST, label=False, has_multiple_authors=True, scores=tuple(scores)
+    )
+
+
+@pytest.fixture
+def clipped_near():
+    records = [
+        record("at-cut", (-1.0, 0.5)),
+        record("at-cut-plus-tol", (0.625,)),  # the edge counts
+        record("below-cut", (-1.0, 0.25, 0.375)),  # 0.375 = CUT - TOL: the edge counts
+        record("all-zero", (-1.0, 0.25)),  # clips to all zeros, and noise cannot change that
+        record("moving", (1.0, 0.25)),  # above the cut by more than TOL: moves smoothly
+        record("peak-and-cut", (2.0, 0.5)),  # at the cut, though its peak is not
+    ]
+    return near_clipped(records, TOL, cut_off=CUT)
+
+
+@pytest.mark.parametrize("threshold", [1e-300, 0.75, 100.0])
+@pytest.mark.parametrize("cid", ["at-cut", "at-cut-plus-tol", "below-cut", "peak-and-cut"])
+def test_a_log_ratio_within_tolerance_of_the_cut_off_is_near_at_any_threshold(
+    clipped_near, cid, threshold
+):
+    """Noise could carry it across the cut-off, where its clipped score jumps by at least
+    the cut-off, so its flag could flip wherever the threshold is."""
+    assert clipped_near(harness_record(cid), threshold) is True
+
+
+@pytest.mark.parametrize("threshold", [math.nextafter(0.0, 1.0), 0.0625])
+def test_a_conversation_whose_scores_all_clip_to_zero_is_never_near(clipped_near, threshold):
+    """The tie at 0 that made the first sweep call 147,276 test negatives near: its aggregate sits
+    within tolerance of a threshold just above 0, yet no noise within tolerance can move it."""
+    assert clipped_near(harness_record("all-zero", (0.0, 0.0)), threshold) is False
+
+
+@pytest.mark.parametrize(
+    ("threshold", "expected"),
+    [
+        pytest.param(1.125, True, id="highest-within-tolerance"),
+        pytest.param(0.875, True, id="highest-within-tolerance-below"),
+        pytest.param(1.25, False, id="highest-outside"),
+    ],
+)
+def test_a_conversation_above_the_cut_off_is_near_by_its_highest_score(
+    clipped_near, threshold, expected
+):
+    assert clipped_near(harness_record("moving", (1.0, 0.5)), threshold) is expected
+
+
+def test_above_the_cut_off_the_aggregate_decides_not_the_largest_log_ratio(clipped_near):
+    """The harness record's scores are aggregates (skewness, a top-k mean), which can sit far
+    from the largest log ratio: 0.6 is near 0.7, though the log ratio 1.0 is not."""
+    assert clipped_near(harness_record("moving", (0.6,)), 0.7) is True
+
+
+def test_the_clipped_near_test_refuses_a_conversation_it_was_not_built_from(clipped_near):
+    """An id it has no log ratios for would otherwise be judged on nothing."""
+    with pytest.raises(KeyError):
+        clipped_near(harness_record("unknown"), 0.5)
+
+
+def test_the_clipped_near_test_refuses_a_conversation_given_twice():
+    with pytest.raises(ValueError, match="twice"):
+        near_clipped([record("c1"), record("c1")], TOL, cut_off=CUT)
+
+
+@pytest.mark.parametrize("tolerance", [-0.1, math.nan, math.inf])
+def test_the_clipped_near_test_refuses_a_negative_or_nan_tolerance(tolerance):
+    with pytest.raises(ValueError, match="tolerance"):
+        near_clipped([record()], tolerance, cut_off=CUT)
+
+
+def test_unclipped_scores_are_near_by_their_highest_score_alone():
+    """No jump, so the tie at 0 a clipped conversation escapes is near here."""
+    rule = unclipped_near_rule([])
+    near = rule.build(TOL)
+    assert rule is HIGHEST_SCORE
+    assert near(harness_record("anything", (0.0, 0.0)), 0.0625) is True
+    assert near(harness_record("anything", (0.0, 0.0)), 0.25) is False
+
+
+def test_the_clipped_rule_is_named_and_judges_at_sentinels_cut_off():
+    """Built from the cached records with the run's cut-off: a log ratio right at 0.1 is near
+    at any threshold, a conversation of zeros never."""
+    rule = clipped_near_rule([record("at-cut", (0.1,)), record("zeros", (-1.0,))])
+    near = rule.build(0.0)
+    assert rule.name == "clipped_cut_off:0.1"  # the cut-off rides in the name
+    assert near(harness_record("at-cut"), 100.0) is True
+    assert near(harness_record("zeros"), math.nextafter(0.0, 1.0)) is False
+
+
+@pytest.mark.parametrize("cut_off", [0.0, -0.1, math.nan])
+def test_the_clipped_near_test_needs_a_positive_cut_off(cut_off):
+    """At or below 0 the clipping is continuous (Sentinel's own clip at 0), so there is no jump
+    for this rule to watch, and the default near test applies instead."""
+    with pytest.raises(ValueError, match="cut_off"):
+        near_clipped([record()], TOL, cut_off=cut_off)
+
+
+# --- Settings, tolerance and meta --------------------------------------------------------------
+
+
+def test_the_fixed_settings_are_exactly_the_names_a_reader_checks(monkeypatch):
+    monkeypatch.setattr(sentinel_run, "sentinel_commit", lambda: "def")
+    settings = sentinel_run.fixed_settings(encoder_revision="abc", device="cpu")
+    assert tuple(settings) == SETTING_NAMES
+    assert settings.keys() == REQUIRED_PROVENANCE
+    assert PROVENANCE.keys() == REQUIRED_PROVENANCE  # this module's example is a full record
+
+
+def test_a_missing_key_never_matches_an_expected_none(tmp_path, cache_path):
+    provenance = {k: v for k, v in PROVENANCE.items() if k != "neg_to_pos_ratio"}
+    write_cache(
+        [record()], cache_path, provenance=provenance | {"neg_to_pos_ratio": 1}, root=tmp_path
+    )
+    expect = PROVENANCE | {"neg_to_pos_ratio": None}
+    with pytest.raises(ValueError, match="neg_to_pos_ratio"), read_cache(cache_path, expect=expect):
+        pass
+
+
+def test_the_texts_digest_depends_on_order_and_on_where_texts_split():
+    assert texts_sha256(["a", "b"]) != texts_sha256(["b", "a"])
+    assert texts_sha256(["ab", "c"]) != texts_sha256(["a", "bc"])  # no plain concatenation
+    assert texts_sha256(["a", "b"]) == texts_sha256(("a", "b"))
+    assert len(texts_sha256([])) == 64
+
+
+def measured(*rows, revision="abc"):
+    """A noise-floor file as ``scripts/measure_sentinel_noise_floor.py`` writes it, trimmed."""
+    return {
+        "encoder_revision": revision,
+        "noise_floor": {"value": 4e-7, "device": "cpu", "dtype": "float32"},
+        "measurements": [
+            {"device": d, "dtype": t, "max_log_ratio_difference": v} for d, t, v in rows
+        ],
+    }
+
+
+FLOORS = measured(("cpu", "float32", 4e-7), ("mps", "float32", 2e-7), ("mps", "float16", 1e-4))
+
+
+@pytest.mark.parametrize("device, expected", [("cpu", 4e-7), ("mps", 2e-7)])
+def test_the_floor_is_the_run_devices_own_float32_measurement(device, expected):
+    assert noise_floor(FLOORS, PROVENANCE | {"device": device}) == expected
+
+
+@pytest.mark.parametrize(
+    "floors, device",
+    [
+        pytest.param(FLOORS, "cuda", id="device-not-measured"),
+        pytest.param(measured(("mps", "float16", 1e-4)), "mps", id="only-float16"),
+        pytest.param(measured(("cpu", "float32", 4e-7), revision="other"), "cpu", id="encoder"),
+    ],
+)
+def test_a_noise_floor_measured_elsewhere_is_refused(floors, device):
+    with pytest.raises(ValueError, match="noise floor"):
+        noise_floor(floors, PROVENANCE | {"device": device})
+
+
+CARVE_OUT = CarveOutCounts(
+    share=0.2,
+    salt="grooming-eval/validation/v2",
+    n_groups=(8, 2),
+    n_validation_groups=(2, 1),
+    n_index_side=(6, 1),
+    n_validation=(2, 1),
+    largest_group=(1, 1),
+)
+LEAKAGE = LeakageCounts(
+    min_length=6,
+    n_equal=(1, 0),
+    n_containing=(0, 0),
+    n_contained=(0, 0),
+    n_short_equal=(0, 0),
+    n_texts_shared_validation=0,
+    n_texts_shared_test=1,
+)
+
+
+def test_the_meta_keeps_every_cache_setting_under_its_own_name():
+    provenance = cache_provenance(
+        PROVENANCE | {"neg_to_pos_ratio": None},
+        carve_out_counts=CARVE_OUT,
+        leakage_counts=LEAKAGE,
+        pins={"environment": "A", "torch": "2.15.0"},
+    )
+    meta = sweep_meta(provenance, dataset="pan2012", extra={"noise_floor": 2e-7})
+    assert meta.pins == {
+        "environment": "A",
+        "torch": "2.15.0",
+        "encoder_revision": "abc",
+        "sentinel_commit": "def",
+    }
+    assert meta.settings == {
+        "carve_out_salt": "grooming-eval/validation/v2",
+        "carve_out_share": 0.2,
+        "leakage_min_length": 6,
+        "device": "cpu",
+        "top_k": 5,
+        "neg_to_pos_ratio": "all",
+        "seed": 0,
+        "noise_floor": 2e-7,
+    }
+    assert (meta.carve_out, meta.leakage) == (CARVE_OUT, LEAKAGE)

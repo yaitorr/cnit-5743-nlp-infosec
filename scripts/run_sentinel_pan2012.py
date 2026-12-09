@@ -1,0 +1,303 @@
+#!/usr/bin/env python3
+"""Run Sentinel on PAN-2012 (TASK-11): build the index, probe the cost, score, then sweep.
+
+Four subcommands, run in this order in environment A (decision-76), offline, on the fastest device
+the machine has (decision-96):
+
+    HF_HUB_OFFLINE=1 UV_PROJECT_ENVIRONMENT=.venv-sentinel uv run python \\
+        scripts/run_sentinel_pan2012.py index
+
+* ``index``: carve out validation (decisions 72, 80, 82), drop leaked chats (decisions 73, 81),
+  build the index from train predators' messages against every distinct benign text (decisions 71,
+  82), and save it under ``artifacts/``.
+* ``probe``: time scoring on a hash-ordered sample of validation, once conversation by
+  conversation and once batched across conversations, and extrapolate both to the full run.
+* ``score``: every distinct validation and test text once, batched; each conversation's per-message
+  log ratios go to the private cache under ``results/private/`` (decision-74).
+* ``sweep``: from the cache alone, the four configurations over the shared grid fixed before the
+  run (decision-76), written to ``results/sentinel_pan2012_sweep.json`` (``docs/sweep-format.md``).
+
+The split lives in ``grooming_eval.data.splits``, the pins in ``grooming_eval.pins``, the sweep
+loop in ``grooming_eval.evaluation`` and the settings, the index and the configurations in
+``grooming_eval.sentinel_run``, for the tasks that reuse them (decision-98); this script reads the
+data, reports progress and writes the files. Only
+``sweep`` writes a committed file, and it holds counts, rates and settings (decision-40). Progress
+is counts, timings and repo-relative paths: never text, ids, authors or absolute paths.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING, NamedTuple
+
+import fetch_encoder  # the sibling script; its directory is on sys.path
+
+from grooming_eval.data import Conversation, Split
+from grooming_eval.data.hash_order import hash_order
+from grooming_eval.data.pan2012 import Pan2012
+from grooming_eval.data.splits import EvaluationSplit, evaluation_split
+from grooming_eval.detectors.sentinel import SentinelDetector, per_position, scores_by_text
+from grooming_eval.evaluation import GRID, Configuration, sweep_all, write_sweep
+from grooming_eval.pins import environment_pins
+from grooming_eval.private_io import REPO_ROOT
+from grooming_eval.sentinel_run import (
+    CLIP_CUT_OFF,
+    NEAR_TOLERANCE_MULTIPLE,
+    SCORER_OPTIONS,
+    CachedConversation,
+    IndexInputs,
+    build_index,
+    cache_provenance,
+    fastest_device,
+    fixed_settings,
+    index_inputs,
+    index_settings,
+    load_index,
+    noise_floor,
+    read_cache,
+    sweep_inputs,
+    sweep_meta,
+    write_cache,
+)
+
+if TYPE_CHECKING:
+    from sentinel.sentinel_local_index import SentinelLocalIndex
+
+DATA = REPO_ROOT / "data" / "pan2012"
+INDEX_DIR = REPO_ROOT / "artifacts" / "sentinel" / "pan2012"
+CACHE = REPO_ROOT / "results" / "private" / "sentinel_pan2012_message_scores.jsonl.gz"
+SWEEP = REPO_ROOT / "results" / "sentinel_pan2012_sweep.json"
+NOISE_FLOOR = REPO_ROOT / "results" / "sentinel_noise_floor.json"
+
+CHUNK = 4096  # distinct texts per call to Sentinel: sets progress granularity, not the scores
+PROBE_SALT = "grooming-eval/sentinel-probe/v1"
+PROBE_CONVERSATIONS = 500  # batched path
+PROBE_ONE_BY_ONE = 20  # conversation-by-conversation path: each call searches the whole index
+PACKAGES = ("torch", "sentence-transformers", "transformers", "numpy")
+
+
+# --- Shared by every step ----------------------------------------------------------------------
+
+
+class Prepared(NamedTuple):
+    """What every step derives from the dataset, the same way each time."""
+
+    split: EvaluationSplit
+    index: IndexInputs
+
+    @property
+    def held_out(self) -> tuple[Conversation, ...]:
+        """Validation, then test: every conversation Sentinel scores."""
+        return (*self.split.validation, *self.split.test)
+
+
+def prepare(data: Path) -> Prepared:
+    """The evaluation split (shared with every detector), then the index's inputs from it."""
+    pan = Pan2012(data)
+    split = evaluation_split(pan)
+    return Prepared(split=split, index=index_inputs(split, pan.predators(Split.TRAIN)))
+
+
+def settings() -> dict[str, object]:
+    """``fixed_settings`` under the pinned encoder on the fastest device here, refused unless the
+    encoder's files are at the pin."""
+    if stale := fetch_encoder.files_not_at_revision():
+        raise ValueError(f"encoder files {stale} are not at the pinned revision; fetch it again")
+    return fixed_settings(encoder_revision=fetch_encoder.REVISION, device=fastest_device())
+
+
+def texts_of(conversations: Sequence[Conversation]) -> Iterator[str]:
+    return (m.text for c in conversations for m in c.messages)
+
+
+def shown(path: Path) -> str:
+    """``path`` as printed: repo-relative where it can be, else its name (no user directories)."""
+    return str(path.relative_to(REPO_ROOT)) if path.is_relative_to(REPO_ROOT) else path.name
+
+
+def say(message: str) -> None:
+    print(message, file=sys.stderr, flush=True)
+
+
+# --- Steps -------------------------------------------------------------------------------------
+
+
+def run_index(args: argparse.Namespace, root: Path) -> None:
+    prepared = prepare(args.data)
+    say(f"{prepared.split.carve_out_counts}\n{prepared.index.leakage}\n{prepared.index.texts}")
+    start = time.perf_counter()
+    build_index(
+        prepared.index.texts,
+        args.index_dir,
+        encoder=fetch_encoder.DEST,
+        settings=settings(),
+        root=root,
+    )
+    say(f"index built and saved to {shown(args.index_dir)} in {time.perf_counter() - start:.0f} s")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Probe:
+    """Timings of both ways of scoring on one sample, and how far their log ratios differ."""
+
+    seconds_per_conversation: float  # one conversation per call to Sentinel
+    seconds_per_text: float  # distinct texts batched across conversations
+    max_difference: float  # largest |log ratio| difference over the one-by-one conversations
+
+
+def probe(prepared: Prepared, index: SentinelLocalIndex) -> Probe:
+    """Score the same hash-ordered validation sample both ways (batching changes only the
+    encoder's batches, so the difference should sit within the noise floor, decision-35)."""
+    by_id = {c.id: c for c in prepared.split.validation}
+    sample = [by_id[i] for i in hash_order(PROBE_SALT, by_id)[:PROBE_CONVERSATIONS]]
+    one_by_one = sample[:PROBE_ONE_BY_ONE]
+
+    detector = SentinelDetector(index, aggregator=max, name="probe", **SCORER_OPTIONS)
+    start = time.perf_counter()
+    separate = [detector.message_scores(c.messages) for c in one_by_one]
+    per_conversation = (time.perf_counter() - start) / len(one_by_one)
+
+    start = time.perf_counter()
+    scores = scores_by_text(index, texts_of(sample), chunk_size=CHUNK, **SCORER_OPTIONS)
+    per_text = (time.perf_counter() - start) / len(scores)
+    batched = [per_position([m.text for m in c.messages], scores) for c in one_by_one]
+    return Probe(
+        seconds_per_conversation=per_conversation,
+        seconds_per_text=per_text,
+        max_difference=max(
+            abs(a - b)
+            for s, t in zip(separate, batched, strict=True)
+            for a, b in zip(s, t, strict=True)
+        ),
+    )
+
+
+def run_probe(args: argparse.Namespace, root: Path) -> None:
+    prepared = prepare(args.data)
+    index = load_index(args.index_dir, expect=index_settings(settings(), prepared.index.texts))
+    result = probe(prepared, index)
+    held_out = prepared.held_out
+    n_conversations = len(held_out)
+    n_texts = len(set(texts_of(held_out)))
+    say(
+        f"one by one: {result.seconds_per_conversation:.2f} s per conversation x "
+        f"{n_conversations:,} conversations = about "
+        f"{result.seconds_per_conversation * n_conversations / 3600:.1f} h\n"
+        f"batched: {result.seconds_per_text * 1000:.2f} ms per distinct text x {n_texts:,} "
+        f"distinct texts = about {result.seconds_per_text * n_texts / 3600:.1f} h\n"
+        f"largest log-ratio difference between the two on {PROBE_ONE_BY_ONE} conversations: "
+        f"{result.max_difference:.2e}"
+    )
+
+
+def run_score(args: argparse.Namespace, root: Path) -> None:
+    prepared = prepare(args.data)
+    recorded = index_settings(settings(), prepared.index.texts)
+    held_out = prepared.held_out
+    index = load_index(args.index_dir, expect=recorded)
+    start = time.perf_counter()
+
+    def progress(done: int, total: int) -> None:
+        elapsed = time.perf_counter() - start
+        left = elapsed / done * (total - done)
+        say(f"{done:,}/{total:,} distinct texts, {elapsed / 60:.1f} min, {left / 60:.0f} min left")
+
+    scores = scores_by_text(
+        index, texts_of(held_out), chunk_size=CHUNK, on_chunk=progress, **SCORER_OPTIONS
+    )
+    records = (
+        CachedConversation.from_conversation(c, per_position([m.text for m in c.messages], scores))
+        for c in held_out
+    )
+    provenance = cache_provenance(
+        recorded,
+        carve_out_counts=prepared.split.carve_out_counts,
+        leakage_counts=prepared.index.leakage,
+        pins=environment_pins(PACKAGES),
+    )
+    n = write_cache(records, args.cache, provenance=provenance, root=root)
+    say(f"cached {n:,} conversations to {shown(args.cache)}")
+
+
+def run_sweep(args: argparse.Namespace, root: Path) -> None:
+    # No encoder is needed here, but the cache must come from this device class (decision-96).
+    expected = fixed_settings(encoder_revision=fetch_encoder.REVISION, device=fastest_device())
+    with read_cache(args.cache, expect=expected) as (provenance, records):
+        records = list(records)
+    floor = noise_floor(json.loads(args.noise_floor.read_text(encoding="utf-8")), provenance)
+    meta = sweep_meta(
+        provenance,
+        dataset="pan2012",
+        extra={
+            "noise_floor": floor,
+            # Clipped scores jump at the cut-off (decision-97).
+            "clip_cut_off": CLIP_CUT_OFF,
+        },
+    )
+    start = time.perf_counter()
+
+    def progress(configuration: Configuration, n_rows: int) -> None:
+        nonlocal start
+        say(f"{configuration}: {n_rows} rows in {time.perf_counter() - start:.0f} s")
+        start = time.perf_counter()
+
+    sweep_file = sweep_all(
+        sweep_inputs(records, NEAR_TOLERANCE_MULTIPLE * floor),
+        meta=meta,
+        grid=GRID,
+        on_swept=progress,
+    )
+    write_sweep(sweep_file, args.output)
+    say(
+        f"wrote {len(sweep_file.rows)} rows and {len(sweep_file.curves)} curves to "
+        f"{shown(args.output)}"
+    )
+
+
+# --- Command line ------------------------------------------------------------------------------
+
+
+def resolved(value: str) -> Path:
+    return Path(value).resolve()  # steps change directory to the repo root around Sentinel
+
+
+def parser() -> argparse.ArgumentParser:
+    data = argparse.ArgumentParser(add_help=False)
+    data.add_argument("--data", type=resolved, default=DATA)
+    data.add_argument("--index-dir", type=resolved, default=INDEX_DIR)
+    cache = argparse.ArgumentParser(add_help=False)
+    cache.add_argument("--cache", type=resolved, default=CACHE)
+
+    main_parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    steps = main_parser.add_subparsers(required=True, metavar="step")
+    for name, run, parents, summary in (
+        ("index", run_index, [data], "carve out, check leakage, build and save the index"),
+        ("probe", run_probe, [data], "time both ways of scoring on a validation sample"),
+        ("score", run_score, [data, cache], "score every held-out text into the private cache"),
+    ):
+        steps.add_parser(name, parents=parents, help=summary).set_defaults(run=run)
+    sweep_step = steps.add_parser(
+        "sweep", parents=[cache], help="sweep the grid from the cache into the committed file"
+    )
+    sweep_step.set_defaults(run=run_sweep)
+    sweep_step.add_argument("--noise-floor", type=resolved, default=NOISE_FLOOR)
+    sweep_step.add_argument("--output", type=resolved, default=SWEEP)
+    return main_parser
+
+
+def main(argv: list[str] | None = None, *, root: Path = REPO_ROOT) -> int:
+    """``root`` is the checkout whose private directories ``index`` and ``score`` may write to;
+    tests pass their temporary directory."""
+    args = parser().parse_args(argv)
+    args.run(args, root)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

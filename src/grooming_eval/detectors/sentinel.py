@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import logging
 import math
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from functools import partial
 from typing import TYPE_CHECKING, Final, TypedDict
 
@@ -76,8 +76,7 @@ class SentinelDetector:
         self.top_k = top_k
         self.min_score_to_consider = min_score_to_consider
         self.similarity_formula = similarity_formula
-        if not show_chat():
-            logging.getLogger(SENTINEL_INDEX_LOGGER).setLevel(logging.INFO)
+        quiet_sentinel_logs()
 
     def prefix_scores(self, messages: Sequence[Message]) -> list[float]:
         """The aggregate after every message: the cheap step, applied to ``message_scores``."""
@@ -92,12 +91,54 @@ class SentinelDetector:
         texts = [m.text for m in messages]
         if not texts:
             return []
-        distinct = list(dict.fromkeys(texts))  # first-seen order, each text once
         options = {"top_k": self.top_k, "min_score_to_consider": self.min_score_to_consider}
         if self.similarity_formula is not None:
             options["similarity_formula"] = self.similarity_formula
-        result = self.index.calculate_rare_class_affinity(distinct, explain=False, **options)
-        return per_position(texts, result.observation_scores)
+        return per_position(texts, scores_by_text(self.index, texts, **options))
+
+
+def quiet_sentinel_logs() -> None:
+    """Raise Sentinel's index logger to INFO, unless the project's one opt-out is on: at DEBUG it
+    logs every text it scores ("Query: ...")."""
+    if not show_chat():
+        logging.getLogger(SENTINEL_INDEX_LOGGER).setLevel(logging.INFO)
+
+
+def scores_by_text(
+    index: SentinelLocalIndex,
+    texts: Iterable[str],
+    *,
+    chunk_size: int | None = None,
+    on_chunk: Callable[[int, int], None] | None = None,
+    **options,
+) -> dict[str, float]:
+    """Sentinel's score of each distinct text, keyed by text, as ``calculate_rare_class_affinity``
+    gives it (``options`` are passed to it unchanged, with ``explain=False``).
+
+    Texts are scored in first-seen order, each once, in chunks of ``chunk_size`` (all at once when
+    ``None``); ``on_chunk(n_done, n_total)`` runs after each chunk. A run scores every distinct text
+    of a split this way, across conversations, and puts the scores back with ``per_position``. A
+    text's score depends only on its embedding, so this matches scoring each conversation on its own
+    up to the encoder's batch noise (decisions 34 and 35).
+
+    Raises ``ValueError`` when ``chunk_size`` is below 1, and when Sentinel returns no score for
+    some text of a chunk (counted, never named: the texts are chat).
+    """
+    if chunk_size is not None and chunk_size < 1:
+        raise ValueError(f"chunk_size must be at least 1, got {chunk_size}")
+    quiet_sentinel_logs()
+    distinct = list(dict.fromkeys(texts))  # first-seen order, each text once
+    size = chunk_size or max(len(distinct), 1)
+    scores: dict[str, float] = {}
+    for start in range(0, len(distinct), size):
+        chunk = distinct[start : start + size]
+        result = index.calculate_rare_class_affinity(chunk, explain=False, **options)
+        if missing := len(set(chunk) - result.observation_scores.keys()):
+            raise ValueError(f"Sentinel returned no score for {missing} distinct text(s)")
+        scores.update(result.observation_scores)
+        if on_chunk is not None:
+            on_chunk(start + len(chunk), len(distinct))
+    return scores
 
 
 def per_position(texts: Sequence[str], score_by_text: Mapping[str, float]) -> list[float]:

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-08T20:23:59Z'
+updated_date: '2026-12-09T11:17:29Z'
 labels:
   - sentinel
   - experiment
@@ -47,6 +47,18 @@ documentation:
   - >-
     backlog/decisions/decision-81 -
     Leakage-counts-short-chats-only-as-exact-repeats-the-near-threshold-tolerance-is-set-per-configuration-the-sweeps-meta-is-typed-and-a-cache-is-read-only-under-its-expected-provenance.md
+  - >-
+    backlog/decisions/decision-82 -
+    The-carve-out-keeps-PAN-2012s-20200-chat-negative-author-group-whole-on-the-index-side-and-Sentinels-index-keeps-every-distinct-benign-text-about-24-1.md
+  - >-
+    backlog/decisions/backlog/decisions/decision-96 -
+    TASK-11-encodes-on-the-fastest-device-the-machine-has-in-float32-and-records-which.md
+  - >-
+    backlog/decisions/decision-97 -
+    For-clipped-Sentinel-scores-a-flag-counts-as-near-the-threshold-when-a-log-ratio-sits-within-tolerance-of-the-clipping-cut-off-or-when-one-is-above-the-cut-off-and-the-highest-score-is-within-tolerance-of-the-threshold.md
+  - >-
+    backlog/decisions/decision-98 -
+    Run-utilities-shared-by-every-detector-live-in-the-package-by-concern-the-evaluation-split-in-data.splits-environment-pins-in-pins-the-sweep-loop-in-evaluation-and-Sentinels-index-inputs-and-sweep-inputs-in-sentinel_run.md
 priority: high
 type: task
 ordinal: 11000
@@ -138,4 +150,10 @@ Still open in TASK-35: which threshold each comparison row uses (clarifying deci
 2026-12-08, layers 2-3 (agent wrote the tests and implementation at Yai's direction): tests for every contract, revised after an adversarial quality review; implementation passes in the default environment and in A and B. Yai settled decision-79 (element-wise transforms; a slice missing a class raises; the full/subset label enters the sweep after TASK-13) and decision-80 (one hash rule, hash_order, shared with TASK-35's subset; carve-out SALT v2; a group's key is its smallest id). Code and architectural reviews applied: shared private_io.write_records/read_records/replacing (gzipped strict JSON lines, kind+schema+provenance header, atomic replace) for every per-conversation file, TASK-13's included; one is_private rule; infinite thresholds encoded in the sweep; IndexTexts and CarveOut redacted in pytest output; sweep refactored (slice membership hoisted, explicit metric fields). Open for Yai at the layer-3 checkpoint: the leakage check's cost on short chats (n_below_min_length), where near_tolerance lives (per grid vs per configuration), the sweep key's shape for TASK-18's two-stage cascade, slices as a sweep parameter for TASK-15, a typed sweep meta, cache provenance checks on read, and the blank-author rule in has_multiple_authors.
 
 2026-12-08 (agent, at Yai's direction): Yai agreed to all seven layer-3 review recommendations, recorded as decision-81. It supersedes two points of the checkpoint-1 grid note above: near_tolerance is now a per-configuration sweep argument recorded in every row (not a Grid field), and the leakage check counts short chats only as exact repeats (n_short_equal). The cascade's row key (TASK-18) and TASK-15's slices are left to those tasks. PAN-2012 has no blank authors (0 of 2,952,959 messages).
+
+2026-12-08, layer 4 (agent, at Yai's direction): aggregate counts before any scoring. Validation 8,995 negatives / 535 positives; index side 55,916 / 1,481; leakage drops 64 negative and 1 positive index chats, keeps 2,745 / 113 short exact repeats. One negative author group holds 20,200 chats and sits whole on the index side, so validation has 13.9% of train negatives. Yai decided (decision-82): keep the carve-out as is, and keep every distinct benign text in the index (neg_to_pos_ratio=None, about 24:1; seed 0 recorded). docs/sweep-format.md written for TASK-13 and TASK-18.
+
+2026-12-09, device (decision-96): Yai decided the run uses the fastest device available, in float32; on this machine MPS. Real-data timings, environment A: index build 632 s on CPU, 311 s on MPS (about 3.9 GB peak); batched scoring of 1,373,679 distinct held-out texts extrapolates to about 0.6 h on CPU, 0.5 h on MPS (one conversation at a time: about 4.1 to 4.6 h). Largest batched-versus-one-at-a-time log-ratio difference on 20 validation chats: 4.3e-7 on MPS, within 10 x the MPS floor (2.4e-6). The review fixes moved settings, index build and load, configurations, the reported points and the sweep meta into grooming_eval.sentinel_run and the shared GRID into grooming_eval.evaluation (agent-written at Yai's direction).
+
+2026-12-09, layer 4 run and checkpoint 4 (agent wrote the code at Yai's direction): the full score (MPS, env A; 111 min wall, 42 min of it encoding 1,373,679 distinct texts) and sweep ran; the sweep passes its checks (64 rows, 32 curves, 3,737 test positives per full-split row, full-split validation FPR at or below each target, no ids or text). Clipped scores tie at 0 for about 97% of validation negatives, so the 5% and 10% targets share a threshold just above 0 that reaches 3.07% on validation. At Yai's choice, near-threshold counts for clipped scores count cut-off crossings (decision-97): at that threshold clipped skewness's near count fell from 2,631 positives / 147,276 negatives to 61 / 585 on the full test split. Rows name their near rule (near_rule, sweep schema 2), at Yai's request. At Yai's choice the shared run utilities moved into the package by concern (decision-98): data.splits, pins, evaluation.sweep_all, and sentinel_run's index_inputs, cache_provenance and sweep_inputs; the committed sweep is unchanged by the move. Architectural, quality and code reviews applied. For TASK-18: sweep_inputs needs Sentinel's aggregators, so the d1-environment stage can read the cache but not rebuild Sentinel's per-configuration scores. Not re-run after the move: the score step (about 2 h); the synthetic end-to-end test covers it.
 <!-- SECTION:NOTES:END -->
