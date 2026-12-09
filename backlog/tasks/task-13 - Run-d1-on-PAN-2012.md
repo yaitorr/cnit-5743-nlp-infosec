@@ -4,7 +4,7 @@ title: Run d1 on PAN-2012
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-09T03:00:46Z'
+updated_date: '2026-12-09T03:49:01Z'
 labels:
   - d1
   - experiment
@@ -57,4 +57,6 @@ First early-detection results for the typed-question decision model, on the same
 2026-12-08, from TASK-12 (decision-82): the question set is now version 3 and frozen for the run. The pair-wording comparison (sharper no-criteria for q03/q11 and q05/q10) is built on version 3 and must finish before scoring starts, or be dropped. q04, q07, q13 and q15 need conversation history, so a short window weakens them; say so if a window is chosen.
 
 2026-12-08 (Claude Code, at Yai's direction): the pair-wording comparison above (sharper no-criteria for q03/q11 and q05/q10) is dropped for this run. It needs two d1 runs on the validation carve-out, and scoring starts on 2026-12-09 with version 3 frozen (decision-82). If it is revisited after the run, adopting the wording would mean version 4, not version 3 as the earlier note says.
+
+2026-12-09, from TASK-30 (Yai's call, written by Claude Code): report, as an aggregate, the share of positive and of negative conversations where q01 (age evidence) answers yes, from the answers the run already saves. In PAN-2012's positives the 'child' is an adult decoy, so a stated age may mark a sting log rather than a minor; this share explains the no-booster ablation's result. No separate count over chat text.
 <!-- SECTION:NOTES:END -->
