@@ -4,7 +4,7 @@ title: Schedule d1's machine time up to the 2026-12-14 cut-off
 status: To Do
 assignee: []
 created_date: '2026-12-08T15:09:27Z'
-updated_date: '2026-12-08T19:46:01Z'
+updated_date: '2026-12-09T18:52:12Z'
 due_date: '2026-12-09'
 labels:
   - d1
@@ -62,4 +62,6 @@ d1 runs on one Apple-silicon machine (MPS float16, decision-20) and every d1 job
 | TASK-11 Sentinel on PAN-2012 (PR 37) | | 2026-12-13 for full-split rows; comparison rows on 2026-12-14, after d1 stops |
 | TASK-15 CONDA loader and d1 run | loader by 2026-12-13; run from 2026-12-14 | 2026-12-15 |
 TASK-12, TASK-25 and TASK-11 get their dates in their own PRs, from their owners.
+
+2026-12-09 (Claude Code, at Yai's direction, from TASK-35's second alignment review; left to this task's owner): the floor point in decision-77's merged order is where both negative groups reach 3,650. Positives advance at the same share, so a run stopped there has 1,868 of the 3,737 positives (results/pan2012_eval_subset_counts.json), and recall is known to within 2.3 points rather than 1.6. Yai keeps this reading. The 73-hour floor figure assumed every positive; with TASK-36's per-conversation rates the floor point takes about 51 hours and the target about 102 (estimates, question-set version 2, which version 3 has not re-timed).
 <!-- SECTION:NOTES:END -->

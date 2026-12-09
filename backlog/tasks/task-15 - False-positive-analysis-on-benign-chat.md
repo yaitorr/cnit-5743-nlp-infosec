@@ -4,7 +4,7 @@ title: False-positive analysis on benign chat
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-09T03:49:01Z'
+updated_date: '2026-12-09T18:52:13Z'
 due_date: '2026-12-15'
 labels:
   - bias
@@ -71,4 +71,6 @@ Input from TASK-3 (see docs/dataset-interface.md, scripts/probe_mojibake.py): en
 2026-12-09 (Claude Code, at Yai's direction), correcting the 2026-12-07 note from TASK-12: in question-set version 3 (decision-82) q14 no longer excludes trash talk both speakers treat as play; it excludes named in-game actions (killing a character, destroying a base, kicking someone from a team). The game exclusions to check are now q02 (game account or in-game location), q08 (voice or a server to coordinate a game), q12 (meeting inside a game) and q14 (in-game threats); q06 and q07 exclude sexual words used as trash talk, and q13 excludes a joke both treat as a joke.
 
 2026-12-09, from TASK-30 (Yai's call, written by Claude Code): no exactly-two-author slice is added to decision-56's grid; a third slice would touch every run's sweep files days before work stops on 2026-12-14. Instead, report false-positive rates broken down by author count (one, two, three or more) as aggregates, beside decision-56's slices, to show whether a detector leans on author count as a shortcut (50.5% of positives have exactly two authors against 68.7% of negatives). The flagged slice keeps two or more authors, so it stays close to, not the same as, Vogt's PANC.
+
+2026-12-09 (Claude Code, at Yai's direction, from TASK-35's second alignment review; left to this task's owner): two choices to fix before the CONDA run. (1) Which Sentinel threshold CONDA's false-positive rate is read at: the full-split one from all validation negatives, uncapped (decision-75), or the subset one capped at 50 messages (decision-78), which matches how d1 reads CONDA. (2) CONDA's salt: decision-77 says CONDA reuses the subset's method with its own salt, and like PAN-2012's it should be recorded in a decision before the run. evaluation_order needs test positives, which CONDA lacks, so the CONDA order calls hash_order directly.
 <!-- SECTION:NOTES:END -->

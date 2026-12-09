@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-08T15:05:34Z'
-updated_date: '2026-12-08T20:15:48Z'
+updated_date: '2026-12-09T18:52:13Z'
 due_date: '2026-12-09'
 labels:
   - track-tech
@@ -59,4 +59,6 @@ d1 answers every question on every prefix of a conversation, and its cost grows 
 2026-12-08 (Yai, schedule): due the morning of 2026-12-09. TASK-13 cannot start until this helper gives it the order, and every hour after that comes off the PAN-2012 sample.
 
 2026-12-08 (agreed with the TASK-11 session): tests/test_eval_subset.py and PR 37's tests/test_hash_order.py both test hash_order. Whichever of the two PRs merges second moves this task's hash_order tests (known answer with a non-ASCII id, input order, permutation, nesting, repeat, salts, not id order) into tests/test_hash_order.py and drops the overlapping ones there.
+
+2026-12-09 (Claude Code, at Yai's direction): main merged in after TASK-11 (#37). This branch merged second, so the general hash_order tests moved into tests/test_hash_order.py. Counts committed (results/pan2012_eval_subset_counts.json, scripts/count_eval_subset.py): 18,337 conversations at the target, 216,430 prefixes under the cap; the carve-out has 8,995 validation negatives (decision-103). group_of now holds the split-and-label rule. Second alignment review, with Yai's choices: the floor point keeps decision-77's interleaving, so it holds 1,868 positives (Yai); Sentinel's subset rows and the full-versus-subset check go to a new task, TASK-39 (Yai); gaps in TASK-13, TASK-15, TASK-18 and TASK-37 are noted on those tasks. Brief edit: TASK-11's proposed edit (2026-12-08) and decision-78's touch the same sentence and neither was published, so this PR proposes them as one (Yai). Section 'What we'll measure', Early detection. Now: 'How many messages into a predatory conversation does each approach first flag it, at a fixed low false-positive rate? Data: PAN-2012.' What contradicts it: thresholds are set on held-out training chats for a target rate (decisions 54, 72 and 75), and d1 cannot read every test chat before 2026-12-14, so the detectors are compared on a sample read up to message 50 (decisions 77 and 78). Proposed: 'How many messages into a predatory conversation does each approach first flag it, at a threshold fixed on held-out training chats for a target false-positive rate (5% preferred; 2.5%, 10% and 1% alongside), reporting the rate it reaches on test? Data: PAN-2012. d1 is too slow to read every test chat before our deadline, so we compare the two detectors on every grooming conversation plus a random sample of harmless ones, each read up to its 50th message, with both thresholds set on the same held-out harmless chats. Sentinel is also reported on the whole test set.' This replaces the wording in decision-78 and in TASK-11's note; a team member approves it in this PR.
 <!-- SECTION:NOTES:END -->

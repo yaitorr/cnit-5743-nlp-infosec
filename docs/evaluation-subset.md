@@ -54,7 +54,7 @@ carve-out ranks its author groups with the same function and its own salt ([deci
 Every Sentinel row says which evaluation set it was computed on, so rows with different thresholds are never
 compared without the reader seeing it ([decision-78]). The sweep format stays full-split only until [TASK-13]
 has realized its ids; the dimension, the threshold source and the realized sampling fractions are added then
-([decision-79]). This section says what each value will mean.
+([decision-79]), by [TASK-39]. This section says what each value will mean.
 
 | | `full` | `subset` |
 |---|---|---|
@@ -96,7 +96,7 @@ it is uncorrected. The correction is computed where the other metrics are, in `g
 
 Sentinel's `full` and `subset` numbers differ for three reasons at once: the sample, the 50-message cap and
 the threshold. Because Sentinel's scores are cached per conversation, the three can be separated without
-running it again, one change at a time:
+running it again, one change at a time ([TASK-39]):
 
 1. **Sample.** Score the subset uncapped, at the `full` threshold. With the prevalence correction, its
    false-positive rate, recall and precision should agree with the `full` rows within the subset's
@@ -139,3 +139,4 @@ target. A run stopped at the floor has scored only the positives the order reach
 [TASK-35]: <../backlog/tasks/task-35 - Fix-a-shared-seeded-PAN-2012-evaluation-subset-that-d1-can-afford.md>
 [TASK-36]: <../backlog/tasks/task-36 - Schedule-d1s-machine-time-up-to-the-2026-12-14-cut-off.md>
 [TASK-37]: <../backlog/tasks/task-37 - Report-uncertainty-and-a-paired-test-for-the-Sentinel-versus-d1-comparison.md>
+[TASK-39]: <../backlog/tasks/task-39 - Report-Sentinel-on-the-evaluation-subset-and-check-it-against-its-full-split-results.md>

@@ -4,7 +4,7 @@ title: Evaluate the Sentinel-to-d1 cascade
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-09T17:42:47Z'
+updated_date: '2026-12-09T18:52:12Z'
 labels:
   - experiment
   - cascade
@@ -48,4 +48,6 @@ Sentinel screens everything and d1 takes a closer look at what Sentinel flags. T
 2026-12-06 (agent, at Yai's direction): report aggregate results in the sweep file format TASK-11 sets, so notebooks/overview.py can compare detectors on the same grid (decision-39).
 
 2026-12-09 (agent, at Yai's direction as repo owner): AC #1 revised. The hand-off is per-conversation output, so it belongs in results/private/ (git-ignored), not artifacts/. TASK-11 left a private cache of per-message log ratios there, read through grooming_eval.private_io with a provenance check. Sentinel's aggregators are needed to rebuild per-configuration scores, so stage 1 runs in Sentinel's environment (decision-98).
+
+2026-12-09 (Claude Code, at Yai's direction, from TASK-35's second alignment review; left to this task's owner): AC #1 takes stage 1's thresholds from the committed sweep, which holds Sentinel's full-split, uncapped thresholds. d1 exists only on TASK-35's capped subset, with thresholds from the realized validation negatives (decision-78), so the cascade as written would mix two threshold protocols. Decide which one the cascade uses (TASK-39 produces Sentinel's subset thresholds).
 <!-- SECTION:NOTES:END -->

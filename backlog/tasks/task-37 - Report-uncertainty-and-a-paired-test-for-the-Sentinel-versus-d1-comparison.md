@@ -4,6 +4,7 @@ title: Report uncertainty and a paired test for the Sentinel versus d1 compariso
 status: To Do
 assignee: []
 created_date: '2026-12-08T15:09:29Z'
+updated_date: '2026-12-09T18:52:13Z'
 labels:
   - experiment
   - track-tech
@@ -36,3 +37,9 @@ The report's headline compares Sentinel and d1 on the same conversations (TASK-3
 - [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-09 (Claude Code, at Yai's direction, from TASK-35's second alignment review; left to this task's owner): decision-78 gives this task the uncertainty of the threshold itself (at 1% on 7,300 validation negatives only about 73 sit above it), which AC #1 to #4 do not mention. The paired test also needs Sentinel's subset rows, which TASK-39 produces.
+<!-- SECTION:NOTES:END -->
