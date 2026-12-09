@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-07T19:44:28Z'
-updated_date: '2026-12-09T03:42:08Z'
+updated_date: '2026-12-09T03:46:24Z'
 labels:
   - track-policy
   - privacy
@@ -75,6 +75,8 @@ Also 2026-12-08 (David): stricter of accused's and child's state law applies; fo
 2026-12-08: DoD #5 attested by David (decision card, 05:20 ET), after the walkthrough in project files task-30/dod-walkthrough.md. The agent recorded his attestation; it did not attest. DoD #1: no code changed, ruff and pytest pass. DoD #4: not applicable to a document; sources and read dates stand in.
 
 2026-12-09 (Claude Code, at Yai's direction as reviewer and repo owner, in the PR 34 review): recorded the policy lead's calls as decisions 90 to 95 (deletion date; moderation record kept and unshared; second independent review before a report; cleared person not told; stricter state law; four accepted safeguards), transcribing what David decided on 2026-12-07 and 2026-12-08 without changing it. Ids 85 to 89 are taken on David's TASK-31 to TASK-33 branches. Proposed brief edits 3 and 2 now live in decision-90 and decision-92 (decision-55); edit 1 (the lawsuit count) waits until someone checks the MDL 3166 docket. docs/policy-analysis.md now cites these decisions instead of dated attributions, links every task and decision, and cites TASK-25 for decisions 66, 68 and 83, which are on PR 33 and not yet on main.
+
+2026-12-09 (Claude Code, at Yai's direction): Yai approved brief edits 2 and 3 in PR #34 (decision-55), and they are now published. In 'The two detectors', the closing note now says a report to NCMEC needs a second, independent review except where a child is in imminent danger (decision-92). In 'What we'll measure', the privacy measure now adds what the law lets a platform keep and a 90-day deletion date for chats that are not flagged or are cleared at review (decision-90). The brief's December 9 update line records the change. Edit 1 (the lawsuit count) is not approved and waits for the docket check.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
