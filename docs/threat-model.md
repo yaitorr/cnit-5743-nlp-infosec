@@ -1,8 +1,8 @@
 # Threat model: how grooming escalates, as indicators and warnings ([TASK-31])
 
 This page describes how online grooming escalates, and what a detector can see at each stage. It frames the
-report's first question, how early. It is built on the grooming taxonomy (docs/grooming-taxonomy.md), the d1
-question set (`grooming_eval.questions`, version 3) and the policy analysis (docs/policy-analysis.md). The
+report's first question, how early. It is built on the [grooming taxonomy](grooming-taxonomy.md), the d1
+question set (`grooming_eval.questions`, version 3) and the [policy analysis](policy-analysis.md). The
 choices here are recorded in [decision-88]. Claude Code wrote this page at the assignee's direction.
 
 It measures nothing. The model comes from the literature and our own design documents, not from PAN-2012.
@@ -48,9 +48,8 @@ warning.
 
 ## Warnings set beside the alert rule (AC #2)
 
-The alert rule ([TASK-25], docs/alert-rule.md on its branch) weights signals by how strong the evidence is,
-against the cost of a false flag. This page ranks them by how close harm is. Most warnings carry a high weight,
-but not all:
+The [alert rule](alert-rule.md) ([TASK-25]) weights signals by how strong the evidence is, against the cost of
+a false flag. This page ranks them by how close harm is. Most warnings carry a high weight, but not all:
 
 - **Agreeing:** explicit sexual talk (q06), explicit secrecy (q09) and explicit threats (q14) are warnings
   here, and the rule means them to alert alone. Whether they do is checked on validation data before any
@@ -62,20 +61,22 @@ but not all:
   signals would flag many harmless chats.
 
 The gap is explained, not closed. The rule is fixed before any test result, so its weights don't change here
-([decision-88]). The rule already reports an ablation with media progression at a higher weight. A platform
-that wants warnings to count more could instead act on them differently, as in the next section.
+([decision-88]). The rule already reports an ablation with media progression (q08) at a higher weight.
+Meeting (q12) has no such ablation, so what its low weight costs is not measured (policy analysis,
+recommendation 4). A platform that wants warnings to count more could instead act on them differently, as in
+the next section.
 
 ## How early is early enough
 
 ### Time
 
 In PAN-2012's training split, two-author grooming conversations last a median of 25 minutes (p25 11, p75 49)
-and reach message 15 at a median of 5 minutes (docs/review-burden.md). These are segment times: PAN-2012
-starts a new segment after a 25-minute gap, so a real grooming relationship runs much longer. Our working
-assumption is that a human review takes about 5 to 7 minutes, plus any wait in the queue. So within one
-session, a warning that fires late leaves little time to act before the conversation pauses or moves on.
-That is one reason the policy analysis asks for an alert before the chat moves off the platform
-(recommendation 4).
+and reach message 15 at a median of 5 minutes ([review burden](review-burden.md)). These are segment times:
+PAN-2012 starts a new segment after a 25-minute gap, so a real grooming relationship runs much longer. Our
+working assumption, from the same page, is that a human review takes about 5 to 7 minutes, plus any wait in
+the queue. So within one session, a warning that fires late leaves little time to act before the conversation
+pauses or moves on. That is one reason the policy analysis asks for an alert before the chat moves off the
+platform (recommendation 4).
 
 ### What a warning should trigger
 
@@ -105,7 +106,7 @@ section 4). That changes the threat:
 
 - **Near-peer posing.** An adult has to pass as close in age to the child. That shows up as deception
   (GS-09, q13), which d1 is unlikely to judge reliably from a prefix, so it is shown to the reviewer and not
-  scored (the alert rule, on its branch).
+  scored ([alert rule](alert-rule.md)).
 - **Moving off the platform early.** The age gate pushes the approach to another app sooner. Media
   progression (GS-05, q08) becomes the key warning. The alert rule's ablation tests it at a higher weight,
   because PAN-2012 has no age gate and cannot show the benefit.
@@ -121,27 +122,28 @@ own labelled data (recommendation 4).
 Our detectors read only chat text, and the question set covers the taxonomy's strategies. These signals fall
 outside, and each is a limit of our results.
 
-- **Photo requests and sextortion.** A request for a sexual image counts as GS-04 explicit and alerts. A
-  request for an ordinary photo of the child counts only as a personal-details ask (q02, weight 0). A threat to
-  share images is GS-10 explicit. Online-enticement reports to NCMEC rose 156% in 2025 (policy analysis,
-  section 2), and image requests and threats to share images are part of that harm. A platform should treat a
-  photo request followed by pressure as a warning.
+- **Photo requests and sextortion.** A request for a sexual image counts as GS-04 explicit (q06), which the
+  rule means to alert alone. A request for an ordinary photo of the child counts only as a personal-details
+  ask (q02, weight 0). A threat to share images is GS-10 explicit. Online-enticement reports to NCMEC rose
+  156% in 2025 (policy analysis, section 2), and image requests and threats to share images are part of that
+  harm. A platform should treat a photo request followed by pressure as a warning.
 - **Behaviour around the chat.** Late-night timing, how fast and how often messages come, and how quickly the
   talk escalates. These are visible in metadata, not in the text.
 - **Account patterns.** One account contacting many children, a new account, or a stated age that doesn't fit
   the account's age band.
 - **Repetition.** Returning to the same ask after no answer. The taxonomy leaves it out as a strategy, but its
-  source suggests it as a detection feature (docs/grooming-taxonomy.md, "Left out").
-- **The child's side.** A child who mentions loneliness, family conflict or bullying may be more exposed.
-  Our questions count only the other speaker asking about the child's situation (GS-01). A child's refusal or hesitation is
-  what triggers coercion. Our questions ask about what the groomer does, so these show up only indirectly.
+  source suggests it as a detection feature ([grooming taxonomy](grooming-taxonomy.md), "Left out").
+- **The child's side.** A child who mentions loneliness, family conflict or bullying may be more exposed. Our
+  questions count only the other speaker asking about the child's situation (GS-01). A child's refusal or
+  hesitation is what triggers coercion. Our questions ask about what the groomer does, so these show up only
+  indirectly.
 
 ## Extremist recruitment
 
 The same funnel serves extremist recruiters: trust-building, private spaces, then a move to a less-moderated
-platform (docs/extremism-and-dataset-gap.md, section 1). The move off the platform is the warning the two
-harms share. Recruitment adds signals with no grooming counterpart, such as grievance framing and ironic
-memes, and in the 764 networks the two harms merge into sextortion and coerced self-harm.
+platform ([extremism comparison](extremism-and-dataset-gap.md), section 1). The move off the platform is the
+warning the two harms share. Recruitment adds signals with no grooming counterpart, such as grievance framing
+and ironic memes, and in the 764 networks the two harms merge into sextortion and coerced self-harm.
 
 ## Limitations
 
@@ -165,8 +167,9 @@ memes, and in the 764 networks the two harms merge into sextortion and coerced s
   *Proceedings of NAACL 2025*, pp. 4713–4724. https://doi.org/10.18653/v1/2025.naacl-long.241
 - Bihani, G. (2025). *On the reasoning capabilities of language models for detecting grooming and coercive
   discourse* [Doctoral dissertation, Purdue University].
-- This repository: docs/grooming-taxonomy.md, docs/policy-analysis.md, docs/review-burden.md,
-  docs/extremism-and-dataset-gap.md, and the alert rule (docs/alert-rule.md, on the [TASK-25] branch).
+- This repository: [grooming taxonomy](grooming-taxonomy.md), [policy analysis](policy-analysis.md),
+  [review burden](review-burden.md), [extremism comparison](extremism-and-dataset-gap.md), and the
+  [alert rule](alert-rule.md) ([TASK-25]).
 
 <!-- Backlog links, generated by scripts/link_backlog_refs.py: rerun it, do not edit. -->
 

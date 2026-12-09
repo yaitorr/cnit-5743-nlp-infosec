@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-08T10:03:16Z'
-updated_date: '2026-12-08T23:49:18Z'
+updated_date: '2026-12-09T15:15:08Z'
 labels:
   - track-policy
 milestone: m-3
@@ -29,17 +29,17 @@ The brief gives the policy lead a threat model of how grooming escalates, framed
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Escalation stages and the indicators observable at each, traced to the taxonomy's strategy IDs
-- [ ] #2 Warnings (signals that escalation is near) distinguished from background indicators
-- [ ] #3 States how age-gated chat changes the threat, citing the policy analysis
+- [x] #1 Escalation stages and the indicators observable at each, traced to the taxonomy's strategy IDs
+- [x] #2 Warnings (signals that escalation is near) distinguished from background indicators
+- [x] #3 States how age-gated chat changes the threat, citing the policy analysis
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 If code changed: ruff check and pytest pass
-- [ ] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
-- [ ] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
-- [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
+- [x] #1 If code changed: ruff check and pytest pass
+- [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
+- [x] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
+- [x] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
@@ -55,4 +55,14 @@ Page docs/threat-model.md (branch stacked on PR 38). Stages and indicators trace
 Created 2026-12-08 by Claude Code at David's request, from TASK-30's alignment review: the brief asks for this and no task covered it.
 
 2026-12-08: alignment reviewer checked the plan; David accepted all recommendations, including the 'outside our detectors' and 'how early' sections (decision-88). Claude Code writes the page at David's direction. Proposed brief edit (needs a team member's approval in this task's PR, decision-55): section 'How early, and at what cost?', diagram caption. Now: ends 'Real conversations don't always move through them in order.' Contradiction: under age-banded chat (Roblox since January 2026), the approach stage can move to another app, out of the detector's view. New wording: add 'Where chat is limited to nearby ages, the approach can move to another app, where the platform no longer sees it.'
+
+2026-12-09: Yai's review of the PR. Claude Code made four fixes to docs/threat-model.md at Yai's direction: the alert rule is linked on main now that TASK-25 has merged (it was 'on its branch'); the photo-request line no longer says q06 alerts alone, matching the warnings section (that waits for the validation check); the gap paragraph now says ablation 3 raises only q08, so the cost of meeting's (q12) low weight is not measured (policy analysis, section 4); the 5 to 7 minute review time is sourced to docs/review-burden.md. Plain doc paths became relative links, which lychee checks. Kept as written after review: q03 as a warning alongside q11 (decision-88). Checks: pytest 581 passed, ruff clean, lychee 0 errors, rendered page inspected. DoD #5 stays David's to attest.
+
+Review fixes were made at Yai's direction after David's last pass: David confirms them (or asks for changes) when he attests DoD #5. DoD #4 is ticked as not applicable: the page has no runs to reproduce.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Added docs/threat-model.md: how grooming escalates, in McGhee et al.'s three stages, with each signal traced to its taxonomy strategy and form and its d1 question (AC #1). Signals are split per form into warnings (escalation near: explicit sexual talk, explicit secrecy, isolation with q03, moving apps, meeting, coercion) and background indicators, and set beside the alert rule's weights; the gap for moving apps and meeting is explained, not closed, because the rule is frozen (AC #2, decision-88). The age-gated section, citing the policy analysis, covers near-peer posing, the earlier move off the platform and warnings that leave with the chat (AC #3). It also proposes what a warning should trigger, states signals outside our text-only detectors as limitations, and links the extremism comparison. Proposed brief edit (diagram caption, age-gated chat) is in the notes and needs a team member's approval in the PR (decision-55). No code or data; written by Claude Code at David's direction, review fixes at Yai's. Risk: the model is from the literature and measures nothing; PAN-2012 has no stage labels or age gate. Remaining: David attests DoD #5, then Done.
+<!-- SECTION:FINAL_SUMMARY:END -->
