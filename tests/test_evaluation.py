@@ -415,6 +415,133 @@ def test_the_sweep_file_round_trips(tmp_path, sweep_file):
     assert all(type(r.slice) is Slice for r in [*back.rows, *back.curves])
 
 
+def test_each_grid_cell_looks_up_its_own_row_and_curve(sweep_file):
+    """Every key field takes part: a lookup that ignored one would return another cell's entry."""
+    cells = [(f, m, s) for f in GRID.max_fprs for m in GRID.p_anchors for s in GRID.slices]
+    rows = [sweep_file.row(CONFIG, max_fpr=f, p_anchor=m, slice_=s) for f, m, s in cells]
+    assert [(r.configuration, r.max_fpr, r.p_anchor, r.slice) for r in rows] == [
+        (CONFIG, *cell) for cell in cells
+    ]
+    curve_cells = [(f, s) for f in GRID.max_fprs for s in GRID.slices]
+    curves = [sweep_file.curve(CONFIG, max_fpr=f, slice_=s) for f, s in curve_cells]
+    assert [(c.configuration, c.max_fpr, c.slice) for c in curves] == [
+        (CONFIG, *cell) for cell in curve_cells
+    ]
+
+
+def test_a_file_read_back_is_looked_up_by_value(tmp_path, sweep_file):
+    """The notebook looks up a file read from disk with keys built on their own, so a lookup that
+    compared identity (or indexed by object) would find nothing there."""
+    path = tmp_path / "sweep.json"
+    write_sweep(sweep_file, path)
+    back = read_sweep(path)
+    fresh = Configuration(detector="sentinel", score="clipped", aggregator="skewness")
+    row = back.row(fresh, max_fpr=0.1, p_anchor=15, slice_=Slice.FLAGGED)
+    curve = back.curve(fresh, max_fpr=0.2, slice_=Slice.FULL)
+    assert (row.configuration, row.max_fpr, row.p_anchor, row.slice) == (
+        CONFIG,
+        0.1,
+        15,
+        Slice.FLAGGED,
+    )
+    assert (curve.configuration, curve.max_fpr, curve.slice) == (CONFIG, 0.2, Slice.FULL)
+    assert row == sweep_file.row(CONFIG, max_fpr=0.1, p_anchor=15, slice_=Slice.FLAGGED)
+    assert curve == sweep_file.curve(CONFIG, max_fpr=0.2, slice_=Slice.FULL)
+
+
+def test_a_lookup_tells_configurations_apart(sweep_file):
+    other = replace(CONFIG, aggregator="top3_mean")
+    both = replace(
+        sweep_file,
+        rows=(*sweep_file.rows, *(replace(r, configuration=other) for r in sweep_file.rows)),
+        curves=(*sweep_file.curves, *(replace(c, configuration=other) for c in sweep_file.curves)),
+    )
+    cell = {"max_fpr": 0.1, "slice_": Slice.FULL}
+    row, curve = sweep_file.row(CONFIG, p_anchor=15, **cell), sweep_file.curve(CONFIG, **cell)
+    for configuration in (CONFIG, other):
+        assert both.row(configuration, p_anchor=15, **cell) == replace(
+            row, configuration=configuration
+        )
+        assert both.curve(configuration, **cell) == replace(curve, configuration=configuration)
+
+
+@pytest.mark.parametrize(
+    ("configuration", "max_fpr"),
+    [
+        pytest.param(CONFIG, 0.05, id="rate-not-in-the-grid"),
+        pytest.param(replace(CONFIG, score="unclipped"), 0.1, id="not-swept"),
+    ],
+)
+def test_a_cell_the_file_does_not_hold_is_a_lookup_error(sweep_file, configuration, max_fpr):
+    with pytest.raises(LookupError, match="^no row"):
+        sweep_file.row(configuration, max_fpr=max_fpr, p_anchor=15, slice_=Slice.FULL)
+    with pytest.raises(LookupError, match="^no curve"):
+        sweep_file.curve(configuration, max_fpr=max_fpr, slice_=Slice.FULL)
+
+
+def test_an_anchor_or_slice_the_file_does_not_hold_is_a_lookup_error(sweep_file):
+    full_only = replace(
+        sweep_file,
+        rows=tuple(r for r in sweep_file.rows if r.slice is Slice.FULL),
+        curves=tuple(c for c in sweep_file.curves if c.slice is Slice.FULL),
+    )
+    with pytest.raises(LookupError, match="^no row"):
+        full_only.row(CONFIG, max_fpr=0.1, p_anchor=30, slice_=Slice.FULL)
+    with pytest.raises(LookupError, match="^no row"):
+        full_only.row(CONFIG, max_fpr=0.1, p_anchor=15, slice_=Slice.FLAGGED)
+    with pytest.raises(LookupError, match="^no curve"):
+        full_only.curve(CONFIG, max_fpr=0.1, slice_=Slice.FLAGGED)
+
+
+# A second entry for a cell differs from the first only outside the key, so a check that compared
+# whole entries would miss it.
+OTHER_NUMBERS = {"rows": {"tp": 0}, "curves": {"n_positives": 99}}
+
+
+@pytest.mark.parametrize("field", ["rows", "curves"])
+def test_a_cell_held_twice_is_refused_when_the_file_is_built(sweep_file, field):
+    """A loop over the rows would count it twice, and neither copy is the answer."""
+    first, *rest = getattr(sweep_file, field)
+    again = replace(first, **OTHER_NUMBERS[field])
+    with pytest.raises(ValueError, match=f"^two {field[:-1]}s for one cell"):
+        replace(sweep_file, **{field: (first, *rest, again)})
+
+
+@pytest.mark.parametrize(
+    ("field", "changes"),
+    [
+        pytest.param("rows", {"max_fpr": 0.05}, id="row-rate"),
+        pytest.param("rows", {"p_anchor": 30}, id="row-anchor"),
+        pytest.param("curves", {"max_fpr": 0.05}, id="curve-rate"),
+    ],
+)
+def test_a_cell_outside_the_grid_is_refused_when_the_file_is_built(sweep_file, field, changes):
+    first, *rest = getattr(sweep_file, field)
+    (axis,) = changes
+    with pytest.raises(ValueError, match=f"^a {field[:-1]} outside the grid's {axis} values"):
+        replace(sweep_file, **{field: (replace(first, **changes), *rest)})
+
+
+@pytest.mark.parametrize("field", ["rows", "curves"])
+def test_a_slice_outside_the_grid_is_refused_when_the_file_is_built(sweep_file, field):
+    """Only ``field`` keeps its flagged-slice entries, so the error can only come from them."""
+    other = "curves" if field == "rows" else "rows"
+    full = tuple(e for e in getattr(sweep_file, other) if e.slice is Slice.FULL)
+    with pytest.raises(ValueError, match=f"^a {field[:-1]} outside the grid's slice values"):
+        replace(sweep_file, grid=replace(GRID, slices=(Slice.FULL,)), **{other: full})
+
+
+@pytest.mark.parametrize("field", ["rows", "curves"])
+def test_a_file_on_disk_with_a_repeated_cell_is_refused_on_read(tmp_path, sweep_file, field):
+    path = tmp_path / "sweep.json"
+    write_sweep(sweep_file, path)
+    document = json.loads(path.read_text("utf-8"))
+    document[field].append(document[field][0] | OTHER_NUMBERS[field])
+    path.write_text(json.dumps(document), encoding="utf-8")
+    with pytest.raises(ValueError, match=f"^two {field[:-1]}s for one cell"):
+        read_sweep(path)
+
+
 def test_a_speed_of_none_survives_the_round_trip(tmp_path, sweep_file):
     """speed is None without true positives (decision-43): JSON null, read back as None."""
     first = replace(sweep_file.rows[0], tp=0, fn=2, speed=None, f_latency=0.0)

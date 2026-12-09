@@ -23,6 +23,7 @@ import re
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, fields, replace
 from enum import StrEnum
+from operator import attrgetter
 from pathlib import Path
 from types import MappingProxyType
 from typing import NamedTuple
@@ -160,9 +161,14 @@ class Grid:
             raise ValueError(f"max_messages must be at least 1, got {self.max_messages}")
 
 
+EARLY_ANCHOR = 15
+"""Decision-53: a catch is early when it comes within 15 non-empty messages, so the latency penalty
+gives half credit at message 15. An anchor of every grid, and the message by which reports count a
+catch as early."""
+
 GRID = Grid(
     max_fprs=(0.01, 0.025, 0.05, 0.10),  # 0.05 preferred, 0.01 for comparison (decision-54)
-    p_anchors=(15, 90),  # decision-53's anchor and Vogt's default (decision-41)
+    p_anchors=(EARLY_ANCHOR, 90),  # decision-53's anchor and Vogt's default (decision-41)
     max_messages=150,  # decision-49
     slices=(Slice.FULL, Slice.FLAGGED),  # decision-56
 )
@@ -442,13 +448,61 @@ def _leaves(value: object, where: str) -> Iterator[tuple[str, object]]:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SweepFile:
     """The committed sweep (decision-39): counts and rates only, no ids, no text. Format
-    documented in ``docs/sweep-format.md``."""
+    documented in ``docs/sweep-format.md``.
+
+    Each cell is one row (configuration, ``max_fpr``, ``p_anchor``, slice) or one curve
+    (configuration, ``max_fpr``, slice), held once and inside ``grid``: building or reading a file
+    that breaks this raises ``ValueError``, so a loop over ``rows`` never counts a cell twice.
+    """
 
     schema: int
     grid: Grid
     meta: SweepMeta
     rows: tuple[SweepRow, ...]
     curves: tuple[SweepCurve, ...]
+
+    def __post_init__(self) -> None:
+        grid = {
+            "max_fpr": self.grid.max_fprs,
+            "p_anchor": self.grid.p_anchors,
+            "slice": self.grid.slices,
+        }
+        for kind, entries, cell, axes in (
+            ("row", self.rows, _row_cell, ("max_fpr", "p_anchor", "slice")),
+            ("curve", self.curves, _curve_cell, ("max_fpr", "slice")),
+        ):
+            seen: set[tuple] = set()
+            for entry in entries:
+                key = cell(entry)
+                if key in seen:
+                    raise ValueError(f"two {kind}s for one cell: {key}")
+                seen.add(key)
+                for axis in axes:
+                    if getattr(entry, axis) not in grid[axis]:
+                        raise ValueError(f"a {kind} outside the grid's {axis} values: {key}")
+
+    def row(
+        self, configuration: Configuration, *, max_fpr: float, p_anchor: int, slice_: Slice
+    ) -> SweepRow:
+        """The row of one grid cell. Raises ``LookupError`` if the file does not hold it."""
+        return _find(self.rows, _row_cell, (configuration, max_fpr, p_anchor, slice_), "row")
+
+    def curve(self, configuration: Configuration, *, max_fpr: float, slice_: Slice) -> SweepCurve:
+        """The detection curve of one configuration, target rate and slice. Raises
+        ``LookupError`` if the file does not hold it."""
+        return _find(self.curves, _curve_cell, (configuration, max_fpr, slice_), "curve")
+
+
+_row_cell = attrgetter("configuration", "max_fpr", "p_anchor", "slice")
+_curve_cell = attrgetter("configuration", "max_fpr", "slice")
+
+
+def _find[T](entries: Iterable[T], cell: Callable[[T], tuple], key: tuple, kind: str) -> T:
+    """The entry at ``key``; ``SweepFile`` holds each cell at most once."""
+    for entry in entries:
+        if cell(entry) == key:
+            return entry
+    raise LookupError(f"no {kind} for {key}")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

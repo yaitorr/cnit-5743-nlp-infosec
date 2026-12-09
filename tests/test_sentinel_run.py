@@ -7,6 +7,8 @@ import gzip
 import json
 import math
 import os
+import subprocess
+import sys
 from dataclasses import replace
 
 import numpy as np
@@ -18,7 +20,7 @@ from grooming_eval.data import Split
 from grooming_eval.data.leakage import LeakageCounts
 from grooming_eval.data.splits import EvaluationSplit
 from grooming_eval.data.validation import CarveOutCounts
-from grooming_eval.evaluation import HIGHEST_SCORE, Configuration
+from grooming_eval.evaluation import EARLY_ANCHOR, HIGHEST_SCORE, Configuration, read_sweep
 from grooming_eval.harness import ScoredConversation
 from grooming_eval.sentinel_run import (
     CACHE_SCHEMA,
@@ -41,6 +43,7 @@ from grooming_eval.sentinel_run import (
     unclipped_near_rule,
     write_cache,
 )
+from scripts import load_script
 
 # --- Index texts (decision-71) -----------------------------------------------------------------
 
@@ -572,3 +575,23 @@ def test_the_meta_keeps_every_cache_setting_under_its_own_name():
         "noise_floor": 2e-7,
     }
     assert (meta.carve_out, meta.leakage) == (CARVE_OUT, LEAKAGE)
+
+
+def test_the_committed_sweep_holds_what_the_notebook_reads_it_by():
+    """The results page looks rows up by these names; a sweep committed from an older grid or
+    configuration list would leave it nothing to read."""
+    committed = read_sweep(load_script("run_sentinel_pan2012").SWEEP)
+    assert EARLY_ANCHOR in committed.grid.p_anchors
+    swept = {r.configuration for r in committed.rows}
+    assert {sentinel_run.CLIPPED_SKEWNESS, sentinel_run.CLIPPED_TOP3_MEAN} <= swept
+
+
+def test_importing_the_run_module_loads_neither_sentinel_nor_torch():
+    """The results page imports its configuration names from here, and the site is built without
+    Sentinel or torch: both must stay behind the functions that need them."""
+    code = (
+        "import sys, grooming_eval.sentinel_run; "
+        "print(sorted(m for m in ('sentinel', 'torch') if m in sys.modules))"
+    )
+    run = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    assert run.stdout.strip() == "[]"

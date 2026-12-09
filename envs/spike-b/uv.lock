@@ -124,8 +124,9 @@ dev = [
     { name = "ruff", specifier = ">=0.8" },
 ]
 notebooks = [
+    { name = "altair", specifier = ">=6.4.0" },
     { name = "marimo" },
-    { name = "matplotlib" },
+    { name = "vl-convert-python", specifier = ">=1.9.0.post1" },
 ]
 
 [[package]]

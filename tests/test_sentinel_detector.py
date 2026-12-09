@@ -26,6 +26,7 @@ from fakes import make_messages as messages
 
 from grooming_eval.detectors.sentinel import (
     DEFAULT_MIN_SCORE_TO_CONSIDER,
+    DEFAULT_MIN_SIZE_OF_SCORES,
     DEFAULT_TOP_K,
     SENTINEL_INDEX_LOGGER,
     UNCLIPPED,
@@ -326,6 +327,11 @@ def test_the_written_out_defaults_are_sentinels_own(index):
     parameters = inspect.signature(type(index).calculate_rare_class_affinity).parameters
     assert parameters["top_k"].default == DEFAULT_TOP_K
     assert parameters["min_score_to_consider"].default == DEFAULT_MIN_SCORE_TO_CONSIDER
+    from sentinel import skewness
+
+    assert inspect.signature(skewness).parameters["min_size_of_scores"].default == (
+        DEFAULT_MIN_SIZE_OF_SCORES
+    )
 
 
 def test_top_k_mean_detector_passes_k(index):

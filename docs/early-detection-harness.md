@@ -97,8 +97,11 @@ are exact.
 
 ### Which score a threshold is chosen on
 
-Open, and TASK-11's to settle. Sentinel clips a score twice: its formula returns 0.0 for a log ratio at
-most zero, and a score below `min_score_to_consider` (0.1) becomes 0.0. The wrapper passes `top_k`,
+Settled by TASK-11 (decision-74): Sentinel's headline results choose their threshold on the clipped
+score Sentinel returns, and a sensitivity run chooses it on the unclipped log ratio. Both come from one
+cache of per-message log ratios, and the clipped score is derived from it by Sentinel's own rule, which
+a test pins against `calculate_contrastive_score`. Sentinel clips a score twice: its formula returns
+0.0 for a log ratio at most zero, and a score below `min_score_to_consider` (0.1) becomes 0.0. The wrapper passes `top_k`,
 `min_score_to_consider` and `similarity_formula` through. The unclipped log ratio needs **both** a
 log-ratio `similarity_formula` (as in `scripts/measure_sentinel_noise_floor.py`) and
 `min_score_to_consider=-inf`; either alone still returns 0.0 for the weather sentences, and a test pins

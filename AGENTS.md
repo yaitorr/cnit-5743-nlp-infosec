@@ -38,7 +38,14 @@ not for the author.
   gives the reader information they need (e.g. how a metric is defined, or a non-obvious method choice).
   Readers can consult the source for everything else.
 - Notebooks read only committed files in `results/`, never `data/` or `artifacts/`, so the site builds without datasets.
-- Look at the rendered page, not only whether the export succeeded.
+- **Use marimo's components and idioms as the [marimo documentation](https://docs.marimo.io) shows them**
+  for tables, charts and layout (for example `mo.ui.table`, `mo.stat`, `mo.hstack`/`mo.vstack`,
+  `mo.ui.tabs`, `mo.accordion`, and a plotting library's figure as a cell's output). A bespoke solution
+  must pair well with those components, and its reason is given where it is introduced: in the pull
+  request, or in a decision when it sets a pattern for other notebooks. The site runs no Python, so
+  controls that recompute cells do nothing there.
+- Look at the rendered page, not only whether the export succeeded, at desktop width and at phone width
+  (375 px): layouts reflow, and tables and charts stay readable.
 
 ## Environments
 

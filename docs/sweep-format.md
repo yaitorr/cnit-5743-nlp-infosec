@@ -6,8 +6,12 @@ TASK-13 (d1) and TASK-18 (the cascade) write theirs in the same format, so the r
 every detector the same way.
 
 Read and write a sweep only through `grooming_eval.evaluation`: `write_sweep` checks what may be
-committed, and `read_sweep` rebuilds the typed records. This page says what the file holds and why, for a
-reader who wants to use or audit the numbers.
+committed, and `read_sweep` rebuilds the typed records. Read one cell with `SweepFile.row(...)` or
+`SweepFile.curve(...)`; a cell the file does not hold raises `LookupError`. Each (configuration, `max_fpr`,
+`p_anchor`, `slice`) is at most one row and each (configuration, `max_fpr`, `slice`) at most one curve, all
+inside `grid`: building or reading a file that breaks this raises `ValueError`, so a loop over the rows never
+counts a cell twice. This page says what the file holds and why, for a reader who wants to use or audit the
+numbers.
 
 ## What a sweep may hold
 
@@ -31,7 +35,7 @@ residue is accepted (decision-81); per-conversation output belongs in `results/p
 | Key | Holds |
 |---|---|
 | `schema` | `2` (rows name their near rule since decision-97). `read_sweep` refuses any other value. |
-| `grid` | The grid the rows cover, fixed before the run: `grooming_eval.evaluation.GRID` for every detector. |
+| `grid` | The grid the rows cover, fixed before the run: `grooming_eval.evaluation.GRID` on the full test split; a run on an evaluation subset names its own (decision-77). |
 | `meta` | What a reader needs to trust and reproduce the sweep. |
 | `rows` | One row per configuration, target rate, latency anchor and slice. |
 | `curves` | Detection-rate curve counts per configuration, target rate and slice. |
@@ -96,7 +100,9 @@ the curve, so the last point can sit below the row's recall or false-positive ra
 
 ## Adding a detector
 
-A new detector writes its own sweep file with `GRID`, so its rows line up with Sentinel's cell by cell. It fills
+A new detector writes its own sweep file with `GRID`, so its rows line up with Sentinel's cell by cell; a run
+on an evaluation subset names its own grid (decision-77). The results page reads early catches at
+`EARLY_ANCHOR` (message 15, decision-53), so a grid meant for that page keeps it among its anchors. It fills
 `configuration` with its own names, `settings` with its own settings and `leakage` with `null` if it has no
 index. A new grouping of conversations (for example TASK-15's slang and standard English) is a new entry in
 `grooming_eval.evaluation.SLICES`, not a new field.

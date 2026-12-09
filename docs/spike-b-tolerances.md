@@ -128,11 +128,16 @@ content.
 
 ## Open items
 
-- **Operating threshold (gates 2 and 3).** It does not exist yet (TASK-11, TASK-22). Gates 1a and 1b
-  use the log ratio, but gates 2 and 3 are about flag decisions, which depend on the scores Sentinel
-  returns and on how it aggregates them per conversation. Which score the threshold is chosen on,
-  and so what gates 2 and 3 compare, is open, and has to be settled before gates 2 and 3 are evaluated (TASK-26, split out of
-  TASK-8 because it needs TASK-11, which chooses the threshold). A threshold below 0.1 cannot be expressed on the returned scores.
+- **Operating threshold (gates 2 and 3).** Gates 1a and 1b use the log ratio, but gates 2 and 3 are
+  about flag decisions, which depend on the scores Sentinel returns and on how it aggregates them per
+  conversation. TASK-11 chose its thresholds in environment A, on validation negatives, per
+  configuration and target rate (decision-75), and committed them in
+  `results/sentinel_pan2012_sweep.json`. The reported points use the clipped score Sentinel returns;
+  the unclipped log ratio is a sensitivity run (decision-74). Which of them gates 2 and 3 compare is
+  still TASK-26's to settle with the owner before either gate is evaluated (its criterion #1). One
+  thing to weigh: on clipped scores the 5% and 10% targets share a threshold just above 0, so a flag
+  there turns on whether a log ratio crosses the 0.1 cut-off, the cliff this file's 2026-12-05 entry
+  describes (decision-97 counts such flags as near the threshold).
 
 - **Gate 3 was restated on 2026-11-24** after counting positives (TASK-2; see
   `docs/pan2012-structure.md`). P = 3,737 positive test conversations (any predator author), so one

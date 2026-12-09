@@ -46,6 +46,8 @@ SENTINEL_INDEX_LOGGER = "sentinel.sentinel_local_index"
 # Sentinel's own defaults for calculate_rare_class_affinity, written out so they are visible here.
 DEFAULT_TOP_K = 5
 DEFAULT_MIN_SCORE_TO_CONSIDER = 0.1
+# And skewness's own: it returns 0.0 for fewer scores, so it cannot flag before the tenth message.
+DEFAULT_MIN_SIZE_OF_SCORES = 10
 
 
 class SentinelDetector:
