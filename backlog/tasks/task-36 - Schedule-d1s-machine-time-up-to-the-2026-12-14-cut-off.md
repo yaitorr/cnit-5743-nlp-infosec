@@ -4,7 +4,7 @@ title: Schedule d1's machine time up to the 2026-12-14 cut-off
 status: Done
 assignee: []
 created_date: '2026-12-08T15:09:27Z'
-updated_date: '2026-12-09T19:53:45Z'
+updated_date: '2026-12-09T19:59:16Z'
 due_date: '2026-12-09'
 labels:
   - d1
@@ -16,6 +16,9 @@ documentation:
   - >-
     backlog/decisions/decision-105 -
     If-a-d1-run-slips-what-finished-is-reported-with-its-size-and-a-task-reports-Sentinel-alone-only-where-d1-has-nothing-usable.md
+  - >-
+    backlog/decisions/decision-106 -
+    If-a-d1-run-slips-what-finished-is-reported-with-its-size-PAN-2012-may-run-until-its-target-but-no-later-than-noon-on-2026-12-14-and-CONDA-takes-the-rest-of-the-day.md
 priority: high
 ordinal: 30000
 ---
@@ -126,6 +129,8 @@ The numbers in brackets are for the team to set: 24 h keeps a 5% FPR within abou
 2026-12-09 (Claude Code, at Yai's direction): ticked AC #1-#2 and DoD #1-#4 with evidence. AC #1: the costing table above, covering every planned d1 job, from TASK-35's measured rates, accepted by Yai. AC #2: the run order and calendar above, accepted by Yai, with what each job waits for. DoD #1: no code changed. DoD #2: no data or chat text; token counts come from the question file only, and the hygiene and link tests pass (63 passed, 3 skipped). DoD #3: the tables were read back in backlog task view --plain. DoD #4: the inputs (TASK-35's rates, results/pan2012_eval_subset_counts.json, 0.325 ms per token per question, d1's encode at the pinned snapshot) are cited above. Not ticked: AC #3 waits for the team's agreement, David included, and then the decision; DoD #5 is Yai's attestation. The task stays open until both are done.
 
 2026-12-09 (Claude Code, at Yai's direction): AC #3 settled as decision-105. Yai approved the draft decision in chat with the thresholds as drafted (24 machine-hours, 500 CONDA conversations); per Yai, David deferred to Yai on this. DoD #5 ticked at Yai's word when Yai asked to approve and close the task. No alignment review was run on this schedule before closing.
+
+2026-12-09 (Claude Code, at Yai's direction): decision-106 supersedes decision-105. All 15 questions are kept: Yai turned down skipping q13, which would have made each conversation about 7% cheaper. Change to the calendar: the PAN-2012 run stops when it reaches decision-77's target or at 12:00 EST on 2026-12-14, whichever comes first, and CONDA runs from then until 2026-12-15 00:00 (12 to 24 hours, about 600 to 1,450 conversations at the least). Starting on the night of 2026-12-09, PAN-2012 can reach its target at about 09:00 on 2026-12-14. Job 2 (the TASK-25 check) and the PAN-2012 test results move to after that stop. TASK-13's runner needs both stop conditions, with the CONDA run queued behind it. TASK-13's and TASK-15's own notes still say 00:00; their owners update them.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

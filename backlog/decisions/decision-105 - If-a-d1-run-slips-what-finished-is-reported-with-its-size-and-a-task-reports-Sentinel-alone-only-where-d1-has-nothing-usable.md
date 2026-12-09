@@ -1,10 +1,12 @@
 ---
+superseded_by: decision-106
+updated_date: '2026-12-09T19:59:15Z'
 id: decision-105
 title: >-
   If a d1 run slips, what finished is reported with its size, and a task reports
   Sentinel alone only where d1 has nothing usable
 date: '2026-12-09T19:53:36Z'
-status: accepted
+status: superseded
 ---
 ## Context
 
