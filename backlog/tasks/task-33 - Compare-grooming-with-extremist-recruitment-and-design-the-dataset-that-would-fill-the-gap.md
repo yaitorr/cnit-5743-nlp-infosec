@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-08T10:03:17Z'
-updated_date: '2026-12-08T22:02:41Z'
+updated_date: '2026-12-09T11:37:43Z'
 labels:
   - track-policy
 milestone: m-3
@@ -22,6 +22,12 @@ documentation:
   - >-
     backlog/decisions/decision-87 -
     Conversations-already-reported-to-NCMEC-never-enter-the-extremism-research-dataset-text-included.md
+  - >-
+    backlog/decisions/decision-99 -
+    Any-case-in-which-apparent-abuse-material-or-enticement-of-a-minor-is-found-at-any-stage-is-reported-and-excluded-from-the-extremism-research-dataset-text-included.md
+  - >-
+    backlog/decisions/decision-100 -
+    The-extremism-dataset-is-kept-for-the-life-of-its-IRB-approval-an-outside-board-can-stop-collection-a-third-annotator-settles-ties-and-donors-can-withdraw-before-analysis.md
 priority: high
 type: docs
 ordinal: 32000
@@ -71,4 +77,6 @@ Created 2026-12-08 by Claude Code at David's request, from TASK-30's alignment r
 2026-12-08: draft page docs/extremism-and-dataset-gap.md, written by Claude Code at David's direction, adversarially reviewed and fixed. David confirmed the details the page fills in: retention for the life of the IRB approval with yearly review and destruction at its end; an outside board (child safety, civil liberties, counter-extremism) that can stop collection; a third annotator for ties; donor withdrawal before analysis; no re-contact; one extremism code per divergent indicator; abuse material removed at the platform and the researchers' copy destroyed if any is found later; the extremism-only-with-grooming alert left as an open question for the report. Open: whether cases already reported to NCMEC can enter the dataset. EU law (DSA Art. 18, TCO scope) still to verify against the texts before the report.
 
 2026-12-08: David chose to exclude cases already reported to NCMEC from the dataset, text included (decision-87).
+
+2026-12-09: review changes by Claude Code at Yai's direction (repo owner, reviewing; David agreed that Yai proceed without him). Restored decision-70, deleted by accident in 9959734. Decision-99 replaces decision-87: any case with apparent abuse material or enticement found at any stage is reported and excluded, since removing images at the platform creates the knowledge that requires a report. Decision-100 records the details David confirmed on 2026-12-08, moved from these notes. Page: the divergence now also runs from grooming's side (no GS-04, maybe no GS-06, so only coercion could alert alone); the fourth extremism code is coerced self-harm or violence, not 764 membership; DSA Art. 18 and the TCO Regulation's Art. 14(5) and recital 14 read on EUR-Lex 2026-12-09, so EU law is verified; the US-EU reporting route is an open question for the report, as decision-94 covers state privacy law only. Brief edit approved by Yai as proposed.
 <!-- SECTION:NOTES:END -->
