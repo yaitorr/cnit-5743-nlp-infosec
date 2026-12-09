@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-09T19:41:28Z'
-updated_date: '2026-12-09T20:08:20Z'
+updated_date: '2026-12-09T20:11:38Z'
 labels:
   - d1
   - track-both
@@ -29,7 +29,7 @@ d1's pinned `prompt.encode` keeps 95 tokens of a yes/no question's `instructions
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Version 4 of the question set: for every question, d1's own encode keeps the instructions and every criterion whole, checked by a test that uses the pinned tokenizer and prompt.py and skips when the snapshot is absent
-- [ ] #2 Each question line is version 3's; each yes side keeps version 3's meaning, shortened where needed; each no side states the whole no case with version 3's exclusions as examples (Yai's choice, decision-107). Every material change is listed in the pull request for David (TASK-12 and TASK-25 owner) to review; the run does not wait for his review, and he may reopen this task
+- [x] #2 Each question line is version 3's; each yes side keeps version 3's meaning, shortened where needed; each no side states the whole no case with version 3's exclusions as examples (Yai's choice, decision-107). Every material change is listed in the pull request for David (TASK-12 and TASK-25 owner) to review; the run does not wait for his review, and he may reopen this task
 - [x] #3 A decision records how criteria reach d1 and supersedes or amends decision-62; version 4's hash is pinned (decision-64)
 - [x] #4 Per-question token counts and the per-prefix question-token total for version 4 are recorded in the task notes for TASK-36
 <!-- AC:END -->
@@ -65,6 +65,8 @@ q01 26/40/42/115; q02 21/36/39/103; q03 36/31/32/106; q04 24/24/28/83; q05 31/36
 Per prefix, all 15 questions: version 4 = 1,566 question-side tokens; version 3 as d1 read it (after its cuts) = 1,643, of which 1,283 instruction tokens (1,370 uncut). Version 3's instruction-only figure does not compare with version 4's 423, because version 4's criteria sit in the options. Each of the 15 passes also re-reads the whole state, which dominates at up to 50 messages, so version 4 costs about the same as version 3. On TASK-36's rate: 216,430 prefixes x 0.325 ms is about 0.02 h per token per prefix, not 0.06 h; TASK-36 should check which it meant.
 
 2026-12-09 - After the architectural and second alignment reviews: q07 restores "e.g." (dropping "or relationships" to fit), q08's probe now needs a following ask for a call or camera, q10's no side no longer contradicts its example; the loader also rejects d1's delimiter syntax <| in any text. q10's false option is now 32 tokens, so the per-prefix question-side total is 1,567 (not 1,566). The plan expected about 1,400; the complete no sides added tokens. AC #2 reworded at Yai's direction (close without waiting for David; he reviews in the PR and may reopen). Not done here: a content hash a run can record next to the d1 snapshot revision (architectural review) belongs to TASK-13's run record.
+
+2026-12-09 - PR opened: https://github.com/yaitorr/cnit-5743-nlp-infosec/pull/46; its description lists every changed criterion for David.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
