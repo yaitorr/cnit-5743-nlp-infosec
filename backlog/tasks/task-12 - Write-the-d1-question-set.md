@@ -1,11 +1,11 @@
 ---
 id: TASK-12
 title: Write the d1 question set
-status: In Progress
+status: Done
 assignee:
   - '@dbmn2212'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-09T03:08:49Z'
+updated_date: '2026-12-09T10:23:41Z'
 due_date: '2026-12-09'
 labels:
   - d1
@@ -61,7 +61,7 @@ d1 answers typed questions with calibrated probabilities, so the questions encod
 - [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
 - [x] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
 - [x] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
-- [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
+- [x] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -100,6 +100,8 @@ Hand-off: David (policy lead) owns this task and its framing. This task waits on
 2026-12-08: the assignee accepted all nine wording changes from the answerability review (decision-82). Question set version 3, hash pinned in tests/test_d1_questions.py; frozen for the PAN-2012 run starting 2026-12-09. Claude Code applied the changes at David's direction. Not added: a separate question on meeting somewhere non-public (would need its own question and decision).
 
 2026-12-08 (Claude Code, at Yai's direction as repo owner, before merging PR #31): ticked AC #1-#3 and DoD #1-#4 on David's behalf, with evidence. AC #1-#3: tests/test_d1_questions.py checks the versioned set, the yes/no type and criteria, the context-only and booster roles, and the trace of every question to a strategy and form (49 pass on version 3). DoD #1: ruff passes and the suite passes in environments A and B (536 passed; the only errors were missing model weights in a fresh checkout). DoD #2: questions written by hand; repo hygiene tests pass. DoD #3: no rendered output was produced. DoD #4: version 3 is pinned to its content hash (decision-64, decision-82), and TASK-13 records the version with each run. Not ticked: DoD #5 is David's attestation, so the task stays In Progress until he ticks it and marks it Done.
+
+2026-12-09: David attested DoD #5 (can explain the decisions without help) after a walkthrough of decisions 60-64 and 82 and his own wording calls. Ticked by Claude Code at David's word.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
