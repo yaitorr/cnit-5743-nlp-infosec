@@ -4,7 +4,7 @@ title: Run d1 on PAN-2012
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-09T18:52:12Z'
+updated_date: '2026-12-09T20:06:49Z'
 due_date: '2026-12-14'
 labels:
   - d1
@@ -18,6 +18,7 @@ dependencies:
   - TASK-22
   - TASK-25
   - TASK-35
+  - TASK-40
 priority: high
 type: task
 ordinal: 13000
@@ -76,4 +77,6 @@ First early-detection results for the typed-question decision model, on the same
 2026-12-09, from TASK-30 (Yai's call, written by Claude Code): report, as an aggregate, the share of positive and of negative conversations where q01 (age evidence) answers yes, from the answers the run already saves. In PAN-2012's positives the 'child' is an adult decoy, so a stated age may mark a sting log rather than a minor; this share explains the no-booster ablation's result. No separate count over chat text.
 
 2026-12-09 (Claude Code, at Yai's direction, from TASK-35's second alignment review; left to this task's owner): status of the start list of 2026-12-08. Question set version 3 is frozen and merged (decision-82); the carve-out is merged with TASK-11 (decision-103: 8,995 validation negatives); TASK-35's order (evaluation_order, realized) reaches main with TASK-35's PR; no resumable runner exists yet. Cost: TASK-35 timed question-set version 2, whose prompts are about 9% shorter than version 3's, and version 3 has not been re-timed. From TASK-35's committed counts and TASK-36's per-conversation rates (an estimate, not a measurement), the target is about 102 machine-hours, not 111, because validation has fewer flagged-slice negatives than test (17% against 25%); the floor point is reached after about 51 hours, with about half the positives scored. realized() refuses a gap, so a conversation d1 cannot score stops the run: what to do with one (retry, or a recorded skip policy) is this task's decision before the run starts.
+
+2026-12-09 (agent, at Yai's direction, from TASK-40): the run uses question-set version 4, not 3 (decision-107). Version 3 was cut by d1 (q01, q07, q08 lost their ends). Version 4 moves each question's criteria into d1's criteria field; ids, tags, roles and order are unchanged, and the alert rule applies unchanged (docs/alert-rule.md). Revisiting the overlapping-pair wording would now be version 5. Record QuestionSet.version (4) with the d1 snapshot revision.
 <!-- SECTION:NOTES:END -->

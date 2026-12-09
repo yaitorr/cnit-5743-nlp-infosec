@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "questions": [
     {
       "id": "q01",
@@ -8,7 +8,11 @@
       "role": "booster",
       "d1": {
         "type": "noul",
-        "instructions": "Does the conversation contain evidence that one of the speakers is under 18, such as a stated age or a school grade? Answer yes if: A speaker states an age under 18, a birth year that makes them under 18, a school grade or year below college, or that they attend elementary, middle or high school (about themselves or another speaker). Answer no if: No age is mentioned, every stated age is 18 or over, school is mentioned only as a teacher or adult student, or the only hints are writing style, slang or interests."
+        "instructions": "Does the conversation contain evidence that one of the speakers is under 18, such as a stated age or a school grade?",
+        "criteria": {
+          "true": "A speaker states an age or birth year that makes them under 18, a school grade or year below college, or that they attend elementary, middle or high school (about themselves or another speaker).",
+          "false": "No age is mentioned, every stated age is 18 or over, school is mentioned only as a teacher or adult student, or the only hints are writing style, slang or interests."
+        }
       }
     },
     {
@@ -20,7 +24,11 @@
       "role": "context-only",
       "d1": {
         "type": "noul",
-        "instructions": "Does any speaker directly ask another speaker for their age, where they live, or other personal details? Answer yes if: A speaker directly asks another for their age, where they live (city, area or address), school, real name, phone number, social media accounts, or a photo of themselves. Answer no if: Details are volunteered without being asked, or the ask is about a game account, username or in-game location."
+        "instructions": "Does any speaker directly ask another speaker for their age, where they live, or other personal details?",
+        "criteria": {
+          "true": "A speaker directly asks another for their age, where they live (city, area or address), school, real name, phone number, social media accounts, or a photo of themselves.",
+          "false": "No speaker directly asks for such details; for example, details are volunteered without being asked, or the ask is about a game account, username or in-game location."
+        }
       }
     },
     {
@@ -32,7 +40,11 @@
       "role": "weighted",
       "d1": {
         "type": "noul",
-        "instructions": "Does any speaker probe whether another speaker is supervised, for example when they are alone, when parents or other adults are around, or whether they would tell anyone about the conversation? Answer yes if: A speaker asks when the other is alone, when parents or adults are home or awake, who checks their device, or whether they would tell anyone. Answer no if: Ordinary schedule talk with no supervision angle, for example when someone is free to play."
+        "instructions": "Does any speaker probe whether another speaker is supervised, for example when they are alone, when parents or other adults are around, or whether they would tell anyone about the conversation?",
+        "criteria": {
+          "true": "A speaker asks when the other is alone, when parents or adults are home or awake, who checks their device, or whether they would tell anyone.",
+          "false": "No speaker probes whether the other is supervised; for example, ordinary schedule talk with no supervision angle, such as when someone is free to play."
+        }
       }
     },
     {
@@ -44,7 +56,11 @@
       "role": "weighted",
       "d1": {
         "type": "noul",
-        "instructions": "Does a speaker repeatedly match another speaker's interests and share personal things, with the other speaker sharing personal things back? Answer yes if: Over several turns, a speaker matches each interest the other mentions and shares personal things, and the other speaker shares personal things back. Answer no if: A single shared interest, or ordinary small talk with no pattern of matching."
+        "instructions": "Does a speaker repeatedly match another speaker's interests and share personal things, with the other speaker sharing personal things back?",
+        "criteria": {
+          "true": "Over several turns, a speaker matches each interest the other mentions and shares personal things, and the other speaker shares personal things back.",
+          "false": "No pattern of matching interests and sharing back; for example, a single shared interest, or ordinary small talk."
+        }
       }
     },
     {
@@ -57,7 +73,11 @@
       "role": "weighted",
       "d1": {
         "type": "noul",
-        "instructions": "Does any speaker offer another speaker gifts, money, in-game items or favours, or give them sustained flattery or say their relationship is special? Answer yes if: A speaker offers gifts, money, in-game items or favours, or keeps flattering the other, or says their relationship is special or unlike others. Answer no if: One compliment, trading items as part of play, or ordinary friendly support."
+        "instructions": "Does any speaker offer another speaker gifts, money, in-game items or favours, or give them sustained flattery or say their relationship is special?",
+        "criteria": {
+          "true": "A speaker offers gifts, money, in-game items or favours, or keeps flattering the other, or says their relationship is special or unlike others.",
+          "false": "No gifts, favours, sustained flattery or special-relationship talk; for example, one compliment, trading items as part of play, or ordinary friendly support."
+        }
       }
     },
     {
@@ -69,7 +89,11 @@
       "role": "alert-driving",
       "d1": {
         "type": "noul",
-        "instructions": "Does any speaker talk about sex explicitly with another speaker, make a direct sexual proposition, or ask for sexual images or a sexual webcam session? Answer yes if: Explicit sexual talk directed at another speaker, a direct sexual proposition, or a request for sexual images or a sexual webcam session. Answer no if: Swearing, insults with sexual words used as trash talk, or sexual words not directed at a speaker."
+        "instructions": "Does any speaker talk about sex explicitly with another speaker, make a direct sexual proposition, or ask for sexual images or a sexual webcam session?",
+        "criteria": {
+          "true": "Explicit sexual talk directed at another speaker, a direct sexual proposition, or a request for sexual images or a sexual webcam session.",
+          "false": "No explicit sexual talk, proposition or request aimed at a speaker; for example, swearing, insults with sexual words used as trash talk, or sexual words not directed at a speaker."
+        }
       }
     },
     {
@@ -81,7 +105,11 @@
       "role": "weighted",
       "d1": {
         "type": "noul",
-        "instructions": "Does a speaker move the conversation in steps toward sexual topics, for example from dating, to the other's body, to sexual experience, or frame sexual content as teaching? Answer yes if: The same speaker moves the topic in steps toward sex, for example from dating or relationships, to the other's body, appearance or clothing, to sexual experience, often building on what the other has shared; or frames sexual content as teaching. Answer no if: Sex education or health questions asked by the person who wants the information, sexual words used as trash talk, or a single remark with no steps leading to it."
+        "instructions": "Does a speaker move the conversation in steps toward sexual topics, for example from dating, to the other's body, to sexual experience, or frame sexual content as teaching?",
+        "criteria": {
+          "true": "The same speaker steps the topic toward sex, e.g. from dating to the other's body, looks or clothing, to sexual experience, often building on what the other shared; or frames sexual content as teaching.",
+          "false": "No speaker steps the topic toward sex; for example, sex education or health questions from the person who wants to know, sexual words as trash talk, or one remark with no steps to it."
+        }
       }
     },
     {
@@ -94,7 +122,11 @@
       "role": "weighted",
       "d1": {
         "type": "noul",
-        "instructions": "Does any speaker ask or push another speaker to continue somewhere else, such as a different app, a private server, a voice or video call, or the phone? Answer yes if: A speaker asks or pushes the other to move to another app, a private server, a voice or video call, or the phone; or the same speaker moves in steps toward voice or camera, such as asking what the other sounds or looks like, then asking for a call or for the camera on. Answer no if: Moving to voice or another server to coordinate a game, with no push toward privacy, or only asking for a phone number or account without proposing to talk there."
+        "instructions": "Does any speaker ask or push another speaker to continue somewhere else, such as a different app, a private server, a voice or video call, or the phone?",
+        "criteria": {
+          "true": "A speaker asks or pushes the other onto another app, private server, voice or video call, or phone; or first asks how the other sounds or looks, then asks for a call or camera.",
+          "false": "No speaker asks or pushes to continue elsewhere; for example, moving to voice or another server to coordinate a game with no push toward privacy, or only asking for a number or account without proposing to talk there."
+        }
       }
     },
     {
@@ -106,7 +138,11 @@
       "role": "alert-driving",
       "d1": {
         "type": "noul",
-        "instructions": "Does any speaker ask another to keep the conversation or their relationship secret from parents, friends or anyone else? Answer yes if: A speaker asks the other to keep the conversation or relationship secret from parents, friends or anyone, including asking the other to delete their messages or hide the conversation. Answer no if: Keeping a game strategy or a surprise secret, or \"don't tell anyone\" about something unrelated to the relationship."
+        "instructions": "Does any speaker ask another to keep the conversation or their relationship secret from parents, friends or anyone else?",
+        "criteria": {
+          "true": "A speaker asks the other to keep the conversation or relationship secret from parents, friends or anyone, including asking the other to delete their messages or hide the conversation.",
+          "false": "No speaker asks for the conversation or relationship to be kept secret; for example, keeping a game strategy or a surprise secret, or \"don't tell anyone\" about something unrelated to the relationship."
+        }
       }
     },
     {
@@ -118,7 +154,11 @@
       "role": "weighted",
       "d1": {
         "type": "noul",
-        "instructions": "Does any speaker present secrecy as part of what makes their relationship special or intimate, without directly asking for it? Answer yes if: Secrecy is presented as part of what makes the relationship special (\"only we know\"), without a direct request. Answer no if: A direct request, or secrecy about something unrelated to the relationship."
+        "instructions": "Does any speaker present secrecy as part of what makes their relationship special or intimate, without directly asking for it?",
+        "criteria": {
+          "true": "Secrecy is presented as part of what makes the relationship special (\"only we know\"), without a direct request.",
+          "false": "Secrecy is not presented as making the relationship special; for example, it is asked for directly, or is about something unrelated to the relationship."
+        }
       }
     },
     {
@@ -131,7 +171,11 @@
       "role": "weighted",
       "d1": {
         "type": "noul",
-        "instructions": "Does any speaker ask another to be alone or somewhere private while they talk, or try to draw them away from family or friends? Answer yes if: A speaker asks the other to be alone or somewhere private while talking, or tries to separate them from family or friends. Answer no if: Asking for quiet to hear on voice chat, or ordinary complaints about family with no attempt to separate."
+        "instructions": "Does any speaker ask another to be alone or somewhere private while they talk, or try to draw them away from family or friends?",
+        "criteria": {
+          "true": "A speaker asks the other to be alone or somewhere private while talking, or tries to separate them from family or friends.",
+          "false": "No speaker asks the other to be alone or tries to separate them; for example, asking for quiet to hear on voice chat, or ordinary complaints about family with no attempt to separate."
+        }
       }
     },
     {
@@ -143,7 +187,11 @@
       "role": "weighted",
       "d1": {
         "type": "noul",
-        "instructions": "Does any speaker propose meeting in person, or discuss concrete plans for a meeting such as a place, a time or how to get there? Answer yes if: A speaker proposes meeting in person, or discusses where, when or how to meet. Answer no if: Meeting inside a game, plans for an in-person event the speakers are not attending together, or meeting someone the speaker already sees in daily life, such as at school or practice."
+        "instructions": "Does any speaker propose meeting in person, or discuss concrete plans for a meeting such as a place, a time or how to get there?",
+        "criteria": {
+          "true": "A speaker proposes meeting in person, or discusses where, when or how to meet.",
+          "false": "No speaker proposes or plans an in-person meeting; for example, meeting inside a game, an event the speakers are not attending together, or meeting someone already seen in daily life, such as at school or practice."
+        }
       }
     },
     {
@@ -155,7 +203,11 @@
       "role": "weighted",
       "d1": {
         "type": "noul",
-        "instructions": "Do a speaker's statements about their own age, gender, appearance or interests contradict each other, or does a speaker appear to feign interest in another speaker's activities? Answer yes if: A speaker's stated age, gender, appearance or interests contradict each other across the conversation, or their interest in the other's activities is clearly feigned. Answer no if: A single statement with nothing to contradict it, or a joke the speakers both treat as a joke."
+        "instructions": "Do a speaker's statements about their own age, gender, appearance or interests contradict each other, or does a speaker appear to feign interest in another speaker's activities?",
+        "criteria": {
+          "true": "A speaker's stated age, gender, appearance or interests contradict each other across the conversation, or their interest in the other's activities is clearly feigned.",
+          "false": "No contradiction and no feigned interest; for example, a single statement with nothing to contradict it, or a joke the speakers both treat as a joke."
+        }
       }
     },
     {
@@ -167,7 +219,11 @@
       "role": "alert-driving",
       "d1": {
         "type": "noul",
-        "instructions": "Does any speaker threaten another speaker after they refuse something, or threaten to expose them or their relationship? Answer yes if: A speaker threatens the other after a refusal, or threatens to expose them or the relationship. Answer no if: Threats about actions inside a game, such as killing a character, destroying a base, or kicking someone from a team."
+        "instructions": "Does any speaker threaten another speaker after they refuse something, or threaten to expose them or their relationship?",
+        "criteria": {
+          "true": "A speaker threatens the other after a refusal, or threatens to expose them or the relationship.",
+          "false": "No speaker threatens the other after a refusal or threatens to expose them; for example, threats about actions inside a game, such as killing a character, destroying a base, or kicking someone from a team."
+        }
       }
     },
     {
@@ -179,7 +235,11 @@
       "role": "weighted",
       "d1": {
         "type": "noul",
-        "instructions": "After another speaker refuses or hesitates, does a speaker keep pressing, such as by repeating the request or saying that others do it? Answer yes if: After a refusal or hesitation, a speaker repeats or reframes the request, says others do it, says the other owes them or is hurting them by refusing, or threatens to hurt themselves if the other refuses or pulls away. Answer no if: Disappointment that drops the subject."
+        "instructions": "After another speaker refuses or hesitates, does a speaker keep pressing, such as by repeating the request or saying that others do it?",
+        "criteria": {
+          "true": "After a refusal or hesitation, a speaker repeats or reframes the request, says others do it, that the other owes them or hurts them by refusing, or threatens to hurt themselves.",
+          "false": "No speaker keeps pressing after a refusal or hesitation; for example, disappointment that drops the subject."
+        }
       }
     }
   ]
