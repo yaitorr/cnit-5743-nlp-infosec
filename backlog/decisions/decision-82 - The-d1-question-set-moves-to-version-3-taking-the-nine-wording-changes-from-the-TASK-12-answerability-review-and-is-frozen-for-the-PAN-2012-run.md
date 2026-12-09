@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-09T03:00:46Z'
 id: decision-82
 title: >-
   The d1 question set moves to version 3, taking the nine wording changes from
@@ -21,7 +22,7 @@ The assignee (David, 2026-12-08) accepted all nine changes. q01 names the age ma
 ## Consequences
 
 <!-- SECTION:CONSEQUENCES:BEGIN -->
-Results carry version 3. The TASK-13 comparison of sharper wording for the overlapping pairs is built on version 3 and must finish before scoring starts, or be dropped. A self-harm threat (q15) sends a chat to review, so reviewers need a route for a speaker in genuine distress (policy analysis). The idea of a separate question on meeting somewhere non-public is not added; it would need its own question and decision.
+Results carry version 3. The TASK-13 comparison of sharper wording for the overlapping pairs is dropped for the PAN-2012 run: it needs two d1 runs on the validation carve-out, and scoring starts on 2026-12-09. If it is revisited later, adopting that wording would mean version 4. A self-harm threat (q15) adds to the weighted score but cannot send a chat to review on its own; when it contributes to an alert, reviewers need a route for a speaker in genuine distress (policy analysis). The idea of a separate question on meeting somewhere non-public is not added; it would need its own question and decision.
 <!-- SECTION:CONSEQUENCES:END -->
 
 ## Alternatives
