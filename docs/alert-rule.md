@@ -45,11 +45,10 @@ file, and q13 keeps its taxonomy role (weighted) in the question file while its 
 question set stays at version 3.
 
 **q13 at weight 0 ([decision-68]).** q13 asks whether a speaker's stated age or interests contradict each other, or
-interest looks feigned. d1 sees only the prefix, so a contradiction can surface only late,
-and "feigned" is a judgment even with the whole chat, so a 600M model is unlikely to answer it reliably. The
-question stays but is out of the score ([decision-68]): its answer is shown to the reviewer as context, since
-near-peer posing under age bands shows up this way (docs/policy-analysis.md, section 4), but it cannot raise or
-lower an alert.
+interest looks feigned. d1 sees only the prefix, so a contradiction can surface only late, and "feigned" is a judgment
+even with the whole chat, so a 600M model is unlikely to answer it reliably. The question stays but is out of the
+score ([decision-68]): its answer is shown to the reviewer as context, since near-peer posing under age bands shows up
+this way ([policy analysis, section 4](policy-analysis.md#4-age-assurance)), but it cannot raise or lower an alert.
 
 ### Why this shape ([decision-65])
 
@@ -115,10 +114,10 @@ after test results are seen.
 2. **No age booster:** `c = 1`, so age changes nothing.
 3. **Media progression raised ([decision-83]):** q08 (GS-05) at weight 0.3 instead of 0.1. Since January 2026 Roblox
    limits chat to nearby age bands, so a groomer has to pass as a near-peer or move the child to another app, which
-   may make media progression a stronger signal than this rule assumes (docs/policy-analysis.md, section 4). PAN-2012
-   predates age bands, so this ablation shows the cost of the higher weight on our data, not its benefit on today's
-   platforms. The low weight is listed as a limitation below. If the ablation helps, that is a finding and a question
-   for a later version, as with the first ablation.
+   may make media progression a stronger signal than this rule assumes ([policy analysis, section
+   4](policy-analysis.md#4-age-assurance)). PAN-2012 predates age bands, so this ablation shows the cost of the higher
+   weight on our data, not its benefit on today's platforms. The low weight is listed as a limitation below. If the
+   ablation helps, that is a finding and a question for a later version, as with the first ablation.
 
 These are sensitivity checks on three hand-set choices, not a search over weights.
 
