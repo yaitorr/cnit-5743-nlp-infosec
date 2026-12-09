@@ -4,7 +4,7 @@ title: Schedule d1's machine time up to the 2026-12-14 cut-off
 status: To Do
 assignee: []
 created_date: '2026-12-08T15:09:27Z'
-updated_date: '2026-12-09T18:52:12Z'
+updated_date: '2026-12-09T19:43:30Z'
 due_date: '2026-12-09'
 labels:
   - d1
@@ -64,4 +64,44 @@ d1 runs on one Apple-silicon machine (MPS float16, decision-20) and every d1 job
 TASK-12, TASK-25 and TASK-11 get their dates in their own PRs, from their owners.
 
 2026-12-09 (Claude Code, at Yai's direction, from TASK-35's second alignment review; left to this task's owner): the floor point in decision-77's merged order is where both negative groups reach 3,650. Positives advance at the same share, so a run stopped there has 1,868 of the 3,737 positives (results/pan2012_eval_subset_counts.json), and recall is known to within 2.3 points rather than 1.6. Yai keeps this reading. The 73-hour floor figure assumed every positive; with TASK-36's per-conversation rates the floor point takes about 51 hours and the target about 102 (estimates, question-set version 2, which version 3 has not re-timed).
+
+2026-12-09 (Claude Code, at Yai's direction): cost of every planned d1 job (AC #1). Yai accepted estimating from TASK-35's timing without re-timing on MPS. d1 runs the latest question set; TASK-35 timed version 2, and version 3 is the latest on main. Both have 15 questions. Per-conversation rates are TASK-35's (68 s per flagged-slice negative, 2.5 s per other negative, 36 h for all test positives, 50-message cap), applied to results/pan2012_eval_subset_counts.json. Each extra question token per prefix costs 0.325 ms per prefix, about 0.06 h over the target's 216,430 prefixes.
+
+| Job | Version 2 timing (h) | Latest set (h, estimate) | Waits for |
+|---|---:|---:|---|
+| TASK-13 test positives (3,737) | 36.0 | 36.6 to 37.1 | the question set that will run, the runner (TASK-13 AC #4) |
+| TASK-13 test negatives (7,300; 1,841 in the slice) | 38.6 | 39.2 to 39.8 | same |
+| TASK-13 validation negatives (7,300; 1,224 in the slice) | 27.3 | 27.8 to 28.3 | same |
+| TASK-13 at the target | 101.9 | 103.5 to 105.2 | |
+| TASK-13 at the floor point (3,650 per negative group, 1,868 positives) | 50.7 | 51.5 to 52.4 | |
+| TASK-15, d1 on CONDA | 24 (fixed budget) | 24 | TASK-13 stops; CONDA loader, salt and Sentinel threshold choice (TASK-15 notes) |
+| TASK-25 alert-alone check, one weight revision, three ablations | 0 | 0 | saved validation answers; before any test result is read |
+| TASK-12 pair-wording check | 0, dropped for this run (TASK-13 notes, 2026-12-08) | about 7 if revived later (4 of 15 questions on validation negatives) | validation positives too, which the subset does not score |
+
+The range in the latest-set column: the lower end is version 3 as d1 actually reads it (1,283 instruction tokens per prefix, against 1,200 for version 2). d1's prompt.py cuts a yes/no question's instructions to 95 tokens, which in version 3 drops the end of q01, q07 and q08. The upper end is version 3 with no text cut (1,370 tokens). Yai decided nothing may be cut; a separate task fits the question set to d1's prompt format (version 4), and the upper end is the working figure until its token count is known. Measured with d1's own encode and tokenizer on the question file only, no chat.
+
+2026-12-09 (Claude Code, at Yai's direction): run order and calendar (AC #2), accepted by Yai. Times are EST. The PAN-2012 run stops by the clock at 00:00 on Monday 2026-12-14, the start of report writing. Costs use the upper estimate (about 105 h at the target, 52 h at the floor point) until version 4's token count is known.
+
+TASK-13 had not started as of 2026-12-09 14:38, and the resumable runner and question-set version 4 do not exist yet, so decision-77's target is out of reach. Each hour of delay costs about 1% of the target (each group's done part is a random sample of its hash order, so cost grows in step with the share done). Where the run lands, by start time:
+
+| d1 starts | Hours to the stop | Share of target | Negatives per group | Positives | 95% half-width at 5% FPR |
+|---|---:|---:|---:|---:|---:|
+| Thu 12-10 09:00 | 87 | 83% | about 6,040 | about 3,090 | 0.55 pp |
+| Thu 12-10 21:00 | 75 | 71% | about 5,200 | about 2,660 | 0.59 pp |
+| Fri 12-11 09:00 | 63 | 60% | about 4,370 | about 2,240 | 0.65 pp |
+| Fri 12-11 12:00 (hard start date) | 60 | 57% | about 4,160 | about 2,130 | 0.66 pp |
+| Fri 12-11 19:35 (floor) | 52 | 50% | 3,650 | 1,868 | 0.71 pp |
+
+Run order, ranked by what the report needs (decision-59):
+
+| # | Job | Machine slot | Waits for |
+|---|---|---|---|
+| 1 | TASK-13, d1 on PAN-2012 (validation and test negatives and test positives in decision-77's merged order) | As soon as possible, at the latest Fri 12-11 12:00, until 12-14 00:00 (clock stop) | question-set version 4 merged with David's approval; the resumable runner (TASK-13 AC #4) |
+| 2 | TASK-25 alert-alone check, the one weight revision, the three ablations | none (saved answers); Mon 12-14 morning | job 1 stopped; done before any test result is read |
+| 3 | TASK-15, d1 on CONDA | 12-14 00:00 to 12-15 00:00 (24 h, clock stop) | job 1 stopped; CONDA loader (due 12-13); CONDA salt decision; Sentinel threshold choice (TASK-15 notes) |
+| - | TASK-12 pair-wording check | not scheduled | dropped for this run; version 4 does not revive it |
+
+Yai's choices: (1) the cut-off is 00:00 EST at the start of 12-14; (2) the hard start date is Fri 12-11 12:00, about 7 hours before the floor's last start, kept as margin for crashes and restarts; (3) the runner takes a stop time, so the PAN-2012 run ends by itself at 00:00 and the CONDA run is queued right behind it. Choice 3 is asked of TASK-13's runner, not built here.
+
+Not costed here: Sentinel on CONDA (TASK-15) uses the same Mac. It is not a d1 job, so it is outside AC #1, but it competes for the machine; suggested slot: the morning of 12-13, while d1 is running. Critical path: version 4 approved by David and the runner merged, both by Thursday 12-10 for the 83% row.
 <!-- SECTION:NOTES:END -->
