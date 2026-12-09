@@ -7,7 +7,7 @@ the machine has (decision-96):
     HF_HUB_OFFLINE=1 UV_PROJECT_ENVIRONMENT=.venv-sentinel uv run python \\
         scripts/run_sentinel_pan2012.py index
 
-* ``index``: carve out validation (decisions 72, 80, 82), drop leaked chats (decisions 73, 81),
+* ``index``: carve out validation (decisions 72, 80, 103), drop leaked chats (decisions 73, 81),
   build the index from train predators' messages against every distinct benign text (decisions 71,
   82), and save it under ``artifacts/``.
 * ``probe``: time scoring on a hash-ordered sample of validation, once conversation by

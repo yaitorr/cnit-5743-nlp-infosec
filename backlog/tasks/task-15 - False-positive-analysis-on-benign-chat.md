@@ -4,7 +4,7 @@ title: False-positive analysis on benign chat
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-07T11:10:11Z'
+updated_date: '2026-12-09T03:49:01Z'
 labels:
   - bias
   - experiment
@@ -57,4 +57,14 @@ Input from TASK-2 (see docs/pan2012-structure.md). Check whether detectors rely 
 Input from TASK-3 (see docs/dataset-interface.md, scripts/probe_mojibake.py): encoding damage (mojibake) occurs ONLY in negative conversations. ftfy.badness.is_bad flags 0 of 78,824 train and 0 of 125,259 test positive messages, versus 3,519 of 821,807 train (0.43%) and 7,595 of 1,927,069 test (0.39%) negative messages; 1.85% of train and 1.94% of test negative conversations contain one. A detector could use it as a source shortcut. Suggested here: add a CLEANER ABLATION to the shortcut analysis (default cleaner vs an ftfy-based cleaner doing encoding repair only, with quote and normalisation fixes off), reporting the change in false-positive rate and in first-flag position on the affected conversations and on the rest. The loader takes the cleaner as a constructor argument (Pan2012(root, clean=...)), so no loader change is needed. Note ftfy is not a project dependency (probe runs via uv run --with ftfy); adding it for the ablation is a decision for this task. The default cleaner is otherwise minimal: it decodes only entities ending in ';', collapses whitespace, and leaves case and punctuation alone.
 
 2026-12-07 (from TASK-10's alignment review, agreed with Yai): CONDA needs a loader implementing the DatasetLoader protocol (decision-1, docs/dataset-interface.md) before criterion #2, and no other task covers it, so it belongs here. CONDA has no positives, so use flag_rate_by_k rather than detection_curve (which refuses an empty class, decision-51), at a threshold fixed on PAN-2012 held-out negatives (decision-48; validation for Sentinel, decision-58). Report PAN-2012 rates on the full split and on the flagged slice (decision-56).
+
+2026-12-07, from TASK-12 (David's choice, written by Claude Code): d1 questions q08, q13 and q14 tell d1 to answer no for game coordination, in-game threats, trash talk or jokes both speakers treat as play. These exclusions should cut false alarms on gamer chats, but offenders also use games as cover. Check both ways: how many benign gaming chats are still flagged, and whether positives in a gaming context are missed because of the exclusions.
+
+2026-12-07, from TASK-25 (David's choice, written by Claude Code): report false-positive rates by chat length. The d1 alert rule (docs/alert-rule.md) is a sum over 15 answers, and d1 rarely answers exactly 0, so long harmless chats might drift up toward a threshold. Aggregate rates per length bin only, committed under the usual rules (decision-40).
+
+2026-12-09 (Claude Code, at Yai's direction), correcting the 2026-12-07 note from TASK-25: the alert score has a fixed set of terms, so a long chat's score does not grow with its length. The length risk is the number of prefixes: the harness flags the first prefix that reaches a threshold, so a long harmless chat has more chances for one noisy set of answers to cross it (docs/alert-rule.md, 'Background score and long chats'). Reporting false-positive rates by chat length still answers it.
+
+2026-12-09 (Claude Code, at Yai's direction), correcting the 2026-12-07 note from TASK-12: in question-set version 3 (decision-82) q14 no longer excludes trash talk both speakers treat as play; it excludes named in-game actions (killing a character, destroying a base, kicking someone from a team). The game exclusions to check are now q02 (game account or in-game location), q08 (voice or a server to coordinate a game), q12 (meeting inside a game) and q14 (in-game threats); q06 and q07 exclude sexual words used as trash talk, and q13 excludes a joke both treat as a joke.
+
+2026-12-09, from TASK-30 (Yai's call, written by Claude Code): no exactly-two-author slice is added to decision-56's grid; a third slice would touch every run's sweep files days before work stops on 2026-12-14. Instead, report false-positive rates broken down by author count (one, two, three or more) as aggregates, beside decision-56's slices, to show whether a detector leans on author count as a shortcut (50.5% of positives have exactly two authors against 68.7% of negatives). The flagged slice keeps two or more authors, so it stays close to, not the same as, Vogt's PANC.
 <!-- SECTION:NOTES:END -->

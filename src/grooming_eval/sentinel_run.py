@@ -85,8 +85,8 @@ DTYPE = "float32"
 """Sentinel's own precision. On MPS, float16 moves log ratios about 700 times more between batch
 sizes (``results/sentinel_noise_floor.json``), so the faster device never brings a lower one."""
 TOP_K = DEFAULT_TOP_K  # Sentinel's default (decision-76)
-NEG_TO_POS_RATIO: float | None = None  # every distinct benign text in the index (decision-82)
-SEED = 0  # recorded; has no effect while NEG_TO_POS_RATIO is None (decision-82)
+NEG_TO_POS_RATIO: float | None = None  # every distinct benign text in the index (decision-103)
+SEED = 0  # recorded; has no effect while NEG_TO_POS_RATIO is None (decision-103)
 SCORER_OPTIONS = MappingProxyType({"top_k": TOP_K, **UNCLIPPED})
 """How every message is scored for the cache: log ratios, unclipped (decision-74)."""
 NEAR_TOLERANCE_MULTIPLE = 10  # near_tolerance = 10 x noise_floor (decision-35)
@@ -243,7 +243,7 @@ def build_index(
     the repo-relative one (decision-10), which names no user and moves with the checkout.
 
     Raises ``ValueError`` for a ``neg_to_pos_ratio`` other than ``None``: Sentinel would downsample
-    before encoding, so the recorded sizes would not be the index's (decision-82 keeps every text).
+    before encoding, so the recorded sizes would not be the index's (decision-103 keeps every text).
     """
     from sentinel.sentinel_local_index import SentinelLocalIndex
 

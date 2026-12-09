@@ -1,6 +1,6 @@
 # Early-detection harness
 
-Design record for TASK-9. Synthetic text only: no message text, author id or conversation id from a
+Design record for [TASK-9]. Synthetic text only: no message text, author id or conversation id from a
 dataset appears here. Code: `src/grooming_eval/harness.py` (the harness), `src/grooming_eval/detectors/`
 (`base.py` contract, `sentinel.py`, `d1.py`). Tests: `tests/test_harness.py`, `tests/test_sentinel_detector.py`,
 `tests/test_d1_detector.py`, with the shared checks in `tests/detector_contract.py`.
@@ -10,8 +10,8 @@ dataset appears here. Code: `src/grooming_eval/harness.py` (the harness), `src/g
 How many messages into a conversation does each detector first flag it? For each conversation the harness
 returns the index of the first message at which the detector's score reaches a threshold, or none.
 Positions are `Message.index` values, so "flagged at 7" means "after seven non-empty messages"
-(decision-3). The threshold itself is chosen later, on a validation carve-out of train (TASK-11, TASK-13,
-decision-58).
+([decision-3]). The threshold itself is chosen later, on a validation carve-out of train ([TASK-11], [TASK-13],
+[decision-58]).
 
 ## The interface
 
@@ -20,10 +20,10 @@ entry `i - 1` is the score after messages `1..i`, higher meaning more suspicious
 `DatasetLoader`, so wrappers need not import it. A detector receives the messages, never the `Conversation`,
 so it cannot read the label, the split or the annotators' `suspicious` set.
 
-All prefixes are scored at once rather than one call per prefix (decision-33), for three reasons:
+All prefixes are scored at once rather than one call per prefix ([decision-33]), for three reasons:
 
 - **The threshold is not known when scoring.** It is set at a fixed false-positive rate from the scores
-  themselves, and TASK-10 and TASK-17 look at several thresholds. Stored scores can be thresholded any
+  themselves, and [TASK-10] and [TASK-17] look at several thresholds. Stored scores can be thresholded any
   number of times without running a model again.
 - **Cost.** A Sentinel score of one message does not depend on the others, so each message is encoded
   once. Called once per prefix, a conversation of 1,166 messages (the longest in PAN-2012, counted
@@ -50,7 +50,7 @@ by running every detector (below), not a property of the types.
 
 The record keeps the split so that a threshold can be checked to come from held-out conversations
 (train conversations scored against an index built from train score too high), and
-`has_multiple_authors` for TASK-10's slices; the message count is `len(scores)`.
+`has_multiple_authors` for [TASK-10]'s slices; the message count is `len(scores)`.
 
 "At or above" is a convention; what matters is that a threshold is chosen and applied with the same rule.
 NaN is refused everywhere because it compares false with every threshold, so "could not score" would
@@ -74,7 +74,7 @@ Both are tested against fakes that break them on purpose (`tests/fakes.py`).
 ## Sentinel
 
 `skewness_detector(index)` is Sentinel's default aggregator; `top_k_mean_detector(index, k=3)` is the
-sensitivity configuration TASK-11 runs because skewness returns 0.0 below 10 messages, and half of the
+sensitivity configuration [TASK-11] runs because skewness returns 0.0 below 10 messages, and half of the
 PAN-2012 positives have fewer than 6 (`docs/pan2012-structure.md`).
 
 ### Every position counts
@@ -83,7 +83,7 @@ Sentinel keys its per-message scores by text, so repeated messages ("ok", "lol")
 its own aggregate. That looks like a side effect of the data structure, not a design choice: Sentinel
 aggregates a user's recent batch and does not measure latency. The wrapper scores each distinct text
 once, puts the score back at every position the text occurs, and calls Sentinel's own aggregator on that
-list for every prefix (decision-34). On a 12-message synthetic conversation with 5 distinct texts and one
+list for every prefix ([decision-34]). On a 12-message synthetic conversation with 5 distinct texts and one
 cooking message at position 3:
 
 | Aggregate | Scores | Flags at |
@@ -113,7 +113,7 @@ Sentinel logs every text it scores at DEBUG, so a run with DEBUG logging on woul
 logs. The wrapper raises Sentinel's index logger to INFO, unless `GROOMING_SHOW_CHAT=1`, the project's
 one opt-out for a person inspecting in their own terminal. That variable is read only through
 `grooming_eval.show_chat`, which also governs pytest's comparison redaction, and a test fails if
-anything reads it directly (decision-37, superseding decision-7). Coding agents never set it.
+anything reads it directly ([decision-37], superseding [decision-7]). Coding agents never set it.
 
 It stays one switch rather than one per source or per caller: matching on the calling module would
 match pytest's hook rather than a test, and Sentinel's module rather than the wrapper, and a refactor
@@ -123,16 +123,16 @@ leaves Sentinel's logger alone, and Python's logger hierarchy turns on DEBUG for
 ### Batch noise
 
 A message's score moves with the batch it is encoded in. Scored alone, a prefix differs from the same
-prefix inside the full run by up to 2.3e-7 (measured 2026-12-05, environments A and B), below TASK-7's
+prefix inside the full run by up to 2.3e-7 (measured 2026-12-05, environments A and B), below [TASK-7]'s
 noise floor (4.381e-7). The look-ahead check allows gate 1a's limit, 10 × the noise floor (4.38e-6), read
-from `results/sentinel_noise_floor.json` (decision-35). A flag within that distance of the threshold is
-decided by noise; TASK-11 should count how many are.
+from `results/sentinel_noise_floor.json` ([decision-35]). A flag within that distance of the threshold is
+decided by noise; [TASK-11] should count how many are.
 
 ## d1
 
 `D1Detector(model, questions=..., combine=..., render=..., name=...)` asks the questions over every
-prefix in batches. The questions belong to TASK-12 and the rule combining their answers into one score
-to TASK-13, so neither has a default. `render` turns a prefix into d1's state; `transcript` renders one
+prefix in batches. The questions belong to [TASK-12] and the rule combining their answers into one score
+to [TASK-13], so neither has a default. `render` turns a prefix into d1's state; `transcript` renders one
 line per message as `Speaker k: text`, numbering speakers by first appearance, so who said what survives
 without passing the dataset's opaque author ids.
 
@@ -152,18 +152,18 @@ d1 judges the state as a whole: it flips once cooking lines are at least as many
 one cooking line among weather lines is diluted. Asking whether the conversation "mentions" cooking did
 not change this. If it carries over to grooming, one alarming message in a long harmless chat may score
 low. Several questions do not fix this by themselves, since each reads the same state; a window (below)
-or questions about the latest messages might. TASK-12 and TASK-13 should design for it.
+or questions about the latest messages might. [TASK-12] and [TASK-13] should design for it.
 
 ### Window and length check
 
 - **`window`**: the state after message n holds only the last `window` messages. The default, `None`, is
   the whole prefix, the same context Sentinel aggregates over. A window keeps states short, makes cost
-  linear in conversation length instead of quadratic, and limits dilution. Choosing it is TASK-13's.
+  linear in conversation length instead of quadratic, and limits dilution. Choosing it is [TASK-13]'s.
 - **`max_state_tokens`** (default 15,360): d1 cuts a state longer than its 16,384-position context on the
   right, which in a chat silently removes the newest messages. Before any model call, the wrapper counts
   every state's tokens with d1's own tokenizer and raises if one is over the limit. 1,024 positions are
   left for the question: a yes/no question takes under 200 and a 10-level score under 600, but a choice
-  question with about 40 options or more could need more, so TASK-12's questions should be checked
+  question with about 40 options or more could need more, so [TASK-12]'s questions should be checked
   (a test compares the wrapper's count with what d1 reports reading). `None` turns the check off.
 
 With a window, `transcript` numbers speakers afresh in each state, so "Speaker 1" can be a different
@@ -207,14 +207,32 @@ The real-model tests need the pinned encoder and d1 snapshot (`scripts/fetch_enc
 - The d1 length check counts the state as d1 serialises it but before d1's escaping of `<|name|>`, which
   can change a count by a few tokens, inside the 1,024 positions kept for the question. It mirrors code
   in the d1 snapshot, so it must be re-checked when the pin moves.
-- Neither wrapper is run on PAN-2012 here: that is TASK-11 and TASK-13.
+- Neither wrapper is run on PAN-2012 here: that is [TASK-11] and [TASK-13].
 
 ## Decisions
 
 | Decision | Summary |
 |---|---|
-| decision-33 | Detectors score every prefix at once and must not look ahead |
-| decision-34 | Sentinel aggregates over every message so far, and every position counts |
-| decision-35 | The look-ahead check tolerates Sentinel's batch noise up to gate 1a's limit |
-| decision-36 | d1: `transcript` as the suggested render, whole-prefix default with an optional window, and a length check before any model call |
-| decision-37 | `GROOMING_SHOW_CHAT` is one switch, read only through `grooming_eval.show_chat`; it also governs Sentinel's text log |
+| [decision-33] | Detectors score every prefix at once and must not look ahead |
+| [decision-34] | Sentinel aggregates over every message so far, and every position counts |
+| [decision-35] | The look-ahead check tolerates Sentinel's batch noise up to gate 1a's limit |
+| [decision-36] | d1: `transcript` as the suggested render, whole-prefix default with an optional window, and a length check before any model call |
+| [decision-37] | `GROOMING_SHOW_CHAT` is one switch, read only through `grooming_eval.show_chat`; it also governs Sentinel's text log |
+
+<!-- Backlog links, generated by scripts/link_backlog_refs.py: rerun it, do not edit. -->
+
+[decision-3]: <../backlog/decisions/decision-3 - Position-is-counted-in-non-empty-messages-the-loader-drops-blanks-and-keeps-the-source-line.md>
+[decision-7]: <../backlog/decisions/decision-7 - Real-chat-text-never-reaches-test-output-the-redaction-opt-out-is-for-people-only.md>
+[decision-33]: <../backlog/decisions/decision-33 - Detectors-return-a-score-for-every-prefix-of-a-conversation-at-once-and-must-not-look-ahead.md>
+[decision-34]: <../backlog/decisions/decision-34 - Sentinel-aggregates-over-every-message-so-far-and-every-message-position-counts.md>
+[decision-35]: <../backlog/decisions/decision-35 - The-no-look-ahead-check-tolerates-Sentinels-batch-noise-up-to-gate-1as-limit-10-x-noise_floor.md>
+[decision-36]: <../backlog/decisions/decision-36 - The-d1-wrapper-suggests-a-speaker-numbered-transcript-defaults-to-the-whole-prefix-with-an-optional-window-and-checks-state-length-before-any-model-call.md>
+[decision-37]: <../backlog/decisions/decision-37 - GROOMING_SHOW_CHAT-is-one-switch-read-only-through-grooming_eval.show_chat-and-governs-every-place-that-withholds-chat-text-by-default.md>
+[decision-58]: <../backlog/decisions/decision-58 - Train-test-separation-is-structural-validation-is-its-own-split-tag-TASK-11-builds-the-carve-out-and-every-detectors-threshold-comes-from-it.md>
+[TASK-7]: <../backlog/tasks/task-7 - Measure-Sentinel-noise-floor-in-environment-A.md>
+[TASK-9]: <../backlog/tasks/task-9 - Build-the-early-detection-harness.md>
+[TASK-10]: <../backlog/tasks/task-10 - Implement-latency-weighted-F1-and-early-detection-curves.md>
+[TASK-11]: <../backlog/tasks/task-11 - Run-Sentinel-on-PAN-2012.md>
+[TASK-12]: <../backlog/tasks/task-12 - Write-the-d1-question-set.md>
+[TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
+[TASK-17]: <../backlog/tasks/task-17 - Calibration-and-review-threshold-analysis.md>

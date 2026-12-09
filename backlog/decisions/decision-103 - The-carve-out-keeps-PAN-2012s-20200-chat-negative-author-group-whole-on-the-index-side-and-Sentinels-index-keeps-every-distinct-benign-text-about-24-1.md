@@ -1,14 +1,16 @@
 ---
-id: decision-82
+id: decision-103
 title: >-
   The carve-out keeps PAN-2012's 20,200-chat negative author group whole on the
   index side, and Sentinel's index keeps every distinct benign text (about 24:1)
-date: '2026-12-08T20:44:23Z'
+date: '2026-12-09T17:41:04Z'
 status: accepted
 ---
 ## Context
 
 <!-- SECTION:CONTEXT:BEGIN -->
+Recorded on 2026-12-08, before any scoring, as decision-82; renumbered on 2026-12-09 because main's decision-82 (the d1 question set) took that number on another branch. Content unchanged.
+
 Aggregate counts on PAN-2012 before any scoring (2026-12-08). Train has 44,050 author groups, 43,882 of them a single chat. One negative group holds 20,200 chats (31% of train negatives) and 12,301 authors, joined transitively; its busiest author is in 3,868 chats. Groups go to one side whole (decision-80), and this one fell on the index side, so validation holds 8,995 negatives (13.9% of train negatives, not 20%) and 535 positives. Test shares authors with train less rarely than assumed: 2 of 254 predators, but 31.7% of test negatives and 17.4% of test positives share an author with the index side; validation shares none. The index's harmful side holds 21,086 distinct texts and its benign side 509,632, so keeping every benign text gives about 24:1. decision-71 left neg_to_pos_ratio and the seed to be fixed from aggregate counts, never from scores.
 <!-- SECTION:CONTEXT:END -->
 

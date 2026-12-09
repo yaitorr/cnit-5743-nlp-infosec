@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-09T17:20:19Z'
+updated_date: '2026-12-09T17:41:15Z'
 labels:
   - sentinel
   - experiment
@@ -48,9 +48,6 @@ documentation:
     backlog/decisions/decision-81 -
     Leakage-counts-short-chats-only-as-exact-repeats-the-near-threshold-tolerance-is-set-per-configuration-the-sweeps-meta-is-typed-and-a-cache-is-read-only-under-its-expected-provenance.md
   - >-
-    backlog/decisions/decision-82 -
-    The-carve-out-keeps-PAN-2012s-20200-chat-negative-author-group-whole-on-the-index-side-and-Sentinels-index-keeps-every-distinct-benign-text-about-24-1.md
-  - >-
     backlog/decisions/decision-97 -
     For-clipped-Sentinel-scores-a-flag-counts-as-near-the-threshold-when-a-log-ratio-sits-within-tolerance-of-the-clipping-cut-off-or-when-one-is-above-the-cut-off-and-the-highest-score-is-within-tolerance-of-the-threshold.md
   - >-
@@ -65,6 +62,9 @@ documentation:
   - >-
     backlog/decisions/decision-96 -
     TASK-11-encodes-on-the-fastest-device-the-machine-has-in-float32-and-records-which.md
+  - >-
+    backlog/decisions/decision-103 -
+    The-carve-out-keeps-PAN-2012s-20200-chat-negative-author-group-whole-on-the-index-side-and-Sentinels-index-keeps-every-distinct-benign-text-about-24-1.md
 priority: high
 type: task
 ordinal: 11000

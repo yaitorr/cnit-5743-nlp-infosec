@@ -1,14 +1,14 @@
 # Dataset loader interface
 
-Design record for TASK-3. Aggregate facts only: no message text, author id or conversation id appears here.
+Design record for [TASK-3]. Aggregate facts only: no message text, author id or conversation id appears here.
 Code: `src/grooming_eval/data/` (`base.py` contract, `cleaning.py`, `pan2012.py`). Corpus facts behind the
 decisions: [pan2012-structure.md](pan2012-structure.md).
 
 ## Why one interface
 
-The harness (TASK-9), the metrics (TASK-10) and the detectors read conversations through one contract, so
-PANC (TASK-14) and CONDA can be added by writing a loader, with no change to experiments. The contract
-encodes what TASK-2 established about PAN-2012 and nothing more.
+The harness ([TASK-9]), the metrics ([TASK-10]) and the detectors read conversations through one contract, so
+PANC ([TASK-14]) and CONDA can be added by writing a loader, with no change to experiments. The contract
+encodes what [TASK-2] established about PAN-2012 and nothing more.
 
 ## The contract
 
@@ -19,7 +19,7 @@ code.
 | Field | Meaning |
 |---|---|
 | `Conversation.id` | The dataset's own id, unique within the dataset |
-| `Conversation.split` | `TRAIN` or `TEST` from a loader; `VALIDATION` only after the TASK-11 carve-out (decision-58) |
+| `Conversation.split` | `TRAIN` or `TEST` from a loader; `VALIDATION` only after the [TASK-11] carve-out ([decision-58]) |
 | `Conversation.messages` | Tuple of non-empty messages, ordered by source position |
 | `Conversation.label` | Positive (contains a problem-1 predator author) or not |
 | `Conversation.suspicious` | Message `index` values the dataset's annotators flagged; `None` if the dataset has no message labels. Means "judged suspicious", never "the rest is benign" |
@@ -37,14 +37,14 @@ error names its id) instead of skewing a metric later: indices run 1..n, source 
 | Decision | Reason |
 |---|---|
 | Split-keyed access only (`conversations(Split.TRAIN)`); no method returns both | Train/test separation is structural. `only(split, stream)` additionally raises the moment a conversation of another split appears |
-| `Split.VALIDATION` exists but loaders never emit it; a TASK-11 helper (decision-58) re-tags a carve-out of train chosen from the conversation id | A carve-out that kept the `TRAIN` tag would pass the guard that protects the index. The tag lets the guard tell the pieces apart. Detectors never see the tag |
+| `Split.VALIDATION` exists but loaders never emit it; a [TASK-11] helper ([decision-58]) re-tags a carve-out of train chosen from the conversation id | A carve-out that kept the `TRAIN` tag would pass the guard that protects the index. The tag lets the guard tell the pieces apart. Detectors never see the tag |
 | Lazy iterator per split | The test file is 394 MB and 2.06M messages. Measured: about 3.5 s for train and 8.6 s for test, under 60 MB peak |
-| Blank messages are dropped; the rest are renumbered; every conversation is kept | Position is counted in non-empty messages (TASK-2). A conversation with no messages stays, because flags are not deletions |
+| Blank messages are dropped; the rest are renumbered; every conversation is kept | Position is counted in non-empty messages ([TASK-2]). A conversation with no messages stays, because flags are not deletions |
 | `(conversation.id, message.line)` addresses the raw message | Troubleshooting must cross-reference the raw file. A gap in a conversation's `line` sequence may be a dropped blank message. Raw text is not stored alongside the cleaned text |
 | Cleaning happens in the loader, through an injected function | Sentinel and d1 read identical text by construction, and the policy can be changed or switched off (`clean=lambda text: text`) in one place |
 | Order inside the loader: clean, then drop blanks, then number | Position then means "non-empty messages" for the text the detectors see |
 | `suspicious` is a set on the conversation | "Has message labels" and "which messages" are separate facts |
-| Single-author conversations are kept | Reporting covers the full split and the flagged slice (decision-56), not a loader decision |
+| Single-author conversations are kept | Reporting covers the full split and the flagged slice ([decision-56]), not a loader decision |
 
 ### The default cleaner
 
@@ -54,7 +54,7 @@ punctuation, because both detectors are sensitive to them. Measured on PAN-2012 
 - The text was escaped twice in the source. About 8% of messages change (train 74,741 of 900,631; test 173,501
   of 2,052,328), and 82% of those changes involve entity decoding (about 7% of all messages) rather than
   whitespace alone.
-- No message and no conversation is lost to cleaning, so the TASK-2 counts hold for cleaned text.
+- No message and no conversation is lost to cleaning, so the [TASK-2] counts hold for cleaned text.
 - Python's `html.unescape` also decodes entities without a semicolon (`&not`, `&para`), which damaged 106 train
   and 284 test messages (about 0.01%), and turns an unknown name such as `&notit;` into `¬it;`. The cleaner
   decodes a named entity only when the whole name is a real one.
@@ -75,7 +75,7 @@ dependency; ftfy 6.3.1, counts only):
 - **Mojibake occurs only in negative conversations.** That is consistent with the sources differing (positives
   come from one chat-log site, negatives mostly from Omegle and IRC; see `pan2012-structure.md`). A detector
   could learn "garbled characters mean benign" without reading any grooming content, so this belongs with
-  TASK-15's question of whether detectors rely on shortcuts.
+  [TASK-15]'s question of whether detectors rely on shortcuts.
 - After our cleaner, ftfy would still change about 0.4% of sampled messages (727 of 183,136 train, 1,483 of
   412,024 test; every 5th conversation). About 60% of those are encoding repairs. The rest is mostly
   `uncurl_quotes`, which changes punctuation we deliberately leave alone, plus small counts of Unicode
@@ -89,7 +89,7 @@ dependency; ftfy 6.3.1, counts only):
 ### Facts the loader reproduces
 
 Checked locally against `results/pan2012_structure.json` (the check skips when the data is absent):
-66,927 train and 155,128 test conversations; 2,016 and 3,737 positives; kept messages equal TASK-2's message
+66,927 train and 155,128 test conversations; 2,016 and 3,737 positives; kept messages equal [TASK-2]'s message
 count minus its empty-text count; 13 train and 27 test conversations with no kept message. All 6,478 problem-2
 lines in 834 conversations land on kept messages.
 
@@ -97,9 +97,9 @@ lines in 834 conversations land on kept messages.
 
 - Build an index or fix a threshold only from `only(Split.TRAIN, ...)`, and report results only from the test
   split. This does not detect near-duplicate chats across splits, or the multi-segment relationships noted in
-  TASK-2.
+  [TASK-2].
 - Detectors should receive message text only, never `split`, `label` or `suspicious`.
-- Empty conversations (`messages == ()`) can be positive and can never be flagged; TASK-10 decides how they are
+- Empty conversations (`messages == ()`) can be positive and can never be flagged; [TASK-10] decides how they are
   counted.
 - Never print messages from real data. `repr` hides text and author. pytest's comparison diff would not, so
   `tests/conftest.py` redacts it for our record types. A person debugging locally can set
@@ -122,7 +122,7 @@ obtained, and do not assume:
 
 | Question | Why it matters |
 |---|---|
-| PANC: does a message-level label cover every message? | `suspicious=None` or a set cannot say "complete". A `labels_complete` flag would be needed, and the "about 20 grooming messages" anchor in TASK-10 relies on completeness |
+| PANC: does a message-level label cover every message? | `suspicious=None` or a set cannot say "complete". A `labels_complete` flag would be needed, and the "about 20 grooming messages" anchor in [TASK-10] relies on completeness |
 | PANC: what is a physical source position? | `line` must strictly increase. Segments merged from several chats, or merged same-author messages, may not satisfy that, and the check may need relaxing |
 | PANC and CONDA: is there an official train/test split? | If not, a deterministic split must be defined and documented. CONDA is benign-only and probably serves `TEST` only; thresholds must not be tuned on it |
 | CONDA: what are the authors? | `has_multiple_authors` may be meaningless for match chat |
@@ -144,3 +144,15 @@ Hypothesis) use two profiles set in `tests/conftest.py`: with `CI` set they are 
 reproducible and a failure can be replayed; locally they search randomly, and a failing example is saved to the
 git-ignored `.hypothesis/` and replayed next time. `data/pan2012` is a symlink to the shared copy (see
 `data/README.md`).
+
+<!-- Backlog links, generated by scripts/link_backlog_refs.py: rerun it, do not edit. -->
+
+[decision-56]: <../backlog/decisions/decision-56 - Results-are-reported-on-the-full-splits-single-author-conversations-included-and-on-the-flagged-slice.md>
+[decision-58]: <../backlog/decisions/decision-58 - Train-test-separation-is-structural-validation-is-its-own-split-tag-TASK-11-builds-the-carve-out-and-every-detectors-threshold-comes-from-it.md>
+[TASK-2]: <../backlog/tasks/task-2 - Inspect-PAN-2012-structure-and-count-positives.md>
+[TASK-3]: <../backlog/tasks/task-3 - Design-the-dataset-loader-interface.md>
+[TASK-9]: <../backlog/tasks/task-9 - Build-the-early-detection-harness.md>
+[TASK-10]: <../backlog/tasks/task-10 - Implement-latency-weighted-F1-and-early-detection-curves.md>
+[TASK-11]: <../backlog/tasks/task-11 - Run-Sentinel-on-PAN-2012.md>
+[TASK-14]: <../backlog/tasks/task-14 - Obtain-ChatCoder2-and-build-PANC.md>
+[TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
