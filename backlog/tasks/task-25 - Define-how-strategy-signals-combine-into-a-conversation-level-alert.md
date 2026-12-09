@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-05T11:13:40Z'
-updated_date: '2026-12-08T21:43:27Z'
+updated_date: '2026-12-09T03:24:25Z'
 due_date: '2026-12-13'
 labels:
   - d1
@@ -52,20 +52,20 @@ d1 answers one question at a time, and the taxonomy (docs/grooming-taxonomy.md, 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A written rule states its inputs (per-question probabilities tagged with strategy ID and form, plus the roles from the taxonomy) and its output (a score per prefix and an alert decision), and says which signals can alert alone and which count only alongside others
-- [ ] #2 The rule says whether co-occurrence or order is required (for example a meeting proposal only after a sexualization or secrecy signal), and how age evidence enters: as a booster of other signals rather than a gate (position from the PR 17 review, for David to confirm), with the reason, including how the explicit alert-driving forms (GS-04, GS-06, GS-10) behave when there is no age evidence, since adult-only chats are PAN-2012's hard negatives
-- [ ] #3 The rule says that context-only signals never contribute to the score on their own, says whether a signal such as age may change the weight of other signals, and names the ablation (with versus without it) that tests promoting GS-01's explicit form to weighted
-- [ ] #4 The rule uses only the messages seen so far, so it can be scored on every prefix for TASK-10, and says how weights are set given that PAN-2012 has no strategy labels (set by hand, or fit on train from conversation-level labels)
-- [ ] #5 The rule is written and committed before any d1 test result is seen, as TASK-13 AC #2 requires, and reviewed by the author who did not write it
-- [ ] #6 The rule's output exposes each strategy's contribution to the combined score on every prefix (so the rule has to be decomposable), so a reviewer sees the combined score and which strategies drove it
+- [x] #1 A written rule states its inputs (per-question probabilities tagged with strategy ID and form, plus the roles from the taxonomy) and its output (a score per prefix and an alert decision), and says which signals can alert alone and which count only alongside others
+- [x] #2 The rule says whether co-occurrence or order is required (for example a meeting proposal only after a sexualization or secrecy signal), and how age evidence enters: as a booster of other signals rather than a gate (position from the PR 17 review, for David to confirm), with the reason, including how the explicit alert-driving forms (GS-04, GS-06, GS-10) behave when there is no age evidence, since adult-only chats are PAN-2012's hard negatives
+- [x] #3 The rule says that context-only signals never contribute to the score on their own, says whether a signal such as age may change the weight of other signals, and names the ablation (with versus without it) that tests promoting GS-01's explicit form to weighted
+- [x] #4 The rule uses only the messages seen so far, so it can be scored on every prefix for TASK-10, and says how weights are set given that PAN-2012 has no strategy labels (set by hand, or fit on train from conversation-level labels)
+- [x] #5 The rule is written and committed before any d1 test result is seen, as TASK-13 AC #2 requires, and reviewed by the author who did not write it
+- [x] #6 The rule's output exposes each strategy's contribution to the combined score on every prefix (so the rule has to be decomposable), so a reviewer sees the combined score and which strategies drove it
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 If code changed: ruff check and pytest pass
-- [ ] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
-- [ ] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
-- [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
+- [x] #1 If code changed: ruff check and pytest pass
+- [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
+- [x] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
+- [x] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
@@ -88,4 +88,6 @@ d1 answers one question at a time, and the taxonomy (docs/grooming-taxonomy.md, 
 2026-12-08 (David, from Yai's PR 31 review): q13 weight 0, shown to the reviewer as context (decision-68). docs/alert-rule.md updated; maximum score now 5.3 / 3.18.
 
 2026-12-08, from the PR 31 review (Yai and David): q03/q11 and q05/q10 can answer yes on the same evidence, because GS-01 implicit and GS-07, and GS-03 and GS-06 implicit, overlap in the taxonomy. The rule should not count one piece of evidence twice, so each pair counts once as the larger of the two (decision-69), and the per-strategy breakdown (AC #6) shows the uncounted answer as overlapping.
+
+2026-12-09 (Claude Code, at Yai's direction as reviewer and repo owner): ticked AC #1-#6 and DoD #1-#4 on David's behalf, with evidence. AC #1-#4 and #6: docs/alert-rule.md states the inputs and output, which signals are meant to alert alone (checked on validation by TASK-13, decision-84), no co-occurrence or order (decision-67), age as a booster with the explicit forms at 60% without age evidence (decision-27, decision-65), context-only at weight 0 and the GS-01 ablation, prefix-only scoring and hand-set weights (decision-66), and exact per-strategy contributions. AC #5: the rule was committed before any d1 test result, and Yai, who did not write it, reviewed it in PR #33 (two rounds; ablation 3 and the missed-revision rule became decision-83 and decision-84). DoD #1: ruff passes; scripts/test_envs.py passes in environments A and B (653 passed, 4 skipped for missing data). DoD #2: no data or chat text; the hygiene tests pass. DoD #3: the page was rendered with GitHub's markdown renderer: one h1, every decision and task label is a link, no bare labels, the table and score block render. DoD #4: no run yet; the rule's constants, the question-set version (3, hash-pinned) and the thresholds' source are on the page, and TASK-13 records the version with each run. Not ticked: DoD #5 is David's attestation, so the task stays In Progress until he ticks it and marks it Done.
 <!-- SECTION:NOTES:END -->
