@@ -6,6 +6,12 @@
       "runtimeExecutable": "uv",
       "runtimeArgs": ["run", "--group", "notebooks", "marimo", "run", "notebooks/overview.py", "--watch", "--headless", "--port", "8765"],
       "port": 8765
+    },
+    {
+      "name": "site-static",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["run", "--no-project", "python", "-m", "http.server", "8766", "--directory", "site"],
+      "port": 8766
     }
   ]
 }
