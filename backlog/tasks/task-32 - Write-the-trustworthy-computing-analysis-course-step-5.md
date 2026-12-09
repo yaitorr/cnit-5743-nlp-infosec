@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-08T10:03:17Z'
-updated_date: '2026-12-09T00:02:48Z'
+updated_date: '2026-12-09T00:07:30Z'
 labels:
   - track-policy
 milestone: m-3
@@ -52,4 +52,6 @@ Page docs/trustworthy-computing.md (stacked on PR 39). Matrix of five NIST-mappe
 Created 2026-12-08 by Claude Code at David's request, from TASK-30's alignment review: the brief asks for this and no task covered it. Check the course's step 5 wording before starting.
 
 2026-12-08: alignment reviewer checked the plan; David added bias/subjectivity and privacy-aggregation topics and accepted all recommendations (decision-89). Claude Code writes the page at David's direction. Course step 5 has no property list of its own on record, so the NIST AI RMF mapping stands.
+
+2026-12-08: David kept the page's six recommendations (similarity scores not stored examples; audit and reviewer agreement; three layers of judgment beside headline numbers; end dates and linking limits; age inference out of long-term records; no join with age-check data without purpose) and added concerns: sexuality and gender, language and dialect, feedback loops, base rates, cultural norms, reviewer state, team review, chilling effect and notice, sensitive inferences, rights requests, insider access.
 <!-- SECTION:NOTES:END -->

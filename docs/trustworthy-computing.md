@@ -49,6 +49,16 @@ but its thresholds are set on it.
   slang, topic or style, is flagged more, whatever its intent.
 - **d1's** flags depend on how we worded the questions (question set version 3, docs/threat-model.md), on the alert rule's weights, set before any result ([TASK-25]), and
   on the thresholds.
+- **Sexuality and gender.** LGBTQ+ teens talking about identity or relationships can trip the sexual-talk
+  questions (q06, q07), so they may be flagged more. This is a concern, not a measured finding: PAN-2012 has
+  no such labels.
+- **Language and dialect.** d1 is run in English and PAN-2012 is English. Non-native speakers, regional
+  dialects and code-switching may score differently. Only slang vs standard English is compared ([TASK-23]).
+- **Feedback loops.** If reviewed alerts were used to retrain a detector or grow Sentinel's index, it would
+  learn from its own flags, mistakes included. Training on reviewed chats is out of scope here; a platform
+  that adds it needs a check against this.
+- **Base rates.** PAN-2012 holds far more grooming than real chat does, so precision measured on it overstates
+  what a platform would see. Thresholds are set by false-positive rate partly for this reason ([decision-54]).
 - Who is flagged more is a measured question. The candidates are gamer slang and trash talk, near-peers
   aged 18 to 20, and adult-only explicit chat. The answer is pending [TASK-15] and [TASK-23].
 
@@ -70,7 +80,13 @@ Three layers of judgment sit under every number we report:
   "suspicious" lines were marked by annotators.
 - **Our coding choices.** The taxonomy, the yes/no criteria and the alert weights are our own choices.
   They are recorded, but they are still judgments.
-- **Reviewer decisions.** They are judgments, and no agreement rate between reviewers is measured.
+- **Reviewer decisions.** They are judgments, and no agreement rate between reviewers is measured. Fatigue,
+  repeated exposure to abusive content, and a 5 to 7 minute working budget per review
+  (docs/review-burden.md) shape them too, apart from any automation bias.
+- **Cultural and age norms.** Where teen flirting ends and grooming begins differs by culture and by age gap.
+  The yes/no criteria encode one view of that line.
+- **Our own team.** Two authors made the design calls. They are recorded with their reasoning, but no one
+  outside the course has reviewed them.
 
 Each layer bounds what our results can claim. A detector that matches the labels perfectly matches these
 judgments, not the truth.
@@ -112,6 +128,19 @@ they were flagged.
 
 Our repository already keeps per-conversation output out of anything published, and commits only
 aggregates ([decision-40]).
+
+### Other privacy concerns
+
+- **Chilling effect and notice.** Children who know their chat is scanned may self-censor, including about
+  things they should be able to talk about. The policy analysis keeps a pending flag invisible to the user
+  (section 2a, draft), which is in tension with telling users that chat is monitored. A platform needs a
+  general notice even if individual flags stay hidden.
+- **Sensitive inferences.** Besides age (q01), the questions can imply a child's sexuality, and an extremism
+  detector would imply religion or politics. These inferences should not be stored beyond the review.
+- **Rights requests.** COPPA lets a parent review and delete a child's personal information. The moderation
+  record that the policy analysis keeps has to fit that, or say on what legal ground it is kept.
+- **Insider access.** Reviewers read children's chats. Access should be limited to the alert under review,
+  logged, and audited.
 
 ## Gaps and recommendations (AC #2)
 
