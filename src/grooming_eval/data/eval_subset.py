@@ -88,17 +88,41 @@ def interleave(
     return merged
 
 
+def group_of(conversation: Conversation) -> Group | None:
+    """The group a conversation belongs to, by its split and label: test positives, test
+    negatives or validation negatives. Validation positives belong to none (thresholds are set on
+    negatives only), so this returns ``None`` for them.
+
+    Raises ``ValueError`` on a train conversation, which should never reach an evaluation, and on
+    a label that is not a bool.
+    """
+    match conversation.split, conversation.label:
+        case Split.TEST, True:
+            return Group.TEST_POSITIVES
+        case Split.TEST, False:
+            return Group.TEST_NEGATIVES
+        case Split.VALIDATION, False:
+            return Group.VALIDATION_NEGATIVES
+        case Split.VALIDATION, True:
+            return None
+        case Split.TRAIN, _:
+            raise ValueError(f"conversation {conversation.id}: train is never evaluated")
+        case _:  # a label that is not a bool, which `case ..., True` would not match
+            raise ValueError(
+                f"conversation {conversation.id}: unexpected split {conversation.split!r} "
+                f"or label {conversation.label!r}"
+            )
+
+
 def evaluation_order(conversations: Iterable[Conversation]) -> list[tuple[Group, str]]:
     """The whole decision-77 order, from the test and validation conversations.
 
-    Each conversation goes to a group by its split and label: test positives, test negatives,
-    validation negatives. Validation positives belong to no group and are skipped. Each group is
-    ranked with its own salt and the groups are merged with ``TARGETS``, in ``Group``'s order.
+    Each conversation goes to its group (``group_of``), validation positives to none. Each group
+    is ranked with its own salt and the groups are merged with ``TARGETS``, in ``Group``'s order.
 
-    Raises ``ValueError`` on a train conversation (it should never reach an evaluation), on an id
-    that appears twice anywhere in the input (in one group or across two, which ``realized`` could
-    not tell apart), when there are no test positives, and when a negative group has fewer
-    conversations than its target.
+    Raises ``ValueError`` where ``group_of`` does, on an id that appears twice anywhere in the
+    input (in one group or across two, which ``realized`` could not tell apart), when there are no
+    test positives, and when a negative group has fewer conversations than its target.
     """
     ids: dict[Group, list[str]] = {group: [] for group in Group}
     seen: set[str] = set()
@@ -106,22 +130,8 @@ def evaluation_order(conversations: Iterable[Conversation]) -> list[tuple[Group,
         if conversation.id in seen:
             raise ValueError(f"conversation {conversation.id} appears twice")
         seen.add(conversation.id)
-        match conversation.split, conversation.label:
-            case Split.TEST, True:
-                ids[Group.TEST_POSITIVES].append(conversation.id)
-            case Split.TEST, False:
-                ids[Group.TEST_NEGATIVES].append(conversation.id)
-            case Split.VALIDATION, False:
-                ids[Group.VALIDATION_NEGATIVES].append(conversation.id)
-            case Split.VALIDATION, True:
-                pass  # thresholds are set on negatives only
-            case Split.TRAIN, _:
-                raise ValueError(f"conversation {conversation.id}: train is never evaluated")
-            case _:  # a label that is not a bool, which `case ..., True` would not match
-                raise ValueError(
-                    f"conversation {conversation.id}: unexpected split {conversation.split!r} "
-                    f"or label {conversation.label!r}"
-                )
+        if (group := group_of(conversation)) is not None:
+            ids[group].append(conversation.id)
     if not ids[Group.TEST_POSITIVES]:
         raise ValueError(f"{Group.TEST_POSITIVES}: no conversations")
     targets = {g: len(ids[g]) if target is None else target for g, target in TARGETS.items()}

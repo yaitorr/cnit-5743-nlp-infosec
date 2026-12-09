@@ -20,7 +20,7 @@ the comparison paired.
 |---|---|---|
 | Test positives | all 3,737 | `pan2012-eval-subset-v1/test-positives` |
 | Test negatives | 7,300 of 151,391 (floor 3,650) | `pan2012-eval-subset-v1/test-negatives` |
-| Validation negatives | 7,300 of the carve-out's negatives (floor 3,650) | `pan2012-eval-subset-v1/validation-negatives` |
+| Validation negatives | 7,300 of the carve-out's 8,995 (floor 3,650) | `pan2012-eval-subset-v1/validation-negatives` |
 
 Validation positives are not scored: thresholds are chosen on negatives only ([decision-72] and [decision-75]).
 
@@ -37,6 +37,13 @@ Validation positives are not scored: thresholds are chosen on negatives only ([d
 - **The cap.** Only prefixes 1 to 50 are scored in the comparison, for both detectors, on test and on
   validation (`PREFIX_CAP`). A conversation first flagged after message 50 counts as not flagged in the
   comparison rows.
+
+Counts by group and slice, for each group's population, the subset at its target and the subset where both
+negative groups reach the floor, are in `results/pan2012_eval_subset_counts.json`
+(`scripts/count_eval_subset.py`). At the target the subset holds 18,337 conversations and 216,430 prefixes
+under the cap; at the floor, 9,168 conversations, of which 1,868 are positives, since the groups advance
+together. The flagged slice is judged on the whole conversation, as for the full split; no conversation in the
+subset would change slice if it were judged on its first 50 messages instead.
 
 The salts were written into [decision-77] before any run and are never redrawn; a different sample needs a new
 version string and a new decision. `hash_order` lives in `grooming_eval.data.hash_order`; the validation
@@ -111,7 +118,7 @@ Half-widths of 95% intervals at the target (normal approximation), in percentage
 | Negatives | FPR 1% | 2.5% | 5% | 10% |
 |---|---:|---:|---:|---:|
 | 7,300, full split | 0.23 | 0.36 | 0.50 | 0.69 |
-| about 1,816, flagged slice | 0.46 | 0.72 | 1.00 | 1.38 |
+| 1,841, flagged slice | 0.45 | 0.71 | 1.00 | 1.37 |
 | 3,650 (floor), full split | 0.32 | 0.51 | 0.71 | 0.97 |
 
 Recall is known to within 1.6 points on the full split (3,737 positives) and 2.4 on the slice (1,727). Small
