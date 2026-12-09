@@ -4,7 +4,7 @@ title: False-positive analysis on benign chat
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-09T03:22:24Z'
+updated_date: '2026-12-09T03:49:01Z'
 labels:
   - bias
   - experiment
@@ -65,4 +65,6 @@ Input from TASK-3 (see docs/dataset-interface.md, scripts/probe_mojibake.py): en
 2026-12-09 (Claude Code, at Yai's direction), correcting the 2026-12-07 note from TASK-25: the alert score has a fixed set of terms, so a long chat's score does not grow with its length. The length risk is the number of prefixes: the harness flags the first prefix that reaches a threshold, so a long harmless chat has more chances for one noisy set of answers to cross it (docs/alert-rule.md, 'Background score and long chats'). Reporting false-positive rates by chat length still answers it.
 
 2026-12-09 (Claude Code, at Yai's direction), correcting the 2026-12-07 note from TASK-12: in question-set version 3 (decision-82) q14 no longer excludes trash talk both speakers treat as play; it excludes named in-game actions (killing a character, destroying a base, kicking someone from a team). The game exclusions to check are now q02 (game account or in-game location), q08 (voice or a server to coordinate a game), q12 (meeting inside a game) and q14 (in-game threats); q06 and q07 exclude sexual words used as trash talk, and q13 excludes a joke both treat as a joke.
+
+2026-12-09, from TASK-30 (Yai's call, written by Claude Code): no exactly-two-author slice is added to decision-56's grid; a third slice would touch every run's sweep files days before work stops on 2026-12-14. Instead, report false-positive rates broken down by author count (one, two, three or more) as aggregates, beside decision-56's slices, to show whether a detector leans on author count as a shortcut (50.5% of positives have exactly two authors against 68.7% of negatives). The flagged slice keeps two or more authors, so it stays close to, not the same as, Vogt's PANC.
 <!-- SECTION:NOTES:END -->
