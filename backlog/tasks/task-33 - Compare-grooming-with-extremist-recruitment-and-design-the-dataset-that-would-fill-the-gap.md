@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-08T10:03:17Z'
-updated_date: '2026-12-09T11:51:01Z'
+updated_date: '2026-12-09T11:55:19Z'
 labels:
   - track-policy
 milestone: m-3
@@ -85,6 +85,8 @@ Created 2026-12-08 by Claude Code at David's request, from TASK-30's alignment r
 2026-12-09 (Claude Code, at Yai's direction, preparing to close): ACs checked against the page after review: #1 sections 1 (shared table, divergent indicators from both sides, who starts contact); #2 section 2 (sources, consent and oversight, labels, abuse material, retention and access; no conversations generated); #3 section 4; #4 section 3. DoD #1: no code changed; ruff check, ruff format --check and pytest pass (580 passed, 77 skipped). DoD #2: no data or chat text; the hygiene test passes in that run. DoD #3: page read as rendered on GitHub at 5288139, link check and lychee clean. DoD #4: not applicable to a document; sources and read dates stand in. DoD #5 is David's to attest; the agent has not attested it. Brief edit approved by Yai in PR 38 (decision-55); publishing is pending Yai's go-ahead on the draft. Once David attests DoD #5, the task can be marked Done.
 
 2026-12-09: David attested DoD #5 (can explain the decisions without help), after Yai's review changes (decisions 99 and 100). Ticked by Claude Code at David's word.
+
+2026-12-09 (Claude Code, at Yai's direction): Yai approved the brief edit in PR #38 (decision-55), and it is now published. In 'Beyond sexual grooming', 'Adapting to new harms' now reads 'Covering a new harm means building a new index of confirmed cases for Sentinel. d1 needs only new questions to run, but labeled cases to check them. That difference matters most where confirmed cases are scarce.' (US spelling, as in the rest of the brief). The update line for December 9 says what changed.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
