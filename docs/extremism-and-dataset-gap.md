@@ -161,7 +161,7 @@ researchers' copy of the whole case is destroyed inside the enclave, and the des
   section 1. Each needs its own "answer no if" criteria, because each has a common innocent form: a heated
   political argument, an edgy joke, a history game, a battle-royale "massacre". The shared indicators reuse the
   grooming questions on trust, secrecy and moving elsewhere as a separate recruitment variant, leaving the
-  frozen version 3 grooming set ([decision-82]) unchanged.
+  frozen version 4 grooming set ([decision-107]) unchanged.
   We do not write the questions here. Without labelled data, nothing could check them.
 
 ## 4. Bias stakes: who would be wrongly flagged (AC #3)
@@ -248,11 +248,11 @@ researchers' copy of the whole case is destroyed inside the enclave, and the des
 
 [decision-28]: <../backlog/decisions/decision-28 - Every-alert-goes-to-a-human-reviewer-through-one-alert-path-and-the-explicit-or-implicit-tag-is-for-tagging-and-reporting.md>
 [decision-54]: <../backlog/decisions/decision-54 - Evaluate-false-positive-rates-of-2.5-5-preferred-and-10-fixed-on-held-out-data-with-1-for-comparison-only.md>
-[decision-82]: <../backlog/decisions/decision-82 - The-d1-question-set-moves-to-version-3-taking-the-nine-wording-changes-from-the-TASK-12-answerability-review-and-is-frozen-for-the-PAN-2012-run.md>
 [decision-85]: <../backlog/decisions/decision-85 - TASK-33-compares-the-briefs-three-shared-indicators-and-four-divergent-ones-adds-a-section-on-adapting-detectors-to-new-harms-and-describes-d1s-extremism-questions-without-writing-them.md>
 [decision-86]: <../backlog/decisions/decision-86 - The-extremism-dataset-design-takes-confirmed-cases-from-platform-safety-records-and-harmless-examples-from-consented-donation-with-taxonomy-based-labels-and-IRB-oversight.md>
 [decision-94]: <../backlog/decisions/decision-94 - Each-case-follows-the-stricter-of-the-accused-persons-and-the-childs-state-privacy-law-and-the-strictest-applicable-law-when-a-state-is-unknown.md>
 [decision-99]: <../backlog/decisions/decision-99 - Any-case-in-which-apparent-abuse-material-or-enticement-of-a-minor-is-found-at-any-stage-is-reported-and-excluded-from-the-extremism-research-dataset-text-included.md>
 [decision-100]: <../backlog/decisions/decision-100 - The-extremism-dataset-is-kept-for-the-life-of-its-IRB-approval-an-outside-board-can-stop-collection-a-third-annotator-settles-ties-and-donors-can-withdraw-before-analysis.md>
+[decision-107]: <../backlog/decisions/decision-107 - Each-d1-questions-yes-and-no-criteria-go-in-d1s-criteria-field-so-d1-reads-every-question-whole-and-question-set-version-4-replaces-version-3-as-the-frozen-set.md>
 [TASK-25]: <../backlog/tasks/task-25 - Define-how-strategy-signals-combine-into-a-conversation-level-alert.md>
 [TASK-33]: <../backlog/tasks/task-33 - Compare-grooming-with-extremist-recruitment-and-design-the-dataset-that-would-fill-the-gap.md>
