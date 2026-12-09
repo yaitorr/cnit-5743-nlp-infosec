@@ -74,7 +74,7 @@ This section is analysis, not settled law. Each point says what it rests on.
     - Author count is a shortcut a detector could learn.
     - In real platforms, grooming that starts in a group usually moves to a private chat (isolation, GS-07; media progression, GS-05).
 
-    *Proposed:* report false-positive rates by author count (one, two, three or more) beside [decision-56]'s slices. [TASK-15] already says to test author count as a shortcut. Whether to add an exactly-two-author slice is open ([TASK-11], [TASK-15]).
+    *Proposed:* report false-positive rates by author count (one, two, three or more) beside [decision-56]'s slices. [TASK-15] already says to test author count as a shortcut. No exactly-two-author slice is added to the grid; [TASK-15] breaks its false-positive rates down by author count instead.
 
 **Wrongly reported** (a reviewer error):
 - *Immediate:*
@@ -187,7 +187,7 @@ This section is analysis, not settled law. Each point says what it rests on.
 - A platform age signal could replace d1's age-evidence question (q01), which is the booster in our alert rule ([decision-27]). That would trade inference from chat for a stored age check, a privacy cost of its own.
 - Age bands change the threat model. A groomer now has to pass as a near-peer, or move the child to another app. That may make media progression (GS-05) more important than our low weight ([TASK-25]) assumes. **Worth raising:** keep the weight and note it as a limitation, or test it in an ablation.
   - **Decided:** test it and note it as a limitation. The alert rule adds it as ablation 3 (q08 at 0.3 instead of 0.1) and lists it among its limitations ([TASK-25]). *Caveat:* the rule allows one weight revision on validation data before the test, then fixes the weights ([TASK-25], the alert-alone check). A weight change suggested by test results goes to a later version, so it is not tuned on the test set.
-- PAN-2012 predates all of this, so our results describe chat without age gates. *Ages in PAN-2012:* the corpus has no age field. Each message carries only an author id, a time and the text (docs/pan2012-structure.md), so an age is known only where someone states it in the chat, or it can be guessed from context. And in the positives the "child" is an adult Perverted-Justice volunteer posing as one, so any stated child age is a persona, not a real age. Our age booster (q01) therefore reads stated or implied ages only, and on PAN-2012 it measures how well d1 picks up a claimed age, not real age. How often an age is stated, in positives and negatives, is not yet counted; it could be, as an aggregate.
+- PAN-2012 predates all of this, so our results describe chat without age gates. *Ages in PAN-2012:* the corpus has no age field. Each message carries only an author id, a time and the text (docs/pan2012-structure.md), so an age is known only where someone states it in the chat, or it can be guessed from context. And in the positives the "child" is an adult Perverted-Justice volunteer posing as one, so any stated child age is a persona, not a real age. Our age booster (q01) therefore reads stated or implied ages only, and on PAN-2012 it measures how well d1 picks up a claimed age, not real age. How often q01 finds an age, in positives and in negatives, is reported as an aggregate from d1's saved answers ([TASK-13]), which shows how much of the age booster's effect is the decoys' stated ages.
 
 ## 5. Recommendations
 
@@ -215,7 +215,7 @@ Still open. None blocks the draft. Each needs a source or a decision before the 
 2. **Moderation records under state law.** Are moderation and security records exempt from access and deletion rights in the states that matter? Only California's and Virginia's exceptions were read.
 3. **Other states.** Confirm North Carolina's 2025 bills on ncleg.gov, and fill the unchecked Iowa and Nevada cells.
 4. **COPPA and safety moderation.** Does the FTC's COPPA FAQ say anything directly about reviewing children's chats for safety?
-5. **Ages in PAN-2012.** How often an age is stated, in positives and negatives (an aggregate count, not yet assigned).
+5. **Ages in PAN-2012.** How often q01 finds an age, in positives and in negatives ([TASK-13] reports it from d1's saved answers).
 6. **Brief edit on the litigation count.** The brief's 'Why now' count of lawsuits needs the MDL 3166 docket checked before it is updated ([TASK-30]'s notes).
 
 ## Sources (read 2026-12-07 unless noted)
@@ -252,7 +252,7 @@ Still open. None blocks the draft. Each needs a source or a decision before the 
 [decision-93]: <../backlog/decisions/decision-93 - A-person-cleared-after-a-report-is-not-told-a-report-was-made-unless-they-ask.md>
 [decision-94]: <../backlog/decisions/decision-94 - Each-case-follows-the-stricter-of-the-accused-persons-and-the-childs-state-privacy-law-and-the-strictest-applicable-law-when-a-state-is-unknown.md>
 [decision-95]: <../backlog/decisions/decision-95 - The-policy-analysis-adopts-four-safeguards-proposed-in-review-undo-platform-actions-after-a-cleared-report-keep-overturned-reports-out-of-training-prefer-detectors-that-keep-no-example-text-and-re-check-weights-under-age-bands.md>
-[TASK-11]: <../backlog/tasks/task-11 - Run-Sentinel-on-PAN-2012.md>
+[TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
 [TASK-16]: <../backlog/tasks/task-16 - Embedding-inversion-test-on-Sentinels-index.md>
 [TASK-17]: <../backlog/tasks/task-17 - Calibration-and-review-threshold-analysis.md>
