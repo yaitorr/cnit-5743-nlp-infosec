@@ -108,3 +108,16 @@ def read_records(
 
 def _json_line(value: object) -> str:
     return json.dumps(value, allow_nan=False) + "\n"
+
+
+def differing(recorded: Mapping[str, object], expect: Mapping[str, object]) -> dict:
+    """``{key: (recorded, expected)}`` for every key of ``expect`` the record lacks or holds
+    otherwise. ``expect`` is compared as JSON reads it back, so a tuple matches the list a file
+    holds; a missing key never matches, even an expected ``None``."""
+    missing = object()
+    expected = json.loads(json.dumps(dict(expect)))
+    return {
+        k: (recorded.get(k), v)
+        for k, v in sorted(expected.items())
+        if recorded.get(k, missing) != v
+    }

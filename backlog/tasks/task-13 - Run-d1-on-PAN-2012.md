@@ -1,10 +1,11 @@
 ---
 id: TASK-13
 title: Run d1 on PAN-2012
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-09T20:06:49Z'
+updated_date: '2026-12-09T21:06:08Z'
 due_date: '2026-12-14'
 labels:
   - d1
@@ -19,6 +20,19 @@ dependencies:
   - TASK-25
   - TASK-35
   - TASK-40
+documentation:
+  - >-
+    backlog/decisions/decision-108 -
+    The-d1-PAN-2012-run-reads-each-prefix-whole-with-no-window.md
+  - >-
+    backlog/decisions/decision-109 -
+    The-d1-runner-writes-one-atomic-file-per-conversation-in-TASK-11s-record-format-saves-Pyes-and-input-tokens-per-prefix-and-takes-any-ordered-list-of-conversations.md
+  - >-
+    backlog/decisions/decision-110 -
+    A-conversation-whose-d1-state-exceeds-d1s-context-is-recorded-as-unreadable-and-left-out-of-both-detectors-comparison-rows.md
+  - >-
+    backlog/decisions/decision-111 -
+    A-conversation-d1-fails-on-three-times-is-recorded-as-failed-and-the-run-continues-failed-conversations-are-retried-once-when-the-order-is-done.md
 priority: high
 type: task
 ordinal: 13000
@@ -46,6 +60,33 @@ First early-detection results for the typed-question decision model, on the same
 - [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Serves the brief's first question (how early), and feeds the second (who is wrongly flagged: TASK-15) and the third (TASK-24). Later tasks reuse the saved per-prefix P(yes) (TASK-17, TASK-18, TASK-28), the realized ids (TASK-39) and the runner (TASK-15, CONDA).
+
+Track A, before the machine starts (decision-106: start the night of 2026-12-09):
+A1. Tokenizer-only length check: every conversation in TASK-35's order, capped at 50 messages, rendered whole (decision-108); counts over D1Detector's limit, counts only.
+A2. Runner (decision-109), in layers with a checkpoint after each: contract, tests on synthetic data with a fake model (stop and resume equals an uninterrupted run, AC #4), implementation. D1Detector exposes usage (architectural review). Two stops: end of the order, noon EST 2026-12-14 (decision-106). Provenance: question-set version and hash, d1 revision, device, dtype, batch size 1, window, render, subset version, cap, commit, library and OS versions.
+A3. Real-model smoke run on a few validation negatives, then the run from a committed SHA under caffeinate with a supervisor; logs show counts and throughput only.
+
+Track B, while it runs, from saved answers only:
+B1. combine and contributions per docs/alert-rule.md (question-set version 4, decision-107).
+B2. Alert-alone check on all realized validation negatives (afternoon of 2026-12-14, decision-106); David revises the weights once if needed (decision-65, decision-84); then the rule is frozen.
+B3. Test records stay unread until the rule is frozen and TASK-39's check has passed.
+B4. Thresholds from realized validation negatives (decision-75, decision-78), subset rows with the prevalence correction (decision-77), three ablations (decision-83), q01 yes-share for TASK-30; aggregates under results/.
+
+Open: over-length policy (after A1); near rule and tolerance for d1; how the B3 gate is enforced. Gap no task covers: TASK-17 has no validation positives to calibrate on.
+
+Revised 2026-12-09 after the architectural review of the runner contract (decisions 109-111):
+- Unreadable conversations (state over the limit) are saved as unreadable records and left out of both detectors' comparison rows (decision-110).
+- A conversation that fails 3 attempts is saved as failed and the run goes on; failed ones are retried once when the order is done, while the clock allows; 5 failed conversations in a row stop the run, as a broken machine rather than bad data (decision-111, the stop confirmed by Yai).
+- Each prefix records P(yes) per question, state_tokens (before any cut, shows no cut) and d1's input_tokens (cost) (decision-109).
+- Scoring provenance is derived from the detector, the cap and a hash of the order; a resume refuses any difference; commit and library versions are recorded only.
+- One process per output folder (lock file); ids differing only in case are refused.
+- combine_run moves to Track B.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
@@ -79,4 +120,10 @@ First early-detection results for the typed-question decision model, on the same
 2026-12-09 (Claude Code, at Yai's direction, from TASK-35's second alignment review; left to this task's owner): status of the start list of 2026-12-08. Question set version 3 is frozen and merged (decision-82); the carve-out is merged with TASK-11 (decision-103: 8,995 validation negatives); TASK-35's order (evaluation_order, realized) reaches main with TASK-35's PR; no resumable runner exists yet. Cost: TASK-35 timed question-set version 2, whose prompts are about 9% shorter than version 3's, and version 3 has not been re-timed. From TASK-35's committed counts and TASK-36's per-conversation rates (an estimate, not a measurement), the target is about 102 machine-hours, not 111, because validation has fewer flagged-slice negatives than test (17% against 25%); the floor point is reached after about 51 hours, with about half the positives scored. realized() refuses a gap, so a conversation d1 cannot score stops the run: what to do with one (retry, or a recorded skip policy) is this task's decision before the run starts.
 
 2026-12-09 (agent, at Yai's direction, from TASK-40): the run uses question-set version 4, not 3 (decision-107). Version 3 was cut by d1 (q01, q07, q08 lost their ends). Version 4 moves each question's criteria into d1's criteria field; ids, tags, roles and order are unchanged, and the alert rule applies unchanged (docs/alert-rule.md). Revisiting the overlapping-pair wording would now be version 5. Record QuestionSet.version (4) with the d1 snapshot revision.
+
+2026-12-09 (Claude Code, at Yai's direction): Yai asked the agent to drive this task. Claude Code writes the plumbing and the core logic at Yai's direction, with Yai setting each design choice at checkpoints; DoD #5 (can explain the decisions without help) remains Yai's to attest. Decisions so far: decision-108 (whole prefix), decision-109 (storage, records, scope); batch size 1 from decision-77.
+
+2026-12-09 (Claude Code, A1): scripts/check_d1_state_lengths.py counted d1's longest state per conversation in TASK-35's order with d1's tokenizer (results/d1_state_lengths.json). Positives: max 941 tokens. 6 negatives over the 15,360 limit (3 test, 3 validation); policy in decision-110. Runtime about 25 s.
+
+2026-12-09 A2 (runner) done, written by an agent at @yaitorr's direction in three checkpointed layers: contract, tests (quality-reviewed), implementation (code-reviewed). src/grooming_eval/d1_run.py implements decisions 108-111. One addition to the approved contract: each record carries attempts (tries made, the end-of-order retry included), so a resumed run never retries a failed conversation twice. Verified: 71 runner tests, 1,201 tests in environments A and B, and seven deliberate breakages of the runner (gap check, clock check, retry-once, lock, streak reset, unreadable-in-streak, retry clock) each caught by a test. Open: the code reviewer's suggestion to add a first_suspicious property to Conversation (a core data type, the assignee's call). Remaining in Track A: the PAN-2012 runner script, the A3 smoke run on validation negatives, and the supervised start (deferred to later tonight). DoD #5 stays the owner's to attest.
 <!-- SECTION:NOTES:END -->
