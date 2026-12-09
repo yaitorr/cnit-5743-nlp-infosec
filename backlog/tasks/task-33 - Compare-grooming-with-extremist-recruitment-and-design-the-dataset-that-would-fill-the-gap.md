@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-08T10:03:17Z'
-updated_date: '2026-12-09T11:46:57Z'
+updated_date: '2026-12-09T11:49:35Z'
 labels:
   - track-policy
 milestone: m-3
@@ -41,18 +41,18 @@ The brief: compare sexual grooming with extremist recruitment in game chat (shar
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Comparison of indicators, shared and divergent, citing the brief's extremism sources
-- [ ] #2 Dataset-gap design: collection protocol, consent and oversight, labelling, retention and access, with no generated conversations
-- [ ] #3 Bias stakes stated: risk of over-flagging kids for religious, political or ironic speech
-- [ ] #4 Adapting to new harms: what each detector needs to cover a new harm (Sentinel an index of confirmed cases, d1 new questions plus labelled cases to check them), and what the extremism questions would need to cover
+- [x] #1 Comparison of indicators, shared and divergent, citing the brief's extremism sources
+- [x] #2 Dataset-gap design: collection protocol, consent and oversight, labelling, retention and access, with no generated conversations
+- [x] #3 Bias stakes stated: risk of over-flagging kids for religious, political or ironic speech
+- [x] #4 Adapting to new harms: what each detector needs to cover a new harm (Sentinel an index of confirmed cases, d1 new questions plus labelled cases to check them), and what the extremism questions would need to cover
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 If code changed: ruff check and pytest pass
-- [ ] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
-- [ ] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
-- [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
+- [x] #1 If code changed: ruff check and pytest pass
+- [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
+- [x] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
+- [x] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
@@ -81,4 +81,12 @@ Created 2026-12-08 by Claude Code at David's request, from TASK-30's alignment r
 2026-12-09: review changes by Claude Code at Yai's direction (repo owner, reviewing; David agreed that Yai proceed without him). Restored decision-70, deleted by accident in 9959734. Decision-99 replaces decision-87: any case with apparent abuse material or enticement found at any stage is reported and excluded, since removing images at the platform creates the knowledge that requires a report. Decision-100 records the details David confirmed on 2026-12-08, moved from these notes. Page: the divergence now also runs from grooming's side (no GS-04, maybe no GS-06, so only coercion could alert alone); the fourth extremism code is coerced self-harm or violence, not 764 membership; DSA Art. 18 and the TCO Regulation's Art. 14(5) and recital 14 read on EUR-Lex 2026-12-09, so EU law is verified; the US-EU reporting route is an open question for the report, as decision-94 covers state privacy law only. Brief edit approved by Yai as proposed.
 
 2026-12-09: further review changes by Claude Code at Yai's direction, made directly instead of as review comments (David to catch up): the grooming comparison set holds only cases stopped before enticement, so the overlap is measured only in part; d1 needs labelled cases again whenever its questions change, kept in the enclave, never in the deployed detector; extremism questions are a separate recruitment variant, leaving the frozen version 3 grooming set (decision-82) unchanged; full-length conversations are kept so earliness can be measured.
+
+2026-12-09 (Claude Code, at Yai's direction, preparing to close): ACs checked against the page after review: #1 sections 1 (shared table, divergent indicators from both sides, who starts contact); #2 section 2 (sources, consent and oversight, labels, abuse material, retention and access; no conversations generated); #3 section 4; #4 section 3. DoD #1: no code changed; ruff check, ruff format --check and pytest pass (580 passed, 77 skipped). DoD #2: no data or chat text; the hygiene test passes in that run. DoD #3: page read as rendered on GitHub at 5288139, link check and lychee clean. DoD #4: not applicable to a document; sources and read dates stand in. DoD #5 is David's to attest; the agent has not attested it. Brief edit approved by Yai in PR 38 (decision-55); publishing is pending Yai's go-ahead on the draft. Once David attests DoD #5, the task can be marked Done.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Wrote docs/extremism-and-dataset-gap.md, comparing sexual grooming with extremist recruitment in game chat and designing the dataset that would let detectors be tested on recruitment. Claude Code drafted it at David's direction; review changes were made by Claude Code at Yai's direction, with David's agreement. It maps the brief's three shared indicators to the taxonomy and adds four divergent ones, read from both sides: recruitment lacks the signals that can alert alone, except coercion. The dataset design stays at protocol level: platform trust-and-safety records and consented teen donation, taxonomy codes plus four extremism codes, an IRB and an outside board, two annotators, a secure enclave, retention for the life of the IRB approval, and any case with abuse material or enticement reported and excluded (decisions 86, 99, 100). It says what each detector needs to cover a new harm (Sentinel keeps an index; d1 needs labelled cases to check its questions, kept in the enclave), and sets out bias stakes and US and EU reporting routes (DSA Art. 18, TCO Art. 14(5), read on EUR-Lex). No data used and no conversations generated. Verified: ruff and pytest pass, link check and lychee clean, page read as rendered. For the report (TASK-34): the US-EU reporting route, whether an extremism signal should alert only with a grooming signal, and the partial grooming comparison set. The brief edit to 'Adapting to new harms' was approved in PR 38 (decision-55).
+<!-- SECTION:FINAL_SUMMARY:END -->
