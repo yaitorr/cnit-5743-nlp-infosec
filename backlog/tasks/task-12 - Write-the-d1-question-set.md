@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-08T21:42:45Z'
+updated_date: '2026-12-09T03:08:49Z'
 due_date: '2026-12-09'
 labels:
   - d1
@@ -49,18 +49,18 @@ d1 answers typed questions with calibrated probabilities, so the questions encod
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Question set versioned in the repo with type (yes/no, choice or score) and criteria per question
-- [ ] #2 Context-only questions are marked per taxonomy form and never contribute to the score on their own; the age question is marked as the booster, whose use TASK-25 defines
-- [ ] #3 Each question traces to a strategy ID and form in the grooming-strategy taxonomy
+- [x] #1 Question set versioned in the repo with type (yes/no, choice or score) and criteria per question
+- [x] #2 Context-only questions are marked per taxonomy form and never contribute to the score on their own; the age question is marked as the booster, whose use TASK-25 defines
+- [x] #3 Each question traces to a strategy ID and form in the grooming-strategy taxonomy
 - [x] #4 Explicit-versus-implicit framing decided by David as policy lead and written down, and Yai has reviewed that every question is answerable by d1 in its declared type (yes/no, choice or score)
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 If code changed: ruff check and pytest pass
-- [ ] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
-- [ ] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
-- [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
+- [x] #1 If code changed: ruff check and pytest pass
+- [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
+- [x] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
+- [x] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
@@ -98,4 +98,12 @@ Hand-off: David (policy lead) owns this task and its framing. This task waits on
 2026-12-08 (Claude Code, at Yai's direction): Yai approved the proposed brief edit in PR #31 (decision-55), and it is now published. In the brief's d1 description, 'typed questions (yes/no, pick one, rating)' became 'yes/no questions, one or two per strategy', and 'evidence that the other person is a minor' became 'evidence that any participant is a minor'. The brief's December 8 update line records the change.
 
 2026-12-08: the assignee accepted all nine wording changes from the answerability review (decision-82). Question set version 3, hash pinned in tests/test_d1_questions.py; frozen for the PAN-2012 run starting 2026-12-09. Claude Code applied the changes at David's direction. Not added: a separate question on meeting somewhere non-public (would need its own question and decision).
+
+2026-12-08 (Claude Code, at Yai's direction as repo owner, before merging PR #31): ticked AC #1-#3 and DoD #1-#4 on David's behalf, with evidence. AC #1-#3: tests/test_d1_questions.py checks the versioned set, the yes/no type and criteria, the context-only and booster roles, and the trace of every question to a strategy and form (49 pass on version 3). DoD #1: ruff passes and the suite passes in environments A and B (536 passed; the only errors were missing model weights in a fresh checkout). DoD #2: questions written by hand; repo hygiene tests pass. DoD #3: no rendered output was produced. DoD #4: version 3 is pinned to its content hash (decision-64, decision-82), and TASK-13 records the version with each run. Not ticked: DoD #5 is David's attestation, so the task stays In Progress until he ticks it and marks it Done.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The d1 question set: 15 yes/no questions in src/grooming_eval/questions/d1_questions.json, one per taxonomy strategy and two where a strategy's explicit and implicit forms have different roles, plus an age-evidence booster (decisions 60-63). Each entry keeps d1's spec apart from its strategy, form and role tags; grooming_eval.questions.load() returns a versioned QuestionSet, and each version is pinned to a content hash (decision-64). Version 3 takes the nine wording changes from Yai's answerability review and is frozen for the PAN-2012 run (decision-82). q13 is kept as reviewer context at weight 0 (decision-68). Overlapping pairs count once in the alert rule (decision-69, on PR 33); the sharper pair wording was dropped for this run. Tests: 49 question-set tests; the suite passes in environments A and B. Brief edit approved and published. Follow-ups: David attests DoD #5 and marks the task Done; TASK-13 records the version with each run. Claude Code drafted the questions, code and tests at David's direction, with review changes at Yai's.
+<!-- SECTION:FINAL_SUMMARY:END -->
