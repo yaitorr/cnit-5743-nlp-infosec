@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@yaitorr'
 created_date: '2026-12-08T15:05:34Z'
-updated_date: '2026-12-09T19:18:41Z'
+updated_date: '2026-12-09T19:19:47Z'
 due_date: '2026-12-09'
 labels:
   - track-tech
@@ -65,6 +65,12 @@ d1 answers every question on every prefix of a conversation, and its cost grows 
 2026-12-09 (Claude Code, at Yai's direction, before the PR): evidence for each item. AC #1: decision-77 records the groups, target 7,300 and floor 3,650 sized from interval half-widths at 1%, 2.5%, 5% and 10% on the full split and the flagged slice, and d1 cost timed on MPS float16 with 15 questions at batch sizes 1, 4 and 16 and the 50-message cap; only lengths, labels and slice flags were used. AC #2: decision-77 was accepted before any detector result exists on the subset, with the order, salts, target, floor, cap and clock-or-budget stop. AC #3: hash_order and evaluation_order are pure functions of id and salt over hashlib; a known-answer test pins the formula (so no process-dependent hashing), and property tests cover input order and nesting, all on synthetic conversations. AC #4: results/pan2012_eval_subset_counts.json, counts only. AC #5: docs/evaluation-subset.md. AC #6: decision-78, whose brief edit this PR now proposes combined with TASK-11's (note above), for a team member to approve. AC #7 and DoD #1: ruff passes; scripts/test_envs.py passes at d6fb6a7, environment A 1,038 passed, B 1,064 passed, none failed. DoD #2: tests/test_repo_hygiene.py passes; nothing under data/, artifacts/ or results/private/ is committed beyond the placeholders, and the reviewers saw code, plans and aggregates only. DoD #3: the counts file was read as a table and the doc rendered to HTML and checked (one h1, h2 sections, four tables with consistent widths). DoD #4: uv run python scripts/count_eval_subset.py --data data/pan2012; salts and version in decision-77; question-set and d1 pins are TASK-13's to record per run. DoD #5: Yai attested on 2026-12-09 that they can explain the decisions without help, and asked Claude Code to tick it on his behalf; ticked at Yai's word.
 
 2026-12-09 (Claude Code, at Yai's direction): Yai approved the combined brief edit; the approval is recorded on PR 44 (https://github.com/yaitorr/cnit-5743-nlp-infosec/pull/44#issuecomment-7562912951), posted from Yai's account at their request. Published to the brief the same day, with a line in its December 9 update note. This supersedes the pending wording in decision-78 and in TASK-11's note of 2026-12-08.
+
+2026-12-09 (Claude Code, at Yai's direction): proposed brief edit (decision-55), from TASK-35's second alignment review, for a team member to approve in PR 44. Section 'Where we stand'. What contradicts it: TASK-11 (the Sentinel run on PAN-2012) is merged and its results are published, and TASK-35's shared sample is fixed, but the brief still lists the run's design as in review and Sentinel's first results as next.
+- 'Done' bullet. Now ends: '...and the threat model of how grooming escalates. The remaining work is ranked by what the report needs.' Proposed: '...and the threat model of how grooming escalates. Sentinel's first results on PAN-2012 are in, on the whole test set, and so is the random sample of test chats on which Sentinel and d1 are compared. The remaining work is ranked by what the report needs.'
+- 'In review' bullet. Now: 'The design of the Sentinel run on PAN-2012, the trustworthy-computing analysis, and the plan for the report and video.' Proposed: 'The trustworthy-computing analysis, and the plan for the report and video.'
+- 'Next, before the report' bullet. Now begins: 'Sentinel's and d1's first results on PAN-2012;' Proposed: 'd1's results on PAN-2012, and both detectors compared on the shared sample;'
+- Update note, added to December 9: '"Where we stand" now lists Sentinel's first results and the shared sample as done.'
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
