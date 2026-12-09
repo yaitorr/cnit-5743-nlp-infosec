@@ -1,6 +1,7 @@
 """The committed counts of the evaluation subset (TASK-35). All conversations are synthetic."""
 
 import json
+import re
 
 import pytest
 from fakes import make_conversation
@@ -23,8 +24,7 @@ def conversation(cid, authors):
 
 
 def test_prefixes_under_the_cap_count_at_most_50_per_conversation():
-    conversations = [conversation(f"c{n}", ["a", "b"] * (n // 2) + ["a"] * (n % 2))
-                     for n in (3, 50, 51, 120)]  # fmt: skip
+    conversations = [conversation(f"c{n}", ["a"] * n) for n in (3, 50, 51, 120)]
     assert counts.tally(conversations) == {
         "conversations": 4,
         "messages": 3 + 50 + 51 + 120,
@@ -74,10 +74,11 @@ def result():
 def test_population_target_and_floor_are_counted_per_group(result):
     full = {g: {point: result["groups"][g.value][point]["full"]["conversations"]
                 for point in ("population", "target", "floor")} for g in Group}  # fmt: skip
-    assert full[P] == {"population": 5, "target": 5, "floor": full[P]["floor"]}
+    # Positives advance with the negatives: when both negative groups reach half their target,
+    # positives 1 to 3 of 5 (shares 0, 1/5 and 2/5) are done, and the 4th (3/5) is not.
+    assert full[P] == {"population": 5, "target": 5, "floor": 3}
     assert full[TN] == {"population": 7_400, "target": 7_300, "floor": FLOOR}
     assert full[VN] == {"population": 7_350, "target": 7_300, "floor": FLOOR}  # no positives
-    assert 0 < full[P]["floor"] <= 5
     assert result["order_length"] == {
         "target": 5 + 7_300 + 7_300,
         "floor": sum(full[g]["floor"] for g in Group),
@@ -96,5 +97,5 @@ def test_the_output_holds_no_conversation_id(result):
             strings.append(value)
 
     walk(json.loads(json.dumps(result)))
-    assert not [s for s in strings if s.startswith(("tp", "tn", "vn", "vp"))]
+    assert not [s for s in strings if re.search(r"(tp|tn|vn|vp)\d", s)]
     assert SUBSET_VERSION in strings

@@ -37,7 +37,7 @@ def test_a_different_salt_is_a_different_draw():
 
 
 def test_a_repeated_id_is_refused():
-    with pytest.raises(ValueError, match="repeated"):
+    with pytest.raises(ValueError, match=r"repeated ids: \['a'\]"):
         hash_order("salt", ["a", "b", "a"])
 
 

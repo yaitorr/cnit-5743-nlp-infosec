@@ -20,6 +20,7 @@ from grooming_eval.data.eval_subset import (
     TARGETS,
     Group,
     evaluation_order,
+    group_of,
     interleave,
     realized,
 )
@@ -174,6 +175,33 @@ def test_evaluation_order_ignores_input_order(pan2012_like):
     shuffled = list(pan2012_like)
     random.Random(0).shuffle(shuffled)
     assert evaluation_order(shuffled) == evaluation_order(pan2012_like)
+
+
+@pytest.mark.parametrize(
+    ("split", "label", "group"),
+    [
+        pytest.param(Split.TEST, True, A, id="test-positive"),
+        pytest.param(Split.TEST, False, B, id="test-negative"),
+        pytest.param(Split.VALIDATION, False, C, id="validation-negative"),
+        pytest.param(Split.VALIDATION, True, None, id="validation-positive"),
+    ],
+)
+def test_group_of_maps_split_and_label_to_a_group(split, label, group):
+    assert group_of(make_conversation("c0", split, ["x"], label=label)) is group
+
+
+@pytest.mark.parametrize("label", [True, False])
+def test_group_of_refuses_train(label):
+    with pytest.raises(ValueError, match="c0: train is never evaluated"):
+        group_of(make_conversation("c0", Split.TRAIN, ["x"], label=label))
+
+
+@pytest.mark.parametrize("split", [Split.TEST, Split.VALIDATION])
+@pytest.mark.parametrize("label", [1, 0, None])
+def test_group_of_refuses_a_label_that_is_not_a_bool(split, label):
+    # Truthiness would quietly make 1 a positive and 0 or None a negative.
+    with pytest.raises(ValueError, match="c0: unexpected"):
+        group_of(make_conversation("c0", split, ["x"], label=label))
 
 
 def test_evaluation_order_refuses_a_train_conversation():

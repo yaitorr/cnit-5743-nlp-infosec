@@ -22,7 +22,6 @@ from grooming_eval.data.eval_subset import (
     FLOOR,
     PREFIX_CAP,
     SUBSET_VERSION,
-    TARGETS,
     Group,
     evaluation_order,
     group_of,
@@ -31,9 +30,10 @@ from grooming_eval.data.eval_subset import (
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DATA = REPO_ROOT / "data" / "pan2012"
 OUT = REPO_ROOT / "results" / "pan2012_eval_subset_counts.json"
+NEGATIVE_GROUPS = (Group.TEST_NEGATIVES, Group.VALIDATION_NEGATIVES)
 
 
-def in_flagged_slice(conversation: Conversation) -> bool:
+def conversation_in_flagged_slice(conversation: Conversation) -> bool:
     """decision-56's slice, judged on the whole conversation, as ``evaluation.in_flagged_slice``
     judges a scored record."""
     return conversation.has_min_messages and conversation.has_multiple_authors
@@ -51,7 +51,7 @@ def tally(conversations: Iterable[Conversation]) -> dict[str, int]:
 
 
 def by_slice(conversations: Sequence[Conversation]) -> dict[str, dict[str, int]]:
-    flagged = [c for c in conversations if in_flagged_slice(c)]
+    flagged = [c for c in conversations if conversation_in_flagged_slice(c)]
     return {
         "full": tally(conversations),
         "flagged": tally(flagged),
@@ -65,7 +65,7 @@ def by_slice(conversations: Sequence[Conversation]) -> dict[str, dict[str, int]]
 
 def floor_length(order: Sequence[tuple[Group, str]]) -> int:
     """Length of the shortest start of ``order`` holding ``FLOOR`` of every negative group."""
-    need = {g: FLOOR for g in Group if TARGETS[g] is not None}
+    need = dict.fromkeys(NEGATIVE_GROUPS, FLOOR)
     for k, (group, _) in enumerate(order, start=1):
         if group in need:
             need[group] -= 1
