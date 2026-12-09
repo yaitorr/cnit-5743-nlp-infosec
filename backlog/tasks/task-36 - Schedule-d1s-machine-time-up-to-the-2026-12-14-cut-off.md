@@ -4,7 +4,7 @@ title: Schedule d1's machine time up to the 2026-12-14 cut-off
 status: To Do
 assignee: []
 created_date: '2026-12-08T15:09:27Z'
-updated_date: '2026-12-09T19:43:30Z'
+updated_date: '2026-12-09T19:48:46Z'
 due_date: '2026-12-09'
 labels:
   - d1
@@ -104,4 +104,18 @@ Run order, ranked by what the report needs (decision-59):
 Yai's choices: (1) the cut-off is 00:00 EST at the start of 12-14; (2) the hard start date is Fri 12-11 12:00, about 7 hours before the floor's last start, kept as margin for crashes and restarts; (3) the runner takes a stop time, so the PAN-2012 run ends by itself at 00:00 and the CONDA run is queued right behind it. Choice 3 is asked of TASK-13's runner, not built here.
 
 Not costed here: Sentinel on CONDA (TASK-15) uses the same Mac. It is not a d1 job, so it is outside AC #1, but it competes for the machine; suggested slot: the morning of 12-13, while d1 is running. Critical path: version 4 approved by David and the runner merged, both by Thursday 12-10 for the 83% row.
+
+2026-12-09 (Claude Code, at Yai's direction): what happens if a d1 job slips (AC #3). This is a draft for the team, David included; nothing is settled until the team agrees, and the decision is created only then.
+
+Yai's pick to take to the team: if TASK-13 stops below decision-77's floor, report what finished, labelled as below the floor, with Wilson intervals (option A). Every group is still a random sample at the same share. Example: starting Sat 12-12 12:00 gives about 2,500 negatives per group (5% FPR to about plus or minus 0.85 pp), about 1,280 positives and about 285 of the 834 positives with suspicious lines (TASK-28). Not picked: running PAN-2012 into CONDA's day until the floor (B), which delays test results and the TASK-25 check into report writing and costs the bias question its CONDA data; dropping d1 from the comparison at any point below the floor (C).
+
+Yai expects d1 to start by the end of 2026-12-09. A start at 00:00 on 12-10 gives about 96 h: about 91% of the target, about 6,660 negatives per group (plus or minus 0.52 pp at 5% FPR) and about 3,410 positives. That needs question-set version 4, with David's approval, and the runner, both merged today.
+
+Draft decision text:
+Title: If a d1 run slips, what finished is reported with its size, and a task reports Sentinel alone only where d1 has nothing usable.
+Context: d1 runs on one Mac. TASK-13 stops by the clock at 00:00 EST on 2026-12-14 and CONDA at 00:00 on 2026-12-15 (TASK-36). decision-77 requires a replan below the floor, and decision-59 left open whether TASK-15, TASK-24 and TASK-28 may report Sentinel alone.
+Decision: (1) If TASK-13 stops below the floor with at least [24] machine-hours of d1, the realized subset is reported, labelled as below the floor, with Wilson intervals; with fewer, d1 is left out of the PAN-2012 comparison and appears as design and cost only. (2) The PAN-2012 run never runs past 2026-12-14 00:00 EST. (3) CONDA runs from when it is ready until 2026-12-15 00:00; with fewer than [500] conversations, TASK-15 reports Sentinel on CONDA and d1 on PAN-2012 negatives only, and names the gap. (4) TASK-15, TASK-24 and TASK-28 report Sentinel alone only for a dataset where d1 has nothing usable under (1) or (3); TASK-17 and TASK-18 are dropped first.
+Consequences: the headline comparison survives a late start, with wider intervals; decision-77's stopping rule is amended for this run.
+Alternatives: options B and C above.
+The numbers in brackets are for the team to set: 24 h keeps a 5% FPR within about plus or minus 1 pp, and 500 conversations keep CONDA's within about plus or minus 2 pp.
 <!-- SECTION:NOTES:END -->
