@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-05T11:13:40Z'
-updated_date: '2026-12-09T10:19:47Z'
+updated_date: '2026-12-09T10:20:08Z'
 due_date: '2026-12-13'
 labels:
   - d1
@@ -93,3 +93,9 @@ d1 answers one question at a time, and the taxonomy (docs/grooming-taxonomy.md, 
 
 2026-12-09: David attested DoD #5 (can explain the decisions without help) after a walkthrough of decisions 65-69, 83 and 84, the alert-alone probe, the ablations and the limits. Ticked by Claude Code at David's word.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+docs/alert-rule.md defines how d1's 15 yes/no answers combine into one conversation-level alert score: a weighted sum of yes-probabilities (decision-65) with hand-set weights from the taxonomy roles, fixed before any result (decision-66: explicit 1.0, weighted 0.3, meeting and app-switch 0.1, direct age and location asks 0), an age discount to 60% without age evidence (decision-65), no order or co-occurrence (decision-67), q13 at weight 0 shown to reviewers (decision-68), and overlapping pairs counted once (decision-69). TASK-13 checks on validation whether one explicit signal alerts alone; one weight revision is allowed, then the rule is frozen and any miss is reported (decision-84). Three ablations are reported and never change the rule: GS-01 explicit at 0.3, no age discount, media progression at 0.3 (decision-83). Pinned to question set version 3. Limits: background score on long chats (TASK-15 reports false positives by length) and single-author positives. Reviewed by Yai before any test result (AC #5). Written by Claude Code at David's direction; David attested DoD #5.
+<!-- SECTION:FINAL_SUMMARY:END -->
