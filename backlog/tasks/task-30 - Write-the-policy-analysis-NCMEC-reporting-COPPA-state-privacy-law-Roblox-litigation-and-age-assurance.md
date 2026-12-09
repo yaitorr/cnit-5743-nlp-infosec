@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-07T19:44:28Z'
-updated_date: '2026-12-09T03:54:25Z'
+updated_date: '2026-12-09T03:59:03Z'
 labels:
   - track-policy
   - privacy
@@ -79,10 +79,12 @@ Also 2026-12-08 (David): stricter of accused's and child's state law applies; fo
 2026-12-09 (Claude Code, at Yai's direction): Yai approved brief edits 2 and 3 in PR #34 (decision-55), and they are now published. In 'The two detectors', the closing note now says a report to NCMEC needs a second, independent review except where a child is in imminent danger (decision-92). In 'What we'll measure', the privacy measure now adds what the law lets a platform keep and a 90-day deletion date for chats that are not flagged or are cleared at review (decision-90). The brief's December 9 update line records the change. Edit 1 (the lawsuit count) is not approved and waits for the docket check.
 
 2026-12-09 (Yai's call, written by Claude Code): checking the MDL 3166 docket is optional. Proposed brief edit 1 already gives the count as approximate ('about 200'), so it needs only a team member's approval, not a docket check first. The policy analysis cites the tracker's figures as approximate.
+
+2026-12-09 (Claude Code, at Yai's direction): Yai approved brief edit 1 in PR #34 (decision-55), and it is now published. 'Why now' now reads 'By late 2026, about 200 federal lawsuits over grooming on Roblox and Discord had been consolidated into a single case (MDL 3166), and more than a dozen states and counties had sued Roblox.', followed by the existing sentence on age checks. The count comes from the case tracker and is given as approximate; no docket check (optional). The brief's December 9 update line records it. All three proposed brief edits are now published.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Wrote the policy analysis (docs/policy-analysis.md). Claude Code drafted it at David's direction; David reviewed it line by line and made every recommendation. Covers NCMEC reporting and one-year preservation (a sent report cannot be withdrawn), what happens to people wrongly flagged or reported, COPPA retention and consent (chat text is personal information; the consent exceptions do not cover it), a 17-state privacy comparison, the Roblox litigation and age assurance. David's policy calls are decisions 90 to 95: every stored chat carries a deletion date (90 days for unflagged and review-cleared chats; only the moderation record kept, unshared); human review of every flag and a second independent review before any NCMEC report except imminent harm (deadlock to a fresh pair, then a senior reviewer); a cleared person is not told unless they ask; the stricter of the accused's and the child's state law applies; four safeguards accepted from review. Brief edits 2 and 3 are in decisions 92 and 90, for a team member's approval in PR 34; edit 1 (the lawsuit count) awaits approval, and a docket check is optional. Follow-ups: the open questions in section 6, the primary-source checks before the report (TASK-34), and TASK-31 to TASK-34 for brief items no task covered.
+Wrote the policy analysis (docs/policy-analysis.md). Claude Code drafted it at David's direction; David reviewed it line by line and made every recommendation. Covers NCMEC reporting and one-year preservation (a sent report cannot be withdrawn), what happens to people wrongly flagged or reported, COPPA retention and consent (chat text is personal information; the consent exceptions do not cover it), a 17-state privacy comparison, the Roblox litigation and age assurance. David's policy calls are decisions 90 to 95: every stored chat carries a deletion date (90 days for unflagged and review-cleared chats; only the moderation record kept, unshared); human review of every flag and a second independent review before any NCMEC report except imminent harm (deadlock to a fresh pair, then a senior reviewer); a cleared person is not told unless they ask; the stricter of the accused's and the child's state law applies; four safeguards accepted from review. All three proposed brief edits are approved and published: edits 2 and 3 from decisions 92 and 90, and edit 1, the lawsuit count, given as approximate. Follow-ups: the open questions in section 6, the primary-source checks before the report (TASK-34), and TASK-31 to TASK-34 for brief items no task covered.
 <!-- SECTION:FINAL_SUMMARY:END -->

@@ -216,7 +216,6 @@ Still open. None blocks the draft. Each needs a source or a decision before the 
 3. **Other states.** Confirm North Carolina's 2025 bills on ncleg.gov, and fill the unchecked Iowa and Nevada cells.
 4. **COPPA and safety moderation.** Does the FTC's COPPA FAQ say anything directly about reviewing children's chats for safety?
 5. **Ages in PAN-2012.** How often q01 finds an age, in positives and in negatives ([TASK-13] reports it from d1's saved answers).
-6. **Brief edit on the litigation count.** The proposed 'Why now' update gives the count as approximate, so it needs only a team member's approval; checking the MDL 3166 docket first is optional ([TASK-30]'s notes).
 
 ## Sources (read 2026-12-07 unless noted)
 
