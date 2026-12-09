@@ -81,12 +81,15 @@ level of protocol and oversight ([decision-86]). We build none of it.
 ### What it must contain
 
 - **Confirmed cases.** Game-chat conversations in which recruitment of a minor was confirmed by an outcome, such
-  as a platform enforcement action, not by a keyword match. Cases with abuse material or enticement are excluded (below). Every conversation
-  is kept at full length, with the move to another platform noted where the platform knows of it.
+  as a platform enforcement action, not by a keyword match. Cases with abuse material or enticement are
+  excluded (below). Every conversation is kept at full length, so earliness can be measured message by message,
+  as on PAN-2012. The move to another platform is noted where the platform knows of it.
 - **Harmless hard negatives.** Game chat from the same age groups that a detector is likely to confuse with
   recruitment, including religious talk, political argument, ironic edgy humour, history games with period
   symbols, and trash talk.
-- **Grooming cases for comparison**, labelled the same way, so the overlap in section 1 can be measured.
+- **Grooming cases for comparison**, labelled the same way, from the same platform records. Confirmed grooming
+  usually amounts to enticement, which is reported and so excluded ([decision-99]). This set therefore holds only
+  cases stopped before that point, and the overlap in section 1 can be measured only in part.
 
 ### Where it comes from
 
@@ -151,13 +154,14 @@ researchers' copy of the whole case is destroyed inside the enclave, and the des
 - **Sentinel** can only recognise what its index holds. To cover recruitment, it needs an index of confirmed
   recruitment conversations. Those are the cases that are scarcest, and the most sensitive to keep. Every
   stored example is a copy of a child's conversation that must be retained for as long as the detector runs.
-- **d1** needs only new questions to *run*. To know whether they work, it needs labelled cases. Unlike
-  Sentinel, it does not need to keep them afterwards. A validation set can be scored once inside the enclave
-  and then left there.
+- **d1** needs only new questions to *run*. To know whether they work, it needs labelled cases, and needs them
+  again whenever the questions change. Unlike Sentinel, it does not hold them in the deployed system: they stay
+  in the enclave under the dataset's retention rule, and the deployed detector carries only its questions.
 - **What the extremism questions would need to cover.** They would cover the four divergent indicators in
   section 1. Each needs its own "answer no if" criteria, because each has a common innocent form: a heated
   political argument, an edgy joke, a history game, a battle-royale "massacre". The shared indicators reuse the
-  grooming questions on trust, secrecy and moving elsewhere, with recruitment examples added to the criteria.
+  grooming questions on trust, secrecy and moving elsewhere as a separate recruitment variant, leaving the
+  frozen version 3 grooming set ([decision-82]) unchanged.
   We do not write the questions here. Without labelled data, nothing could check them.
 
 ## 4. Bias stakes: who would be wrongly flagged (AC #3)
@@ -244,6 +248,7 @@ researchers' copy of the whole case is destroyed inside the enclave, and the des
 
 [decision-28]: <../backlog/decisions/decision-28 - Every-alert-goes-to-a-human-reviewer-through-one-alert-path-and-the-explicit-or-implicit-tag-is-for-tagging-and-reporting.md>
 [decision-54]: <../backlog/decisions/decision-54 - Evaluate-false-positive-rates-of-2.5-5-preferred-and-10-fixed-on-held-out-data-with-1-for-comparison-only.md>
+[decision-82]: <../backlog/decisions/decision-82 - The-d1-question-set-moves-to-version-3-taking-the-nine-wording-changes-from-the-TASK-12-answerability-review-and-is-frozen-for-the-PAN-2012-run.md>
 [decision-85]: <../backlog/decisions/decision-85 - TASK-33-compares-the-briefs-three-shared-indicators-and-four-divergent-ones-adds-a-section-on-adapting-detectors-to-new-harms-and-describes-d1s-extremism-questions-without-writing-them.md>
 [decision-86]: <../backlog/decisions/decision-86 - The-extremism-dataset-design-takes-confirmed-cases-from-platform-safety-records-and-harmless-examples-from-consented-donation-with-taxonomy-based-labels-and-IRB-oversight.md>
 [decision-94]: <../backlog/decisions/decision-94 - Each-case-follows-the-stricter-of-the-accused-persons-and-the-childs-state-privacy-law-and-the-strictest-applicable-law-when-a-state-is-unknown.md>

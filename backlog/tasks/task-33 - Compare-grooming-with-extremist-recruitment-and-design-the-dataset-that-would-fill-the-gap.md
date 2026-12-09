@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-08T10:03:17Z'
-updated_date: '2026-12-09T11:37:43Z'
+updated_date: '2026-12-09T11:46:57Z'
 labels:
   - track-policy
 milestone: m-3
@@ -79,4 +79,6 @@ Created 2026-12-08 by Claude Code at David's request, from TASK-30's alignment r
 2026-12-08: David chose to exclude cases already reported to NCMEC from the dataset, text included (decision-87).
 
 2026-12-09: review changes by Claude Code at Yai's direction (repo owner, reviewing; David agreed that Yai proceed without him). Restored decision-70, deleted by accident in 9959734. Decision-99 replaces decision-87: any case with apparent abuse material or enticement found at any stage is reported and excluded, since removing images at the platform creates the knowledge that requires a report. Decision-100 records the details David confirmed on 2026-12-08, moved from these notes. Page: the divergence now also runs from grooming's side (no GS-04, maybe no GS-06, so only coercion could alert alone); the fourth extremism code is coerced self-harm or violence, not 764 membership; DSA Art. 18 and the TCO Regulation's Art. 14(5) and recital 14 read on EUR-Lex 2026-12-09, so EU law is verified; the US-EU reporting route is an open question for the report, as decision-94 covers state privacy law only. Brief edit approved by Yai as proposed.
+
+2026-12-09: further review changes by Claude Code at Yai's direction, made directly instead of as review comments (David to catch up): the grooming comparison set holds only cases stopped before enticement, so the overlap is measured only in part; d1 needs labelled cases again whenever its questions change, kept in the enclave, never in the deployed detector; extremism questions are a separate recruitment variant, leaving the frozen version 3 grooming set (decision-82) unchanged; full-length conversations are kept so earliness can be measured.
 <!-- SECTION:NOTES:END -->
