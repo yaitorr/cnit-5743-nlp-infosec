@@ -4,15 +4,17 @@ The runner it calls is tested in ``test_d1_run.py``; here: the order it builds, 
 the clean-tree rule, the settings it fixes and the provenance it records.
 """
 
+import os
 import subprocess
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 from fakes import make_conversation
 
 from grooming_eval import questions
-from grooming_eval.d1_run import CALLER_KEYS, run, scoring_provenance
+from grooming_eval.d1_run import CALLER_KEYS, StopReason, run, scoring_provenance
 from grooming_eval.data import Split
 from grooming_eval.data.eval_subset import PREFIX_CAP, Group
 from grooming_eval.detectors.d1 import DEFAULT_MAX_STATE_TOKENS
@@ -150,3 +152,67 @@ def test_the_smoke_report_holds_counts_and_aggregates_only(tmp_path):
     assert "records: 4" in report and "prefixes scored: 12" in report
     assert all(f"{qid}: P(yes)" in report for qid in detector.questions)
     assert "secret-id" not in report and "message" not in report
+
+
+# --- sessions (decision-126) --------------------------------------------------------------------
+
+
+def test_a_session_ends_after_its_window_or_at_the_run_s_stop():
+    early = datetime(2026, 12, 10, 12, tzinfo=UTC)
+    assert script.session_stop(early, hours=2) == early + timedelta(hours=2)
+    late = script.STOP_AT - timedelta(minutes=30)
+    assert script.session_stop(late, hours=2) == script.STOP_AT
+
+
+@pytest.mark.parametrize(
+    ("stop", "minutes_before_stop_at", "code"),
+    [
+        ("CLOCK", 60, script.SESSION_ENDED),  # the window ended: start a fresh process
+        ("CLOCK", 0, 0),  # decision-106's stop: the run is over
+        ("END_OF_ORDER", 60, 0),
+        ("CONSECUTIVE_FAILURES", 60, script.FAILURE_STREAK),  # one fresh process, then stop
+    ],
+)
+def test_the_exit_code_tells_the_supervisor_whether_to_start_again(
+    stop, minutes_before_stop_at, code
+):
+    now = script.STOP_AT - timedelta(minutes=minutes_before_stop_at)
+    assert script.exit_code(getattr(StopReason, stop), now) == code
+
+
+# --- the supervisor (decision-126) ---------------------------------------------------------------
+
+SUPERVISOR = Path(__file__).resolve().parents[1] / "scripts" / "supervise_d1_pan2012.sh"
+
+
+@pytest.mark.parametrize(
+    ("codes", "calls", "result"),
+    [
+        ([75, 75, 0], 3, 0),  # two sessions end on their window, the third ends the run
+        ([1] * 6, 6, 1),  # five restarts after a crash, then it gives up
+        ([1, 75, 1, 1, 1, 1, 1, 0], 8, 0),  # a session ending normally resets the crash count
+        ([76, 75, 0], 3, 0),  # a fresh process cured the failures
+        ([76, 76], 2, 2),  # it did not: stop for a person to look at
+        ([76, 75, 76, 0], 4, 0),  # a normal session in between resets that count too
+    ],
+)
+def test_the_supervisor_restarts_on_a_session_end_and_on_a_few_crashes(
+    tmp_path, codes, calls, result
+):
+    """Fake ``uv`` and ``sleep`` on PATH: ``uv`` exits with the next code and counts its calls."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (tmp_path / "codes").write_text("\n".join(map(str, codes)) + "\n")
+    (bin_dir / "uv").write_text(
+        "#!/bin/sh\n"
+        f'n=$(cat "{tmp_path}/calls" 2>/dev/null || echo 0); n=$((n + 1))\n'
+        f'echo "$n" > "{tmp_path}/calls"\n'
+        f'exit "$(sed -n "${{n}}p" "{tmp_path}/codes")"\n'
+    )
+    (bin_dir / "sleep").write_text("#!/bin/sh\nexit 0\n")
+    for tool in bin_dir.iterdir():
+        tool.chmod(0o755)
+    env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}"}
+    done = subprocess.run(["sh", str(SUPERVISOR)], env=env, capture_output=True, timeout=30)
+    assert done.returncode == result
+    assert int((tmp_path / "calls").read_text()) == calls

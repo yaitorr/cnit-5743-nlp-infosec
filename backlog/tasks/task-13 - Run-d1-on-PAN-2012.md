@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-10T02:30:12Z'
+updated_date: '2026-12-10T12:00:41Z'
 due_date: '2026-12-14'
 labels:
   - d1
@@ -36,6 +36,9 @@ documentation:
   - >-
     backlog/decisions/decision-112 -
     The-d1-PAN-2012-run-starts-only-from-a-clean-committed-tree-after-a-throwaway-smoke-run-on-the-first-20-validation-negatives.md
+  - >-
+    backlog/decisions/decision-126 -
+    The-d1-run-frees-MPS-memory-after-every-attempt-restarts-its-process-every-2-hours-and-retries-each-failed-conversation-once-at-the-start-of-the-next-session-or-at-the-end-of-the-order.md
 priority: high
 type: task
 ordinal: 13000
@@ -131,4 +134,6 @@ Revised 2026-12-09 after the architectural review of the runner contract (decisi
 2026-12-09 A2 (runner) done, written by an agent at @yaitorr's direction in three checkpointed layers: contract, tests (quality-reviewed), implementation (code-reviewed). src/grooming_eval/d1_run.py implements decisions 108-111. One addition to the approved contract: each record carries attempts (tries made, the end-of-order retry included), so a resumed run never retries a failed conversation twice. Verified: 71 runner tests, 1,201 tests in environments A and B, and seven deliberate breakages of the runner (gap check, clock check, retry-once, lock, streak reset, unreadable-in-streak, retry clock) each caught by a test. Open: the code reviewer's suggestion to add a first_suspicious property to Conversation (a core data type, the assignee's call). Remaining in Track A: the PAN-2012 runner script, the A3 smoke run on validation negatives, and the supervised start (deferred to later tonight). DoD #5 stays the owner's to attest.
 
 2026-12-09 A3 smoke run (decision-112), agent-run at @yaitorr's direction: scripts/run_d1_pan2012.py smoke on the first 20 validation negatives with the real d1 (MPS float16, question set v4, batch size 1). Session 1 (--stop-in 1) stopped on the clock after 7 conversations; session 2 resumed with 7 already done, scored 13 and ended at the end of the order, so all 20 were scored, with none unreadable, failed or partial. Time: 173 s over both sessions against 178 s from TASK-35's fit (0.325 ms per input token per question). Writing the script, its tests caught a bug: d1_specs is a method, and the script had passed it uncalled; fixed before any real run. Remaining in Track A: the supervised start of the real run (scripts/run_d1_pan2012.py run), deferred by Yai to later tonight; it refuses a dirty checkout.
+
+2026-12-10 (agent, at @yaitorr's direction): the run's process leaked MPS memory. It scored its first 676 conversations with no failure; from 06:19 UTC on, 16 to 19 conversations an hour failed all 3 attempts with a torch RuntimeError (84 by 11:30 UTC, almost all long ones, from all three groups), and the rate fell from about 290 to 135 an hour. The process footprint was 44 GB (42 GB GPU) on a 32 GB machine. Three failed conversations scored in a fresh process on CPU and MPS through the run's own code. Restarted the process at 11:44 UTC (1,208 records kept, none partial). Fix per decision-126 (supersedes decision-111): empty_cache after every attempt, 2-hour sessions under scripts/supervise_d1_pan2012.sh, failed conversations retried once at the start of the next session, and one fresh process after 5 failures in a row before stopping. The quality review's findings were applied; removing the start retry is now caught by 4 tests. TASK-41 investigates the leak after the run.
 <!-- SECTION:NOTES:END -->
