@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-10T11:56:03Z'
 id: decision-123
 title: >-
   TASK-39's step 1 runs before d1's test-read gate from the run folder's file
@@ -23,7 +24,10 @@ TASK-39 AC #3 needs step 1 of the Sentinel full-versus-subset check reported bef
 ## Consequences
 
 <!-- SECTION:CONSEQUENCES:BEGIN -->
+
 No test status is read before the gate, so decision-118 stands unamended. The step-1 report a team member attests in the gate file is the committed CHECK_SAMPLE file and its check summary. A failed conversation that a retry later scores cannot make the two detectors leave out different conversations, because steps 2 and 3 read statuses only from a stopped run. The rehearsal catches bugs before the day; its numbers describe a sample that is still growing.
+
+Note (2026-12-10): the gate itself reads test statuses, never answers. decision-126, on TASK-13 Track B's branch, has the gate check through d1_run.retry_pending, before the clock stop, that no failed record is still due its retry; that opens every record file for its status and attempts. So "no test status is read before the gate" holds for TASK-39's step 1, which reads file names only, but not for the gate's own check. After the gate, steps 2 and 3 read statuses from the combined cache with d1_run.read_combined, which needs no live gate (decision-126).
 <!-- SECTION:CONSEQUENCES:END -->
 
 ## Alternatives
