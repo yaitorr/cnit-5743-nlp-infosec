@@ -6,7 +6,8 @@ A sweep is one detector's results over a grid fixed before the run ([decision-39
 every detector the same way.
 
 Read and write a sweep only through `grooming_eval.evaluation`: `write_sweep` checks what may be
-committed, and `read_sweep` rebuilds the typed records. Read one cell with `SweepFile.row(...)` or
+committed, and `read_sweep` rebuilds the typed records (`parse_sweep` does the same for a document
+already parsed from JSON). Read one cell with `SweepFile.row(...)` or
 `SweepFile.curve(...)`; a cell the file does not hold raises `LookupError`. Each (configuration, `max_fpr`,
 `p_anchor`, `slice`) is at most one row and each (configuration, `max_fpr`, `slice`) at most one curve, all
 inside `grid`: building or reading a file that breaks this raises `ValueError`, so a loop over the rows never

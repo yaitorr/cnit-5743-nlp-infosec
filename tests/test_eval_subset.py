@@ -280,7 +280,7 @@ def test_ids_sha256_is_pinned_so_every_detector_computes_the_same_token():
     )
 
 
-IDS = st.text(st.characters(blacklist_characters="\0"), min_size=1)
+IDS = st.text(st.characters(blacklist_categories=("Cs",), blacklist_characters="\0"), min_size=1)
 
 
 @given(st.lists(IDS, unique=True), st.randoms())

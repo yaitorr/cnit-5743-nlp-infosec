@@ -14,9 +14,11 @@ Everything is pure: the same ids give the same order on any machine, in any inpu
 module reads only ids, splits and labels, never message text.
 """
 
+import hashlib
 from collections.abc import Iterable, Mapping, Sequence, Set
 from enum import StrEnum
 from fractions import Fraction
+from itertools import pairwise
 from types import MappingProxyType
 from typing import Final
 
@@ -149,7 +151,15 @@ def ids_sha256(ids: Iterable[str]) -> str:
     Raises ``ValueError`` on an id given twice, which would hide a double count, and on an id
     holding a NUL byte, which could run into the next (``["a\\0b"]`` against ``["a", "b"]``).
     """
-    raise NotImplementedError
+    ordered = sorted(ids)
+    if repeated := next((a for a, b in pairwise(ordered) if a == b), None):
+        raise ValueError(f"id {repeated!r} given twice")
+    if held := next((i for i in ordered if "\0" in i), None):
+        raise ValueError(f"id {held!r} holds a NUL byte, the separator")
+    digest = hashlib.sha256()
+    for cid in ordered:
+        digest.update(cid.encode("utf-8") + b"\0")
+    return digest.hexdigest()
 
 
 def realized(order: Sequence[tuple[Group, str]], done: Set[str]) -> list[tuple[Group, str]]:

@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from grooming_eval.evaluation import (
     EARLY_ANCHOR,
     Configuration,
+    EvaluationSet,
     Slice,
     SweepCurve,
     SweepFile,
@@ -120,7 +121,15 @@ def precision(row: SweepRow) -> Rate:
     subset row, where this count would be uncorrected, naming ``row.precision``, which holds the
     estimate (decision-115). Rates within one label (``caught``, ``false_alarms``, ``missed``)
     need no correction and take subset rows as they are."""
+    _full_split_only(row, "row.precision")
     return Rate(row.tp, row.tp + row.fp)
+
+
+def _full_split_only(row: SweepRow, estimate: str) -> None:
+    """Refuse a subset row, whose counts would show the subset's prevalence, not the platform's
+    (decision-115), and name what to use instead."""
+    if row.evaluation.evaluation_set is not EvaluationSet.FULL_SPLIT:
+        raise ValueError(f"a subset row's counts are uncorrected here; use {estimate}")
 
 
 def targets_by_threshold(
@@ -151,6 +160,7 @@ def first_reviews(row: SweepRow) -> Rate:
     """Conversations flagged, each reviewed by a person before any action (decision-92), of all
     the row's test conversations. Raises ``ValueError`` on a subset row, like ``precision``,
     naming ``evaluation.first_reviews_per_thousand``."""
+    _full_split_only(row, "evaluation.first_reviews_per_thousand")
     return Rate(row.tp + row.fp, _conversations(row))
 
 
@@ -159,6 +169,7 @@ def second_reviews(row: SweepRow) -> Rate:
     conversations: one per grooming conversation caught, taking the first reviewer to confirm every
     catch and clear every false alarm. Raises ``ValueError`` on a subset row, naming
     ``evaluation.second_reviews_per_thousand``."""
+    _full_split_only(row, "evaluation.second_reviews_per_thousand")
     return Rate(row.tp, _conversations(row))
 
 
