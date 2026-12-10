@@ -4,7 +4,7 @@ title: Report uncertainty and a paired test for the Sentinel versus d1 compariso
 status: To Do
 assignee: []
 created_date: '2026-12-08T15:09:29Z'
-updated_date: '2026-12-09T18:52:13Z'
+updated_date: '2026-12-10T11:46:50Z'
 labels:
   - experiment
   - track-tech
@@ -27,6 +27,7 @@ The report's headline compares Sentinel and d1 on the same conversations (TASK-3
 - [ ] #2 Latency-weighted F1 carries an interval from a resampling method that respects the subset design (all positives, sampled negatives, prevalence correction from TASK-35)
 - [ ] #3 A paired test (for example McNemar) on the shared subset says, for each reported operating point, whether Sentinel and d1 differ beyond chance in detecting positives and in flagging negatives
 - [ ] #4 Tested on synthetic data with known answers; intervals and tests computed only from committed aggregates or private per-conversation results, never shown per conversation
+- [ ] #5 Corrected precision (decision-115) carries an interval whose method accounts for both groups being samples (for example the delta method or a bootstrap within each group), stated and justified; the same method covers the corrected review counts
 <!-- AC:END -->
 
 ## Definition of Done
@@ -42,4 +43,6 @@ The report's headline compares Sentinel and d1 on the same conversations (TASK-3
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-09 (Claude Code, at Yai's direction, from TASK-35's second alignment review; left to this task's owner): decision-78 gives this task the uncertainty of the threshold itself (at 1% on 7,300 validation negatives only about 73 sit above it), which AC #1 to #4 do not mention. The paired test also needs Sentinel's subset rows, which TASK-39 produces.
+
+2026-12-10 (Claude Code, at Yai's direction, from TASK-39's AC #1/#3 alignment review): AC #5 added. Corrected precision weights each sampled group back to its population (decision-115), so its uncertainty comes from both groups' sampling; decision-115 left it with no interval, and TASK-39's check (decision-124) reports it without gating on it. Also: the paired test (AC #3) and the latency-weighted F1 interval (AC #2) need per-conversation first-flag positions, which the committed COMPARISON files cannot give. This task recomputes Sentinel's from its private cache, the shared left-out list (decision-122) and the COMPARISON thresholds, and d1's from its gated cache (decision-118).
 <!-- SECTION:NOTES:END -->

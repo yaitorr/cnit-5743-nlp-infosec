@@ -386,7 +386,7 @@ def clipped_near():
         record("moving", (1.0, 0.25)),  # above the cut by more than TOL: moves smoothly
         record("peak-and-cut", (2.0, 0.5)),  # at the cut, though its peak is not
     ]
-    return near_clipped(records, TOL, cut_off=CUT)
+    return near_clipped(records, TOL, cut_off=CUT, cap=None)
 
 
 @pytest.mark.parametrize("threshold", [1e-300, 0.75, 100.0])
@@ -434,18 +434,18 @@ def test_the_clipped_near_test_refuses_a_conversation_it_was_not_built_from(clip
 
 def test_the_clipped_near_test_refuses_a_conversation_given_twice():
     with pytest.raises(ValueError, match="twice"):
-        near_clipped([record("c1"), record("c1")], TOL, cut_off=CUT)
+        near_clipped([record("c1"), record("c1")], TOL, cut_off=CUT, cap=None)
 
 
 @pytest.mark.parametrize("tolerance", [-0.1, math.nan, math.inf])
 def test_the_clipped_near_test_refuses_a_negative_or_nan_tolerance(tolerance):
     with pytest.raises(ValueError, match="tolerance"):
-        near_clipped([record()], tolerance, cut_off=CUT)
+        near_clipped([record()], tolerance, cut_off=CUT, cap=None)
 
 
 def test_unclipped_scores_are_near_by_their_highest_score_alone():
     """No jump, so the tie at 0 a clipped conversation escapes is near here."""
-    rule = unclipped_near_rule([])
+    rule = unclipped_near_rule([], cap=None)
     near = rule.build(TOL)
     assert rule is HIGHEST_SCORE
     assert near(harness_record("anything", (0.0, 0.0)), 0.0625) is True
@@ -455,7 +455,7 @@ def test_unclipped_scores_are_near_by_their_highest_score_alone():
 def test_the_clipped_rule_is_named_and_judges_at_sentinels_cut_off():
     """Built from the cached records with the run's cut-off: a log ratio right at 0.1 is near
     at any threshold, a conversation of zeros never."""
-    rule = clipped_near_rule([record("at-cut", (0.1,)), record("zeros", (-1.0,))])
+    rule = clipped_near_rule([record("at-cut", (0.1,)), record("zeros", (-1.0,))], cap=None)
     near = rule.build(0.0)
     assert rule.name == "clipped_cut_off:0.1"  # the cut-off rides in the name
     assert near(harness_record("at-cut"), 100.0) is True
@@ -467,7 +467,7 @@ def test_the_clipped_near_test_needs_a_positive_cut_off(cut_off):
     """At or below 0 the clipping is continuous (Sentinel's own clip at 0), so there is no jump
     for this rule to watch, and the default near test applies instead."""
     with pytest.raises(ValueError, match="cut_off"):
-        near_clipped([record()], TOL, cut_off=cut_off)
+        near_clipped([record()], TOL, cut_off=cut_off, cap=None)
 
 
 # --- Settings, tolerance and meta --------------------------------------------------------------

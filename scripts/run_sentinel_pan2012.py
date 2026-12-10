@@ -16,6 +16,14 @@ the machine has (decision-96):
   log ratios go to the private cache under ``results/private/`` (decision-74).
 * ``sweep``: from the cache alone, the four configurations over the shared grid fixed before the
   run (decision-76), written to ``results/sentinel_pan2012_sweep.json`` (``docs/sweep-format.md``).
+* ``check-sample``: TASK-39's step 1, once d1's run has stopped and before its test-read gate
+  (decision-123): the realized subset from the d1 run folder's file names, swept uncapped at the
+  full split's thresholds, and checked against the full-split file (decision-124). Writes the
+  sweep and the check beside it, prints the verdict and exits 1 if it failed. ``--provisional``
+  rehearses it on a run still going, writing only under ``results/private/``.
+* ``subset``: TASK-39's steps 2 and 3, after the gate has opened: the left-out ids from d1's
+  combined cache (decisions 118 and 122), the ``check-cap`` and ``comparison`` sweeps, and the
+  whole check.
 
 The split lives in ``grooming_eval.data.splits``, the pins in ``grooming_eval.pins``, the sweep
 loop in ``grooming_eval.evaluation`` and the settings, the index and the configurations in
@@ -73,6 +81,14 @@ DATA = REPO_ROOT / "data" / "pan2012"
 INDEX_DIR = REPO_ROOT / "artifacts" / "sentinel" / "pan2012"
 CACHE = REPO_ROOT / "results" / "private" / "sentinel_pan2012_message_scores.jsonl.gz"
 SWEEP = REPO_ROOT / "results" / "sentinel_pan2012_sweep.json"
+D1_RUN = REPO_ROOT / "results" / "private" / "d1_pan2012"  # TASK-13's run folder
+EVAL_COUNTS = REPO_ROOT / "results" / "pan2012_eval_subset_counts.json"  # TASK-35
+CHECK_SAMPLE_SWEEP = REPO_ROOT / "results" / "sentinel_pan2012_check_sample_sweep.json"
+CHECK_SAMPLE = REPO_ROOT / "results" / "sentinel_pan2012_check_sample.json"
+CHECK_CAP_SWEEP = REPO_ROOT / "results" / "sentinel_pan2012_check_cap_sweep.json"
+COMPARISON_SWEEP = REPO_ROOT / "results" / "sentinel_pan2012_subset_sweep.json"
+SUBSET_CHECK = REPO_ROOT / "results" / "sentinel_pan2012_subset_check.json"
+PROVISIONAL = REPO_ROOT / "results" / "private" / "sentinel_subset_provisional"
 NOISE_FLOOR = REPO_ROOT / "results" / "sentinel_noise_floor.json"
 
 CHUNK = 4096  # distinct texts per call to Sentinel: sets progress granularity, not the scores
@@ -248,7 +264,7 @@ def run_sweep(args: argparse.Namespace, root: Path) -> None:
         start = time.perf_counter()
 
     sweep_file = sweep_all(
-        sweep_inputs(records, NEAR_TOLERANCE_MULTIPLE * floor),
+        sweep_inputs(records, NEAR_TOLERANCE_MULTIPLE * floor, cap=FULL_SPLIT.prefix_cap),
         meta=meta,
         grid=GRID,
         evaluation=FULL_SPLIT,  # the subset's evaluations are TASK-39's separate runs
@@ -260,6 +276,22 @@ def run_sweep(args: argparse.Namespace, root: Path) -> None:
         f"wrote {len(sweep_file.rows)} rows and {len(sweep_file.curves)} curves to "
         f"{shown(args.output)}"
     )
+
+
+# --- TASK-39: the subset sweeps and the full-versus-subset check --------------------------------
+
+
+def run_check_sample(args: argparse.Namespace, root: Path) -> None:
+    """Step 1 (decisions 116, 123 and 124). Refuses unless d1's run has stopped
+    (``d1_results.run_stopped``), except with ``--provisional``, which writes only under
+    ``PROVISIONAL``."""
+    raise NotImplementedError
+
+
+def run_subset(args: argparse.Namespace, root: Path) -> None:
+    """Steps 2 and 3 from d1's combined cache, which exists only once the gate has opened
+    (decision-118), then the whole check (``subset_check.subset_check``)."""
+    raise NotImplementedError
 
 
 # --- Command line ------------------------------------------------------------------------------
@@ -290,6 +322,17 @@ def parser() -> argparse.ArgumentParser:
     sweep_step.set_defaults(run=run_sweep)
     sweep_step.add_argument("--noise-floor", type=resolved, default=NOISE_FLOOR)
     sweep_step.add_argument("--output", type=resolved, default=SWEEP)
+    check_step = steps.add_parser(
+        "check-sample", parents=[cache], help="TASK-39 step 1, before d1's test-read gate"
+    )
+    check_step.set_defaults(run=run_check_sample)
+    check_step.add_argument("--d1-run", type=resolved, default=D1_RUN)
+    check_step.add_argument("--provisional", action="store_true")
+    subset_step = steps.add_parser(
+        "subset", parents=[cache], help="TASK-39 steps 2 and 3, after the gate has opened"
+    )
+    subset_step.set_defaults(run=run_subset)
+    subset_step.add_argument("--d1-cache", type=resolved, required=True)  # combine_pan2012's
     return main_parser
 
 
