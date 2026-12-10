@@ -21,8 +21,8 @@ the machine has (decision-96):
   full split's thresholds, and checked against the full-split file (decision-124). Writes the
   sweep and the check beside it, prints the verdict and exits 1 if it failed. ``--provisional``
   rehearses it read only on a run still going (``--d1-run`` at the live folder): it prints the
-  verdict and writes nothing, so no rehearsal
-  sweep exists to be mistaken for the real one (``write_sweep`` refuses private paths anyway).
+  verdict and writes nothing, so no rehearsal sweep exists to be mistaken for the real one
+  (decision-128).
 * ``subset``: TASK-39's steps 2 and 3, after the gate has opened: the left-out ids from d1's
   combined cache (decisions 118 and 122), the ``check-cap`` and ``comparison`` sweeps, and the
   whole check.
