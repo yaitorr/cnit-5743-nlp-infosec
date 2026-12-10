@@ -126,7 +126,12 @@ def recorded_provenance(out_dir: Path) -> Mapping[str, object]:
     """The run's ``SCORING_KEYS``, read from one validation record's header (decision-118 allows
     opening validation files before the gate), so a reader that has no ``D1Detector`` (TASK-39's
     Sentinel steps) can pass the run's own provenance as ``expect``. Raises ``ValueError`` if there
-    is no validation record yet."""
+    is no validation record yet.
+
+    What it does not protect: an ``expect`` read from the run checks only that the run's files
+    agree with one another, not that the run is the configuration meant. d1's own readers build
+    ``expect`` from the detector and question set (``d1_run.scoring_provenance``). The order is
+    still checked, because the caller rebuilds it from TASK-35's data, not from the run."""
     raise NotImplementedError
 
 
