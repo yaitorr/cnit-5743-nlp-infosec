@@ -48,6 +48,15 @@ class FakeD1:
         ]
 
 
+PINS = {"environment": "B", "torch": "9.9", "transformers": "9.9"}
+
+
+@pytest.fixture(autouse=True)
+def fixed_pins(monkeypatch):
+    """CI has no torch; the pins themselves are tested in test_pins.py."""
+    monkeypatch.setattr(script, "environment_pins", lambda packages: dict(PINS))
+
+
 def test_the_stop_is_noon_eastern_on_december_14():
     assert script.STOP_AT.astimezone(UTC) == datetime(2026, 12, 14, 17, tzinfo=UTC)
 
@@ -126,7 +135,7 @@ def test_the_provenance_is_complete_and_accepted_by_the_runner():
     detector = script.make_detector(FakeD1(), questions.load())
     full = scoring_provenance(detector, order, cap=PREFIX_CAP, caller=caller)
     assert full["commit"] == "abc"
-    assert "torch" in full and "transformers" in full
+    assert {k: full[k] for k in PINS} == PINS
 
 
 def test_the_smoke_report_holds_counts_and_aggregates_only(tmp_path):
