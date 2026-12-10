@@ -1,4 +1,4 @@
-"""The PAN-2012 test-read gate and the run readers it rests on (decisions 118, 123 and 126).
+"""The PAN-2012 test-read gate and the run readers it rests on (decisions 118, 123 and 127).
 
 The tests write synthetic runs (``d1_world``) and spy on every gzip file opened, so "no test record
 is read before the gate" is checked as files opened, not trusted from the code's structure.
@@ -302,7 +302,7 @@ def test_validation_records_refuse_a_gap(out, root):
         validation_records(out, ORDER, expect=expect)
 
 
-# --- run_stopped (decisions 106, 118, 126) --------------------------------------------------------
+# --- run_stopped (decisions 106, 118, 127) --------------------------------------------------------
 
 
 def test_a_run_holding_its_lock_has_not_stopped_even_after_the_clock(out, root):
@@ -423,7 +423,7 @@ def test_the_gate_refuses_an_altered_order_before_anything_else(out, root, opene
 
 def test_opening_the_gate_before_the_clock_builds_no_record(out, root, monkeypatch):
     """Before the clock stop the gate reads status and attempts, never a record's answers
-    (decision-126): it never rebuilds a ``D1Record``."""
+    (decision-127): it never rebuilds a ``D1Record``."""
     order = order_of(RECORDS)
     expect = write_run(out, RECORDS, order, root=root)
     path = gate_file(root / "results" / "gate.json")
