@@ -82,8 +82,9 @@ class GatePass:
 
 
 def write_gate_file(gate: GateFile, path: Path = GATE_FILE) -> None:
-    """Write ``gate`` as JSON with ``GATE_SCHEMA``. Refuses a path under a private directory (the
-    file is meant to be committed) and a ``sample_check`` other than ``"reported"``."""
+    """Write ``gate`` as JSON with ``GATE_SCHEMA``. Refuses a path with a private directory
+    anywhere on it, as ``write_sweep`` does (the file is meant to be committed), and a
+    ``sample_check`` other than ``"reported"``."""
     raise NotImplementedError
 
 
@@ -122,6 +123,20 @@ def open_gate(
     raise NotImplementedError
 
 
+def realized_order(out_dir: Path, order: Sequence[tuple[Group, str]]) -> list[tuple[Group, str]]:
+    """The part of ``order`` the run has saved, from the record files' names alone: no record is
+    opened, test or validation, so it reveals no status and no answer and may run before the gate
+    (decision-123; TASK-39's step 1 keeps every realized conversation, decision-116).
+
+    First checks that ``order`` hashes (``d1_run.order_sha256``) to the run's recorded
+    ``order_sha256``, read from one validation record's header (decision-118 allows opening
+    validation files), then lists the ids that have a complete file (``.partial`` ignored) and
+    returns ``realized(order, ids)``. Raises ``ValueError`` where those checks fail or there is no
+    validation record to read the hash from.
+    """
+    raise NotImplementedError
+
+
 def validation_records(
     out_dir: Path, order: Sequence[tuple[Group, str]], *, expect: Mapping[str, object]
 ) -> list[D1Record]:
@@ -142,8 +157,9 @@ def test_records(
     expect: Mapping[str, object],
     gate: GatePass,
 ) -> list[D1Record]:
-    """The saved records of the run's realized test ids, in order. Refuses a ``gate`` opened for
-    another folder or order. Same checks as ``validation_records``, for test."""
+    """The saved records of the run's realized test ids, in order. Raises ``GateClosed`` for a
+    ``gate`` opened for another folder or order, before opening any file. Same checks as
+    ``validation_records``, for test."""
     raise NotImplementedError
 
 
@@ -154,7 +170,9 @@ def combine_pan2012(
     *,
     expect: Mapping[str, object],
     gate: GatePass,
+    root: Path = REPO_ROOT,
 ) -> int:
-    """``d1_run.combine_records`` for the PAN-2012 run, behind the gate (decision-118). Returns how
-    many records the cache holds."""
+    """``d1_run.combine_records`` for the PAN-2012 run, behind the gate (decision-118): raises
+    ``GateClosed`` for a ``gate`` opened for another folder or order. Returns how many records the
+    cache holds."""
     raise NotImplementedError

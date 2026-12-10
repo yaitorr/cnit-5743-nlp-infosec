@@ -1,0 +1,257 @@
+"""From saved d1 answers to reported numbers (decisions 119-121): hand-built synthetic records.
+
+The alert-alone cases are worked out by hand. Background rows answer 0.1 everywhere with no age
+evidence, so under MAIN a plain prefix scores 4.7 x 0.1 x 0.6 = 0.282, and the check's row (the
+medians with one explicit question at 0.9) scores (0.47 + 0.8) x g: 0.762 at the median age 0,
+1.27 at p_age = 1.
+"""
+
+import json
+import math
+
+import pytest
+from d1_world import QIDS, record, row
+
+from grooming_eval.alert_rule import MAIN, NO_BOOSTER, RULES, contributions, score
+from grooming_eval.d1_eval import (
+    CHECK_FPRS,
+    AgeCase,
+    Outcome,
+    age_share,
+    alert_alone_check,
+    excluded_ids,
+    explicit_questions,
+    first_flags,
+    left_out,
+    prefix_scores,
+    record_contributions,
+    scored_conversations,
+    sweep_inputs,
+)
+from grooming_eval.d1_run import Status
+from grooming_eval.data import Split
+from grooming_eval.data.eval_subset import Group
+from grooming_eval.evaluation import HIGHEST_SCORE, Configuration
+
+POS, NEG, VAL = Group.TEST_POSITIVES, Group.TEST_NEGATIVES, Group.VALIDATION_NEGATIVES
+CHECK_SCORE = {AgeCase.MEDIAN: (0.47 + 0.8) * 0.6, AgeCase.CERTAIN: 0.47 + 0.8}
+
+
+def negatives(n, prefix="v"):
+    return [record(f"{prefix}{i}", VAL) for i in range(n)]
+
+
+def outcomes(check):
+    return {(c.question, c.max_fpr, c.age): c.outcome for c in check.cells}
+
+
+# --- Scores per record ---------------------------------------------------------------------------
+
+
+def test_explicit_questions_come_from_the_question_sets_roles():
+    assert explicit_questions() == ("q06", "q09", "q14")
+
+
+def test_prefix_scores_are_the_rule_at_each_prefix():
+    rows = [row(), row(q06=0.5), row(q06=0.5, q01=1.0)]
+    r = record("p1", POS, rows)
+    assert prefix_scores(MAIN, r, QIDS) == tuple(score(MAIN, x, QIDS) for x in rows)
+    assert prefix_scores(NO_BOOSTER, r, QIDS) == tuple(score(NO_BOOSTER, x, QIDS) for x in rows)
+
+
+def test_record_contributions_split_every_prefix():
+    rows = [row(), row(q03=0.4, q11=0.6)]
+    split = record_contributions(MAIN, record("p1", POS, rows), QIDS)
+    assert split == tuple(contributions(MAIN, x, QIDS) for x in rows)
+
+
+@pytest.mark.parametrize("status", [Status.UNREADABLE, Status.FAILED])
+def test_a_record_without_answers_has_no_scores(status):
+    with pytest.raises(ValueError):
+        prefix_scores(MAIN, record("n1", NEG, status=status), QIDS)
+    with pytest.raises(ValueError):
+        record_contributions(MAIN, record("n1", NEG, status=status), QIDS)
+
+
+RECORDS = [
+    record("p1", POS, [row(), row(q06=0.9, q01=1.0)], first_suspicious=2),
+    record("n1", NEG, status=Status.UNREADABLE),
+    record("v1", VAL, [row()] * 3, multiple_authors=False),
+    record("n2", NEG, status=Status.FAILED, attempts=4),
+    record("v2", VAL, status=Status.FAILED, attempts=4),
+    record("n3", NEG),
+]
+
+
+def test_excluded_ids_and_left_out_name_and_count_the_records_without_answers():
+    assert excluded_ids(RECORDS) == (frozenset({"n1"}), frozenset({"n2", "v2"}))
+    assert left_out(RECORDS) == {
+        (str(NEG), "unreadable"): 1,
+        (str(NEG), "failed"): 1,
+        (str(VAL), "failed"): 1,
+    }
+
+
+def test_scored_conversations_keep_the_scored_records_with_what_the_metrics_need():
+    scored = scored_conversations(RECORDS, MAIN, QIDS)
+    assert [s.id for s in scored] == ["p1", "v1", "n3"]
+    p1, v1, n3 = scored
+    assert (p1.split, p1.label, p1.has_multiple_authors) == (Split.TEST, True, True)
+    assert (v1.split, v1.label, v1.has_multiple_authors) == (Split.VALIDATION, False, False)
+    assert (n3.split, n3.label) == (Split.TEST, False)
+    assert p1.scores == prefix_scores(MAIN, RECORDS[0], QIDS)
+    assert len(v1.scores) == 3
+
+
+def test_first_flags_give_the_flag_and_the_first_suspicious_message():
+    records = [
+        record("p1", POS, [row(), row(q06=0.9, q01=1.0), row()], first_suspicious=3),
+        record("p2", POS, [row()], first_suspicious=None),
+        record("n1", NEG, status=Status.UNREADABLE),
+    ]
+    flags = first_flags(records, MAIN, QIDS, threshold=0.5)
+    assert [(f.id, f.first_flag, f.first_suspicious) for f in flags] == [
+        ("p1", 2, 3),
+        ("p2", None, None),
+    ]
+    assert all(f.label for f in flags)
+
+
+def test_a_score_equal_to_the_threshold_flags():
+    r = record("p1", POS, [row(), row()])
+    at = score(MAIN, row(), QIDS)
+    assert first_flags([r], MAIN, QIDS, threshold=at)[0].first_flag == 1
+    assert (
+        first_flags([r], MAIN, QIDS, threshold=math.nextafter(at, math.inf))[0].first_flag is None
+    )
+
+
+# --- The alert-alone check (docs/alert-rule.md, decision-119) ------------------------------------
+
+
+def test_on_quiet_negatives_every_explicit_signal_alerts_alone():
+    check = alert_alone_check(MAIN, negatives(10), QIDS)
+    assert check.n_negatives == 10 and check.n_left_out == 0
+    assert dict(check.medians) == {q: (0.0 if q == "q01" else 0.1) for q in QIDS}
+    plain = score(MAIN, row(), QIDS)
+    assert dict(check.thresholds) == {f: math.nextafter(plain, math.inf) for f in CHECK_FPRS}
+    assert len(check.cells) == 3 * len(CHECK_FPRS) * 2
+    for cell in check.cells:
+        assert cell.score == pytest.approx(CHECK_SCORE[cell.age])
+        assert cell.outcome is Outcome.PASS
+    assert not check.revision_needed
+
+
+def test_a_check_score_just_below_the_threshold_is_near_and_counts_as_a_miss():
+    tolerance = MAIN.near_tolerance()
+    high = 0.9 + tolerance / 2  # these two negatives score 1.27 + tolerance / 2 with p_age = 1
+    loud = [record(f"h{i}", VAL, [row(q06=high, q01=1.0)]) for i in range(2)]
+    check = alert_alone_check(MAIN, negatives(8) + loud, QIDS)
+    assert dict(check.medians)["q06"] == pytest.approx(0.1)
+    for (question, _, age), outcome in outcomes(check).items():
+        assert outcome is (Outcome.NEAR if age is AgeCase.CERTAIN else Outcome.MISS), question
+    assert check.revision_needed
+
+
+def test_a_miss_at_one_percent_alone_does_not_trigger_the_revision():
+    # 40 negatives: 1% allows none to be flagged, 2.5% allows one. One loud negative sets the 1%
+    # threshold above every check score; at 2.5% and up the threshold sits on the quiet ones.
+    loud = record("loud", VAL, [row(q06=1.0, q09=1.0, q14=1.0, q01=1.0)])
+    check = alert_alone_check(MAIN, negatives(39) + [loud], QIDS)
+    for (_, max_fpr, _), outcome in outcomes(check).items():
+        assert outcome is (Outcome.MISS if max_fpr == 0.01 else Outcome.PASS)
+    assert not check.revision_needed
+
+
+def test_medians_are_taken_at_the_last_prefix():
+    early_loud = [record(f"e{i}", VAL, [row(q06=1.0, q04=1.0), row()]) for i in range(5)]
+    check = alert_alone_check(MAIN, early_loud, QIDS)
+    assert dict(check.medians)["q04"] == pytest.approx(0.1)
+
+
+def test_unreadable_and_failed_negatives_are_left_out_and_counted():
+    gone = [
+        record("u", VAL, status=Status.UNREADABLE),
+        record("f", VAL, status=Status.FAILED, attempts=4),
+    ]
+    check = alert_alone_check(MAIN, negatives(5) + gone, QIDS)
+    assert (check.n_negatives, check.n_left_out) == (5, 2)
+
+
+def test_the_high_share_counts_any_prefix_reaching_09():
+    records = [
+        record("a", VAL, [row(), row(q14=0.95), row()]),  # high in the middle only
+        record("b", VAL, [row(q14=0.9)]),  # exactly 0.9 counts
+        record("c", VAL, [row(q14=0.89)]),
+        record("d", VAL),
+    ]
+    shares = {
+        s.question: (s.n_high, s.n_negatives)
+        for s in alert_alone_check(MAIN, records, QIDS).high_shares
+    }
+    assert shares == {"q06": (0, 4), "q09": (0, 4), "q14": (2, 4)}
+
+
+@pytest.mark.parametrize(
+    "wrong",
+    [record("p", POS), record("n", NEG), record("vp", VAL, split=Split.TEST)],
+)
+def test_the_check_runs_on_validation_negatives_only(wrong):
+    with pytest.raises(ValueError):
+        alert_alone_check(MAIN, [*negatives(3), wrong], QIDS)
+
+
+def test_the_check_needs_a_scored_negative():
+    with pytest.raises(ValueError):
+        alert_alone_check(MAIN, [record("u", VAL, status=Status.UNREADABLE)], QIDS)
+
+
+def test_the_check_writes_strict_json_with_the_rule_and_no_id():
+    check = alert_alone_check(MAIN, negatives(10, prefix="conversation-"), QIDS)
+    text = json.dumps(check.to_json(), allow_nan=False)
+    assert MAIN.fingerprint() in text and MAIN.name in text
+    assert "conversation-" not in text
+    assert check.rule_fingerprint == MAIN.fingerprint()
+    assert check.near_tolerance == MAIN.near_tolerance()
+
+
+# --- q01's share (decision-121) -------------------------------------------------------------------
+
+
+def test_age_share_counts_the_last_prefix_at_or_above_one_half_by_group():
+    records = [
+        record("p1", POS, [row(q01=0.2), row(q01=0.5)]),  # exactly 0.5 at the end: yes
+        record("p2", POS, [row(q01=0.9), row(q01=0.1)]),  # yes in the middle only: no
+        record("p3", POS, [row(q01=1.0)]),
+        record("n1", NEG, [row(q01=0.05)]),
+        record("n2", NEG, status=Status.UNREADABLE),
+        record("v1", VAL, [row(q01=0.49)]),
+    ]
+    shares = {s.group: s for s in age_share(records, MAIN, QIDS)}
+    assert {g: (s.n_yes, s.n_scored) for g, s in shares.items()} == {
+        str(POS): (2, 3),
+        str(NEG): (0, 1),
+        str(VAL): (0, 1),
+    }
+    assert shares[str(POS)].deciles == (0, 1, 0, 0, 0, 1, 0, 0, 0, 1)  # 1.0 in the last bin
+    assert shares[str(NEG)].deciles == (1, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+    assert all(sum(s.deciles) == s.n_scored for s in shares.values())
+
+
+# --- Sweep inputs (decisions 117 and 120) ---------------------------------------------------------
+
+
+def test_one_sweep_input_per_rule_with_its_own_tolerance():
+    validation = [record("v1", VAL), record("v2", VAL, status=Status.FAILED, attempts=4)]
+    test = [record("p1", POS, [row(), row(q06=0.9)]), record("n1", NEG)]
+    inputs = sweep_inputs(validation, test, RULES, QIDS)
+    assert iter(inputs) is inputs  # lazy: one configuration's records at a time
+    inputs = list(inputs)
+    assert [i.configuration for i in inputs] == [
+        Configuration(detector="d1", score=r.name, aggregator="max") for r in RULES
+    ]
+    for item, the_rule in zip(inputs, RULES, strict=True):
+        assert item.near_tolerance == the_rule.near_tolerance()
+        assert item.near is HIGHEST_SCORE
+        assert [v.id for v in item.validation] == ["v1"]
+        assert item.test == scored_conversations(test, the_rule, QIDS)
