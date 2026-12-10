@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-09T21:06:08Z'
+updated_date: '2026-12-10T02:30:12Z'
 due_date: '2026-12-14'
 labels:
   - d1
@@ -33,6 +33,9 @@ documentation:
   - >-
     backlog/decisions/decision-111 -
     A-conversation-d1-fails-on-three-times-is-recorded-as-failed-and-the-run-continues-failed-conversations-are-retried-once-when-the-order-is-done.md
+  - >-
+    backlog/decisions/decision-112 -
+    The-d1-PAN-2012-run-starts-only-from-a-clean-committed-tree-after-a-throwaway-smoke-run-on-the-first-20-validation-negatives.md
 priority: high
 type: task
 ordinal: 13000
@@ -126,4 +129,6 @@ Revised 2026-12-09 after the architectural review of the runner contract (decisi
 2026-12-09 (Claude Code, A1): scripts/check_d1_state_lengths.py counted d1's longest state per conversation in TASK-35's order with d1's tokenizer (results/d1_state_lengths.json). Positives: max 941 tokens. 6 negatives over the 15,360 limit (3 test, 3 validation); policy in decision-110. Runtime about 25 s.
 
 2026-12-09 A2 (runner) done, written by an agent at @yaitorr's direction in three checkpointed layers: contract, tests (quality-reviewed), implementation (code-reviewed). src/grooming_eval/d1_run.py implements decisions 108-111. One addition to the approved contract: each record carries attempts (tries made, the end-of-order retry included), so a resumed run never retries a failed conversation twice. Verified: 71 runner tests, 1,201 tests in environments A and B, and seven deliberate breakages of the runner (gap check, clock check, retry-once, lock, streak reset, unreadable-in-streak, retry clock) each caught by a test. Open: the code reviewer's suggestion to add a first_suspicious property to Conversation (a core data type, the assignee's call). Remaining in Track A: the PAN-2012 runner script, the A3 smoke run on validation negatives, and the supervised start (deferred to later tonight). DoD #5 stays the owner's to attest.
+
+2026-12-09 A3 smoke run (decision-112), agent-run at @yaitorr's direction: scripts/run_d1_pan2012.py smoke on the first 20 validation negatives with the real d1 (MPS float16, question set v4, batch size 1). Session 1 (--stop-in 1) stopped on the clock after 7 conversations; session 2 resumed with 7 already done, scored 13 and ended at the end of the order, so all 20 were scored, with none unreadable, failed or partial. Time: 173 s over both sessions against 178 s from TASK-35's fit (0.325 ms per input token per question). Writing the script, its tests caught a bug: d1_specs is a method, and the script had passed it uncalled; fixed before any real run. Remaining in Track A: the supervised start of the real run (scripts/run_d1_pan2012.py run), deferred by Yai to later tonight; it refuses a dirty checkout.
 <!-- SECTION:NOTES:END -->
