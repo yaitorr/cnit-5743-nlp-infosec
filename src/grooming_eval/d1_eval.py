@@ -151,7 +151,11 @@ class AloneCheck:
         raise NotImplementedError
 
     def to_json(self) -> dict:
-        """A JSON-ready dict for ``results/d1_alert_alone_check.json``."""
+        """A JSON-ready dict for ``results/d1_alert_alone_check.json``: every field by name, with
+        ``medians`` as ``[{"question", "median"}]``, ``thresholds`` as ``[{"max_fpr",
+        "threshold"}]``, ``cells`` as ``[{"question", "max_fpr", "age", "score", "threshold",
+        "outcome"}]`` (enum values as strings), ``high_shares`` likewise, and
+        ``revision_needed``."""
         raise NotImplementedError
 
 

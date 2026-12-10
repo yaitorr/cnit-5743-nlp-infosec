@@ -75,8 +75,9 @@ class AlertRule:
         raise NotImplementedError
 
     def fingerprint(self) -> str:
-        """SHA-256 hex of the canonical JSON of ``name``, ``weights``, ``pairs``, ``age``, ``c``,
-        ``QUESTION_SET_VERSION`` and ``FORMULA_VERSION`` (sorted keys, floats as floats). The same
+        """SHA-256 hex of the UTF-8 of ``json.dumps(..., sort_keys=True, separators=(",", ":"))``
+        over ``{"name", "weights": [[id, float]...], "pairs": [[a, b]...], "age", "c",
+        "question_set_version", "formula_version"}``, after normalising (sorted, floats). The same
         rule gives the same fingerprint on any machine."""
         raise NotImplementedError
 

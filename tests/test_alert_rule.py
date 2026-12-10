@@ -4,12 +4,14 @@ Golden values are worked out by hand from docs/alert-rule.md, so a change to the
 even when the fingerprint, which covers only the parameters and FORMULA_VERSION, does not move.
 """
 
+import hashlib
+import json
 import math
 from dataclasses import replace
 
 import pytest
 from d1_world import QIDS, row
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 from grooming_eval import alert_rule, questions
@@ -145,9 +147,11 @@ def test_with_weight_changes_one_weight_and_the_name():
         ({"weights": tuple((q, w) for q, w in MAIN_WEIGHTS.items() if q != "q15")}, "q15"),
         ({"weights": (*MAIN_WEIGHTS.items(), ("q01", 0.3))}, "q01"),
         ({"weights": (*MAIN_WEIGHTS.items(), ("q16", 0.3))}, "q16"),
-        ({"weights": tuple(MAIN_WEIGHTS.items() | {("q04", -0.1)} - {("q04", 0.3)})}, "q04"),
-        ({"weights": tuple(MAIN_WEIGHTS.items() | {("q04", math.nan)} - {("q04", 0.3)})}, "q04"),
-        ({"weights": tuple(MAIN_WEIGHTS.items() | {("q11", 0.5)} - {("q11", 0.3)})}, "q11"),
+        ({"weights": tuple((MAIN_WEIGHTS | {"q04": -0.1}).items())}, "q04"),
+        ({"weights": tuple((MAIN_WEIGHTS | {"q04": math.nan}).items())}, "q04"),
+        ({"weights": tuple((MAIN_WEIGHTS | {"q04": math.inf}).items())}, "q04"),
+        ({"weights": tuple((MAIN_WEIGHTS | {"q11": 0.5}).items())}, "q11"),  # unequal pair
+        ({"weights": (*MAIN_WEIGHTS.items(), ("q04", 0.3))}, "q04"),  # a question twice
         ({"pairs": (("q03", "q11"), ("q11", "q05"))}, "q11"),
         ({"pairs": (("q01", "q03"),)}, "q01"),
         ({"pairs": (("q03", "q03"),)}, "q03"),
@@ -164,6 +168,11 @@ def test_a_broken_rule_is_refused(changes, match):
         rule(**changes)
 
 
+@pytest.mark.parametrize("c", [0.0, 1.0])
+def test_the_ends_of_cs_range_are_allowed(c):
+    assert rule(c=c).c == c
+
+
 # --- The freeze --------------------------------------------------------------------------------
 
 
@@ -173,6 +182,20 @@ def test_mains_fingerprint_is_the_frozen_one():
 
 def test_answer_noise_is_pinned():
     assert ANSWER_NOISE == 6.5e-3  # decision-120; it sets the near counts and is not fingerprinted
+
+
+def test_a_fingerprint_hashes_the_documented_canonical_form():
+    canonical = {
+        "name": "test-rule",
+        "weights": [[q, float(w)] for q, w in sorted(MAIN_WEIGHTS.items())],
+        "pairs": [list(p) for p in MAIN_PAIRS],
+        "age": "q01",
+        "c": 0.6,
+        "question_set_version": 4,
+        "formula_version": 1,
+    }
+    text = json.dumps(canonical, sort_keys=True, separators=(",", ":"))
+    assert rule().fingerprint() == hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def test_a_fingerprint_is_a_sha256_and_stable():
@@ -269,6 +292,7 @@ def test_a_terms_age_part_is_what_age_evidence_added():
 
 
 @given(rows)
+@example(row())  # a += loop gives 0.28200000000000003 here, math.fsum 0.282
 def test_the_score_is_exactly_the_sum_of_its_contributions(values):
     for the_rule in RULES:
         split = contributions(the_rule, values, QIDS)
@@ -279,7 +303,8 @@ def test_the_score_is_exactly_the_sum_of_its_contributions(values):
 @given(rows)
 def test_the_score_lies_between_zero_and_the_rules_maximum(values):
     for the_rule in RULES:
-        total = math.fsum(w for q, w in the_rule.weights if q not in {"q10", "q11"})
+        second = {b for _, b in the_rule.pairs}  # a pair's weight counts once
+        total = math.fsum(w for q, w in the_rule.weights if q not in second)
         assert 0.0 <= score(the_rule, values, QIDS) <= total + 1e-12
 
 
