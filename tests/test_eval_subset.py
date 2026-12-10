@@ -21,6 +21,7 @@ from grooming_eval.data.eval_subset import (
     Group,
     evaluation_order,
     group_of,
+    ids_sha256,
     interleave,
     realized,
 )
@@ -261,3 +262,47 @@ def test_realized_rejects_a_gap():
 def test_realized_rejects_an_id_outside_the_order():
     with pytest.raises(ValueError, match="z9"):
         realized(ORDER, {"a1", "z9"})
+
+
+# --- One token for a group's realized ids (decisions 114 and 122) --------------------------------
+
+
+def test_ids_sha256_is_pinned_so_every_detector_computes_the_same_token():
+    """Sorted by code point, each id UTF-8 then a NUL byte. Pinned literals: a reader in another
+    language checks its own implementation against these."""
+    assert ids_sha256(["b", "a"]) == (
+        "8fb20ef63ced4145fc2e983ffe597d1dcff39154c3bf21f0fa9dde6a0c50fdc9"
+    )
+    assert ids_sha256([]) == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    # "z" (U+007A) sorts before "é" (U+00E9) by code point, whatever a locale would say.
+    assert ids_sha256(["é", "z"]) == (
+        "efadce5f1814ce942000cb3e0e3c457ce4f302e086edca52fb4f14b11f76b259"
+    )
+
+
+IDS = st.text(st.characters(blacklist_categories=("Cs",), blacklist_characters="\0"), min_size=1)
+
+
+@given(st.lists(IDS, unique=True), st.randoms())
+def test_ids_sha256_ignores_input_order(ids, rng):
+    shuffled = list(ids)
+    rng.shuffle(shuffled)
+    assert ids_sha256(shuffled) == ids_sha256(ids)
+
+
+def test_ids_sha256_keeps_ids_apart():
+    """Without the separator, ["ab", "c"] and ["a", "bc"] would hash the same bytes."""
+    assert ids_sha256(["ab", "c"]) != ids_sha256(["a", "bc"])
+    assert ids_sha256(["a"]) != ids_sha256(["a", "b"])
+
+
+@pytest.mark.parametrize("ids", [["a", "b", "a"], ["", ""]])
+def test_ids_sha256_refuses_a_repeated_id(ids):
+    with pytest.raises(ValueError, match="twice"):
+        ids_sha256(ids)
+
+
+def test_ids_sha256_refuses_an_id_holding_the_separator():
+    """["a\\0b"] would hash the same bytes as ["a", "b"]."""
+    with pytest.raises(ValueError):
+        ids_sha256(["a\0b"])
