@@ -51,12 +51,11 @@ carve-out ranks its author groups with the same function and its own salt ([deci
 
 ## The evaluation-set dimension of the sweep
 
-Every Sentinel row says which evaluation set it was computed on, so rows with different thresholds are never
-compared without the reader seeing it ([decision-78]). The sweep format stays full-split only until [TASK-13]
-has realized its ids; the dimension, the threshold source and the realized sampling fractions are added then
-([decision-79]), by [TASK-39]. This section says what each value will mean.
+Every row says which evaluation set it was computed on, so rows with different thresholds are never
+compared without the reader seeing it ([decision-78]). [TASK-39] added the dimension, the threshold source and
+the prefix cap to the sweep format ([decision-79], [decision-114]); `docs/sweep-format.md` gives the fields.
 
-| | `full` | `subset` |
+| | `full-split` | `subset` |
 |---|---|---|
 | Detectors | Sentinel only | Sentinel and d1 |
 | Test conversations | the whole test split | the realized subset |
@@ -66,10 +65,10 @@ has realized its ids; the dimension, the threshold source and the realized sampl
 
 In both, one threshold per detector configuration and target false-positive rate is used unchanged for the
 full and flagged-slice rows, with the slice's own validation false-positive rate reported next to the target
-([decision-56] and [decision-75]). d1 has no `full` rows.
+([decision-56] and [decision-75]). d1 has no `full-split` rows.
 
-A `subset` row also needs the realized size of each group, so the prevalence correction below can be
-recomputed from the row alone.
+A `subset` row also carries its slice's population of each label, so the prevalence correction below can be
+recomputed from the row alone; the file carries each group's realized, unreadable and failed counts.
 
 ## The prevalence correction
 
@@ -79,32 +78,41 @@ computed within one label are unaffected, because each group is a uniform sample
 - **Recall** (and the detection-rate curve) uses positives only.
 - **False-positive rate** uses negatives only.
 
-Anything that mixes the two labels must weight each conversation by the inverse of its group's realized
-sampling fraction, `f = realized / population`:
+Anything that mixes the two labels must weight each conversation by the inverse of its label's sampling
+fraction, `f = scored / population` in the row's slice ([decision-115]). Scored is realized less the
+conversations the d1 run records as unreadable or failed, which both detectors' rows leave out. With this `f`,
+corrected precision is `R·N_pos / (R·N_pos + FPR·N_neg)`, the row's own recall `R` and false-positive rate
+`FPR` at the population counts `N_pos` and `N_neg`: the estimate assumes an excluded conversation would be
+flagged at the rate of scored ones of its label. That is not random for the unreadable ones, which are long,
+but they are at most a handful per group.
 
 | Measure | On the subset |
 |---|---|
 | Precision | `TP / f_pos` against `TP / f_pos + FP / f_neg` |
 | F1 and latency-weighted F1 | from the corrected precision and the unweighted recall; speed uses true positives only, so it needs no weight |
-| Reviews per 1,000 conversations | `1000 · (TP / f_pos + FP / f_neg) / (P + N)`, with `P` and `N` the population counts |
+| First reviews per 1,000 conversations | `1000 · (TP / f_pos + FP / f_neg) / (N_pos + N_neg)` |
+| Second reviews per 1,000 ([decision-92]) | `1000 · (TP / f_pos) / (N_pos + N_neg)` |
 
-`f_pos` is 1 when the run reached every positive, and less if it stopped earlier. For flagged-slice rows, `f`
+`f_pos` is 1 when the run scored every positive, and less if it stopped earlier or failed on some. For flagged-slice rows, `f`
 and the population counts are those of the slice. Raw subset precision is never shown without a label saying
-it is uncorrected. The correction is computed where the other metrics are, in `grooming_eval.evaluation`.
+it is uncorrected. The arithmetic is `grooming_eval.metrics.population_estimate`, beside the other metrics;
+`grooming_eval.evaluation` applies it to rows (`first_reviews_per_thousand`, `second_reviews_per_thousand`).
 
 ## The Sentinel full-versus-subset check
 
-Sentinel's `full` and `subset` numbers differ for three reasons at once: the sample, the 50-message cap and
+Sentinel's `full-split` and `subset` numbers differ for three reasons at once: the sample, the 50-message cap and
 the threshold. Because Sentinel's scores are cached per conversation, the three can be separated without
 running it again, one change at a time ([TASK-39]):
 
-1. **Sample.** Score the subset uncapped, at the `full` threshold. With the prevalence correction, its
-   false-positive rate, recall and precision should agree with the `full` rows within the subset's
-   confidence intervals. A larger gap means the sampling or the correction is wrong, and is investigated
-   before any d1 result is read.
-2. **Cap.** The same rows, capped at 50 messages, still at the `full` threshold. The change is what capping
-   costs Sentinel: positives first flagged after message 50, and negatives that would have been flagged
-   later.
+1. **Sample.** Score the subset uncapped, at the `full-split` threshold, keeping the conversations d1 could
+   not read or failed on ([decision-116]). When the run reached every positive, true positives and recall
+   must equal the `full-split` rows exactly; the false-positive rate must agree within its Wilson interval,
+   and corrected precision is reported beside the full split's. A larger gap means the sampling or the
+   correction is wrong, and is investigated before any d1 result is read.
+2. **Cap.** The same rows, capped at 50 messages, still at the `full-split` threshold, now leaving out the
+   conversations d1 could not read or failed on, as the comparison rows do. The change is what capping
+   costs Sentinel (positives first flagged after message 50, and negatives that would have been flagged
+   later), plus that exclusion, whose size is reported with it.
 3. **Threshold.** The capped rows at the `subset` threshold: what choosing the threshold on 7,300 capped
    validation negatives instead of all uncapped ones changes. This is the `subset` row d1 is compared with.
 
@@ -135,7 +143,10 @@ target. A run stopped at the floor has scored only the positives the order reach
 [decision-78]: <../backlog/decisions/decision-78 - Sentinel-and-d1-comparison-rows-take-both-thresholds-from-the-same-realized-validation-negatives-capped-at-50-messages-and-d1-is-reported-on-the-subset-only.md>
 [decision-79]: <../backlog/decisions/decision-79 - Score-transforms-are-element-wise-a-sweep-over-a-slice-missing-a-class-raises-and-the-full-subset-dimension-enters-the-sweep-format-once-TASK-13-has-realized-its-ids.md>
 [decision-80]: <../backlog/decisions/decision-80 - The-validation-carve-out-and-the-evaluation-subset-draw-with-one-salted-hash-rule-hash_order-a-carve-out-groups-key-is-its-smallest-conversation-id.md>
-[TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
+[decision-92]: <../backlog/decisions/decision-92 - Every-flag-gets-human-review-and-a-report-to-NCMEC-needs-a-second-independent-review-first-except-where-a-child-is-in-imminent-danger.md>
+[decision-114]: <../backlog/decisions/decision-114 - Subset-rows-carry-their-evaluation-set-threshold-source-and-prefix-cap-one-combination-per-sweep-file-at-schema-3-with-the-cap-applied-by-sweep.md>
+[decision-115]: <../backlog/decisions/decision-115 - Subset-precision-F1-latency-weighted-F1-and-reviews-are-prevalence-corrected-with-f-scored-over-population-and-raw-subset-precision-appears-only-labelled-uncorrected.md>
+[decision-116]: <../backlog/decisions/decision-116 - Step-1-of-the-Sentinel-full-versus-subset-check-keeps-the-conversations-d1-could-not-read-or-failed-on-steps-2-and-3-leave-them-out.md>
 [TASK-35]: <../backlog/tasks/task-35 - Fix-a-shared-seeded-PAN-2012-evaluation-subset-that-d1-can-afford.md>
 [TASK-36]: <../backlog/tasks/task-36 - Schedule-d1s-machine-time-up-to-the-2026-12-14-cut-off.md>
 [TASK-37]: <../backlog/tasks/task-37 - Report-uncertainty-and-a-paired-test-for-the-Sentinel-versus-d1-comparison.md>

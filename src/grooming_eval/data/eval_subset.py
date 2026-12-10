@@ -14,9 +14,11 @@ Everything is pure: the same ids give the same order on any machine, in any inpu
 module reads only ids, splits and labels, never message text.
 """
 
+import hashlib
 from collections.abc import Iterable, Mapping, Sequence, Set
 from enum import StrEnum
 from fractions import Fraction
+from itertools import pairwise
 from types import MappingProxyType
 from typing import Final
 
@@ -136,6 +138,29 @@ def evaluation_order(conversations: Iterable[Conversation]) -> list[tuple[Group,
         raise ValueError(f"{Group.TEST_POSITIVES}: no conversations")
     targets = {g: len(ids[g]) if target is None else target for g, target in TARGETS.items()}
     return interleave({g: hash_order(g.salt, ids[g]) for g in Group}, targets)
+
+
+def ids_sha256(ids: Iterable[str]) -> str:
+    """One token that says which conversations a group's rows were computed on (decision-114).
+
+    The lowercase hex SHA-256 over the ids sorted by code point (Python's ``sorted``), each
+    UTF-8-encoded and followed by a NUL byte, so the input order does not matter and no id can run
+    into the next. Two detectors' sweeps of the same group give the same token exactly when they
+    cover the same conversations; a run hashes its realized ids (decision-122). For a group of
+    thousands no id can be read back from it; for a group of one or two, an id could be guessed
+    and checked, which is why it covers whole groups.
+    Raises ``ValueError`` on an id given twice, which would hide a double count, and on an id
+    holding a NUL byte, which could run into the next (``["a\\0b"]`` against ``["a", "b"]``).
+    """
+    ordered = sorted(ids)
+    if (repeated := next((a for a, b in pairwise(ordered) if a == b), None)) is not None:
+        raise ValueError(f"id {repeated!r} given twice")
+    if (held := next((i for i in ordered if "\0" in i), None)) is not None:
+        raise ValueError(f"id {held!r} holds a NUL byte, the separator")
+    digest = hashlib.sha256()
+    for cid in ordered:
+        digest.update(cid.encode("utf-8") + b"\0")
+    return digest.hexdigest()
 
 
 def realized(order: Sequence[tuple[Group, str]], done: Set[str]) -> list[tuple[Group, str]]:

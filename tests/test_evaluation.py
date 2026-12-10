@@ -15,6 +15,7 @@ from grooming_eval.data import Split
 from grooming_eval.data.leakage import LeakageCounts
 from grooming_eval.data.validation import CarveOutCounts
 from grooming_eval.evaluation import (
+    FULL_SPLIT,
     HIGHEST_SCORE,
     ID_LIKE_KEYS,
     SLICES,
@@ -144,7 +145,14 @@ GRID = Grid(
 @pytest.fixture(scope="module")
 def result():
     return sweep(
-        CONFIG, validation_set(), held_out_records(), GRID, near_tolerance=NEAR, near=HIGHEST_SCORE
+        CONFIG,
+        validation_set(),
+        held_out_records(),
+        GRID,
+        near_tolerance=NEAR,
+        near=HIGHEST_SCORE,
+        evaluation=FULL_SPLIT,
+        sampling=None,
     )
 
 
@@ -265,7 +273,14 @@ def test_a_given_near_test_decides_the_near_counts_at_each_rows_threshold():
 
     rule = NearRule(name="short_ones", build=build)
     rows, _ = sweep(
-        CONFIG, validation_set(), held_out_records(), GRID, near_tolerance=NEAR, near=rule
+        CONFIG,
+        validation_set(),
+        held_out_records(),
+        GRID,
+        near_tolerance=NEAR,
+        near=rule,
+        evaluation=FULL_SPLIT,
+        sampling=None,
     )
     assert built_with == [NEAR]
     assert {r.near_rule for r in rows} == {"short_ones"}
@@ -329,6 +344,8 @@ def test_the_test_side_must_be_test():
             GRID,
             near_tolerance=NEAR,
             near=HIGHEST_SCORE,
+            evaluation=FULL_SPLIT,
+            sampling=None,
         )
 
 
@@ -343,6 +360,8 @@ def test_a_slice_without_positives_stops_the_sweep():
             GRID,
             near_tolerance=NEAR,
             near=HIGHEST_SCORE,
+            evaluation=FULL_SPLIT,
+            sampling=None,
         )
 
 
@@ -355,6 +374,8 @@ def test_the_validation_side_must_be_validation():
             GRID,
             near_tolerance=NEAR,
             near=HIGHEST_SCORE,
+            evaluation=FULL_SPLIT,
+            sampling=None,
         )
 
 
@@ -395,6 +416,8 @@ def sweep_file(result):
     return SweepFile(
         schema=SWEEP_SCHEMA,
         grid=GRID,
+        evaluation=FULL_SPLIT,
+        sampling=None,
         meta=META,
         rows=tuple(rows),
         curves=tuple(curves),
@@ -587,6 +610,8 @@ def test_a_negative_or_nan_tolerance_is_refused(tolerance):
             GRID,
             near_tolerance=tolerance,
             near=HIGHEST_SCORE,
+            evaluation=FULL_SPLIT,
+            sampling=None,
         )
 
 
@@ -617,18 +642,38 @@ def reported_in_grid(meta=META):
 def test_sweep_all_joins_each_configurations_rows_and_curves_in_input_order():
     rule = NearRule(name="other_rule", build=near_highest_score)
     file = sweep_all(
-        [sweep_input(), sweep_input(OTHER, near=rule)], meta=reported_in_grid(), grid=GRID
+        [sweep_input(), sweep_input(OTHER, near=rule)],
+        meta=reported_in_grid(),
+        grid=GRID,
+        evaluation=FULL_SPLIT,
+        sampling=None,
     )
     rows_1, curves_1 = sweep(
-        CONFIG, validation_set(), held_out_records(), GRID, near_tolerance=NEAR, near=HIGHEST_SCORE
+        CONFIG,
+        validation_set(),
+        held_out_records(),
+        GRID,
+        near_tolerance=NEAR,
+        near=HIGHEST_SCORE,
+        evaluation=FULL_SPLIT,
+        sampling=None,
     )
     rows_2, curves_2 = sweep(
-        OTHER, validation_set(), held_out_records(), GRID, near_tolerance=NEAR, near=rule
+        OTHER,
+        validation_set(),
+        held_out_records(),
+        GRID,
+        near_tolerance=NEAR,
+        near=rule,
+        evaluation=FULL_SPLIT,
+        sampling=None,
     )
     counted = {"n_validation_records": len(validation_set()), "n_test_records": 5}
     assert file == SweepFile(
         schema=SWEEP_SCHEMA,
         grid=GRID,
+        evaluation=FULL_SPLIT,
+        sampling=None,
         meta=replace(reported_in_grid(), settings=META.settings | counted),
         rows=(*rows_1, *rows_2),
         curves=(*curves_1, *curves_2),
@@ -649,6 +694,8 @@ def test_sweep_all_takes_one_configuration_at_a_time():
         inputs(),
         meta=reported_in_grid(),
         grid=GRID,
+        evaluation=FULL_SPLIT,
+        sampling=None,
         on_swept=lambda configuration, _n: events.append(("swept", configuration)),
     )
     assert events == [("pulled", CONFIG), ("swept", CONFIG), ("pulled", OTHER), ("swept", OTHER)]
@@ -658,14 +705,20 @@ def test_configurations_swept_on_different_records_are_refused():
     """Their rows would not be comparable, and the file records one count of each."""
     fewer = replace(sweep_input(OTHER), validation=validation_set()[:-1])
     with pytest.raises(ValueError, match="different numbers"):
-        sweep_all([sweep_input(), fewer], meta=reported_in_grid(), grid=GRID)
+        sweep_all(
+            [sweep_input(), fewer],
+            meta=reported_in_grid(),
+            grid=GRID,
+            evaluation=FULL_SPLIT,
+            sampling=None,
+        )
 
 
 def test_record_counts_given_in_the_meta_are_refused():
     """sweep_all counts them from the records it sweeps, so a caller cannot record others."""
     meta = replace(reported_in_grid(), settings=META.settings | {"n_test_records": 99})
     with pytest.raises(ValueError, match="n_test_records"):
-        sweep_all([sweep_input()], meta=meta, grid=GRID)
+        sweep_all([sweep_input()], meta=meta, grid=GRID, evaluation=FULL_SPLIT, sampling=None)
 
 
 def test_a_reported_rate_outside_the_grid_is_refused_before_anything_is_swept():
@@ -675,7 +728,7 @@ def test_a_reported_rate_outside_the_grid_is_refused_before_anything_is_swept():
 
     meta = replace(META, reported=(ReportedPoint(configuration=CONFIG, max_fpr=0.05),))
     with pytest.raises(ValueError, match="not in the grid"):
-        sweep_all(inputs(), meta=meta, grid=GRID)
+        sweep_all(inputs(), meta=meta, grid=GRID, evaluation=FULL_SPLIT, sampling=None)
 
 
 def test_sweep_all_reports_each_configuration_as_it_finishes():
@@ -684,6 +737,8 @@ def test_sweep_all_reports_each_configuration_as_it_finishes():
         [sweep_input(), sweep_input(OTHER)],
         meta=reported_in_grid(),
         grid=GRID,
+        evaluation=FULL_SPLIT,
+        sampling=None,
         on_swept=lambda configuration, n_rows: done.append((configuration, n_rows)),
     )
     n = len(GRID.max_fprs) * len(GRID.p_anchors) * len(GRID.slices)
@@ -693,7 +748,13 @@ def test_sweep_all_reports_each_configuration_as_it_finishes():
 def test_a_configuration_swept_twice_is_refused():
     """Its rows would sit twice in the file, and a reader filtering on it would count both."""
     with pytest.raises(ValueError, match="twice"):
-        sweep_all([sweep_input(), sweep_input()], meta=reported_in_grid(), grid=GRID)
+        sweep_all(
+            [sweep_input(), sweep_input()],
+            meta=reported_in_grid(),
+            grid=GRID,
+            evaluation=FULL_SPLIT,
+            sampling=None,
+        )
 
 
 @pytest.mark.parametrize(
@@ -707,7 +768,13 @@ def test_a_reported_point_must_be_a_row_of_the_file(point):
     """The report quotes these rows: one the file does not hold is a typo the reader would find
     only when the notebook comes up empty."""
     with pytest.raises(ValueError, match="reported"):
-        sweep_all([sweep_input()], meta=replace(META, reported=(point,)), grid=GRID)
+        sweep_all(
+            [sweep_input()],
+            meta=replace(META, reported=(point,)),
+            grid=GRID,
+            evaluation=FULL_SPLIT,
+            sampling=None,
+        )
 
 
 def test_a_private_path_is_refused(tmp_path, sweep_file):
