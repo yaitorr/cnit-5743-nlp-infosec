@@ -54,16 +54,21 @@ from grooming_eval.detectors.sentinel import (
     prefix_aggregates,
 )
 from grooming_eval.evaluation import (
+    GRIDS,
     HIGHEST_SCORE,
     Configuration,
+    Evaluation,
     NearRule,
     NearTest,
     ReportedPoint,
+    Sampling,
     Setting,
+    SweepFile,
     SweepInput,
     SweepMeta,
     counts_from_json,
     near_highest_score,
+    sweep_all,
 )
 from grooming_eval.harness import ScoredConversation
 from grooming_eval.private_io import (
@@ -558,13 +563,40 @@ def _require(provenance: Mapping[str, object], name: str) -> None:
         raise ValueError(f"{name} lacks {missing}, which every cache records (decision-81)")
 
 
+def sentinel_sweep(
+    records: Sequence[CachedConversation],
+    *,
+    evaluation: Evaluation,
+    sampling: Sampling | None,
+    meta: SweepMeta,
+    near_tolerance: float,
+    on_swept: Callable[[Configuration, int], None] | None = None,
+) -> SweepFile:
+    """Every Sentinel configuration swept over ``records`` under ``evaluation``: the one entry
+    point for Sentinel's sweeps, full split and subset alike, so the evaluation is stated once and
+    sets the grid (``GRIDS[evaluation]``), the cap on the scores (``sweep``) and the cap on the
+    near rules (``sweep_inputs``, decision-125) together. ``records`` are the validation and test
+    records to sweep, already chosen (all of them for the full split; see
+    ``sentinel_subset.subset_sweep`` for a subset). Raises where ``sweep_all`` does."""
+    return sweep_all(
+        sweep_inputs(records, near_tolerance, evaluation=evaluation),
+        meta=meta,
+        grid=GRIDS[evaluation],
+        evaluation=evaluation,
+        sampling=sampling,
+        on_swept=on_swept,
+    )
+
+
 def sweep_inputs(
-    records: Sequence[CachedConversation], near_tolerance: float, *, cap: int | None
+    records: Sequence[CachedConversation], near_tolerance: float, *, evaluation: Evaluation
 ) -> Iterator[SweepInput]:
     """One ``SweepInput`` per configuration (``configurations``), from the cached validation and
     test records, lazily: only one configuration's scored records are held at a time. Every
-    configuration takes the same tolerance, 10 x the log ratio's noise floor (decision-35).
-    ``cap`` is the sweep's ``Evaluation.prefix_cap``, for the near rules (decision-125)."""
+    configuration takes the same tolerance, 10 x the log ratio's noise floor (decision-35). The
+    near rules read messages up to ``evaluation.prefix_cap`` (decision-125); pass the same
+    ``evaluation`` to ``sweep_all``, which ``sentinel_sweep`` does."""
+    cap = evaluation.prefix_cap
     validation = [r for r in records if r.split is Split.VALIDATION]
     test = [r for r in records if r.split is Split.TEST]
     for setting in configurations():

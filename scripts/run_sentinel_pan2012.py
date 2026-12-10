@@ -20,7 +20,8 @@ the machine has (decision-96):
   (decision-123): the realized subset from the d1 run folder's file names, swept uncapped at the
   full split's thresholds, and checked against the full-split file (decision-124). Writes the
   sweep and the check beside it, prints the verdict and exits 1 if it failed. ``--provisional``
-  rehearses it on a run still going, writing only under ``results/private/``.
+  rehearses it on a run still going: it prints the verdict and writes nothing, so no rehearsal
+  sweep exists to be mistaken for the real one (``write_sweep`` refuses private paths anyway).
 * ``subset``: TASK-39's steps 2 and 3, after the gate has opened: the left-out ids from d1's
   combined cache (decisions 118 and 122), the ``check-cap`` and ``comparison`` sweeps, and the
   whole check.
@@ -51,7 +52,7 @@ from grooming_eval.data.hash_order import hash_order
 from grooming_eval.data.pan2012 import Pan2012
 from grooming_eval.data.splits import EvaluationSplit, evaluation_split
 from grooming_eval.detectors.sentinel import SentinelDetector, per_position, scores_by_text
-from grooming_eval.evaluation import FULL_SPLIT, GRID, Configuration, sweep_all, write_sweep
+from grooming_eval.evaluation import FULL_SPLIT, Configuration, write_sweep
 from grooming_eval.pins import environment_pins
 from grooming_eval.private_io import REPO_ROOT
 from grooming_eval.sentinel_run import (
@@ -69,7 +70,7 @@ from grooming_eval.sentinel_run import (
     load_index,
     noise_floor,
     read_cache,
-    sweep_inputs,
+    sentinel_sweep,
     sweep_meta,
     write_cache,
 )
@@ -88,7 +89,6 @@ CHECK_SAMPLE = REPO_ROOT / "results" / "sentinel_pan2012_check_sample.json"
 CHECK_CAP_SWEEP = REPO_ROOT / "results" / "sentinel_pan2012_check_cap_sweep.json"
 COMPARISON_SWEEP = REPO_ROOT / "results" / "sentinel_pan2012_subset_sweep.json"
 SUBSET_CHECK = REPO_ROOT / "results" / "sentinel_pan2012_subset_check.json"
-PROVISIONAL = REPO_ROOT / "results" / "private" / "sentinel_subset_provisional"
 NOISE_FLOOR = REPO_ROOT / "results" / "sentinel_noise_floor.json"
 
 CHUNK = 4096  # distinct texts per call to Sentinel: sets progress granularity, not the scores
@@ -263,12 +263,12 @@ def run_sweep(args: argparse.Namespace, root: Path) -> None:
         say(f"{configuration}: {n_rows} rows in {time.perf_counter() - start:.0f} s")
         start = time.perf_counter()
 
-    sweep_file = sweep_all(
-        sweep_inputs(records, NEAR_TOLERANCE_MULTIPLE * floor, cap=FULL_SPLIT.prefix_cap),
-        meta=meta,
-        grid=GRID,
-        evaluation=FULL_SPLIT,  # the subset's evaluations are TASK-39's separate runs
+    sweep_file = sentinel_sweep(
+        records,
+        evaluation=FULL_SPLIT,  # the subset's evaluations are TASK-39's separate steps
         sampling=None,
+        meta=meta,
+        near_tolerance=NEAR_TOLERANCE_MULTIPLE * floor,
         on_swept=progress,
     )
     write_sweep(sweep_file, args.output)
@@ -282,15 +282,19 @@ def run_sweep(args: argparse.Namespace, root: Path) -> None:
 
 
 def run_check_sample(args: argparse.Namespace, root: Path) -> None:
-    """Step 1 (decisions 116, 123 and 124). Refuses unless d1's run has stopped
-    (``d1_results.run_stopped``), except with ``--provisional``, which writes only under
-    ``PROVISIONAL``."""
+    """Step 1 (decisions 116, 123 and 124): ``d1_results.recorded_provenance`` as ``expect``,
+    ``sentinel_subset.subset_order`` checked by ``d1_results.realized_order``, a sampling with no
+    exclusions, ``sentinel_subset.subset_sweep`` under ``CHECK_SAMPLE``, then
+    ``subset_check.sample_check`` against the committed full split. Refuses unless d1's run has
+    stopped (``d1_results.run_stopped``), except with ``--provisional``, which writes nothing."""
     raise NotImplementedError
 
 
 def run_subset(args: argparse.Namespace, root: Path) -> None:
-    """Steps 2 and 3 from d1's combined cache, which exists only once the gate has opened
-    (decision-118), then the whole check (``subset_check.subset_check``)."""
+    """Steps 2 and 3: the left-out ids from d1's combined cache (``d1_results.left_out_ids``,
+    which exists only once the gate has opened, decision-126), one sampling for both steps, the
+    ``CHECK_CAP`` and ``COMPARISON`` sweeps, then the whole check (``subset_check.subset_check``)
+    over the committed step-1 sweep and these two."""
     raise NotImplementedError
 
 
@@ -332,7 +336,8 @@ def parser() -> argparse.ArgumentParser:
         "subset", parents=[cache], help="TASK-39 steps 2 and 3, after the gate has opened"
     )
     subset_step.set_defaults(run=run_subset)
-    subset_step.add_argument("--d1-cache", type=resolved, required=True)  # combine_pan2012's
+    # combine_pan2012's cache: required until TASK-13 Track B fixes its default path
+    subset_step.add_argument("--d1-cache", type=resolved, required=True)
     return main_parser
 
 

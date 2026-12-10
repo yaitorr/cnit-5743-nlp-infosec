@@ -122,17 +122,36 @@ def open_gate(
     raise NotImplementedError
 
 
-def realized_order(out_dir: Path, order: Sequence[tuple[Group, str]]) -> list[tuple[Group, str]]:
+def recorded_provenance(out_dir: Path) -> Mapping[str, object]:
+    """The run's ``SCORING_KEYS``, read from one validation record's header (decision-118 allows
+    opening validation files before the gate), so a reader that has no ``D1Detector`` (TASK-39's
+    Sentinel steps) can pass the run's own provenance as ``expect``. Raises ``ValueError`` if there
+    is no validation record yet."""
+    raise NotImplementedError
+
+
+def realized_order(
+    out_dir: Path, order: Sequence[tuple[Group, str]], *, expect: Mapping[str, object]
+) -> list[tuple[Group, str]]:
     """The part of ``order`` the run has saved, from the record files' names alone: no record is
     opened, test or validation, so it reveals no status and no answer and may run before the gate
     (decision-123; TASK-39's step 1 keeps every realized conversation, decision-116).
 
-    First checks that ``order`` hashes (``d1_run.order_sha256``) to the run's recorded
-    ``order_sha256``, read from one validation record's header (decision-118 allows opening
-    validation files), then lists the ids that have a complete file (``.partial`` ignored) and
-    returns ``realized(order, ids)``. Raises ``ValueError`` where those checks fail or there is no
-    validation record to read the hash from.
+    Checks ``order`` against ``expect["order_sha256"]`` and its groups, as every reader here does,
+    then lists the ids that have a complete file (``.partial`` ignored) and returns
+    ``realized(order, ids)``. Raises ``ValueError`` where those checks fail.
     """
+    raise NotImplementedError
+
+
+def left_out_ids(
+    cache: Path, *, expect: Mapping[str, object]
+) -> Mapping[Group, tuple[frozenset[str], frozenset[str]]]:
+    """Each group's ``(unreadable, failed)`` ids from the combined cache ``combine_pan2012`` wrote,
+    which exists only once the gate has opened (decision-126): the one private list both
+    detectors' subset sweeps leave out (decision-122), read here once for both, keeping no answer.
+    Raises ``ValueError`` where ``d1_run.read_combined`` does; its messages give counts, never
+    ids."""
     raise NotImplementedError
 
 
