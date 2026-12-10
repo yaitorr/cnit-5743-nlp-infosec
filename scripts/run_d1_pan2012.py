@@ -32,11 +32,11 @@ import time
 from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 import fetch_d1  # the sibling script: the pinned snapshot's path and its integrity checks
 
 from grooming_eval import questions
+from grooming_eval.d1_results import STOP_AT  # decision-106
 from grooming_eval.d1_run import read_run, run, scoring_provenance
 from grooming_eval.data import Conversation
 from grooming_eval.data.eval_subset import PREFIX_CAP, SUBSET_VERSION, Group, evaluation_order
@@ -48,7 +48,6 @@ DATA = REPO_ROOT / "data" / "pan2012"
 OUT = REPO_ROOT / "results" / "private" / "d1_pan2012"
 SMOKE_OUT = REPO_ROOT / "results" / "private" / "d1_pan2012_smoke"
 
-STOP_AT = datetime(2026, 12, 14, 12, tzinfo=ZoneInfo("America/New_York"))  # decision-106
 SMOKE_SIZE = 20  # decision-112
 DEVICE, DTYPE = "mps", "float16"  # decision-20
 BATCH_SIZE = 1  # decision-77, point 6

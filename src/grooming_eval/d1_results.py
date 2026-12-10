@@ -1,0 +1,160 @@
+"""The test-read gate in front of the PAN-2012 d1 run's test records (decision-118).
+
+decision-106 forbids reading any PAN-2012 test result before the run stops, TASK-13 AC #2 requires
+the rule frozen first, and TASK-39 AC #3 requires its sample check before any d1 test result is
+read. The run's per-conversation files mix validation and test records, so for PAN-2012 this
+module is the way to read them:
+
+- ``validation_records`` opens only the files of the order's validation ids, at any time.
+- ``open_gate`` checks the gate's conditions and returns a ``GatePass`` bound to one run folder
+  and one order; ``test_records`` and ``combine_pan2012`` require it and refuse a gate opened for
+  another folder or order. Python cannot forbid building a ``GatePass`` by hand; the point is that
+  no code path reads a test record without passing through ``open_gate``. A test checks that no
+  other module reads the PAN-2012 run folder with ``d1_run.read_run``.
+
+The gate's conditions: (1) the run has stopped as decision-106 means it: its lock is free, and
+either the clock is past ``STOP_AT`` or every id in the order is saved with no failed record still
+due its end-of-order retry (a crash frees the lock too, so the lock alone is not a stop); (2) the
+rule's fingerprint equals the gate file's; (3) the gate file records that TASK-39's step-1 check
+was reported, which a team member attests. The gate file is committed
+(``results/d1_pan2012_test_gate.json``): who opened the test set, when, and under which rule.
+
+Once the gate has opened, ``combine_pan2012`` writes the run into one private cache
+(``d1_run.combine_records``); TASK-17, TASK-18 and TASK-28 read that cache with
+``d1_run.read_combined``, needing no live gate, since the cache exists only once the gate opened.
+
+Orders are ``(group, id)`` pairs, as ``evaluation_order`` gives them, and must hash to the run's
+``order_sha256``: a truncated or altered order is refused before any file is opened.
+"""
+
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+from datetime import date, datetime
+from pathlib import Path
+from typing import Final
+from zoneinfo import ZoneInfo
+
+from grooming_eval.alert_rule import AlertRule
+from grooming_eval.d1_run import D1Record, utc_now
+from grooming_eval.data.eval_subset import Group
+from grooming_eval.private_io import REPO_ROOT
+
+STOP_AT: Final = datetime(2026, 12, 14, 12, tzinfo=ZoneInfo("America/New_York"))
+"""The PAN-2012 run's clock stop (decision-106). ``scripts/run_d1_pan2012.py`` uses this one."""
+
+GATE_FILE: Final = REPO_ROOT / "results" / "d1_pan2012_test_gate.json"
+GATE_SCHEMA: Final = 1
+VALIDATION_GROUPS: Final = frozenset({Group.VALIDATION_NEGATIVES})
+TEST_GROUPS: Final = frozenset({Group.TEST_POSITIVES, Group.TEST_NEGATIVES})
+"""Every group in an order must be in one of the two sets; an unknown group is refused."""
+
+
+class GateClosed(RuntimeError):
+    """``open_gate`` refused. The message lists every unmet condition, never a score or an id."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GateFile:
+    """The committed record that the test set may be opened.
+
+    ``rule_fingerprint`` and ``rule_commit`` name the frozen rule (decision-117's freeze);
+    ``sample_check`` is ``"reported"`` once TASK-39's step-1 check is reported and any gap beyond
+    its intervals investigated; ``attested_by`` is the team member's GitHub handle, ``attested_on``
+    the date. No conversation data.
+    """
+
+    rule_fingerprint: str
+    rule_commit: str
+    sample_check: str
+    attested_by: str
+    attested_on: date
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GatePass:
+    """Proof that ``open_gate`` passed, for one run folder (resolved) and one order (its hash),
+    under one rule. Only ``open_gate`` makes one."""
+
+    out_dir: Path
+    order_sha256: str
+    rule_fingerprint: str
+    opened_at: datetime
+
+
+def write_gate_file(gate: GateFile, path: Path = GATE_FILE) -> None:
+    """Write ``gate`` as JSON with ``GATE_SCHEMA``. Refuses a path under a private directory (the
+    file is meant to be committed) and a ``sample_check`` other than ``"reported"``."""
+    raise NotImplementedError
+
+
+def read_gate_file(path: Path = GATE_FILE) -> GateFile:
+    """Read a gate file. Raises ``FileNotFoundError`` if there is none, ``ValueError`` on another
+    schema or a missing field."""
+    raise NotImplementedError
+
+
+def run_stopped(
+    out_dir: Path,
+    order: Sequence[tuple[Group, str]],
+    *,
+    expect: Mapping[str, object],
+    now: Callable[[], datetime] = utc_now,
+) -> bool:
+    """Whether the run writing ``out_dir`` has stopped as decision-106 means it:
+    ``d1_run.lock_free`` and either ``now() >= STOP_AT`` or every id in ``order`` is saved and
+    ``d1_run.retry_pending`` is false. Checks ``order`` against ``expect`` first."""
+    raise NotImplementedError
+
+
+def open_gate(
+    out_dir: Path,
+    order: Sequence[tuple[Group, str]],
+    *,
+    expect: Mapping[str, object],
+    rule: AlertRule,
+    gate_file: Path = GATE_FILE,
+    now: Callable[[], datetime] = utc_now,
+) -> GatePass:
+    """Check decision-118's conditions and return a ``GatePass``, or raise ``GateClosed`` naming
+    every one that fails: the run has not stopped, no gate file, a fingerprint other than
+    ``rule``'s, a sample check not reported. Raises ``ValueError`` first if ``order`` does not hash
+    to ``expect["order_sha256"]`` or holds a group in neither set."""
+    raise NotImplementedError
+
+
+def validation_records(
+    out_dir: Path, order: Sequence[tuple[Group, str]], *, expect: Mapping[str, object]
+) -> list[D1Record]:
+    """The saved records of the run's realized validation ids, in order.
+
+    Checks ``order`` against ``expect["order_sha256"]`` and its groups, then which ids have a file
+    (by name, opening none), and that they are the start of ``order`` (``realized``). Opens only
+    validation files, through ``d1_run.read_run(ids=...)``. Raises ``ValueError`` where those
+    checks fail, where ``read_run`` does, and if a record's group or split is not validation.
+    """
+    raise NotImplementedError
+
+
+def test_records(
+    out_dir: Path,
+    order: Sequence[tuple[Group, str]],
+    *,
+    expect: Mapping[str, object],
+    gate: GatePass,
+) -> list[D1Record]:
+    """The saved records of the run's realized test ids, in order. Refuses a ``gate`` opened for
+    another folder or order. Same checks as ``validation_records``, for test."""
+    raise NotImplementedError
+
+
+def combine_pan2012(
+    out_dir: Path,
+    cache: Path,
+    order: Sequence[tuple[Group, str]],
+    *,
+    expect: Mapping[str, object],
+    gate: GatePass,
+) -> int:
+    """``d1_run.combine_records`` for the PAN-2012 run, behind the gate (decision-118). Returns how
+    many records the cache holds."""
+    raise NotImplementedError

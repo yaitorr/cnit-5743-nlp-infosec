@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-10T02:30:12Z'
+updated_date: '2026-12-10T03:55:19Z'
 due_date: '2026-12-14'
 labels:
   - d1
@@ -36,6 +36,24 @@ documentation:
   - >-
     backlog/decisions/decision-112 -
     The-d1-PAN-2012-run-starts-only-from-a-clean-committed-tree-after-a-throwaway-smoke-run-on-the-first-20-validation-negatives.md
+  - >-
+    backlog/decisions/decision-113 -
+    The-d1-alert-rule-for-question-set-version-4-is-decision-65s-weighted-sum-with-age-discount-and-decision-66s-weights-with-q13-at-0-and-the-two-overlapping-pairs-counted-once.md
+  - >-
+    backlog/decisions/decision-117 -
+    The-alert-rule-is-an-AlertRule-value-in-grooming_eval.alert_rule-whose-ablations-are-copies-with-one-value-changed-and-a-test-pins-its-fingerprint-so-the-frozen-rule-cannot-change-unseen.md
+  - >-
+    backlog/decisions/decision-118 -
+    PAN-2012-test-records-are-read-only-through-a-gate-that-requires-the-stopped-run-the-frozen-rules-fingerprint-and-TASK-39s-reported-sample-check-and-the-runs-files-are-combined-only-after-it-opens.md
+  - >-
+    backlog/decisions/decision-119 -
+    The-alert-alone-check-revises-on-a-miss-at-2.5-5-or-10-percent-counts-a-near-miss-as-a-miss-and-reports-how-often-each-explicit-question-reaches-0.9-on-validation-negatives.md
+  - >-
+    backlog/decisions/decision-120 -
+    d1s-near-threshold-tolerance-is-each-configurations-worst-case-score-sensitivity-times-6.5e-3-judged-on-the-highest-score.md
+  - >-
+    backlog/decisions/decision-121 -
+    For-TASK-30-q01-answers-yes-in-a-conversation-when-its-Pyes-at-the-last-prefix-up-to-message-50-is-at-least-0.5.md
 priority: high
 type: task
 ordinal: 13000
@@ -89,6 +107,17 @@ Revised 2026-12-09 after the architectural review of the runner contract (decisi
 - Scoring provenance is derived from the detector, the cap and a hash of the order; a resume refuses any difference; commit and library versions are recorded only.
 - One process per output folder (lock file); ids differing only in case are refused.
 - combine_run moves to Track B.
+
+Track B revised 2026-12-09 (agreed with Yai after the alignment review; decisions 113 and 117-121), replacing B1-B4 above:
+B1. The rule as code: AlertRule in grooming_eval.alert_rule (score, contributions, combine for D1Detector, fingerprint); MAIN is decision-113, ablations are one-value copies (decision-117).
+B1b. combine_run writes the run's files into one private cache, after the gate opens (decision-118).
+B2. Alert-alone check on realized validation negatives only, triggers and near misses per decision-119, plus each explicit question's 0.9 share; committed aggregate.
+B3. David's one weight revision if it misses (decision-84).
+B4. Freeze: a decision naming the fingerprint and commit; a test pins it (decision-117).
+B5. Test-read gate (decision-118): the run stopped, the frozen fingerprint, TASK-39's step-1 check reported.
+B6-B7. Sweep on the realized subset in TASK-39's subset format (decisions 114, 115): MAIN and three ablations, thresholds from realized validation negatives capped at 50, near tolerance per decision-120, decision-106 item 2 labels.
+B8. q01 share for TASK-30 (decision-121).
+Layers: contract, tests (quality reviewer), implementation (code reviewer), each a checkpoint with Yai. B2 onward run on real records only after the run stops on 2026-12-14.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -131,4 +160,6 @@ Revised 2026-12-09 after the architectural review of the runner contract (decisi
 2026-12-09 A2 (runner) done, written by an agent at @yaitorr's direction in three checkpointed layers: contract, tests (quality-reviewed), implementation (code-reviewed). src/grooming_eval/d1_run.py implements decisions 108-111. One addition to the approved contract: each record carries attempts (tries made, the end-of-order retry included), so a resumed run never retries a failed conversation twice. Verified: 71 runner tests, 1,201 tests in environments A and B, and seven deliberate breakages of the runner (gap check, clock check, retry-once, lock, streak reset, unreadable-in-streak, retry clock) each caught by a test. Open: the code reviewer's suggestion to add a first_suspicious property to Conversation (a core data type, the assignee's call). Remaining in Track A: the PAN-2012 runner script, the A3 smoke run on validation negatives, and the supervised start (deferred to later tonight). DoD #5 stays the owner's to attest.
 
 2026-12-09 A3 smoke run (decision-112), agent-run at @yaitorr's direction: scripts/run_d1_pan2012.py smoke on the first 20 validation negatives with the real d1 (MPS float16, question set v4, batch size 1). Session 1 (--stop-in 1) stopped on the clock after 7 conversations; session 2 resumed with 7 already done, scored 13 and ended at the end of the order, so all 20 were scored, with none unreadable, failed or partial. Time: 173 s over both sessions against 178 s from TASK-35's fit (0.325 ms per input token per question). Writing the script, its tests caught a bug: d1_specs is a method, and the script had passed it uncalled; fixed before any real run. Remaining in Track A: the supervised start of the real run (scripts/run_d1_pan2012.py run), deferred by Yai to later tonight; it refuses a dirty checkout.
+
+2026-12-09 Track B contract (Claude Code, at @yaitorr's direction): Yai accepted the plan's choices 1-10 (decisions 117-121); choice 11 is TASK-39's decision-115. Contract committed with bodies as NotImplementedError: grooming_eval.alert_rule (AlertRule, contributions, score, combine, fingerprint with FORMULA_VERSION), grooming_eval.d1_results (the PAN-2012 test-read gate bound to the run folder and order hash, validation_records, test_records, combine_pan2012; STOP_AT moved here from the script), grooming_eval.d1_eval (alert-alone check, age share, sweep inputs, first flags for TASK-28, per-prefix contributions for TASK-17), and in d1_run: order_sha256, lock_free, retry_pending, read_run(ids=...), combine_records, read_combined, public record_to_json/record_from_json. The architectural review's findings were folded in. Open for Yai: retry_pending opens every record file, test ones included, reading status and attempts only; the combined cache is read without a live gate.
 <!-- SECTION:NOTES:END -->
