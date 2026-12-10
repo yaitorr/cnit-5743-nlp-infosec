@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-09T18:51:50Z'
-updated_date: '2026-12-10T11:08:31Z'
+updated_date: '2026-12-10T11:11:54Z'
 due_date: '2026-12-14'
 labels:
   - experiment
@@ -43,7 +43,7 @@ The report's headline compares Sentinel with d1 on TASK-35's shared subset (deci
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Sentinel rows on the realized subset (realized() over TASK-13's finished ids), prefixes capped at 50 messages, with one threshold per configuration and target rate chosen on the realized validation negatives capped at 50 and used unchanged for the full and flagged-slice rows (decisions 75 and 78), computed from TASK-11's score cache without rerunning Sentinel
-- [ ] #2 The sweep format gains the full/subset dimension, the threshold source and each group's realized sampling fraction (decision-79), and subset rows report precision, F1, latency-weighted F1 and reviews per 1,000 with the prevalence correction in docs/evaluation-subset.md; raw subset precision never appears unlabelled
+- [x] #2 The sweep format gains the full/subset dimension, the threshold source and each group's realized sampling fraction (decision-79), and subset rows report precision, F1, latency-weighted F1 and reviews per 1,000 with the prevalence correction in docs/evaluation-subset.md; raw subset precision never appears unlabelled
 - [ ] #3 The three-step full-versus-subset check (sample uncapped at the full threshold, then capped, then at the subset threshold) is reported as aggregates; a step-1 gap larger than the subset's confidence intervals is investigated before any d1 test result is read
 - [ ] #4 Tested on synthetic data; ruff check, pytest and scripts/test_envs.py pass
 <!-- AC:END -->
@@ -60,11 +60,11 @@ The report's headline compares Sentinel with d1 on TASK-35's shared subset (deci
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-Agent-driven at Yai's direction (Claude Code), in layers with a checkpoint after each: plan, contract, tests, implementation. Decisions: 114 (format), 115 (correction), 116 (check step 1).
+Agent-driven at Yai's direction (Claude Code), in layers with a checkpoint after each: plan, contract, tests, implementation. Decisions: 114 (format), 115 (correction), 116 (check step 1), 122 (realized-ids hash).
 
 AC #2 first (TASK-13 Track B writes d1's subset rows with it), in its own PR into main before 2026-12-14; AC #1 and #3 stack on it.
 1. grooming_eval.evaluation: Evaluation (evaluation_set full-split or subset, threshold_source validation or subset-validation, prefix_cap) on every row and curve; the four named combinations FULL_SPLIT, COMPARISON, CHECK_SAMPLE, CHECK_CAP; one per file, so decision-101's cell key is unchanged inside a file; SUBSET_GRID and GRIDS (decision-114).
-2. Sampling, built only by subset_sampling(counts file, realized(), unreadable, failed): slice populations, per-group population/realized/unreadable/failed and ids_sha256 of the scored ids (eval_subset.ids_sha256, shared with Track B); top-level in the file; below_floor derived per file.
+2. Sampling, built only by subset_sampling(counts file, realized(), unreadable, failed): slice populations, per-group population/realized/unreadable/failed and ids_sha256 of the realized ids (eval_subset.ids_sha256, shared with Track B; left-out ids in memory only, decision-122); top-level in the file; below_floor derived per file.
 3. sweep applies the prefix cap itself and checks its records against the sampling's hashes; SweepFile checks rows' counts against the sampling on build and on read.
 4. Prevalence correction with f = scored / population: metrics.population_estimate in exact fractions; precision, F1 and latency-weighted F1 on every row are population estimates (bit-identical on full-split rows); uncorrected_precision and corrected first and second reviews per 1,000 in evaluation (decision-115).
 5. report.py count-based helpers raise on subset rows.
