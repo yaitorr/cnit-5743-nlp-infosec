@@ -19,7 +19,6 @@ from grooming_eval.d1_eval import (
     Outcome,
     age_share,
     alert_alone_check,
-    excluded_ids,
     explicit_questions,
     first_flags,
     left_out,
@@ -90,8 +89,7 @@ RECORDS = [
 ]
 
 
-def test_excluded_ids_and_left_out_name_and_count_the_records_without_answers():
-    assert excluded_ids(RECORDS) == (frozenset({"n1"}), frozenset({"n2", "v2"}))
+def test_left_out_counts_the_records_without_answers():
     assert left_out(RECORDS) == {
         (str(NEG), "unreadable"): 1,
         (str(NEG), "failed"): 1,

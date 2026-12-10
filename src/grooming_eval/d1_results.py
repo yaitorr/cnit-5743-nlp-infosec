@@ -16,7 +16,8 @@ The gate's conditions: (1) the run has stopped as decision-106 means it: its loc
 either the clock is past ``STOP_AT`` or every id in the order is saved with no failed record still
 due its end-of-order retry (a crash frees the lock too, so the lock alone is not a stop); (2) the
 rule's fingerprint equals the gate file's; (3) the gate file records that TASK-39's step-1 check
-was reported, which a team member attests. The gate file is committed
+was reported, which a team member attests; (4) the committed check document still hashes to the
+SHA-256 the gate file records (decision-130). The gate file is committed
 (``results/d1_pan2012_test_gate.json``): who opened the test set, when, and under which rule.
 
 Once the gate has opened, ``combine_pan2012`` writes the run into one private cache
@@ -44,6 +45,11 @@ STOP_AT: Final = datetime(2026, 12, 14, 12, tzinfo=ZoneInfo("America/New_York"))
 
 GATE_FILE: Final = REPO_ROOT / "results" / "d1_pan2012_test_gate.json"
 GATE_SCHEMA: Final = 1
+CHECK_SAMPLE: Final = REPO_ROOT / "results" / "sentinel_pan2012_check_sample.json"
+"""TASK-39's committed step-1 check document; it records the SHA-256 of both Sentinel sweeps, so
+its own hash covers all three files (decision-130)."""
+COMBINED_CACHE: Final = REPO_ROOT / "results" / "private" / "d1_pan2012_answers.jsonl.gz"
+"""Where ``combine_pan2012`` writes the PAN-2012 run by default; TASK-39 reads it from here."""
 VALIDATION_GROUPS: Final = frozenset({Group.VALIDATION_NEGATIVES})
 TEST_GROUPS: Final = frozenset({Group.TEST_POSITIVES, Group.TEST_NEGATIVES})
 """Every group in an order must be in one of the two sets; an unknown group is refused."""
@@ -59,13 +65,15 @@ class GateFile:
 
     ``rule_fingerprint`` and ``rule_commit`` name the frozen rule (decision-117's freeze);
     ``sample_check`` is ``"reported"`` once TASK-39's step-1 check is reported and any gap beyond
-    its intervals investigated; ``attested_by`` is the team member's GitHub handle, ``attested_on``
+    its intervals investigated; ``check_sample_sha256`` is the SHA-256 hex of ``CHECK_SAMPLE`` as
+    attested (decision-130); ``attested_by`` is the team member's GitHub handle, ``attested_on``
     the date. No conversation data.
     """
 
     rule_fingerprint: str
     rule_commit: str
     sample_check: str
+    check_sample_sha256: str
     attested_by: str
     attested_on: date
 
@@ -114,12 +122,14 @@ def open_gate(
     expect: Mapping[str, object],
     rule: AlertRule,
     gate_file: Path = GATE_FILE,
+    check_sample: Path = CHECK_SAMPLE,
     now: Callable[[], datetime] = utc_now,
 ) -> GatePass:
     """Check decision-118's conditions and return a ``GatePass``, or raise ``GateClosed`` naming
     every one that fails: the run has not stopped, no gate file, a fingerprint other than
-    ``rule``'s, a sample check not reported. Raises ``ValueError`` first if ``order`` does not hash
-    to ``expect["order_sha256"]`` or holds a group in neither set."""
+    ``rule``'s, a sample check not reported, a ``check_sample`` that is missing or does not hash to
+    the gate file's ``check_sample_sha256`` (decision-130). Raises ``ValueError`` first if
+    ``order`` does not hash to ``expect["order_sha256"]`` or holds a group in neither set."""
     raise NotImplementedError
 
 

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-10T12:06:42Z'
+updated_date: '2026-12-10T12:10:52Z'
 due_date: '2026-12-14'
 labels:
   - d1
@@ -57,6 +57,9 @@ documentation:
   - >-
     backlog/decisions/decision-126 -
     The-d1-run-frees-MPS-memory-after-every-attempt-restarts-its-process-every-2-hours-and-retries-each-failed-conversation-once-at-the-start-of-the-next-session-or-at-the-end-of-the-order.md
+  - >-
+    backlog/decisions/decision-130 -
+    The-test-read-gate-also-requires-the-committed-Sentinel-sample-check-file-to-match-the-SHA-256-the-gate-file-records.md
 priority: high
 type: task
 ordinal: 13000
@@ -169,4 +172,6 @@ Layers: contract, tests (quality reviewer), implementation (code reviewer), each
 2026-12-10 (agent, at @yaitorr's direction): the run's process leaked MPS memory. It scored its first 676 conversations with no failure; from 06:19 UTC on, 16 to 19 conversations an hour failed all 3 attempts with a torch RuntimeError (84 by 11:30 UTC, almost all long ones, from all three groups), and the rate fell from about 290 to 135 an hour. The process footprint was 44 GB (42 GB GPU) on a 32 GB machine. Three failed conversations scored in a fresh process on CPU and MPS through the run's own code. Restarted the process at 11:44 UTC (1,208 records kept, none partial). Fix per decision-126 (supersedes decision-111): empty_cache after every attempt, 2-hour sessions under scripts/supervise_d1_pan2012.sh, failed conversations retried once at the start of the next session, and one fresh process after 5 failures in a row before stopping. The quality review's findings were applied; removing the start retry is now caught by 4 tests. TASK-41 investigates the leak after the run.
 
 2026-12-10 Track B tests (Claude Code, at @yaitorr's direction): Yai accepted both gate recommendations (decision-127; first numbered 126 before PR 47's run fix took that number). Tests for alert_rule, d1_results and d1_eval on synthetic records, written against the contract; they fail until the implementation lands (14 pass now: the rule's values, the stop time, and the guard that only d1_results reads or combines the PAN-2012 run). The quality review's findings are fixed: broken-rule cases that tested duplicates instead of their property, thresholds pinned to threshold_at_fpr on every prefix, a near miss isolated from a plain miss, the fingerprint's canonical form checked byte for byte, test files overwritten with unreadable bytes so any read before the gate fails, and the caller guard extended to attribute calls, module level and notebooks. MAIN_FINGERPRINT in tests/test_alert_rule.py is set when the implementation lands. Open with TASK-39 (Yai decides at its checkpoint 2): realized_order taking expect, recorded_provenance, left_out_ids replacing d1_eval.excluded_ids, and the gate checking the sample-check document's hash.
+
+2026-12-10 Track B (Claude Code, at @yaitorr's direction): Yai approved TASK-39's d1_results proposals at TASK-39's checkpoint 2 (decision-129) and the gate's sample-check hash (decision-130). Track B now carries TASK-39's d1_results stubs word for word (realized_order taking expect, recorded_provenance, left_out_ids), drops d1_eval.excluded_ids, adds GateFile.check_sample_sha256, open_gate's check_sample, CHECK_SAMPLE and COMBINED_CACHE, and updates the tests. The changed tests have not had a quality review yet; implementation waits on Yai's yes.
 <!-- SECTION:NOTES:END -->

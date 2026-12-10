@@ -5,6 +5,7 @@ is read before the gate" is checked as files opened, not trusted from the code's
 """
 
 import ast
+import hashlib
 import json
 from datetime import date, timedelta
 from pathlib import Path
@@ -31,9 +32,11 @@ from grooming_eval.d1_results import (
     GateFile,
     GatePass,
     combine_pan2012,
+    left_out_ids,
     open_gate,
     read_gate_file,
     realized_order,
+    recorded_provenance,
     run_stopped,
     validation_records,
     write_gate_file,
@@ -96,12 +99,24 @@ def saved(out, root, records=RECORDS, order=ORDER):
     return write_run(out, records, order, root=root)
 
 
+CHECK_TEXT = b'{"verdict": "within intervals"}\n'
+CHECK_SHA256 = hashlib.sha256(CHECK_TEXT).hexdigest()
+
+
+def check_of(gate_path: Path) -> Path:
+    """The sample-check document ``gate_file`` writes beside a gate file (decision-130)."""
+    return gate_path.parent / "check_sample.json"
+
+
 def gate_file(path, *, fingerprint=None, sample_check="reported") -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    check_of(path).write_bytes(CHECK_TEXT)
     write_gate_file(
         GateFile(
             rule_fingerprint=fingerprint or MAIN.fingerprint(),
             rule_commit="abc1234",
             sample_check=sample_check,
+            check_sample_sha256=CHECK_SHA256,
             attested_by="yaitorr",
             attested_on=date(2026, 12, 14),
         ),
@@ -243,34 +258,69 @@ def test_read_combined_checks_kind_and_provenance(out, root):
 # --- realized_order and validation_records: before the gate --------------------------------------
 
 
-def test_realized_order_reads_file_names_and_one_validation_header(out, root, opened):
-    saved(out, root)
-    poison(out, TEST_IDS & {r.id for r in RECORDS})
-    assert realized_order(out, ORDER) == ORDER[: len(RECORDS)]
-    assert opened.ids() <= {"v1", "v2", "v3"} and len(opened.names) <= 1
+def test_realized_order_reads_file_names_only(out, root, opened):
+    expect = saved(out, root)
+    poison(out, {r.id for r in RECORDS})  # no record, test or validation, may be read
+    assert realized_order(out, ORDER, expect=expect) == ORDER[: len(RECORDS)]
+    assert opened.names == []
 
 
-def test_realized_order_ignores_a_partial_file(out, root):
-    saved(out, root)
+def test_realized_order_skips_partial_and_lock_files(out, root):
+    expect = saved(out, root)
     partial = record_path(out, "p3").with_name(f"p3{SUFFIX}.partial")
     partial.write_bytes(b"")
-    assert realized_order(out, ORDER) == ORDER[: len(RECORDS)]
+    with held_lock(out):
+        assert realized_order(out, ORDER, expect=expect) == ORDER[: len(RECORDS)]
 
 
 def test_realized_order_refuses_a_gap_and_an_altered_order(out, root):
-    saved(out, root, records=[r for r in RECORDS if r.id != "n1"])
+    expect = saved(out, root, records=[r for r in RECORDS if r.id != "n1"])
     with pytest.raises(ValueError):
-        realized_order(out, ORDER)
-    saved(out, root)
+        realized_order(out, ORDER, expect=expect)
+    expect = saved(out, root)
     with pytest.raises(ValueError, match="order"):
-        realized_order(out, ORDER[:-1])
+        realized_order(out, ORDER[:-1], expect=expect)
 
 
-def test_realized_order_needs_a_validation_record_for_the_hash(out, root):
-    records = [r for r in RECORDS if Group(r.group) is not VAL]
-    write_run(out, records, ORDER, root=root)
+def test_realized_order_refuses_an_unknown_group(out, root):
+    odd = [*ORDER, ("conda-negatives", "c1")]
+    expect = saved(out, root) | {"order_sha256": order_sha256(odd)}
+    with pytest.raises(ValueError, match="group"):
+        realized_order(out, odd, expect=expect)
+
+
+# --- recorded_provenance and left_out_ids (decision-129) ----------------------------------------
+
+
+def test_recorded_provenance_is_the_runs_own_from_a_validation_header(out, root, opened):
+    expect = saved(out, root)
+    poison(out, TEST_IDS & {r.id for r in RECORDS})
+    assert recorded_provenance(out) == as_json(expect)
+    assert opened.ids() <= {"v1", "v2", "v3"} and len(opened.names) == 1
+
+
+def test_recorded_provenance_needs_a_validation_record(out, root):
+    write_run(out, [r for r in RECORDS if Group(r.group) is not VAL], ORDER, root=root)
     with pytest.raises(ValueError, match="validation"):
-        realized_order(out, ORDER)
+        recorded_provenance(out)
+
+
+def test_left_out_ids_are_each_groups_unreadable_and_failed_ids(out, root):
+    expect = saved(out, root)
+    cache = root / "results" / "private" / "combined.jsonl.gz"
+    combine_records(out, cache, ORDER, expect=expect, root=root)
+    none = (frozenset(), frozenset())
+    found = {g: ids for g, ids in left_out_ids(cache, expect=expect).items() if ids != none}
+    assert found == {NEG: (frozenset({"n2"}), frozenset()), VAL: (frozenset(), frozenset({"v3"}))}
+    assert all(isinstance(g, Group) for g in left_out_ids(cache, expect=expect))
+
+
+def test_left_out_ids_check_the_caches_provenance(out, root):
+    expect = saved(out, root)
+    cache = root / "results" / "private" / "combined.jsonl.gz"
+    combine_records(out, cache, ORDER, expect=expect, root=root)
+    with pytest.raises(ValueError, match="provenance"):
+        left_out_ids(cache, expect=provenance(ORDER, device="cpu"))
 
 
 def test_validation_records_are_the_realized_validation_ones_in_order(out, root, opened):
@@ -374,6 +424,7 @@ def test_a_gate_file_reads_back_as_written(root):
         rule_fingerprint=MAIN.fingerprint(),
         rule_commit="abc1234",
         sample_check="reported",
+        check_sample_sha256=CHECK_SHA256,
         attested_by="yaitorr",
         attested_on=date(2026, 12, 14),
     )
@@ -409,7 +460,15 @@ def test_the_gate_opens_when_every_condition_holds(out, root):
     expect = saved(out, root)
     poison(out, TEST_IDS & {r.id for r in RECORDS})  # after the clock it reads no test file
     path = gate_file(root / "results" / "gate.json")
-    gate = open_gate(out, ORDER, expect=expect, rule=MAIN, gate_file=path, now=clock(AFTER))
+    gate = open_gate(
+        out,
+        ORDER,
+        expect=expect,
+        rule=MAIN,
+        gate_file=path,
+        check_sample=check_of(path),
+        now=clock(AFTER),
+    )
     assert gate == GatePass(
         out_dir=out.resolve(),
         order_sha256=expect["order_sha256"],
@@ -433,7 +492,42 @@ def test_the_gate_refuses_another_rules_fingerprint(out, root):
     expect = saved(out, root)
     path = gate_file(root / "results" / "gate.json", fingerprint=NO_BOOSTER.fingerprint())
     with pytest.raises(GateClosed, match="fingerprint"):
-        open_gate(out, ORDER, expect=expect, rule=MAIN, gate_file=path, now=clock(AFTER))
+        open_gate(
+            out,
+            ORDER,
+            expect=expect,
+            rule=MAIN,
+            gate_file=path,
+            check_sample=check_of(path),
+            now=clock(AFTER),
+        )
+
+
+def test_the_gate_refuses_a_changed_or_missing_check_document(out, root):
+    expect = saved(out, root)
+    path = gate_file(root / "results" / "gate.json")
+    check_of(path).write_bytes(CHECK_TEXT + b" ")
+    with pytest.raises(GateClosed, match="check"):
+        open_gate(
+            out,
+            ORDER,
+            expect=expect,
+            rule=MAIN,
+            gate_file=path,
+            check_sample=check_of(path),
+            now=clock(AFTER),
+        )
+    check_of(path).unlink()
+    with pytest.raises(GateClosed, match="check"):
+        open_gate(
+            out,
+            ORDER,
+            expect=expect,
+            rule=MAIN,
+            gate_file=path,
+            check_sample=check_of(path),
+            now=clock(AFTER),
+        )
 
 
 def test_the_gate_refuses_an_unreported_sample_check(out, root):
@@ -441,14 +535,30 @@ def test_the_gate_refuses_an_unreported_sample_check(out, root):
     path = gate_file(root / "results" / "gate.json")
     path.write_text(json.dumps(json.loads(path.read_text()) | {"sample_check": "pending"}))
     with pytest.raises(GateClosed, match="sample check"):
-        open_gate(out, ORDER, expect=expect, rule=MAIN, gate_file=path, now=clock(AFTER))
+        open_gate(
+            out,
+            ORDER,
+            expect=expect,
+            rule=MAIN,
+            gate_file=path,
+            check_sample=check_of(path),
+            now=clock(AFTER),
+        )
 
 
 def test_the_gate_refuses_an_altered_order_before_anything_else(out, root, opened):
     expect = saved(out, root)
     path = gate_file(root / "results" / "gate.json")
     with pytest.raises(ValueError, match="order"):
-        open_gate(out, ORDER[:-1], expect=expect, rule=MAIN, gate_file=path, now=clock(AFTER))
+        open_gate(
+            out,
+            ORDER[:-1],
+            expect=expect,
+            rule=MAIN,
+            gate_file=path,
+            check_sample=check_of(path),
+            now=clock(AFTER),
+        )
     assert not opened.ids() & TEST_IDS
 
 
@@ -463,7 +573,15 @@ def test_opening_the_gate_before_the_clock_builds_no_record(out, root, monkeypat
         raise AssertionError("the gate rebuilt a record")
 
     monkeypatch.setattr(d1_run, "record_from_json", refuse)
-    open_gate(out, order, expect=expect, rule=MAIN, gate_file=path, now=clock(BEFORE))
+    open_gate(
+        out,
+        order,
+        expect=expect,
+        rule=MAIN,
+        gate_file=path,
+        check_sample=check_of(path),
+        now=clock(BEFORE),
+    )
 
 
 # --- Reading test records ------------------------------------------------------------------------
@@ -473,7 +591,15 @@ def test_opening_the_gate_before_the_clock_builds_no_record(out, root, monkeypat
 def gate(out, root):
     expect = saved(out, root)
     path = gate_file(root / "results" / "gate.json")
-    return expect, open_gate(out, ORDER, expect=expect, rule=MAIN, gate_file=path, now=clock(AFTER))
+    return expect, open_gate(
+        out,
+        ORDER,
+        expect=expect,
+        rule=MAIN,
+        gate_file=path,
+        check_sample=check_of(path),
+        now=clock(AFTER),
+    )
 
 
 def test_test_records_are_the_realized_test_ones_in_order(out, gate, opened):
@@ -494,7 +620,15 @@ def test_test_records_check_the_order_gaps_and_splits(out, root):
     path = gate_file(root / "results" / "gate.json")
     records = [*RECORDS[:3], record("p2", POS, split=Split.VALIDATION), *RECORDS[4:]]
     expect = write_run(out, records, ORDER, root=root)
-    gate = open_gate(out, ORDER, expect=expect, rule=MAIN, gate_file=path, now=clock(AFTER))
+    gate = open_gate(
+        out,
+        ORDER,
+        expect=expect,
+        rule=MAIN,
+        gate_file=path,
+        check_sample=check_of(path),
+        now=clock(AFTER),
+    )
     with pytest.raises(ValueError, match="split"):
         d1_results.test_records(out, ORDER, expect=expect, gate=gate)
     record_path(out, "n1").unlink()  # now a gap
