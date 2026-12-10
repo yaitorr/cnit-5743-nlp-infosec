@@ -62,7 +62,7 @@ repeats it, so rows joined across files keep their label.
 
 | Key | Values |
 |---|---|
-| `evaluation_set` | `full`: the whole test split. `subset`: the realized evaluation subset ([decision-77]), less the conversations [TASK-13]'s d1 run records as unreadable or failed, which both detectors' subset rows leave out. |
+| `evaluation_set` | `full-split`: the whole test split (not `full`, which names a slice). `subset`: the realized evaluation subset ([decision-77]), less the conversations [TASK-13]'s d1 run records as unreadable or failed, which both detectors' subset rows leave out. |
 | `threshold_source` | `validation`: all validation negatives, uncapped ([decision-72], [decision-75]). `subset-validation`: the realized validation negatives, capped like test ([decision-78]). |
 | `prefix_cap` | The last prefix scored (`50`), or `null` for every prefix. A conversation first flagged after it counts as not flagged. |
 
@@ -70,7 +70,7 @@ Four combinations mean something, and each has a name in `grooming_eval.evaluati
 
 | Name | Set | Threshold source | Cap | Used for |
 |---|---|---|---|---|
-| `FULL_SPLIT` | `full` | `validation` | none | Sentinel's headline rows |
+| `FULL_SPLIT` | `full-split` | `validation` | none | Sentinel's headline rows |
 | `COMPARISON` | `subset` | `subset-validation` | 50 | Sentinel versus d1, and step 3 of the check in `docs/evaluation-subset.md` |
 | `CHECK_SAMPLE` | `subset` | `validation` | none | step 1 of that check |
 | `CHECK_CAP` | `subset` | `validation` | 50 | step 2 of that check |

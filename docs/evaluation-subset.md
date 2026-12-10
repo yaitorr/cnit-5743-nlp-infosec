@@ -55,7 +55,7 @@ Every row says which evaluation set it was computed on, so rows with different t
 compared without the reader seeing it ([decision-78]). [TASK-39] added the dimension, the threshold source and
 the prefix cap to the sweep format ([decision-79], [decision-114]); `docs/sweep-format.md` gives the fields.
 
-| | `full` | `subset` |
+| | `full-split` | `subset` |
 |---|---|---|
 | Detectors | Sentinel only | Sentinel and d1 |
 | Test conversations | the whole test split | the realized subset |
@@ -65,7 +65,7 @@ the prefix cap to the sweep format ([decision-79], [decision-114]); `docs/sweep-
 
 In both, one threshold per detector configuration and target false-positive rate is used unchanged for the
 full and flagged-slice rows, with the slice's own validation false-positive rate reported next to the target
-([decision-56] and [decision-75]). d1 has no `full` rows.
+([decision-56] and [decision-75]). d1 has no `full-split` rows.
 
 A `subset` row also carries its slice's population of each label, so the prevalence correction below can be
 recomputed from the row alone; the file carries each group's realized, unreadable and failed counts.
@@ -100,17 +100,19 @@ it is uncorrected. The arithmetic is `grooming_eval.metrics.population_estimate`
 
 ## The Sentinel full-versus-subset check
 
-Sentinel's `full` and `subset` numbers differ for three reasons at once: the sample, the 50-message cap and
+Sentinel's `full-split` and `subset` numbers differ for three reasons at once: the sample, the 50-message cap and
 the threshold. Because Sentinel's scores are cached per conversation, the three can be separated without
 running it again, one change at a time ([TASK-39]):
 
-1. **Sample.** Score the subset uncapped, at the `full` threshold. With the prevalence correction, its
-   false-positive rate, recall and precision should agree with the `full` rows within the subset's
-   confidence intervals. A larger gap means the sampling or the correction is wrong, and is investigated
-   before any d1 result is read.
-2. **Cap.** The same rows, capped at 50 messages, still at the `full` threshold. The change is what capping
-   costs Sentinel: positives first flagged after message 50, and negatives that would have been flagged
-   later.
+1. **Sample.** Score the subset uncapped, at the `full-split` threshold, keeping the conversations d1 could
+   not read or failed on ([decision-116]). When the run reached every positive, true positives and recall
+   must equal the `full-split` rows exactly; the false-positive rate must agree within its Wilson interval,
+   and corrected precision is reported beside the full split's. A larger gap means the sampling or the
+   correction is wrong, and is investigated before any d1 result is read.
+2. **Cap.** The same rows, capped at 50 messages, still at the `full-split` threshold, now leaving out the
+   conversations d1 could not read or failed on, as the comparison rows do. The change is what capping
+   costs Sentinel (positives first flagged after message 50, and negatives that would have been flagged
+   later), plus that exclusion, whose size is reported with it.
 3. **Threshold.** The capped rows at the `subset` threshold: what choosing the threshold on 7,300 capped
    validation negatives instead of all uncapped ones changes. This is the `subset` row d1 is compared with.
 
@@ -144,6 +146,7 @@ target. A run stopped at the floor has scored only the positives the order reach
 [decision-92]: <../backlog/decisions/decision-92 - Every-flag-gets-human-review-and-a-report-to-NCMEC-needs-a-second-independent-review-first-except-where-a-child-is-in-imminent-danger.md>
 [decision-114]: <../backlog/decisions/decision-114 - Subset-rows-carry-their-evaluation-set-threshold-source-and-prefix-cap-one-combination-per-sweep-file-at-schema-3-with-the-cap-applied-by-sweep.md>
 [decision-115]: <../backlog/decisions/decision-115 - Subset-precision-F1-latency-weighted-F1-and-reviews-are-prevalence-corrected-with-f-scored-over-population-and-raw-subset-precision-appears-only-labelled-uncorrected.md>
+[decision-116]: <../backlog/decisions/decision-116 - Step-1-of-the-Sentinel-full-versus-subset-check-keeps-the-conversations-d1-could-not-read-or-failed-on-steps-2-and-3-leave-them-out.md>
 [TASK-35]: <../backlog/tasks/task-35 - Fix-a-shared-seeded-PAN-2012-evaluation-subset-that-d1-can-afford.md>
 [TASK-36]: <../backlog/tasks/task-36 - Schedule-d1s-machine-time-up-to-the-2026-12-14-cut-off.md>
 [TASK-37]: <../backlog/tasks/task-37 - Report-uncertainty-and-a-paired-test-for-the-Sentinel-versus-d1-comparison.md>

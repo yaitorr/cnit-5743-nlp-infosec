@@ -193,7 +193,7 @@ full rows line up cell by cell."""
 class EvaluationSet(StrEnum):
     """Which test conversations a row is computed on (decision-78)."""
 
-    FULL = "full"  # the whole test split
+    FULL_SPLIT = "full-split"  # the whole test split (not "full", which is a slice)
     SUBSET = "subset"  # the realized evaluation subset (decision-77), less unreadable and failed
 
 
@@ -224,7 +224,9 @@ class Evaluation:
 
 
 FULL_SPLIT = Evaluation(
-    evaluation_set=EvaluationSet.FULL, threshold_source=ThresholdSource.VALIDATION, prefix_cap=None
+    evaluation_set=EvaluationSet.FULL_SPLIT,
+    threshold_source=ThresholdSource.VALIDATION,
+    prefix_cap=None,
 )
 """Sentinel's headline rows (decisions 72 and 75)."""
 

@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-09T18:51:50Z'
-updated_date: '2026-12-10T03:15:05Z'
+updated_date: '2026-12-10T03:27:54Z'
 due_date: '2026-12-14'
 labels:
   - experiment
@@ -24,6 +24,9 @@ documentation:
   - >-
     backlog/decisions/decision-115 -
     Subset-precision-F1-latency-weighted-F1-and-reviews-are-prevalence-corrected-with-f-scored-over-population-and-raw-subset-precision-appears-only-labelled-uncorrected.md
+  - >-
+    backlog/decisions/decision-116 -
+    Step-1-of-the-Sentinel-full-versus-subset-check-keeps-the-conversations-d1-could-not-read-or-failed-on-steps-2-and-3-leave-them-out.md
 priority: high
 ordinal: 35000
 ---
@@ -54,18 +57,18 @@ The report's headline compares Sentinel with d1 on TASK-35's shared subset (deci
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-Agent-driven at Yai's direction (Claude Code), in layers with a checkpoint after each: plan, contract, tests, implementation.
+Agent-driven at Yai's direction (Claude Code), in layers with a checkpoint after each: plan, contract, tests, implementation. Decisions: 114 (format), 115 (correction), 116 (check step 1).
 
-AC #2 first (TASK-13 Track B writes d1's subset rows with it), in its own PR into main before 2026-12-14:
-1. grooming_eval.evaluation: SUBSET_GRID (GRID with max_messages 50, anchors 15 and 90); EvaluationSet (full, subset) and ThresholdSource (validation, subset-validation) on every row with prefix_cap; one combination per file, so decision-101's cell key is unchanged inside a file.
-2. A sampling description for subset runs: test population per slice and label (from results/pan2012_eval_subset_counts.json), realized/unreadable/failed counts per group in meta, a SHA-256 of each group's scored ids (ids_sha256 in eval_subset, shared with Track B), below-floor derived from the realized counts.
-3. Prevalence correction with f = scored / population: precision, F1 and latency-weighted F1 on every row are population estimates (identical on full rows); raw subset precision only under an uncorrected name; corrected first and second reviews per 1,000.
-4. sweep applies the prefix cap itself (cap >= MIN_MESSAGES).
-5. Schema 3; Sentinel's committed sweep migrated once by a pure JSON transform; read_sweep reads 3 only.
-6. report.py count-based helpers raise on subset rows.
-7. Docs: sweep-format.md, evaluation-subset.md. Re-export the notebook and look at it after the migration.
+AC #2 first (TASK-13 Track B writes d1's subset rows with it), in its own PR into main before 2026-12-14; AC #1 and #3 stack on it.
+1. grooming_eval.evaluation: Evaluation (evaluation_set full-split or subset, threshold_source validation or subset-validation, prefix_cap) on every row and curve; the four named combinations FULL_SPLIT, COMPARISON, CHECK_SAMPLE, CHECK_CAP; one per file, so decision-101's cell key is unchanged inside a file; SUBSET_GRID and GRIDS (decision-114).
+2. Sampling, built only by subset_sampling(counts file, realized(), unreadable, failed): slice populations, per-group population/realized/unreadable/failed and ids_sha256 of the scored ids (eval_subset.ids_sha256, shared with Track B); top-level in the file; below_floor derived per file.
+3. sweep applies the prefix cap itself and checks its records against the sampling's hashes; SweepFile checks rows' counts against the sampling on build and on read.
+4. Prevalence correction with f = scored / population: metrics.population_estimate in exact fractions; precision, F1 and latency-weighted F1 on every row are population estimates (bit-identical on full-split rows); uncorrected_precision and corrected first and second reviews per 1,000 in evaluation (decision-115).
+5. report.py count-based helpers raise on subset rows.
+6. Schema 3; scripts/migrate_sweep_schema_3.py migrates Sentinel's committed sweep from its JSON alone; read_sweep reads 3 only.
+7. Docs: sweep-format.md, evaluation-subset.md. Brief edit proposed in decision-115 for a team member's approval in the PR. Re-export the notebook and look at it after the migration (desktop and 375 px).
 
-AC #1 and #3 (after TASK-13 stops, 2026-12-14): run_sentinel_pan2012.py subset and subset-check steps; the check is three sweep files (step 1 subset/validation/uncapped, step 2 capped, step 3 the subset sweep); step 1 needs tp and recall equal to the full rows when every positive is scored, FPR within Wilson; realized ids and record kinds read outside Track B's B5 gate.
+AC #1 and #3 (after TASK-13 stops, 2026-12-14), stacked PR: run_sentinel_pan2012.py subset and subset-check steps; three sweep files: step 1 CHECK_SAMPLE keeping unreadable/failed (tp and recall equal to the full rows when every positive is scored, FPR within Wilson), step 2 CHECK_CAP and step 3 COMPARISON leaving them out (decision-116); realized ids and record kinds read outside Track B's B5 gate.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
