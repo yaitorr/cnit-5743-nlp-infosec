@@ -304,14 +304,15 @@ def test_keeping_everything_hashes_every_realized_id():
 @pytest.mark.parametrize("left_out", ["unreadable", "failed"])
 def test_an_excluded_id_the_run_never_reached_is_refused(left_out):
     exclusions = {"unreadable": set(), "failed": set()} | {left_out: {"n99"}}
-    with pytest.raises(ValueError, match="n99"):
+    with pytest.raises(ValueError, match="not among the run's realized"):
         subset_sampling(counts_file(), REALIZED, **exclusions)
 
 
 def test_an_id_both_unreadable_and_failed_is_refused():
     """It would be subtracted twice from the group's scored count."""
-    with pytest.raises(ValueError, match="n6"):
+    with pytest.raises(ValueError, match="both unreadable and failed") as raised:
         subset_sampling(counts_file(), REALIZED, unreadable={"n6"}, failed={"n6"})
+    assert "n6" not in str(raised.value)  # left-out ids are private (decision-122)
 
 
 @pytest.mark.parametrize(
@@ -555,7 +556,7 @@ def test_test_positives_are_checked_too():
 
 def test_an_excluded_conversation_passed_anyway_is_refused():
     """n6 was left out of the sampling, so a sweep given it is not on that sample."""
-    with pytest.raises(ValueError, match="test-negatives"):
+    with pytest.raises(ValueError, match="test-negatives: records for conversations the sampling"):
         run(COMPARISON, REALIZED_VALIDATION, [*TEST, UNREADABLE], comparison_sampling())
 
 
@@ -808,11 +809,87 @@ def test_a_sampling_read_from_a_file_cannot_be_swept(tmp_path):
         run(COMPARISON, REALIZED_VALIDATION, TEST, read_back)
 
 
-def test_left_out_ids_must_number_the_counts():
-    populations, groups = hand_parts()
-    left_out = {g: frozenset() for g in Group} | {Group.TEST_NEGATIVES: frozenset({"n6"})}
+@pytest.mark.parametrize(
+    "ids",
+    [
+        pytest.param(frozenset(), id="too-few"),
+        pytest.param(frozenset({"n5", "n6"}), id="too-many"),
+    ],
+)
+def test_left_out_ids_must_number_the_counts(ids):
+    sampling = comparison_sampling()  # one left out of test negatives: n6
+    left_out = dict(sampling.left_out) | {Group.TEST_NEGATIVES: ids}
     with pytest.raises(ValueError, match="test-negatives"):
-        Sampling(populations=populations, groups=groups, left_out=left_out)
+        replace(sampling, left_out=left_out)
+
+
+def test_left_out_must_cover_every_group_with_sets():
+    sampling = comparison_sampling()
+    missing = {g: ids for g, ids in sampling.left_out.items() if g is not Group.TEST_POSITIVES}
+    with pytest.raises(ValueError, match="every group"):
+        replace(sampling, left_out=missing)
+    as_string = dict(sampling.left_out) | {Group.TEST_NEGATIVES: "n6"}
+    with pytest.raises(ValueError, match="not a string"):
+        replace(sampling, left_out=as_string)
+
+
+def test_left_out_is_a_read_only_copy_keyed_by_group():
+    sampling = comparison_sampling()
+    ids = {"n6"}
+    left_out = {g.value: frozenset() for g in Group} | {Group.TEST_NEGATIVES.value: ids}
+    copied = replace(sampling, left_out=left_out)
+    ids.add("n5")
+    assert copied.left_out[Group.TEST_NEGATIVES] == {"n6"}
+    assert all(type(g) is Group for g in copied.left_out)
+    with pytest.raises(TypeError):
+        copied.left_out[Group.TEST_NEGATIVES] = frozenset()
+
+
+def test_no_left_out_id_is_written_or_shown(tmp_path):
+    """decision-122: the left-out ids stay in memory; no file, repr or diff carries them."""
+    path = tmp_path / "subset.json"
+    write_sweep(subset_file(), path)
+    assert "n6" not in path.read_text(encoding="utf-8")
+    assert "n6" not in repr(comparison_sampling())
+    assert "n6" not in repr(subset_file())
+
+
+def test_two_runs_leaving_out_different_ids_write_the_same_bytes(tmp_path):
+    """The decision itself: the committed file does not depend on which ids were left out,
+    only on how many (n5 and n6 score alike, so the rows agree too)."""
+
+    def written(left_out_id):
+        test = [*POSITIVES, *[r for r in [*NEGATIVES, UNREADABLE] if r.id != left_out_id]]
+        sampling = subset_sampling(counts_file(), REALIZED, unreadable={left_out_id}, failed=set())
+        file = sweep_all(
+            [an_input(REALIZED_VALIDATION, test)],
+            meta=META,
+            grid=SMALL_BOTH,
+            evaluation=COMPARISON,
+            sampling=sampling,
+        )
+        path = tmp_path / f"{left_out_id}.json"
+        write_sweep(file, path)
+        return path.read_text(encoding="utf-8")
+
+    assert written("n4") == written("n5")  # both short negatives at 0.1
+
+
+def test_a_left_out_validation_negative_is_checked_under_subset_validation():
+    """v0 failed: the comparison's threshold is chosen without it, and a record for it is
+    refused."""
+    sampling = comparison_sampling(failed={"v0"})
+    rows, _ = run(COMPARISON, REALIZED_VALIDATION[1:], TEST, sampling)
+    assert at(rows, 0.2).selection_n_negatives == 10
+    with pytest.raises(ValueError, match="validation-negatives: records for conversations"):
+        run(COMPARISON, REALIZED_VALIDATION, TEST, sampling)
+
+
+def test_a_left_out_validation_negative_stays_in_the_full_carve_out():
+    """Under ``validation`` the threshold is the full split's, on all 20 carve-out negatives,
+    whatever d1 could not read; the validation group is not hashed there."""
+    rows, _ = run(CHECK_CAP, CARVE_OUT, TEST, comparison_sampling(failed={"v0"}))
+    assert at(rows, 0.2).selection_n_negatives == 20
 
 
 def test_records_are_checked_with_the_run_s_own_left_out_ids():
@@ -822,7 +899,7 @@ def test_records_are_checked_with_the_run_s_own_left_out_ids():
     n5_out = [*POSITIVES, *NEGATIVES[:-1], UNREADABLE]
     rows, _ = run(COMPARISON, REALIZED_VALIDATION, n5_out, sampling)
     assert at(rows, 0.2).fp == 3  # n0, n2 and n6 (0.99) flagged
-    with pytest.raises(ValueError, match="test-negatives"):
+    with pytest.raises(ValueError, match="test-negatives: records for conversations"):
         run(COMPARISON, REALIZED_VALIDATION, [*POSITIVES, *NEGATIVES], sampling)
 
 

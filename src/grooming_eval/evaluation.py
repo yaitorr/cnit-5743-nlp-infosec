@@ -377,6 +377,8 @@ class Sampling:
             if population.negatives > full.negatives or population.positives > full.positives:
                 raise ValueError(f"the {slice_} slice's population exceeds the full slice's")
         if self.left_out is not None:
+            if any(isinstance(ids, str) for ids in self.left_out.values()):
+                raise ValueError("left_out holds sets of ids, not a string per group")
             left_out = {Group(g): frozenset(ids) for g, ids in self.left_out.items()}
             object.__setattr__(self, "left_out", MappingProxyType(left_out))
             if left_out.keys() != set(Group):
@@ -412,7 +414,8 @@ def subset_sampling(
     ``counts`` is the parsed ``results/pan2012_eval_subset_counts.json`` (TASK-35), which gives
     each group's population and each slice's test population. ``realized`` is ``realized()``'s
     output for the run; ``unreadable`` and ``failed`` are the ids the d1 run recorded so (TASK-13),
-    each of which must be in ``realized``. Scored ids are hashed with ``ids_sha256``. Passing
+    each of which must be in ``realized``. Each group's realized ids are hashed with
+    ``ids_sha256``, and its left-out ids kept in ``Sampling.left_out`` (decision-122). Passing
     empty sets keeps every realized conversation in, as a check that should not leave them out
     would. Raises ``ValueError``, naming the id or the group, if the counts' subset version or
     prefix cap differ from ``SUBSET_VERSION`` and ``PREFIX_CAP`` (a stale counts file), if an
@@ -438,13 +441,14 @@ def _subset_sampling(
             f"not {SUBSET_VERSION!r} at {PREFIX_CAP}: a stale counts file"
         )
     if both := sorted(set(unreadable) & set(failed)):
-        raise ValueError(f"ids both unreadable and failed: {both[:5]}")
+        # Counts, not ids: d1's left-out ids are private (decision-122), and errors reach logs.
+        raise ValueError(f"{len(both)} ids are both unreadable and failed")
     ids: dict[Group, list[str]] = {g: [] for g in Group}
     for group, cid in realized:  # a group read back from JSON is its string
         ids[Group(group)].append(cid)
     reached = {cid for group_ids in ids.values() for cid in group_ids}
     if unknown := sorted((set(unreadable) | set(failed)) - reached):
-        raise ValueError(f"excluded ids the run never realized: {unknown[:5]}")
+        raise ValueError(f"{len(unknown)} left-out ids are not among the run's realized ids")
 
     def population(group: Group, slice_: Slice) -> int:
         return counts["groups"][group.value]["population"][slice_.value]["conversations"]
@@ -728,7 +732,7 @@ def _check_identity(
         if not left_out.isdisjoint(ids):
             raise ValueError(f"{group}: records for conversations the sampling leaves out")
         if ids_sha256([*ids, *left_out]) != sampling.groups[group].realized_ids_sha256:
-            raise ValueError(f"{group}: the records are not the sample's scored conversations")
+            raise ValueError(f"{group}: the records and left-out ids are not the realized sample")
     if evaluation.threshold_source is ThresholdSource.VALIDATION:
         carve_out = sampling.groups[Group.VALIDATION_NEGATIVES].population
         if len(validation_negatives) != carve_out:
@@ -1139,7 +1143,8 @@ def write_sweep(sweep_file: SweepFile, path: Path) -> None:
 
     ``evaluation`` and ``sampling`` are encoded field by field, not through ``asdict`` (which
     cannot copy a ``MappingProxyType``): ``sampling`` as ``{"populations": {slice: {"negatives",
-    "positives"}}, "groups": {group: {...}}}`` keyed by the enums' values. Everything but ``meta``'s
+    "positives"}}, "groups": {group: {...}}}`` keyed by the enums' values; ``left_out`` is never
+    written (decision-122). Everything but ``meta``'s
     dicts is frozen, so ``SweepFile``'s own checks from when it was built still hold."""
     if any(is_private(path, root=ancestor) for ancestor in path.absolute().parents):
         raise ValueError(f"{path} is in a private directory; the sweep is meant to be committed")

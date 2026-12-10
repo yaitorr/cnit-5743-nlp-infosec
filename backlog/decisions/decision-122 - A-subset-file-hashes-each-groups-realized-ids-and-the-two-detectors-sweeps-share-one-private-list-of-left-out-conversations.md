@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-10T10:55:27Z'
 id: decision-122
 title: >-
   A subset file hashes each group's realized ids, and the two detectors' sweeps
@@ -24,8 +25,10 @@ decision-114 item 5 committed a SHA-256 of each group's scored ids: the realized
 ## Consequences
 
 <!-- SECTION:CONSEQUENCES:BEGIN -->
-- A committed hash now restates only what the data and the committed realized count already give, so it reveals no conversation.
+- A committed hash now restates only what the data and the committed realized count already give, so the hash reveals no conversation.
+- That guarantee covers the hash only. Subset rows and curves count the scored conversations, so someone holding PAN-2012 can learn how many left-out conversations fall in the flagged slice. Someone who can also rerun the detector could try candidate left-out sets until the rows and curves match (thresholds, tp and fp per rate, flags by message). That would expose a left-out positive or flagged negative far more easily than an unflagged negative. Not settled here: open for the assignee in TASK-39.
 - A reader can check from committed files that two detectors swept the same realized sample and left out as many conversations per group, but not that they left out the same ones; that rests on the shared private input in item 4.
+- Error messages about left-out ids give counts, never ids, since they can reach logs.
 - TASK-13 Track B builds d1's sampling with subset_sampling from the same private list TASK-39's Sentinel run reads.
 - Replaces the scored-ids hash in decision-114 item 5; the rest of decision-114 stands.
 <!-- SECTION:CONSEQUENCES:END -->

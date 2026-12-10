@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-09T18:51:50Z'
-updated_date: '2026-12-10T10:49:31Z'
+updated_date: '2026-12-10T10:55:27Z'
 due_date: '2026-12-14'
 labels:
   - experiment
@@ -80,4 +80,6 @@ AC #1 and #3 (after TASK-13 stops, 2026-12-14), stacked PR: run_sentinel_pan2012
 Agent-driven: Claude Code writes the code at Yai's direction (2026-12-10); Yai chose the plan's recommended options (decision-114, decision-115). DoD #5 (can explain the decisions without help) remains Yai's to attest.
 
 AC #2 implementation (agent-written at @yaitorr's direction, layers: plan, contract, tests, implementation; reviewed by alignment, architectural, quality and code reviewers). Commits on claude/task-39-subset-sweep-337884 up to c684604: sweep caps and checks identity by ids_sha256; population estimates via metrics.population_estimate; SweepFile rules on build and read; schema-3 migration of results/sentinel_pan2012_sweep.json (fingerprint test: no number changed; exported results page identical in every visible number). Open for the assignee: whether a committed scored_ids_sha256 may reveal which few conversations d1 failed on (the realized prefix is reconstructable from the public salt). DoD items on explaining the decisions remain the owner's to attest.
+
+2026-12-10: decision-122 (chosen by Yai) replaced the scored-ids hash with a realized-ids hash; left-out ids stay in memory (Sampling.left_out), error messages give counts only. This settles the hash question above. Still open for the assignee: rows and curves over scored conversations let anyone who can rerun a detector search for which conversations were left out (decision-122 consequences); accept and record, or change what subset rows count. Plan item 2's 'ids_sha256 of the scored ids' now reads 'of the realized ids'.
 <!-- SECTION:NOTES:END -->
