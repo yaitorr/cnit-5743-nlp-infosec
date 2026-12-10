@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-09T18:51:50Z'
-updated_date: '2026-12-10T11:42:45Z'
+updated_date: '2026-12-10T11:43:21Z'
 due_date: '2026-12-14'
 labels:
   - experiment
@@ -104,4 +104,6 @@ Proposed brief edit (decision-55), approved by Yai on 2026-12-10, to be recorded
 - Contradicted by: decision-111 and decision-116; chats d1 fails on three times are also left out of both detectors' comparison rows.
 - New wording: "Each chat is read up to its 50th message, and the few chats d1 cannot read, because they are too long or it keeps failing on them, are left out."
 - Update line: "Updated December 10, 2026: chats d1 keeps failing on are left out of the comparison too, like those too long for it to read."
+
+2026-12-10: the brief edit above was approved by Yai on this branch's pull request and published to the brief the same day (Early detection wording and an update line).
 <!-- SECTION:NOTES:END -->
