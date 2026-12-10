@@ -82,8 +82,9 @@ class GatePass:
 
 
 def write_gate_file(gate: GateFile, path: Path = GATE_FILE) -> None:
-    """Write ``gate`` as JSON with ``GATE_SCHEMA``. Refuses a path under a private directory (the
-    file is meant to be committed) and a ``sample_check`` other than ``"reported"``."""
+    """Write ``gate`` as JSON with ``GATE_SCHEMA``. Refuses a path with a private directory
+    anywhere on it, as ``write_sweep`` does (the file is meant to be committed), and a
+    ``sample_check`` other than ``"reported"``."""
     raise NotImplementedError
 
 
@@ -156,7 +157,7 @@ def left_out_ids(
     cache: Path, *, expect: Mapping[str, object]
 ) -> Mapping[Group, tuple[frozenset[str], frozenset[str]]]:
     """Each group's ``(unreadable, failed)`` ids from the combined cache ``combine_pan2012`` wrote,
-    which exists only once the gate has opened (decision-126): the one private list both
+    which exists only once the gate has opened (decision-127): the one private list both
     detectors' subset sweeps leave out (decision-122), read here once for both, keeping no answer.
     Raises ``ValueError`` where ``d1_run.read_combined`` does; its messages give counts, never
     ids."""
@@ -183,8 +184,9 @@ def test_records(
     expect: Mapping[str, object],
     gate: GatePass,
 ) -> list[D1Record]:
-    """The saved records of the run's realized test ids, in order. Refuses a ``gate`` opened for
-    another folder or order. Same checks as ``validation_records``, for test."""
+    """The saved records of the run's realized test ids, in order. Raises ``GateClosed`` for a
+    ``gate`` opened for another folder or order, before opening any file. Same checks as
+    ``validation_records``, for test."""
     raise NotImplementedError
 
 
@@ -195,7 +197,9 @@ def combine_pan2012(
     *,
     expect: Mapping[str, object],
     gate: GatePass,
+    root: Path = REPO_ROOT,
 ) -> int:
-    """``d1_run.combine_records`` for the PAN-2012 run, behind the gate (decision-118). Returns how
-    many records the cache holds."""
+    """``d1_run.combine_records`` for the PAN-2012 run, behind the gate (decision-118): raises
+    ``GateClosed`` for a ``gate`` opened for another folder or order. Returns how many records the
+    cache holds."""
     raise NotImplementedError

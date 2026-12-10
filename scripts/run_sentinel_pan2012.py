@@ -292,7 +292,7 @@ def run_check_sample(args: argparse.Namespace, root: Path) -> None:
 
 def run_subset(args: argparse.Namespace, root: Path) -> None:
     """Steps 2 and 3: the left-out ids from d1's combined cache (``d1_results.left_out_ids``,
-    which exists only once the gate has opened, decision-126), one sampling for both steps, the
+    which exists only once the gate has opened, decision-127), one sampling for both steps, the
     ``CHECK_CAP`` and ``COMPARISON`` sweeps, then the whole check (``subset_check.subset_check``)
     over the committed step-1 sweep and these two."""
     raise NotImplementedError

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-10T03:55:19Z'
+updated_date: '2026-12-10T12:00:41Z'
 due_date: '2026-12-14'
 labels:
   - d1
@@ -54,6 +54,9 @@ documentation:
   - >-
     backlog/decisions/decision-121 -
     For-TASK-30-q01-answers-yes-in-a-conversation-when-its-Pyes-at-the-last-prefix-up-to-message-50-is-at-least-0.5.md
+  - >-
+    backlog/decisions/decision-126 -
+    The-d1-run-frees-MPS-memory-after-every-attempt-restarts-its-process-every-2-hours-and-retries-each-failed-conversation-once-at-the-start-of-the-next-session-or-at-the-end-of-the-order.md
 priority: high
 type: task
 ordinal: 13000
@@ -162,4 +165,6 @@ Layers: contract, tests (quality reviewer), implementation (code reviewer), each
 2026-12-09 A3 smoke run (decision-112), agent-run at @yaitorr's direction: scripts/run_d1_pan2012.py smoke on the first 20 validation negatives with the real d1 (MPS float16, question set v4, batch size 1). Session 1 (--stop-in 1) stopped on the clock after 7 conversations; session 2 resumed with 7 already done, scored 13 and ended at the end of the order, so all 20 were scored, with none unreadable, failed or partial. Time: 173 s over both sessions against 178 s from TASK-35's fit (0.325 ms per input token per question). Writing the script, its tests caught a bug: d1_specs is a method, and the script had passed it uncalled; fixed before any real run. Remaining in Track A: the supervised start of the real run (scripts/run_d1_pan2012.py run), deferred by Yai to later tonight; it refuses a dirty checkout.
 
 2026-12-09 Track B contract (Claude Code, at @yaitorr's direction): Yai accepted the plan's choices 1-10 (decisions 117-121); choice 11 is TASK-39's decision-115. Contract committed with bodies as NotImplementedError: grooming_eval.alert_rule (AlertRule, contributions, score, combine, fingerprint with FORMULA_VERSION), grooming_eval.d1_results (the PAN-2012 test-read gate bound to the run folder and order hash, validation_records, test_records, combine_pan2012; STOP_AT moved here from the script), grooming_eval.d1_eval (alert-alone check, age share, sweep inputs, first flags for TASK-28, per-prefix contributions for TASK-17), and in d1_run: order_sha256, lock_free, retry_pending, read_run(ids=...), combine_records, read_combined, public record_to_json/record_from_json. The architectural review's findings were folded in. Open for Yai: retry_pending opens every record file, test ones included, reading status and attempts only; the combined cache is read without a live gate.
+
+2026-12-10 (agent, at @yaitorr's direction): the run's process leaked MPS memory. It scored its first 676 conversations with no failure; from 06:19 UTC on, 16 to 19 conversations an hour failed all 3 attempts with a torch RuntimeError (84 by 11:30 UTC, almost all long ones, from all three groups), and the rate fell from about 290 to 135 an hour. The process footprint was 44 GB (42 GB GPU) on a 32 GB machine. Three failed conversations scored in a fresh process on CPU and MPS through the run's own code. Restarted the process at 11:44 UTC (1,208 records kept, none partial). Fix per decision-126 (supersedes decision-111): empty_cache after every attempt, 2-hour sessions under scripts/supervise_d1_pan2012.sh, failed conversations retried once at the start of the next session, and one fresh process after 5 failures in a row before stopping. The quality review's findings were applied; removing the start retry is now caught by 4 tests. TASK-41 investigates the leak after the run.
 <!-- SECTION:NOTES:END -->

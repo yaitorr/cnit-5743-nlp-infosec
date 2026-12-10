@@ -617,6 +617,103 @@ def test_a_failed_record_counts_as_done_on_resume(out, tmp_path):
     assert model.calls == 0
 
 
+# --- retries at the start of a session (decision-126) --------------------------------------------
+
+
+def fail_then_stop(out, root, order, n_failed=1):
+    """A first session in which the first ``n_failed`` conversations of ``order`` fail all their
+    attempts (one call each, a minute each) and the clock then stops it."""
+    clock = Clock()
+    stop = T0 + timedelta(minutes=n_failed * ATTEMPTS)
+    model = FakeD1(clock, flaky=n_failed * ATTEMPTS)
+    summary = run_all(out, root, order=order, model=model, now=clock, stop_at=stop)
+    assert (summary.stop, summary.failed) == (StopReason.CLOCK, n_failed)
+
+
+def test_a_failed_conversation_is_retried_first_in_the_next_session(out, tmp_path):
+    order = order_of(conversation("c0", 1, first="flaky"), conversation("c1", 2))
+    fail_then_stop(out, tmp_path, order)
+    model = FakeD1()  # fresh memory: the flaky conversation now answers
+    summary = run_all(out, tmp_path, order=order, model=model)
+    assert (summary.stop, summary.already_done, summary.scored, summary.failed) == (
+        StopReason.END_OF_ORDER,
+        1,
+        2,
+        0,
+    )
+    assert "flaky" in model.states[0]  # before c1, the next conversation in the order
+    record = records_in(out, order)["c0"]
+    assert (record.status, record.attempts) == (Status.SCORED, ATTEMPTS + 1)
+
+
+def test_a_conversation_is_retried_once_whatever_the_number_of_sessions(out, tmp_path):
+    order = order_of(conversation("c0", 1, first="boom"), conversation("c1", 1))
+    clock = Clock()
+    stop = T0 + timedelta(minutes=ATTEMPTS)
+    run_all(out, tmp_path, order=order, model=FakeD1(clock), now=clock, stop_at=stop)
+    second = FakeD1()
+    summary = run_all(out, tmp_path, order=order, model=second)
+    assert "boom" in second.states[0]  # retried at the start, failed again
+    assert sum("boom" in s for s in second.states) == 1  # and not again at the end
+    assert (summary.scored, summary.failed) == (1, 1)
+    third = FakeD1()
+    run_all(out, tmp_path, order=order, model=third)
+    assert third.calls == 0
+    records = records_in(out, order)
+    assert records["c0"].attempts == ATTEMPTS + 1
+    assert records["c1"].status is Status.SCORED
+
+
+def test_the_clock_is_checked_between_retries_at_the_start(out, tmp_path):
+    order = order_of(
+        conversation("c0", 1, first="flaky 0"),
+        conversation("c1", 1, first="flaky 1"),
+        conversation("c2", 1),
+        conversation("c3", 1),
+    )
+    fail_then_stop(out, tmp_path, order, n_failed=2)
+    clock = Clock(T0 + timedelta(minutes=10))
+    model = FakeD1(clock)
+    stop = clock.t + timedelta(minutes=1)  # room for one retry call
+    summary = run_all(out, tmp_path, order=order, model=model, now=clock, stop_at=stop)
+    assert (summary.stop, model.calls, summary.remaining) == (StopReason.CLOCK, 1, 2)
+    records = records_in(out, order)
+    assert (records["c0"].status, records["c0"].attempts) == (Status.SCORED, ATTEMPTS + 1)
+    assert (records["c1"].status, records["c1"].attempts) == (Status.FAILED, ATTEMPTS)  # owed
+
+
+def test_retries_at_the_start_do_not_count_in_the_streak(out, tmp_path):
+    n = CONSECUTIVE_FAILURES - 1
+    order = order_of(conversation("c0", 1, first="boom zero"), *bad("b", n), conversation("ok", 1))
+    clock = Clock()
+    stop = T0 + timedelta(minutes=ATTEMPTS)  # c0 fails, then the clock stops the session
+    run_all(out, tmp_path, order=order, model=FakeD1(clock), now=clock, stop_at=stop)
+    model = FakeD1()
+    # c0's retry fails, then n more in a row: n + 1 failures if the retry counted in the streak.
+    summary = run_all(out, tmp_path, order=order, model=model)
+    assert "zero" in model.states[0]
+    assert (summary.stop, summary.scored, summary.failed) == (StopReason.END_OF_ORDER, 1, n + 1)
+
+
+def test_cleanup_runs_after_every_attempt_failed_or_not(out, tmp_path):
+    order = order_of(conversation("c0", 2), conversation("c1", 2, first="boom"))
+    model = FakeD1()
+    seen = []  # the model's call count each time cleanup runs
+    run_all(out, tmp_path, order=order, model=model, cleanup=lambda: seen.append(model.calls))
+    # c0: two prefixes, then cleanup; c1: one call per failed attempt, then its retry.
+    assert seen == [2, 3, 4, 5, 6]
+
+
+def test_an_error_in_cleanup_stops_the_run_instead_of_failing_a_conversation(out, tmp_path):
+    def cleanup():
+        raise RuntimeError("cleanup broke")
+
+    with pytest.raises(RuntimeError, match="cleanup broke"):
+        run_all(out, tmp_path, cleanup=cleanup)
+    assert saved(out, ORDER, expect=expect_for()) == {}
+    assert run_all(out, tmp_path).scored == 5  # the lock was released
+
+
 # --- logs and reading ----------------------------------------------------------------------------
 
 

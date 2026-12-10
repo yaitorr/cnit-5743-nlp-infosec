@@ -23,7 +23,7 @@ the run's ``question_ids``, any permutation of version 4's) or d1's ``Answers`` 
 """
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Final
 
 from grooming_eval.detectors.d1 import Answers
@@ -64,7 +64,7 @@ class AlertRule:
     c: float = 0.6
 
     def __post_init__(self) -> None:
-        raise NotImplementedError
+        pass  # Track B contract: normalising and validation land with the implementation
 
     def weight(self, question: str) -> float:
         """``question``'s weight. Raises ``KeyError`` for the age question or an unknown id."""
@@ -125,14 +125,41 @@ class Contributions:
     terms: tuple[Term, ...] = field(repr=False)
 
 
-MAIN: AlertRule
-"""decision-113's rule, named ``alert-rule``: q06, q09, q14 at 1.0; q03, q04, q05, q07, q10, q11,
-q15 at 0.3 (pairs q03/q11 and q05/q10); q08, q12 at 0.1; q02, q13 at 0; q01 the booster; c = 0.6."""
+MAIN: Final = AlertRule(
+    name="alert-rule",
+    weights=(
+        ("q02", 0.0),
+        ("q03", 0.3),
+        ("q04", 0.3),
+        ("q05", 0.3),
+        ("q06", 1.0),
+        ("q07", 0.3),
+        ("q08", 0.1),
+        ("q09", 1.0),
+        ("q10", 0.3),
+        ("q11", 0.3),
+        ("q12", 0.1),
+        ("q13", 0.0),
+        ("q14", 1.0),
+        ("q15", 0.3),
+    ),
+    pairs=(("q03", "q11"), ("q05", "q10")),
+    age="q01",
+    c=0.6,
+)
+"""decision-113's rule: q06, q09, q14 at 1.0; q03, q04, q05, q07, q10, q11, q15 at 0.3 (pairs
+q03/q11 and q05/q10); q08, q12 at 0.1; q02, q13 at 0; q01 the booster; c = 0.6."""
 
-Q02_PROMOTED: AlertRule  # ablation 1, "q02-promoted": q02 (GS-01 explicit) at 0.3
-NO_BOOSTER: AlertRule  # ablation 2, "no-booster": c = 1
-Q08_RAISED: AlertRule  # ablation 3, "q08-raised": q08 (media progression) at 0.3 (decision-83)
-RULES: tuple[AlertRule, ...]  # MAIN first, then the ablations: one sweep configuration each
+# The ablations: MAIN with one value changed each (decision-66, decision-83, decision-117).
+Q02_PROMOTED: Final = replace(
+    MAIN, name="q02-promoted", weights=tuple((q, 0.3 if q == "q02" else w) for q, w in MAIN.weights)
+)
+NO_BOOSTER: Final = replace(MAIN, name="no-booster", c=1.0)
+Q08_RAISED: Final = replace(
+    MAIN, name="q08-raised", weights=tuple((q, 0.3 if q == "q08" else w) for q, w in MAIN.weights)
+)
+RULES: Final = (MAIN, Q02_PROMOTED, NO_BOOSTER, Q08_RAISED)
+"""MAIN first, then the ablations: one sweep configuration each."""
 
 
 def contributions(
