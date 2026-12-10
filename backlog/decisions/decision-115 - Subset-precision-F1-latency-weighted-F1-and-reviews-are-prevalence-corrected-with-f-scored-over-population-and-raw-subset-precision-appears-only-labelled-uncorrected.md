@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-10T03:27:34Z'
+updated_date: '2026-12-10T11:23:56Z'
 id: decision-115
 title: >-
   Subset precision, F1, latency-weighted F1 and reviews are prevalence-corrected
@@ -26,6 +26,7 @@ decision-77 requires precision-type numbers on the subset to be corrected for pr
 ## Consequences
 
 <!-- SECTION:CONSEQUENCES:BEGIN -->
+
 - docs/evaluation-subset.md changes: f = scored / population, and reviews per 1,000 include second reviews.
 - On a subset row, precision is not tp / (tp + fp); docs/sweep-format.md says so, for readers outside Python.
 - Corrected precision has no k-of-n form, so no Wilson interval; no task yet gives it one.
@@ -37,6 +38,8 @@ Now says: "…so we compare the two detectors on every grooming conversation plu
 Contradicted by: d1's run stops at noon on 2026-12-14 even short of every grooming conversation; chats d1 cannot read or keeps failing on are left out of both detectors' rows; precision and review counts are re-weighted to the whole test set.
 New wording: "…so we compare the two detectors on a random sample of test chats: every grooming conversation if d1 finishes in time, otherwise the same share of them, plus a random sample of harmless ones. Each chat is read up to its 50th message, and the few chats too long for d1 to read are left out. Both thresholds are set on the same held-out harmless chats, and precision and review counts are adjusted to how rare grooming is in the whole test set. Sentinel is also reported on the whole test set."
 Update line: "Updated December 10, 2026: the comparison sample may hold fewer than every grooming conversation if d1's run stops at its deadline. It leaves out the few chats d1 cannot read, and precision and review counts are adjusted to the whole test set."
+
+Brief edit approved by Yai (team member) on 2026-12-10, recorded in the pull request that carries this decision, and published the same day.
 <!-- SECTION:CONSEQUENCES:END -->
 
 ## Alternatives

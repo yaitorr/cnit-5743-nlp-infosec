@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-09T18:51:50Z'
-updated_date: '2026-12-10T11:11:54Z'
+updated_date: '2026-12-10T11:23:58Z'
 due_date: '2026-12-14'
 labels:
   - experiment
@@ -84,4 +84,6 @@ AC #2 implementation (agent-written at @yaitorr's direction, layers: plan, contr
 2026-12-10: decision-122 (chosen by Yai) replaced the scored-ids hash with a realized-ids hash; left-out ids stay in memory (Sampling.left_out), error messages give counts only. This settles the hash question above. Still open for the assignee: rows and curves over scored conversations let anyone who can rerun a detector search for which conversations were left out (decision-122 consequences); accept and record, or change what subset rows count. Plan item 2's 'ids_sha256 of the scored ids' now reads 'of the realized ids'.
 
 2026-12-10: Yai accepted the residual risk in decision-122 (rows and curves searchable by someone who holds the data and reruns a detector): the concern is inference by those without the data. No question remains open on the hash.
+
+2026-12-10: the brief edit proposed in decision-115 was approved by Yai, recorded on the AC #2 pull request, and published to the brief (Early detection wording, byline and update line).
 <!-- SECTION:NOTES:END -->
