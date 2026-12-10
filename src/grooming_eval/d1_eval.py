@@ -2,8 +2,9 @@
 
 - ``scored_conversations``: a run's scored records under one rule, as the harness's
   ``ScoredConversation``, ready for ``evaluation.selection_negatives``, ``threshold_at_fpr`` and the
-  sweep. Unreadable and failed records are left out (decisions 110 and 111); ``excluded_ids`` names
-  them, for TASK-39's sampling fractions (decision-115), and ``left_out`` counts them by group.
+  sweep. Unreadable and failed records are left out (decisions 110 and 111); ``left_out``
+  counts them by group. Their ids, for TASK-39's sampling fractions, come from ``d1_results.left_out_ids``
+  (decision-129).
 - ``alert_alone_check``: can one explicit signal alert on its own? docs/alert-rule.md's check on
   the realized validation negatives only, with decision-119's trigger and near-miss rule.
 - ``age_share``: how often q01 (age evidence) answers yes, by group (decision-121), for TASK-30.
@@ -53,11 +54,6 @@ def record_contributions(
     raise NotImplementedError
 
 
-def excluded_ids(records: Iterable[D1Record]) -> tuple[frozenset[str], frozenset[str]]:
-    """The ids of the unreadable and of the failed records, in that order (decisions 110, 111)."""
-    raise NotImplementedError
-
-
 def left_out(records: Iterable[D1Record]) -> dict[tuple[str, str], int]:
     """(group, status) -> count of the records that are not scored: the numbers reported beside
     every result."""
@@ -67,8 +63,8 @@ def left_out(records: Iterable[D1Record]) -> dict[tuple[str, str], int]:
 def scored_conversations(
     records: Iterable[D1Record], rule: AlertRule, question_ids: Sequence[str]
 ) -> list[ScoredConversation]:
-    """Each scored record as a ``ScoredConversation`` under ``rule``, in input order; the records
-    ``excluded_ids`` names are skipped."""
+    """Each scored record as a ``ScoredConversation`` under ``rule``, in input order; unreadable
+    and failed records are skipped."""
     raise NotImplementedError
 
 
