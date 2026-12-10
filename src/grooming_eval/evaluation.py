@@ -254,8 +254,9 @@ CHECK_CAP = Evaluation(
 GRIDS: Mapping[Evaluation, Grid] = MappingProxyType(
     {FULL_SPLIT: GRID, COMPARISON: SUBSET_GRID, CHECK_SAMPLE: GRID, CHECK_CAP: SUBSET_GRID}
 )
-"""The grid each evaluation is swept over: curves run to the cap, or to ``GRID``'s 150 without one.
-``sweep`` and ``SweepFile`` refuse any other pairing."""
+"""The grid each real run sweeps an evaluation over: curves run to the cap, or to ``GRID``'s 150
+without one. ``sweep`` and ``SweepFile`` check only what must hold for any grid, so synthetic
+tests can use small ones: with a cap, ``grid.max_messages`` equals it."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -418,7 +419,8 @@ def sweep(
     """Every row and curve of ``grid`` for one configuration.
 
     ``evaluation`` says what ``validation`` and ``test`` are (decision-114); it has no default,
-    so every caller states it, and ``grid`` must be ``GRIDS[evaluation]``. ``sweep`` applies the
+    so every caller states it; with a cap, ``grid.max_messages`` must equal it (a real run passes
+    ``GRIDS[evaluation]``). ``sweep`` applies the
     ``prefix_cap`` itself: each test record's scores are cut to the cap, and each validation
     record's too when the threshold source is ``SUBSET_VALIDATION``. Slice membership is unchanged
     by the cap: ``has_multiple_authors`` stays the whole conversation's, and a cap of 50 keeps
@@ -681,10 +683,10 @@ class SweepFile:
     (configuration, ``max_fpr``, slice), held once and inside ``grid``: building or reading a file
     that breaks this raises ``ValueError``, so a loop over ``rows`` never counts a cell twice.
 
-    A file holds one ``evaluation`` (decision-114), with ``grid`` equal to ``GRIDS[evaluation]``,
-    and every row and curve carries the file's. ``sampling`` is set exactly when the evaluation
-    is a subset, and only for ``meta.dataset == "pan2012"`` (the groups and counts are
-    PAN-2012's). The counts must agree with it, so a file read back is checked as one built:
+    A file holds one ``evaluation`` (decision-114), with ``grid.max_messages`` equal to its cap
+    when it has one, and every row and curve carries the file's. ``sampling`` is set exactly when
+    the evaluation is a subset, and only for ``meta.dataset == "pan2012"`` (the groups and counts
+    are PAN-2012's). The counts must agree with it, so a file read back is checked as one built:
 
     * on every row, ``tp + fn <= population.positives`` and ``fp + tn <= population.negatives``;
       on a full file they are equal;

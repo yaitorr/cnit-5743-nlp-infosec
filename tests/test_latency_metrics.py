@@ -6,6 +6,7 @@ touches a dataset.
 """
 
 import math
+from fractions import Fraction
 from statistics import mean
 
 import numpy as np
@@ -21,6 +22,7 @@ from grooming_eval.metrics import (
     latency_f1,
     latency_penalty,
     p_from_anchor,
+    population_estimate,
     speed,
     threshold_at_fpr,
 )
@@ -512,3 +514,94 @@ def test_threshold_from_selection_negatives_then_curve_on_held_out():
     # The threshold is the float just above 0.6: 0.65 flags at message 1, 0.7 at message 2.
     assert curve.positives.n_flagged == (1, 2, 2)
     assert curve.negatives.n_flagged == (0, 1, 1)  # 0.61 flags at message 2: 50%, over the 20%
+
+
+# --- The population estimate (decision-115) ------------------------------------------------------
+
+
+def counts(tp, fp, fn, tn, speed_=None):
+    """A ``LatencyF1`` whose counts are as given; its rates come from ``latency_f1`` itself."""
+    labels = [True] * (tp + fn) + [False] * (fp + tn)
+    flagged = [1] * tp + [None] * fn + [1] * fp + [None] * tn
+    return latency_f1(labels, flagged)
+
+
+def test_a_sampled_label_is_weighted_back_to_its_population():
+    """30 of 40 positives caught (all positives scored); 5 of 100 scored negatives flagged, out of
+    1,000: the 5 stand for 50. Precision 30 / 80; recall 3/4; F1 = 2·30 / (2·30 + 50 + 10) = 1/2."""
+    metrics = counts(tp=30, fp=5, fn=10, tn=95)
+    estimate = population_estimate(metrics, negatives=1_000, positives=40)
+    assert estimate.precision == 0.375
+    assert estimate.f1 == 0.5
+    assert estimate.f_latency == 0.5 * metrics.speed
+
+
+@given(
+    st.integers(1, 30),
+    st.integers(0, 30),
+    st.integers(0, 30),
+    st.integers(1, 30),
+    st.integers(1, 20),
+    st.integers(1, 20),
+)
+def test_the_estimate_is_the_prevalence_correction_of_recall_and_fpr(tp, fp, fn, tn, k_pos, k_neg):
+    """Precision = R·N_pos / (R·N_pos + FPR·N_neg): the identity decision-115 rests on."""
+    metrics = counts(tp=tp, fp=fp, fn=fn, tn=tn)
+    n_pos, n_neg = k_pos * (tp + fn), k_neg * (fp + tn)
+    estimate = population_estimate(metrics, negatives=n_neg, positives=n_pos)
+    recall = Fraction(tp, tp + fn)
+    fpr = Fraction(fp, fp + tn)
+    expected = recall * n_pos / (recall * n_pos + fpr * n_neg)
+    assert estimate.precision == float(expected)
+    assert estimate.f1 == float(2 * expected * recall / (expected + recall))
+
+
+@given(st.integers(0, 30), st.integers(0, 30), st.integers(0, 30), st.integers(0, 30))
+def test_a_population_equal_to_the_counts_changes_nothing_bit_for_bit(tp, fp, fn, tn):
+    """A full-split row: f = 1, so the committed rows' numbers stay exactly as they are."""
+    metrics = counts(tp=tp, fp=fp, fn=fn, tn=tn)
+    estimate = population_estimate(metrics, negatives=fp + tn, positives=tp + fn)
+    assert (estimate.precision, estimate.f1, estimate.f_latency) == (
+        metrics.precision,
+        metrics.f1,
+        metrics.f_latency,
+    )
+
+
+@pytest.mark.parametrize(
+    ("tp", "fp", "fn", "tn", "expected"),
+    [
+        pytest.param(0, 0, 3, 7, (0.0, 0.0, 0.0), id="no-flags"),
+        pytest.param(0, 4, 3, 7, (0.0, 0.0, 0.0), id="no-true-positives"),
+    ],
+)
+def test_the_zero_rules_are_latency_f1_s(tp, fp, fn, tn, expected):
+    """decision-43: 0.0 when a denominator is 0 or nothing was caught."""
+    estimate = population_estimate(counts(tp, fp, fn, tn), negatives=100, positives=10)
+    assert (estimate.precision, estimate.f1, estimate.f_latency) == expected
+
+
+@pytest.mark.parametrize(
+    ("negatives", "positives"),
+    [
+        pytest.param(9, 10, id="fewer-negatives-than-scored"),
+        pytest.param(100, 3, id="fewer-positives-than-scored"),
+    ],
+)
+def test_a_population_below_its_sample_is_refused(negatives, positives):
+    with pytest.raises(ValueError):
+        population_estimate(
+            counts(tp=2, fp=1, fn=2, tn=9), negatives=negatives, positives=positives
+        )
+
+
+def test_a_label_with_a_population_but_nothing_scored_is_refused():
+    """No scored positive can stand for 10 population positives."""
+    with pytest.raises(ValueError):
+        population_estimate(counts(tp=0, fp=1, fn=0, tn=9), negatives=100, positives=10)
+
+
+def test_a_label_with_neither_population_nor_sample_is_allowed():
+    """A slice with no negatives at all: nothing to weight, nothing to stand for."""
+    estimate = population_estimate(counts(tp=2, fp=0, fn=2, tn=0), negatives=0, positives=4)
+    assert estimate.precision == 1.0

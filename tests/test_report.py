@@ -6,8 +6,11 @@ import pytest
 
 from grooming_eval.data.validation import CarveOutCounts
 from grooming_eval.evaluation import (
+    COMPARISON,
+    FULL_SPLIT,
     Configuration,
     Grid,
+    Population,
     Slice,
     SweepCurve,
     SweepFile,
@@ -23,6 +26,7 @@ from grooming_eval.report import (
     first_reviews,
     median_first_flag,
     missed,
+    precision,
     reviews_per_thousand,
     second_reviews,
     share_caught_by,
@@ -99,6 +103,7 @@ def test_an_impossible_rate_is_refused(k, n):
 
 CURVE = SweepCurve(
     configuration=Configuration(detector="d", score="s", aggregator="a"),
+    evaluation=FULL_SPLIT,
     max_fpr=0.05,
     slice=Slice.FULL,
     messages_seen=(1, 2, 3, 4, 5),
@@ -152,9 +157,10 @@ CONFIG = Configuration(detector="sentinel", score="clipped", aggregator="skewnes
 
 
 def a_row(*, tp, fp, fn, tn, max_fpr=0.05, threshold=0.5):
-    """A sweep row whose counts are all that matter here."""
+    """A full-split sweep row whose counts are all that matter here."""
     return SweepRow(
         configuration=CONFIG,
+        evaluation=FULL_SPLIT,
         max_fpr=max_fpr,
         p_anchor=15,
         p=0.08,
@@ -170,6 +176,7 @@ def a_row(*, tp, fp, fn, tn, max_fpr=0.05, threshold=0.5):
         fp=fp,
         fn=fn,
         tn=tn,
+        population=Population(negatives=fp + tn, positives=tp + fn),
         precision=0.0,
         recall=0.0,
         f1=0.0,
@@ -195,6 +202,19 @@ def test_review_load_is_per_thousand_conversations_not_per_thousand_flags():
     assert reviews_per_thousand(row) == 4.0  # (5 first + 3 second) of 2,000
 
 
+@pytest.mark.parametrize("helper", [precision, first_reviews, second_reviews, reviews_per_thousand])
+def test_count_based_helpers_refuse_a_subset_row(helper):
+    """decision-115: on a subset row these counts would be uncorrected, about a third positive
+    against 2.4% on test, so the helper refuses rather than show a wrong number unlabelled."""
+    full = a_row(tp=30, fp=20, fn=10, tn=940)
+    subset = replace(
+        full, evaluation=COMPARISON, population=Population(negatives=9400, positives=40)
+    )
+    helper(full)  # the same counts on a full-split row are fine
+    with pytest.raises(ValueError, match="subset"):
+        helper(subset)
+
+
 def test_the_review_budget_is_decision_57s():
     """The page compares review load with these; this pins them to the decision."""
     assert (REVIEW_BUDGET, REVIEW_BUDGET_RANGE) == (25, (10, 50))
@@ -207,10 +227,12 @@ def test_targets_that_choose_one_threshold_share_a_row_in_grid_order():
         for t, f in enumerate(thresholds, start=1)
     )
     sweep = SweepFile(
-        schema=2,
+        schema=3,
         grid=Grid(
             max_fprs=tuple(thresholds), p_anchors=(15,), max_messages=10, slices=(Slice.FULL,)
         ),
+        evaluation=FULL_SPLIT,
+        sampling=None,
         meta=SweepMeta(
             dataset="synthetic",
             pins={},
