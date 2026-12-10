@@ -146,7 +146,8 @@ def ids_sha256(ids: Iterable[str]) -> str:
     into the next. Two detectors' sweeps of the same group give the same token exactly when they
     scored the same conversations. For a group of thousands no id can be read back from it; for a
     group of one or two, an id could be guessed and checked, which is why it covers whole groups.
-    Raises ``ValueError`` on an id given twice, which would hide a double count.
+    Raises ``ValueError`` on an id given twice, which would hide a double count, and on an id
+    holding a NUL byte, which could run into the next (``["a\\0b"]`` against ``["a", "b"]``).
     """
     raise NotImplementedError
 

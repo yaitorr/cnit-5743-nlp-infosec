@@ -625,7 +625,7 @@ def test_every_row_records_its_tolerance(result):
 OTHER = Configuration(detector="sentinel", score="clipped", aggregator="top3_mean")
 
 
-def sweep_input(configuration=CONFIG, *, near=HIGHEST_SCORE, evaluation=FULL_SPLIT, sampling=None):
+def sweep_input(configuration=CONFIG, *, near=HIGHEST_SCORE):
     return SweepInput(
         configuration=configuration,
         validation=validation_set(),
@@ -642,7 +642,7 @@ def reported_in_grid(meta=META):
 def test_sweep_all_joins_each_configurations_rows_and_curves_in_input_order():
     rule = NearRule(name="other_rule", build=near_highest_score)
     file = sweep_all(
-        [sweep_input(), sweep_input(OTHER, near=rule, evaluation=FULL_SPLIT, sampling=None)],
+        [sweep_input(), sweep_input(OTHER, near=rule)],
         meta=reported_in_grid(),
         grid=GRID,
         evaluation=FULL_SPLIT,

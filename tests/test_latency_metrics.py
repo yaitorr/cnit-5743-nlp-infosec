@@ -519,10 +519,13 @@ def test_threshold_from_selection_negatives_then_curve_on_held_out():
 # --- The population estimate (decision-115) ------------------------------------------------------
 
 
-def counts(tp, fp, fn, tn, speed_=None):
-    """A ``LatencyF1`` whose counts are as given; its rates come from ``latency_f1`` itself."""
+def counts(tp, fp, fn, tn, caught_at=(1, 45, 90)):
+    """A ``LatencyF1`` whose counts are as given; its rates come from ``latency_f1`` itself. The
+    true positives are caught at ``caught_at``'s messages in turn, so speed is not 1 and
+    ``F_latency`` is not F1: a test of ``F_latency`` can tell them apart."""
     labels = [True] * (tp + fn) + [False] * (fp + tn)
-    flagged = [1] * tp + [None] * fn + [1] * fp + [None] * tn
+    caught = [caught_at[i % len(caught_at)] for i in range(tp)]
+    flagged = [*caught, *[None] * fn, *[1] * fp, *[None] * tn]
     return latency_f1(labels, flagged)
 
 
@@ -531,6 +534,7 @@ def test_a_sampled_label_is_weighted_back_to_its_population():
     1,000: the 5 stand for 50. Precision 30 / 80; recall 3/4; F1 = 2·30 / (2·30 + 50 + 10) = 1/2."""
     metrics = counts(tp=30, fp=5, fn=10, tn=95)
     estimate = population_estimate(metrics, negatives=1_000, positives=40)
+    assert metrics.speed < 1
     assert estimate.precision == 0.375
     assert estimate.f1 == 0.5
     assert estimate.f_latency == 0.5 * metrics.speed
@@ -541,25 +545,38 @@ def test_a_sampled_label_is_weighted_back_to_its_population():
     st.integers(0, 30),
     st.integers(0, 30),
     st.integers(1, 30),
-    st.integers(1, 20),
-    st.integers(1, 20),
+    st.integers(0, 500),
+    st.integers(0, 5_000),
 )
-def test_the_estimate_is_the_prevalence_correction_of_recall_and_fpr(tp, fp, fn, tn, k_pos, k_neg):
-    """Precision = R·N_pos / (R·N_pos + FPR·N_neg): the identity decision-115 rests on."""
+def test_the_estimate_is_the_prevalence_correction_of_recall_and_fpr(
+    tp, fp, fn, tn, more_pos, more_neg
+):
+    """Precision = R·N_pos / (R·N_pos + FPR·N_neg): the identity decision-115 rests on. The
+    populations are any size at or above the counts, so the weights are rarely whole numbers."""
     metrics = counts(tp=tp, fp=fp, fn=fn, tn=tn)
-    n_pos, n_neg = k_pos * (tp + fn), k_neg * (fp + tn)
+    n_pos, n_neg = tp + fn + more_pos, fp + tn + more_neg
     estimate = population_estimate(metrics, negatives=n_neg, positives=n_pos)
     recall = Fraction(tp, tp + fn)
     fpr = Fraction(fp, fp + tn)
     expected = recall * n_pos / (recall * n_pos + fpr * n_neg)
     assert estimate.precision == float(expected)
-    assert estimate.f1 == float(2 * expected * recall / (expected + recall))
+    f1 = float(2 * expected * recall / (expected + recall))
+    assert estimate.f1 == f1
+    assert estimate.f_latency == f1 * metrics.speed
 
 
-@given(st.integers(0, 30), st.integers(0, 30), st.integers(0, 30), st.integers(0, 30))
-def test_a_population_equal_to_the_counts_changes_nothing_bit_for_bit(tp, fp, fn, tn):
-    """A full-split row: f = 1, so the committed rows' numbers stay exactly as they are."""
-    metrics = counts(tp=tp, fp=fp, fn=fn, tn=tn)
+@given(
+    st.integers(0, 30),
+    st.integers(0, 30),
+    st.integers(0, 30),
+    st.integers(0, 30),
+    st.lists(st.integers(1, 300), min_size=1, max_size=5),
+)
+def test_a_population_equal_to_the_counts_changes_nothing_bit_for_bit(tp, fp, fn, tn, caught_at):
+    """A full-split row: f = 1, so the committed rows' numbers stay exactly as they are. Catches
+    at varied messages make speed a non-trivial float, where F1 times speed rounded once and
+    rounded twice differ."""
+    metrics = counts(tp=tp, fp=fp, fn=fn, tn=tn, caught_at=tuple(caught_at))
     estimate = population_estimate(metrics, negatives=fp + tn, positives=tp + fn)
     assert (estimate.precision, estimate.f1, estimate.f_latency) == (
         metrics.precision,
@@ -595,13 +612,24 @@ def test_a_population_below_its_sample_is_refused(negatives, positives):
         )
 
 
-def test_a_label_with_a_population_but_nothing_scored_is_refused():
-    """No scored positive can stand for 10 population positives."""
+@pytest.mark.parametrize(
+    ("sample", "population"),
+    [
+        pytest.param(
+            dict(tp=0, fp=1, fn=0, tn=9), dict(negatives=100, positives=10), id="positives"
+        ),
+        pytest.param(
+            dict(tp=2, fp=0, fn=2, tn=0), dict(negatives=100, positives=4), id="negatives"
+        ),
+    ],
+)
+def test_a_label_with_a_population_but_nothing_scored_is_refused(sample, population):
+    """No scored conversation can stand for a population of its label."""
     with pytest.raises(ValueError):
-        population_estimate(counts(tp=0, fp=1, fn=0, tn=9), negatives=100, positives=10)
+        population_estimate(counts(**sample), **population)
 
 
 def test_a_label_with_neither_population_nor_sample_is_allowed():
     """A slice with no negatives at all: nothing to weight, nothing to stand for."""
     estimate = population_estimate(counts(tp=2, fp=0, fn=2, tn=0), negatives=0, positives=4)
-    assert estimate.precision == 1.0
+    assert (estimate.precision, estimate.f1) == (1.0, float(Fraction(2, 3)))

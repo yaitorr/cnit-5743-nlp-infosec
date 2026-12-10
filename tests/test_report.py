@@ -1,5 +1,6 @@
 """How the results page states a number: hand-checked values, edges and the greying rule."""
 
+import re
 from dataclasses import replace
 
 import pytest
@@ -23,6 +24,8 @@ from grooming_eval.report import (
     REVIEW_BUDGET_RANGE,
     UNRELIABLE,
     Rate,
+    caught,
+    false_alarms,
     first_reviews,
     median_first_flag,
     missed,
@@ -202,17 +205,33 @@ def test_review_load_is_per_thousand_conversations_not_per_thousand_flags():
     assert reviews_per_thousand(row) == 4.0  # (5 first + 3 second) of 2,000
 
 
-@pytest.mark.parametrize("helper", [precision, first_reviews, second_reviews, reviews_per_thousand])
-def test_count_based_helpers_refuse_a_subset_row(helper):
+def subset_of(row):
+    return replace(row, evaluation=COMPARISON, population=Population(negatives=9400, positives=40))
+
+
+@pytest.mark.parametrize(
+    ("helper", "corrected"),
+    [
+        (precision, "row.precision"),
+        (first_reviews, "first_reviews_per_thousand"),
+        (second_reviews, "second_reviews_per_thousand"),
+        (reviews_per_thousand, "first_reviews_per_thousand"),
+    ],
+)
+def test_count_based_helpers_refuse_a_subset_row_and_name_the_estimate(helper, corrected):
     """decision-115: on a subset row these counts would be uncorrected, about a third positive
-    against 2.4% on test, so the helper refuses rather than show a wrong number unlabelled."""
+    against 2.4% on test, so the helper refuses and names the corrected function."""
     full = a_row(tp=30, fp=20, fn=10, tn=940)
-    subset = replace(
-        full, evaluation=COMPARISON, population=Population(negatives=9400, positives=40)
-    )
     helper(full)  # the same counts on a full-split row are fine
-    with pytest.raises(ValueError, match="subset"):
-        helper(subset)
+    with pytest.raises(ValueError, match=re.escape(corrected)):
+        helper(subset_of(full))
+
+
+@pytest.mark.parametrize("helper", [caught, false_alarms, missed])
+def test_rates_within_one_label_take_a_subset_row_as_it_is(helper):
+    """Recall and the false-alarm rate need no weight: each counts within one label."""
+    full = a_row(tp=30, fp=20, fn=10, tn=940)
+    assert helper(subset_of(full)) == helper(full)
 
 
 def test_the_review_budget_is_decision_57s():

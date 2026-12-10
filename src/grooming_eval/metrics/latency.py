@@ -170,9 +170,10 @@ def population_estimate(
 
     Each label is weighted by population over scored (``negatives / (fp + tn)``, ``positives /
     (tp + fn)``), so precision is ``R·N_pos / (R·N_pos + FPR·N_neg)``; F1 is from the weighted
-    counts, the harmonic mean of that and the unweighted recall; ``F_latency`` is F1 times
-    ``metrics.speed`` (true positives only, so no weight). Computed in exact fractions and rounded
-    once, so a population equal to the counts gives ``metrics``' own values bit for bit. As in
+    counts, the harmonic mean of that and the unweighted recall; ``F_latency`` is the float F1
+    times ``metrics.speed`` (true positives only, so no weight), as ``latency_f1`` computes it.
+    Precision and F1 are computed in exact fractions and rounded once, so a population equal to
+    the counts gives ``metrics``' own three values bit for bit. As in
     ``latency_f1`` (decision-43): precision is 0.0 with no flags, F1 0.0 with no true positives,
     ``F_latency`` 0.0 when ``speed`` is ``None``. Raises ``ValueError`` when a population is below
     its scored count, or a label has a population but no scored conversation to stand for it.

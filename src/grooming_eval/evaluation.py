@@ -305,8 +305,9 @@ class Sampling:
     ``populations`` gives each slice's test population; ``groups`` every group's counts. Raises
     ``ValueError`` unless ``populations`` covers every ``Slice`` and ``groups`` every ``Group``;
     unless ``populations[FULL]`` equals the test groups' ``population`` (the one count is held
-    twice, so it must agree); and unless no slice's population exceeds the full slice's. Read-only
-    views (``MappingProxyType``) of what it is given. Not hashable: it holds mappings.
+    twice, so it must agree); and unless no slice's population exceeds the full slice's, for
+    either label. It holds copies of what it is given, read-only (``MappingProxyType``), so
+    changing the caller's dicts afterwards changes nothing. Not hashable: it holds mappings.
     """
 
     populations: Mapping[Slice, Population]
@@ -337,8 +338,10 @@ def subset_sampling(
     output for the run; ``unreadable`` and ``failed`` are the ids the d1 run recorded so (TASK-13),
     each of which must be in ``realized``. Scored ids are hashed with ``ids_sha256``. Passing
     empty sets keeps every realized conversation in, as a check that should not leave them out
-    would. Raises ``ValueError`` if the counts' subset version or prefix cap differ from
-    ``SUBSET_VERSION`` and ``PREFIX_CAP`` (a stale counts file), or an excluded id is not realized.
+    would. Raises ``ValueError``, naming the id or the group, if the counts' subset version or
+    prefix cap differ from ``SUBSET_VERSION`` and ``PREFIX_CAP`` (a stale counts file), if an
+    excluded id is not realized, or if an id is both unreadable and failed (it would be subtracted
+    twice).
     """
     raise NotImplementedError
 
@@ -432,7 +435,9 @@ def sweep(
     counts describe, by identity, not size: ``ids_sha256`` of the test positives and test
     negatives must equal their groups' ``scored_ids_sha256``, and of the validation negatives
     too under ``SUBSET_VALIDATION``; under ``VALIDATION`` the validation negatives must number
-    the group's ``population`` (the whole carve-out). Any mismatch raises ``ValueError``.
+    the group's ``population`` (the whole carve-out). Any mismatch raises ``ValueError`` naming
+    the group. ``sweep`` checks identity only; whether the rows' counts agree with the sampling's
+    realized and left-out counts is ``SweepFile``'s rule, checked when the file is built.
 
     ``near_tolerance`` is how close a conversation's highest score may sit to the threshold before
     its flag is counted as one batch noise could flip. It is in this configuration's score units,

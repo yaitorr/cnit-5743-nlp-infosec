@@ -1,23 +1,8 @@
 """The sweep's evaluation-set dimension and its prevalence correction (TASK-39 AC #2; decisions
 114, 115 and 116).
 
-One small synthetic world, built by hand so every count can be checked on paper:
-
-* Test positives, population 4 (2 in the flagged slice), all realized:
-  ``p0`` long, 0.9 at message 3; ``p1`` long, 5.0 at message 51 only (past the cap);
-  ``p2`` short, 0.95; ``p3`` short, 0.1.
-* Test negatives, population 60 (20 flagged), 7 realized, of which ``n6`` is unreadable:
-  ``n0`` long, 0.95 throughout; ``n1`` long, 0.1; ``n2`` short, 0.92; ``n3``..``n5`` short, 0.1.
-* Validation negatives, population 20 (the whole carve-out), the first 11 realized:
-  ``v0``..``v9`` short, highest score (k + 1) / 10; ``v10`` long, 5.0 at message 52 only;
-  ``v11``..``v19`` short, 0.0.
-
-Under ``COMPARISON`` (thresholds on ``v0``..``v10`` capped at 50) ``v10`` scores 0, so at a 20%
-target 2 of 11 may be flagged (1.0 and 0.9) and the threshold sits just above 0.8. Uncapped,
-``v10``'s 5.0 would take one of the two places and push the threshold above 0.9, unflagging
-``p0``: that is how the tests see the cap reach validation.
-
-Nothing here is a real conversation; every id is synthetic.
+The records, counts and thresholds are ``subset_world``'s, described there so each expected value
+below can be checked on paper. Synthetic only.
 """
 
 import json
@@ -26,10 +11,35 @@ from fractions import Fraction
 from pathlib import Path
 
 import pytest
+from subset_world import (
+    CARVE_OUT,
+    CONFIG,
+    HASH,
+    META,
+    NEGATIVES,
+    OTHER,
+    POSITIVES,
+    REALIZED,
+    REALIZED_VALIDATION,
+    SMALL,
+    SMALL_BOTH,
+    TEST,
+    UNCAPPED,
+    UNCAPPED_BOTH,
+    UNREADABLE,
+    an_input,
+    at,
+    check_sampling,
+    comparison_sampling,
+    counts_file,
+    full_file,
+    rec,
+    run,
+    subset_file,
+)
 
 from grooming_eval.data import Split
-from grooming_eval.data.eval_subset import FLOOR, PREFIX_CAP, SUBSET_VERSION, Group, ids_sha256
-from grooming_eval.data.validation import CarveOutCounts
+from grooming_eval.data.eval_subset import FLOOR, PREFIX_CAP, Group, ids_sha256
 from grooming_eval.evaluation import (
     CHECK_CAP,
     CHECK_SAMPLE,
@@ -37,157 +47,45 @@ from grooming_eval.evaluation import (
     FULL_SPLIT,
     GRID,
     GRIDS,
-    HIGHEST_SCORE,
     SUBSET_GRID,
     SWEEP_SCHEMA,
-    Configuration,
     Evaluation,
     EvaluationSet,
-    Grid,
     GroupCounts,
     Population,
     Sampling,
     Slice,
-    SweepInput,
-    SweepMeta,
     ThresholdSource,
     first_reviews_per_thousand,
     read_sweep,
     sampling_fractions,
     second_reviews_per_thousand,
     subset_sampling,
-    sweep,
     sweep_all,
     uncorrected_precision,
     write_sweep,
 )
-from grooming_eval.harness import ScoredConversation
+from grooming_eval.harness import first_flag
+from grooming_eval.metrics import latency_f1
 from grooming_eval.report import first_reviews, second_reviews
-
-CONFIG = Configuration(detector="sentinel", score="clipped", aggregator="skewness")
-LONG = 6
-HASH = "0" * 64  # a well-formed hash for counts built by hand
-
-
-def rec(cid, scores, *, label=False, split=Split.TEST, authors=True):
-    return ScoredConversation(
-        id=cid, split=split, label=label, has_multiple_authors=authors, scores=tuple(scores)
-    )
-
-
-def spike(at, value, length):
-    """``length`` scores of 0.0 with ``value`` at message ``at``."""
-    return [value if i == at else 0.0 for i in range(1, length + 1)]
-
-
-POSITIVES = [
-    rec("p0", [0.0, 0.0, 0.9, 0.0, 0.0, 0.0], label=True),
-    rec("p1", spike(51, 5.0, 55), label=True),
-    rec("p2", [0.95], label=True),
-    rec("p3", [0.1], label=True),
-]
-NEGATIVES = [
-    rec("n0", [0.95] * LONG),
-    rec("n1", [0.1] * LONG),
-    rec("n2", [0.92]),
-    *(rec(f"n{k}", [0.1]) for k in range(3, 6)),
-]
-UNREADABLE = rec("n6", [0.99])  # Sentinel has a score; d1 could not read it (decision-110)
-CARVE_OUT = [
-    *(rec(f"v{k}", [(k + 1) / 10], split=Split.VALIDATION) for k in range(10)),
-    rec("v10", spike(52, 5.0, 60), split=Split.VALIDATION),
-    *(rec(f"v{k}", [0.0], split=Split.VALIDATION) for k in range(11, 20)),
-]
-REALIZED_VALIDATION = CARVE_OUT[:11]
-
-REALIZED = [
-    *((Group.TEST_POSITIVES, r.id) for r in POSITIVES),
-    *((Group.TEST_NEGATIVES, r.id) for r in [*NEGATIVES, UNREADABLE]),
-    *((Group.VALIDATION_NEGATIVES, r.id) for r in REALIZED_VALIDATION),
-]
-
-
-def counts_file(*, version=SUBSET_VERSION, cap=PREFIX_CAP):
-    """The parts of ``results/pan2012_eval_subset_counts.json`` a sampling is built from."""
-
-    def group(full, flagged):
-        return {
-            "population": {"full": {"conversations": full}, "flagged": {"conversations": flagged}}
-        }
-
-    return {
-        "subset_version": version,
-        "prefix_cap": cap,
-        "floor": FLOOR,
-        "groups": {
-            Group.TEST_POSITIVES.value: group(4, 2),
-            Group.TEST_NEGATIVES.value: group(60, 20),
-            Group.VALIDATION_NEGATIVES.value: group(20, 0),
-        },
-    }
-
-
-def comparison_sampling():
-    return subset_sampling(counts_file(), REALIZED, unreadable={"n6"}, failed=set())
-
-
-def check_sampling():
-    """Step 1 keeps what d1 could not read (decision-116)."""
-    return subset_sampling(counts_file(), REALIZED, unreadable=set(), failed=set())
-
-
-SMALL = Grid(max_fprs=(0.1, 0.2), p_anchors=(15,), max_messages=50, slices=(Slice.FULL,))
-SMALL_BOTH = replace(SMALL, slices=(Slice.FULL, Slice.FLAGGED))
-
-
-def run(evaluation, validation, test, sampling, grid=SMALL):
-    return sweep(
-        CONFIG,
-        validation,
-        test,
-        grid,
-        near_tolerance=0.0,
-        near=HIGHEST_SCORE,
-        evaluation=evaluation,
-        sampling=sampling,
-    )
-
-
-def at(rows, max_fpr, slice_=Slice.FULL):
-    (match,) = [r for r in rows if (r.max_fpr, r.slice) == (max_fpr, slice_)]
-    return match
-
-
-@pytest.fixture(scope="module")
-def comparison():
-    rows, curves = run(
-        COMPARISON, REALIZED_VALIDATION, [*POSITIVES, *NEGATIVES], comparison_sampling(), SMALL_BOTH
-    )
-    return rows, curves
-
 
 # --- The four evaluations ----------------------------------------------------------------------
 
+NAMED = {FULL_SPLIT, COMPARISON, CHECK_SAMPLE, CHECK_CAP}
 
-def test_the_four_named_evaluations_are_the_ones_that_build():
-    named = {FULL_SPLIT, COMPARISON, CHECK_SAMPLE, CHECK_CAP}
-    for evaluation_set in EvaluationSet:
-        for source in ThresholdSource:
-            for cap in (None, PREFIX_CAP, 10):
-                fields = dict(
-                    evaluation_set=evaluation_set, threshold_source=source, prefix_cap=cap
-                )
-                matches = [
-                    e
-                    for e in named
-                    if (e.evaluation_set, e.threshold_source, e.prefix_cap)
-                    == (evaluation_set, source, cap)
-                ]
-                if matches:
-                    assert Evaluation(**fields) == matches[0]
-                else:
-                    with pytest.raises(ValueError):
-                        Evaluation(**fields)
+
+@pytest.mark.parametrize("evaluation_set", list(EvaluationSet))
+@pytest.mark.parametrize("source", list(ThresholdSource))
+@pytest.mark.parametrize("cap", [None, PREFIX_CAP, 10])
+def test_only_the_four_named_evaluations_build(evaluation_set, source, cap):
+    fields = dict(evaluation_set=evaluation_set, threshold_source=source, prefix_cap=cap)
+    key = (evaluation_set, source, cap)
+    named = [e for e in NAMED if (e.evaluation_set, e.threshold_source, e.prefix_cap) == key]
+    if named:
+        assert Evaluation(**fields) == named[0]
+    else:
+        with pytest.raises(ValueError):
+            Evaluation(**fields)
 
 
 def test_the_full_split_is_not_called_full():
@@ -198,6 +96,7 @@ def test_the_full_split_is_not_called_full():
 
 def test_each_evaluation_s_grid_runs_its_curves_to_its_cap():
     assert SUBSET_GRID == replace(GRID, max_messages=PREFIX_CAP)
+    assert set(GRIDS) == NAMED
     for evaluation, grid in GRIDS.items():
         assert grid.max_messages == (evaluation.prefix_cap or GRID.max_messages)
         assert (grid.max_fprs, grid.p_anchors, grid.slices) == (
@@ -205,7 +104,6 @@ def test_each_evaluation_s_grid_runs_its_curves_to_its_cap():
             GRID.p_anchors,
             GRID.slices,
         )
-    assert set(GRIDS) == {FULL_SPLIT, COMPARISON, CHECK_SAMPLE, CHECK_CAP}
 
 
 # --- Counts that describe a sample -------------------------------------------------------------
@@ -239,7 +137,7 @@ def test_group_counts_that_cannot_happen_are_refused(counts):
         GroupCounts(**counts, scored_ids_sha256=HASH)
 
 
-@pytest.mark.parametrize("digest", ["0" * 63, "0" * 65, "G" * 64, "A" * 64, ""])
+@pytest.mark.parametrize("digest", ["0" * 63, "0" * 65, "g" * 64, "A" * 64, ""])
 def test_a_hash_that_is_not_64_lowercase_hex_digits_is_refused(digest):
     with pytest.raises(ValueError):
         GroupCounts(population=1, realized=1, unreadable=0, failed=0, scored_ids_sha256=digest)
@@ -250,10 +148,11 @@ def test_scored_is_realized_less_what_was_left_out():
     assert counts.scored == 4
 
 
-def hand_sampling(*, test_negatives=60, flagged_negatives=20, realized=(4, 7, 11), drop=None):
+def hand_parts(*, full=(60, 4), flagged=(20, 2), realized=(4, 7, 11)):
+    """A consistent sampling's two mappings, (negatives, positives) pairs per slice."""
     populations = {
-        Slice.FULL: Population(negatives=test_negatives, positives=4),
-        Slice.FLAGGED: Population(negatives=flagged_negatives, positives=2),
+        Slice.FULL: Population(negatives=full[0], positives=full[1]),
+        Slice.FLAGGED: Population(negatives=flagged[0], positives=flagged[1]),
     }
     sizes = dict(zip(Group, (4, 60, 20), strict=True))
     groups = {
@@ -262,65 +161,80 @@ def hand_sampling(*, test_negatives=60, flagged_negatives=20, realized=(4, 7, 11
         )
         for g, n in zip(Group, realized, strict=True)
     }
-    if drop is not None:
-        populations.pop(drop, None)
-        groups.pop(drop, None)
-    return Sampling(populations=populations, groups=groups)
+    return populations, groups
 
 
 def test_a_consistent_sampling_builds():
-    hand_sampling()
+    populations, groups = hand_parts()
+    Sampling(populations=populations, groups=groups)
 
 
 @pytest.mark.parametrize(
     "changes",
     [
-        pytest.param(dict(drop=Slice.FLAGGED), id="a-slice-missing"),
-        pytest.param(dict(drop=Group.VALIDATION_NEGATIVES), id="a-group-missing"),
-        pytest.param(dict(test_negatives=61), id="full-slice-disagrees-with-its-group"),
-        pytest.param(dict(flagged_negatives=61), id="a-slice-larger-than-the-whole"),
+        pytest.param(dict(full=(61, 4)), id="full-negatives-disagree-with-their-group"),
+        pytest.param(dict(full=(60, 5)), id="full-positives-disagree-with-their-group"),
+        pytest.param(dict(flagged=(61, 2)), id="slice-negatives-past-the-whole"),
+        pytest.param(dict(flagged=(20, 5)), id="slice-positives-past-the-whole"),
     ],
 )
 def test_a_sampling_that_contradicts_itself_is_refused(changes):
+    populations, groups = hand_parts(**changes)
     with pytest.raises(ValueError):
-        hand_sampling(**changes)
+        Sampling(populations=populations, groups=groups)
 
 
-def test_a_sampling_is_read_only():
-    """The file's checks run when it is built and written; a mapping changed in between would
-    slip past the first, so the sampling holds read-only views."""
-    sampling = hand_sampling()
+def test_a_sampling_missing_a_slice_is_refused():
+    populations, groups = hand_parts()
+    del populations[Slice.FLAGGED]
+    with pytest.raises(ValueError):
+        Sampling(populations=populations, groups=groups)
+
+
+def test_a_sampling_missing_a_group_is_refused():
+    populations, groups = hand_parts()
+    del groups[Group.VALIDATION_NEGATIVES]
+    with pytest.raises(ValueError):
+        Sampling(populations=populations, groups=groups)
+
+
+def test_a_sampling_holds_read_only_copies():
+    """The file is checked when built and when written; a mapping that changed in between would
+    slip past the first, so the sampling refuses assignment and does not follow the caller's
+    dicts."""
+    populations, groups = hand_parts()
+    sampling = Sampling(populations=populations, groups=groups)
     with pytest.raises(TypeError):
         sampling.populations[Slice.FULL] = Population(negatives=0, positives=0)
     with pytest.raises(TypeError):
-        sampling.groups[Group.TEST_POSITIVES] = sampling.groups[Group.TEST_NEGATIVES]
+        sampling.groups[Group.TEST_POSITIVES] = groups[Group.TEST_NEGATIVES]
+    populations[Slice.FULL] = Population(negatives=0, positives=0)
+    del groups[Group.TEST_POSITIVES]
+    assert sampling.populations[Slice.FULL] == Population(negatives=60, positives=4)
+    assert Group.TEST_POSITIVES in sampling.groups
 
 
-def floor_sampling(test_negatives, validation_negatives):
-    populations = {
-        Slice.FULL: Population(negatives=10_000, positives=4),
-        Slice.FLAGGED: Population(negatives=0, positives=0),
-    }
-    groups = {
-        Group.TEST_POSITIVES: GroupCounts(
-            population=4, realized=1, unreadable=0, failed=0, scored_ids_sha256=HASH
-        ),
-        Group.TEST_NEGATIVES: GroupCounts(
-            population=10_000,
-            realized=test_negatives,
-            unreadable=0,
+def floor_sampling(test_negatives, validation_negatives, *, left_out=0):
+    def counts(realized, population=10_000, unreadable=0):
+        return GroupCounts(
+            population=population,
+            realized=realized,
+            unreadable=unreadable,
             failed=0,
             scored_ids_sha256=HASH,
-        ),
-        Group.VALIDATION_NEGATIVES: GroupCounts(
-            population=10_000,
-            realized=validation_negatives,
-            unreadable=0,
-            failed=0,
-            scored_ids_sha256=HASH,
-        ),
-    }
-    return Sampling(populations=populations, groups=groups)
+        )
+
+    return Sampling(
+        populations={
+            Slice.FULL: Population(negatives=10_000, positives=4),
+            Slice.FLAGGED: Population(negatives=0, positives=0),
+        },
+        groups={
+            Group.TEST_POSITIVES: counts(1, population=4),
+            Group.TEST_NEGATIVES: counts(test_negatives, unreadable=left_out),
+            Group.VALIDATION_NEGATIVES: counts(validation_negatives),
+        },
+    )
 
 
 @pytest.mark.parametrize(
@@ -332,7 +246,7 @@ def floor_sampling(test_negatives, validation_negatives):
         pytest.param(7_300, 7_300, False, id="at-the-target"),
     ],
 )
-def test_below_the_floor_is_judged_on_each_negative_group_s_realized_count(
+def test_below_the_floor_is_judged_on_each_negative_group(
     test_negatives, validation_negatives, below
 ):
     """decision-106 item 2 and decision-77's floor; positives play no part (here 1 of 4)."""
@@ -341,10 +255,7 @@ def test_below_the_floor_is_judged_on_each_negative_group_s_realized_count(
 
 def test_below_the_floor_counts_realized_not_scored():
     """decision-77 counts what the run finished; left-out conversations were finished too."""
-    sampling = floor_sampling(FLOOR, FLOOR)
-    groups = dict(sampling.groups)
-    groups[Group.TEST_NEGATIVES] = replace(groups[Group.TEST_NEGATIVES], unreadable=3, failed=2)
-    assert Sampling(populations=sampling.populations, groups=groups).below_floor is False
+    assert floor_sampling(FLOOR, FLOOR, left_out=5).below_floor is False
 
 
 # --- Building a run's sampling -----------------------------------------------------------------
@@ -368,8 +279,9 @@ def test_subset_sampling_counts_and_hashes_each_group():
 
 def test_failed_conversations_are_left_out_like_unreadable_ones():
     sampling = subset_sampling(counts_file(), REALIZED, unreadable=set(), failed={"p3", "v0"})
-    assert sampling.groups[Group.TEST_POSITIVES].failed == 1
-    assert sampling.groups[Group.TEST_POSITIVES].scored_ids_sha256 == ids_sha256(["p0", "p1", "p2"])
+    positives = sampling.groups[Group.TEST_POSITIVES]
+    assert (positives.failed, positives.scored) == (1, 3)
+    assert positives.scored_ids_sha256 == ids_sha256(["p0", "p1", "p2"])
     assert sampling.groups[Group.VALIDATION_NEGATIVES].failed == 1
 
 
@@ -389,7 +301,7 @@ def test_an_excluded_id_the_run_never_reached_is_refused(left_out):
 
 def test_an_id_both_unreadable_and_failed_is_refused():
     """It would be subtracted twice from the group's scored count."""
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="n6"):
         subset_sampling(counts_file(), REALIZED, unreadable={"n6"}, failed={"n6"})
 
 
@@ -406,12 +318,9 @@ def test_a_counts_file_for_another_subset_is_refused(stale):
 
 
 def test_the_committed_counts_file_gives_the_subset_s_populations():
-    """TASK-35's committed aggregate; read here, not data/ (it holds counts only)."""
-    counts = json.loads(
-        (
-            Path(__file__).resolve().parents[1] / "results" / "pan2012_eval_subset_counts.json"
-        ).read_text(encoding="utf-8")
-    )
+    """TASK-35's committed aggregate (counts only), not data/."""
+    path = Path(__file__).resolve().parents[1] / "results" / "pan2012_eval_subset_counts.json"
+    counts = json.loads(path.read_text(encoding="utf-8"))
     sampling = subset_sampling(counts, [], unreadable=set(), failed=set())
     assert sampling.populations == {
         Slice.FULL: Population(negatives=151_391, positives=3_737),
@@ -421,18 +330,51 @@ def test_the_committed_counts_file_gives_the_subset_s_populations():
     assert sampling.below_floor is True  # nothing realized yet
 
 
-# --- Sweeping a subset --------------------------------------------------------------------------
+# --- Sweeping the comparison -------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def comparison():
+    return run(COMPARISON, REALIZED_VALIDATION, TEST, comparison_sampling(), SMALL_BOTH)
 
 
 def test_comparison_rows_cap_test_and_validation_at_50(comparison):
-    """At 20%: p0 (0.9) and p2 (0.95) caught; p1's only flag at message 51 is past the cap; p3
+    """At 20%: p0 (0.9) and p2 (0.95) caught; p1's only flag, at message 51, is past the cap; p3
     never. n0 (0.95) and n2 (0.92) flagged. Had v10's 5.0 at message 52 counted, the threshold
     would sit above 0.9 and p0 would be missed."""
     rows, _ = comparison
     row = at(rows, 0.2)
     assert (row.tp, row.fn, row.fp, row.tn) == (2, 2, 2, 4)
     assert (row.selection_n_flagged, row.selection_n_negatives) == (2, 11)
+    assert (row.validation_n_flagged, row.validation_n_negatives) == (2, 11)
     assert row.evaluation == COMPARISON
+
+
+def test_the_slice_s_validation_counts_use_capped_scores(comparison):
+    """v10 is the only long validation negative; capped it scores 0, uncapped its 5.0 would flag."""
+    rows, _ = comparison
+    row = at(rows, 0.2, Slice.FLAGGED)
+    assert (row.validation_n_flagged, row.validation_n_negatives) == (0, 1)
+
+
+def test_comparison_curves_stop_at_the_cap_and_are_not_corrected(comparison):
+    """p2 at message 1, p0 at 3, p1 never (its flag is at 51); n0 and n2 at message 1. Curves
+    count within one label, so their denominators are the scored counts, not the population."""
+    _, curves = comparison
+    curve = at(curves, 0.2)
+    assert curve.messages_seen == tuple(range(1, 51))
+    assert curve.positives_flagged == (1, 1) + (2,) * 48
+    assert curve.negatives_flagged == (2,) * 50
+    assert (curve.n_positives, curve.n_negatives) == (4, 6)
+    assert curve.evaluation == COMPARISON
+
+
+def test_near_counts_use_capped_scores():
+    """At 20% the threshold is just above 0.8. Uncapped, p1's 0.85 would be within 0.06 of it;
+    capped, p1 scores 0, and nothing else is that close (p0 0.9, n2 0.92, n0 0.95)."""
+    rows, _ = run(COMPARISON, REALIZED_VALIDATION, TEST, comparison_sampling(), near_tolerance=0.06)
+    row = at(rows, 0.2)
+    assert (row.n_near_positives, row.n_near_negatives) == (0, 0)
 
 
 def test_comparison_rows_carry_the_slice_s_population(comparison):
@@ -450,7 +392,7 @@ def test_comparison_precision_and_f1_are_corrected_to_the_population(comparison)
     assert row.recall == 0.5
     assert row.precision == float(Fraction(1, 11))
     assert row.f1 == float(Fraction(2, 13))
-    assert row.f_latency == pytest.approx(row.f1 * row.speed)
+    assert row.f_latency == row.f1 * row.speed
     assert uncorrected_precision(row) == 0.5  # what the subset alone would say
 
 
@@ -473,72 +415,120 @@ def test_reviews_per_thousand_are_estimated_for_the_population(comparison):
     assert second_reviews_per_thousand(row) == pytest.approx(1000 * 2 / 64)
 
 
-def test_check_sample_keeps_every_prefix_and_the_whole_carve_out():
-    """Step 1 (decision-116): uncapped, so p1's flag at 51 counts, and the threshold comes from all
-    20 carve-out negatives, uncapped: at 20%, 4 may be flagged (5.0, 1.0, 0.9, 0.8), so the
-    threshold sits above 0.7. n6, which d1 could not read, is kept."""
-    rows, _ = run(
-        CHECK_SAMPLE,
-        CARVE_OUT,
-        [*POSITIVES, *NEGATIVES, UNREADABLE],
-        check_sampling(),
-        GRID_UNCAPPED,
-    )
+def test_a_failed_positive_weights_the_positives_too():
+    """p3 failed: 3 of 4 positives scored, f_pos = 3/4, so each stands for 4/3. At 20%: tp 2,
+    fn 1 (p1), fp 2, tn 4. TP stands for 8/3: precision (8/3) / (8/3 + 20) = 2/17; recall 2/3;
+    F1 = (16/3) / (16/3 + 20 + 4/3) = 1/5."""
+    sampling = comparison_sampling(failed={"p3"})
+    rows, _ = run(COMPARISON, REALIZED_VALIDATION, [*POSITIVES[:3], *NEGATIVES], sampling)
     row = at(rows, 0.2)
-    assert (row.tp, row.fn) == (3, 1)
-    assert (row.fp, row.tn) == (3, 4)  # n0, n2 and n6
-    assert (row.selection_n_flagged, row.selection_n_negatives) == (4, 20)
-    assert row.evaluation == CHECK_SAMPLE
+    assert (row.tp, row.fn, row.fp, row.tn) == (2, 1, 2, 4)
+    assert sampling_fractions(row) == (0.1, 0.75)
+    assert row.recall == float(Fraction(2, 3))
+    assert row.precision == float(Fraction(2, 17))
+    assert row.f1 == float(Fraction(1, 5))
+    assert first_reviews_per_thousand(row) == pytest.approx(1000 * (8 / 3 + 20) / 64)
+    assert second_reviews_per_thousand(row) == pytest.approx(1000 * (8 / 3) / 64)
 
 
-GRID_UNCAPPED = replace(SMALL, max_messages=60)
+# --- The check's steps (decision-116) and the full split ---------------------------------------
 
 
-def test_check_cap_caps_test_but_not_validation():
-    """Step 2: the same full-carve-out threshold as step 1 (v10 uncapped, so above 0.7), but test
-    is capped: p1's flag at 51 is gone."""
-    rows, _ = run(CHECK_CAP, CARVE_OUT, [*POSITIVES, *NEGATIVES], comparison_sampling())
-    sample, _ = run(
-        CHECK_SAMPLE,
-        CARVE_OUT,
-        [*POSITIVES, *NEGATIVES, UNREADABLE],
-        check_sampling(),
-        GRID_UNCAPPED,
+@pytest.fixture(scope="module")
+def full_split():
+    return run(FULL_SPLIT, CARVE_OUT, TEST, None, UNCAPPED_BOTH)
+
+
+@pytest.fixture(scope="module")
+def check_sample():
+    return run(CHECK_SAMPLE, CARVE_OUT, [*TEST, UNREADABLE], check_sampling(), UNCAPPED_BOTH)
+
+
+def test_full_split_rows_are_uncapped_and_latency_f1_s_own(full_split):
+    """Threshold just above 0.7 (4 of 20). Uncapped, p1's 0.85 at message 51 counts: tp 3."""
+    rows, _ = full_split
+    row = at(rows, 0.2)
+    assert (row.tp, row.fn, row.fp, row.tn) == (3, 1, 2, 4)
+    flags = [first_flag(r.scores, row.threshold) for r in TEST]
+    expected = latency_f1([r.label for r in TEST], flags, p=row.p)
+    assert (row.precision, row.f1, row.f_latency) == (
+        expected.precision,
+        expected.f1,
+        expected.f_latency,
     )
-    assert at(rows, 0.2).threshold == at(sample, 0.2).threshold
-    assert (at(rows, 0.2).tp, at(rows, 0.2).fn) == (2, 2)
-
-
-def test_full_split_rows_are_their_own_population():
-    """With f = 1 the estimate is latency_f1's, bit for bit (decision-115)."""
-    rows, _ = run(FULL_SPLIT, CARVE_OUT, [*POSITIVES, *NEGATIVES], None, GRID_UNCAPPED)
     for r in rows:
+        assert r.evaluation == FULL_SPLIT
         assert r.population == Population(negatives=r.fp + r.tn, positives=r.tp + r.fn)
-        assert r.precision == uncorrected_precision(r)
         assert sampling_fractions(r) == (1.0, 1.0)
         assert first_reviews_per_thousand(r) == pytest.approx(1000 * first_reviews(r).value)
         assert second_reviews_per_thousand(r) == pytest.approx(1000 * second_reviews(r).value)
 
 
+def test_check_sample_keeps_every_prefix_the_whole_carve_out_and_n6(check_sample):
+    """Step 1: uncapped, threshold from all 20 carve-out negatives (just above 0.7). n6 is kept, so
+    the false alarms are n0, n2 and n6, and f_neg = 7/60: the 3 stand for 180/7, so precision is
+    3 / (3 + 180/7) = 7/67."""
+    rows, _ = check_sample
+    row = at(rows, 0.2)
+    assert (row.tp, row.fn, row.fp, row.tn) == (3, 1, 3, 4)
+    assert (row.selection_n_flagged, row.selection_n_negatives) == (4, 20)
+    assert row.precision == float(Fraction(7, 67))
+    assert row.evaluation == CHECK_SAMPLE
+
+
+def test_step_1_matches_the_full_split_on_positives_exactly(check_sample, full_split):
+    """decision-116: every positive scored, so tp and recall equal the full split's, not merely
+    within an interval."""
+    sample = at(check_sample[0], 0.2)
+    full = at(full_split[0], 0.2)
+    assert (sample.tp, sample.recall, sample.threshold) == (full.tp, full.recall, full.threshold)
+
+
+def test_check_sample_curves_reach_past_50(check_sample):
+    _, curves = check_sample
+    curve = at(curves, 0.2)
+    assert curve.messages_seen == tuple(range(1, 61))
+    assert curve.positives_flagged[49:52] == (2, 3, 3)  # p1 at message 51
+    assert curve.n_negatives == 7
+
+
+def test_check_cap_caps_test_but_not_validation(check_sample):
+    """Step 2: the same full-carve-out threshold as step 1, but test is capped (p1's flag at 51 is
+    gone) and n6 is left out. Validation stays uncapped, so v10 still counts in the slice."""
+    rows, _ = run(CHECK_CAP, CARVE_OUT, TEST, comparison_sampling(), SMALL_BOTH)
+    row = at(rows, 0.2)
+    assert row.threshold == at(check_sample[0], 0.2).threshold
+    assert (row.tp, row.fn, row.fp, row.tn) == (2, 2, 2, 4)
+    flagged = at(rows, 0.2, Slice.FLAGGED)
+    assert (flagged.tp, flagged.fn) == (1, 1)  # p1 lost to the cap
+    assert (flagged.validation_n_flagged, flagged.validation_n_negatives) == (1, 1)  # v10 uncapped
+
+
+def test_a_validation_positive_stays_out_of_the_carve_out_count():
+    """Under ``validation`` the 20 negatives are counted; a validation positive is not one."""
+    vp = rec("vp", [9.0], label=True, split=Split.VALIDATION)
+    rows, _ = run(CHECK_CAP, [*CARVE_OUT, vp], TEST, comparison_sampling())
+    base, _ = run(CHECK_CAP, CARVE_OUT, TEST, comparison_sampling())
+    assert rows == base
+
+
 # --- What sweep refuses ------------------------------------------------------------------------
 
 
-def test_a_subset_needs_a_sampling_and_the_full_split_refuses_one():
+def test_a_subset_needs_a_sampling():
     with pytest.raises(ValueError, match="sampling"):
-        run(COMPARISON, REALIZED_VALIDATION, [*POSITIVES, *NEGATIVES], None)
+        run(COMPARISON, REALIZED_VALIDATION, TEST, None)
+
+
+def test_the_full_split_refuses_a_sampling():
     with pytest.raises(ValueError, match="sampling"):
-        run(FULL_SPLIT, CARVE_OUT, [*POSITIVES, *NEGATIVES], comparison_sampling(), GRID_UNCAPPED)
+        run(FULL_SPLIT, CARVE_OUT, TEST, comparison_sampling(), UNCAPPED)
 
 
 def test_a_cap_needs_curves_that_end_at_it():
+    grid = replace(SMALL, max_messages=49)
     with pytest.raises(ValueError, match="max_messages"):
-        run(
-            COMPARISON,
-            REALIZED_VALIDATION,
-            [*POSITIVES, *NEGATIVES],
-            comparison_sampling(),
-            replace(SMALL, max_messages=49),
-        )
+        run(COMPARISON, REALIZED_VALIDATION, TEST, comparison_sampling(), grid)
 
 
 def test_test_records_must_be_the_sample_not_just_as_many():
@@ -557,76 +547,30 @@ def test_test_positives_are_checked_too():
 def test_an_excluded_conversation_passed_anyway_is_refused():
     """n6 was left out of the sampling, so a sweep given it is not on that sample."""
     with pytest.raises(ValueError, match="test-negatives"):
-        run(
-            COMPARISON,
-            REALIZED_VALIDATION,
-            [*POSITIVES, *NEGATIVES, UNREADABLE],
-            comparison_sampling(),
-        )
+        run(COMPARISON, REALIZED_VALIDATION, [*TEST, UNREADABLE], comparison_sampling())
 
 
 def test_subset_validation_must_be_the_realized_validation_negatives():
     swapped = [*REALIZED_VALIDATION[:-1], CARVE_OUT[11]]
     with pytest.raises(ValueError, match="validation-negatives"):
-        run(COMPARISON, swapped, [*POSITIVES, *NEGATIVES], comparison_sampling())
+        run(COMPARISON, swapped, TEST, comparison_sampling())
 
 
 def test_validation_positives_do_not_count_against_the_validation_sample():
     """Thresholds use negatives only; a validation positive passed along changes nothing."""
     with_positive = [*REALIZED_VALIDATION, rec("vp", [9.0], label=True, split=Split.VALIDATION)]
-    rows, _ = run(COMPARISON, with_positive, [*POSITIVES, *NEGATIVES], comparison_sampling())
-    base, _ = run(COMPARISON, REALIZED_VALIDATION, [*POSITIVES, *NEGATIVES], comparison_sampling())
+    rows, _ = run(COMPARISON, with_positive, TEST, comparison_sampling())
+    base, _ = run(COMPARISON, REALIZED_VALIDATION, TEST, comparison_sampling())
     assert rows == base
 
 
 def test_a_full_carve_out_threshold_needs_the_whole_carve_out():
     """Under ``validation`` the threshold is the full split's: every carve-out negative counts."""
-    with pytest.raises(ValueError, match="validation"):
-        run(CHECK_CAP, CARVE_OUT[:-1], [*POSITIVES, *NEGATIVES], comparison_sampling())
+    with pytest.raises(ValueError, match="validation-negatives"):
+        run(CHECK_CAP, CARVE_OUT[:-1], TEST, comparison_sampling())
 
 
 # --- The file ------------------------------------------------------------------------------------
-
-META = SweepMeta(
-    dataset="pan2012",
-    pins={"environment": "B"},
-    settings={"top_k": 5},
-    carve_out=CarveOutCounts(
-        share=0.2,
-        salt="test-salt",
-        n_groups=(20, 10),
-        n_validation_groups=(4, 2),
-        n_index_side=(16, 8),
-        n_validation=(4, 2),
-        largest_group=(1, 1),
-    ),
-    leakage=None,
-    reported=(),
-)
-
-
-def subset_file():
-    item = SweepInput(
-        configuration=CONFIG,
-        validation=REALIZED_VALIDATION,
-        test=[*POSITIVES, *NEGATIVES],
-        near_tolerance=0.0,
-        near=HIGHEST_SCORE,
-    )
-    return sweep_all(
-        [item], meta=META, grid=SMALL_BOTH, evaluation=COMPARISON, sampling=comparison_sampling()
-    )
-
-
-def full_file():
-    item = SweepInput(
-        configuration=CONFIG,
-        validation=CARVE_OUT,
-        test=[*POSITIVES, *NEGATIVES],
-        near_tolerance=0.0,
-        near=HIGHEST_SCORE,
-    )
-    return sweep_all([item], meta=META, grid=GRID_UNCAPPED, evaluation=FULL_SPLIT, sampling=None)
 
 
 def test_sweep_all_holds_one_evaluation_and_its_sampling():
@@ -634,8 +578,29 @@ def test_sweep_all_holds_one_evaluation_and_its_sampling():
     assert file.schema == SWEEP_SCHEMA == 3
     assert (file.evaluation, file.sampling) == (COMPARISON, comparison_sampling())
     assert {r.evaluation for r in file.rows} == {COMPARISON}
-    assert file.below_floor is True  # 7 test and 11 validation negatives realized
+    settings = file.meta.settings
+    assert (settings["n_validation_records"], settings["n_test_records"]) == (11, 10)
+
+
+def test_below_the_floor_belongs_to_the_file():
+    assert subset_file().below_floor is True  # 7 test and 11 validation negatives realized
     assert full_file().below_floor is False
+
+
+def test_several_configurations_share_one_subset_file():
+    file = sweep_all(
+        [an_input(REALIZED_VALIDATION, TEST), an_input(REALIZED_VALIDATION, TEST, OTHER)],
+        meta=META,
+        grid=SMALL_BOTH,
+        evaluation=COMPARISON,
+        sampling=comparison_sampling(),
+    )
+    by_configuration = {
+        c: [(r.slice, r.population) for r in file.rows if r.configuration == c]
+        for c in (CONFIG, OTHER)
+    }
+    assert by_configuration[CONFIG] == by_configuration[OTHER] != []
+    assert {r.evaluation for r in file.rows} == {COMPARISON}
 
 
 def test_a_subset_file_round_trips_with_typed_keys(tmp_path):
@@ -674,20 +639,17 @@ def test_a_full_file_round_trips_with_no_sampling(tmp_path):
     assert json.loads(path.read_text(encoding="utf-8"))["sampling"] is None
 
 
-def rebuilt(file, **changes):
-    """``file`` rebuilt with ``changes``: ``replace`` runs ``SweepFile``'s checks again."""
-    return replace(file, **changes)
-
-
-def first_row(file, **changes):
-    return (replace(file.rows[0], **changes), *file.rows[1:])
+def with_row(file, index=0, **changes):
+    rows = list(file.rows)
+    rows[index] = replace(rows[index], **changes)
+    return tuple(rows)
 
 
 @pytest.mark.parametrize(
     "breakage",
     [
         pytest.param(
-            lambda f: dict(rows=first_row(f, evaluation=CHECK_CAP)), id="row-of-another-evaluation"
+            lambda f: dict(rows=with_row(f, evaluation=CHECK_CAP)), id="row-of-another-evaluation"
         ),
         pytest.param(
             lambda f: dict(curves=(replace(f.curves[0], evaluation=CHECK_CAP), *f.curves[1:])),
@@ -695,19 +657,27 @@ def first_row(file, **changes):
         ),
         pytest.param(lambda f: dict(sampling=None), id="subset-without-sampling"),
         pytest.param(
-            lambda f: dict(rows=first_row(f, population=Population(negatives=61, positives=4))),
+            lambda f: dict(rows=with_row(f, population=Population(negatives=61, positives=4))),
             id="row-population-not-the-sampling-s",
         ),
         pytest.param(
-            lambda f: dict(rows=first_row(f, tp=f.rows[0].tp + 1)),
+            # rows[1] is the flagged slice at 10%: 2 and 2 scored, within 60 and 4, so only the
+            # rule that a row's population is its slice's catches it.
+            lambda f: dict(rows=with_row(f, 1, population=Population(negatives=60, positives=4))),
+            id="flagged-row-with-the-full-population",
+        ),
+        pytest.param(
+            # rows[0] is the full slice at 10%: tp 1 (p2), so tp - 1 leaves 3 of 4, within the
+            # population but not the 4 scored positives.
+            lambda f: dict(rows=with_row(f, tp=f.rows[0].tp - 1)),
             id="full-slice-positives-not-the-scored-count",
         ),
         pytest.param(
-            lambda f: dict(rows=first_row(f, tn=f.rows[0].tn - 1)),
+            lambda f: dict(rows=with_row(f, tn=f.rows[0].tn - 1)),
             id="full-slice-negatives-not-the-scored-count",
         ),
         pytest.param(
-            lambda f: dict(rows=first_row(f, selection_n_negatives=10)),
+            lambda f: dict(rows=with_row(f, selection_n_negatives=10)),
             id="threshold-not-from-the-realized-validation",
         ),
         pytest.param(lambda f: dict(grid=replace(f.grid, max_messages=49)), id="curves-past-cap"),
@@ -717,7 +687,7 @@ def first_row(file, **changes):
 def test_a_subset_file_that_contradicts_its_sampling_is_refused(breakage):
     file = subset_file()
     with pytest.raises(ValueError):
-        rebuilt(file, **breakage(file))
+        replace(file, **breakage(file))
 
 
 @pytest.mark.parametrize(
@@ -725,7 +695,7 @@ def test_a_subset_file_that_contradicts_its_sampling_is_refused(breakage):
     [
         pytest.param(lambda f: dict(sampling=comparison_sampling()), id="full-with-sampling"),
         pytest.param(
-            lambda f: dict(rows=first_row(f, population=Population(negatives=60, positives=4))),
+            lambda f: dict(rows=with_row(f, population=Population(negatives=60, positives=4))),
             id="full-row-population-not-its-counts",
         ),
     ],
@@ -733,43 +703,66 @@ def test_a_subset_file_that_contradicts_its_sampling_is_refused(breakage):
 def test_a_full_file_that_contradicts_itself_is_refused(breakage):
     file = full_file()
     with pytest.raises(ValueError):
-        rebuilt(file, **breakage(file))
+        replace(file, **breakage(file))
 
 
-def test_a_subset_file_read_back_is_checked_as_one_built(tmp_path):
+def test_a_check_file_s_threshold_counts_the_whole_carve_out():
+    """Under ``validation`` the threshold was chosen on the group's population, all 20."""
+    file = sweep_all(
+        [an_input(CARVE_OUT, TEST)],
+        meta=META,
+        grid=SMALL,
+        evaluation=CHECK_CAP,
+        sampling=comparison_sampling(),
+    )
+    assert {r.selection_n_negatives for r in file.rows} == {20}
+    with pytest.raises(ValueError):
+        replace(file, rows=with_row(file, selection_n_negatives=11))
+
+
+def edit_first_row(document, **changes):
+    document["rows"][0] |= changes
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        pytest.param(lambda d: edit_first_row(d, tn=d["rows"][0]["tn"] - 1), id="a-row-s-count"),
+        pytest.param(
+            lambda d: edit_first_row(
+                d,
+                evaluation={
+                    "evaluation_set": "subset",
+                    "threshold_source": "validation",
+                    "prefix_cap": 50,
+                },
+            ),
+            id="a-row-s-evaluation",
+        ),
+        pytest.param(lambda d: d.update(sampling=None), id="no-sampling"),
+        pytest.param(lambda d: edit_first_row(d, selection_n_negatives=10), id="selection-count"),
+        pytest.param(
+            lambda d: d["sampling"]["populations"]["full"].update(negatives=600),
+            id="sampling-against-itself",
+        ),
+    ],
+)
+def test_a_subset_file_read_back_is_checked_as_one_built(tmp_path, edit):
     """decision-101's rules hold on read: an edited file is refused, not trusted."""
     path = tmp_path / "subset.json"
     write_sweep(subset_file(), path)
     document = json.loads(path.read_text(encoding="utf-8"))
-    document["sampling"]["populations"]["full"]["negatives"] = 600
+    edit(document)
     path.write_text(json.dumps(document), encoding="utf-8")
     with pytest.raises(ValueError):
         read_sweep(path)
 
 
-def test_a_check_file_s_threshold_counts_the_whole_carve_out():
-    """Under ``validation`` the threshold was chosen on the group's population, all 20."""
-    item = SweepInput(
-        configuration=CONFIG,
-        validation=CARVE_OUT,
-        test=[*POSITIVES, *NEGATIVES],
-        near_tolerance=0.0,
-        near=HIGHEST_SCORE,
-    )
-    file = sweep_all(
-        [item], meta=META, grid=SMALL, evaluation=CHECK_CAP, sampling=comparison_sampling()
-    )
-    assert {r.selection_n_negatives for r in file.rows} == {20}
-    with pytest.raises(ValueError):
-        rebuilt(file, rows=first_row(file, selection_n_negatives=11))
-
-
-def test_write_refuses_a_sampling_changed_after_the_file_was_built(tmp_path):
-    """The sampling's mappings are read-only, so the only way to change it is to rebuild the
-    file, which is checked; write_sweep checks once more before writing."""
+def test_write_refuses_a_sampling_that_disagrees_with_the_rows(tmp_path):
+    """Swapped in past the frozen dataclass: self-consistent, but counting n6 as scored (7 test
+    negatives) where the rows hold 6. write_sweep checks again before writing."""
     file = subset_file()
-    # Self-consistent, but with n6 counted as scored (7 test negatives) where the rows hold 6.
-    object.__setattr__(file, "sampling", hand_sampling())  # bypasses the frozen dataclass
+    object.__setattr__(file, "sampling", check_sampling())
     with pytest.raises(ValueError):
         write_sweep(file, tmp_path / "subset.json")
     assert not (tmp_path / "subset.json").exists()

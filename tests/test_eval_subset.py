@@ -280,7 +280,10 @@ def test_ids_sha256_is_pinned_so_every_detector_computes_the_same_token():
     )
 
 
-@given(st.lists(st.text(min_size=1), unique=True), st.randoms())
+IDS = st.text(st.characters(blacklist_characters="\0"), min_size=1)
+
+
+@given(st.lists(IDS, unique=True), st.randoms())
 def test_ids_sha256_ignores_input_order(ids, rng):
     shuffled = list(ids)
     rng.shuffle(shuffled)
@@ -296,3 +299,9 @@ def test_ids_sha256_keeps_ids_apart():
 def test_ids_sha256_refuses_a_repeated_id():
     with pytest.raises(ValueError, match="twice"):
         ids_sha256(["a", "b", "a"])
+
+
+def test_ids_sha256_refuses_an_id_holding_the_separator():
+    """["a\\0b"] would hash the same bytes as ["a", "b"]."""
+    with pytest.raises(ValueError):
+        ids_sha256(["a\0b"])

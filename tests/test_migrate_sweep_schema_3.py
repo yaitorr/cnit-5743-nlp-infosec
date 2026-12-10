@@ -1,16 +1,20 @@
 """The one-off migration of a schema-2 sweep to schema 3 (decision-114).
 
-A schema-2 file is a schema-3 full-split file without what schema 3 added, so the test takes a
-schema-3 file, removes those parts, and checks the migration puts back exactly what was there.
-Synthetic records only (``test_subset_sweep``'s).
+A schema-2 file is a schema-3 full-split file without what schema 3 added, so most tests take a
+schema-3 file, remove those parts, and check the migration puts back exactly what was there. That
+inverse is this file's own, so the last test checks the one real schema-2 file, Sentinel's
+committed sweep (an aggregate), against a fingerprint of its content taken before migration.
+Synthetic records otherwise (``subset_world``'s).
 """
 
+import hashlib
 import json
+from pathlib import Path
 
 import pytest
-from test_subset_sweep import full_file
+from subset_world import full_file
 
-from grooming_eval.evaluation import read_sweep, write_sweep
+from grooming_eval.evaluation import FULL_SPLIT, Population, read_sweep, write_sweep
 from scripts import load_script
 
 migrate = load_script("migrate_sweep_schema_3")
@@ -71,3 +75,24 @@ def test_a_file_that_fails_the_checks_is_left_as_it_was(written):
     with pytest.raises(ValueError):
         migrate.main([str(written)])
     assert written.read_text(encoding="utf-8") == before
+
+
+# SHA-256 of the committed schema-2 sweep's rows, curves, grid and meta, as canonical JSON (sorted
+# keys, no spaces), taken before the migration ran.
+SCHEMA_2_CONTENT = "c4dcb279c2c6ae27c2aceb2749b2e30d393e1a595aeada7129234d9ba39cd96a"
+COMMITTED = Path(__file__).resolve().parents[1] / "results" / "sentinel_pan2012_sweep.json"
+
+
+def test_the_committed_sweep_was_migrated_without_changing_a_number():
+    """Every row and curve keeps its values; what schema 3 added is the full split's: its own
+    counts as population, and no sampling."""
+    document = json.loads(COMMITTED.read_text(encoding="utf-8"))
+    assert document["schema"] == 3
+    old = as_schema_2(document)
+    content = {k: old[k] for k in ("rows", "curves", "grid", "meta")}
+    canonical = json.dumps(content, sort_keys=True, separators=(",", ":"))
+    assert hashlib.sha256(canonical.encode()).hexdigest() == SCHEMA_2_CONTENT
+    file = read_sweep(COMMITTED)
+    assert (file.evaluation, file.sampling) == (FULL_SPLIT, None)
+    for row in file.rows:
+        assert row.population == Population(negatives=row.fp + row.tn, positives=row.tp + row.fn)
