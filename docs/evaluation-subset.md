@@ -95,8 +95,8 @@ but they are at most a handful per group.
 
 `f_pos` is 1 when the run scored every positive, and less if it stopped earlier or failed on some. For flagged-slice rows, `f`
 and the population counts are those of the slice. Raw subset precision is never shown without a label saying
-it is uncorrected. The correction is computed where the other metrics are, in `grooming_eval.evaluation`
-(`correct_for_prevalence`, `first_reviews_per_thousand`, `second_reviews_per_thousand`).
+it is uncorrected. The arithmetic is `grooming_eval.metrics.population_estimate`, beside the other metrics;
+`grooming_eval.evaluation` applies it to rows (`first_reviews_per_thousand`, `second_reviews_per_thousand`).
 
 ## The Sentinel full-versus-subset check
 

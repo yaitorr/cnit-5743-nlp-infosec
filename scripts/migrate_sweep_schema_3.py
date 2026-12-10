@@ -3,8 +3,9 @@
 Schema 2 held full-split rows only, so every row and curve gets ``FULL_SPLIT`` (the whole test
 split, thresholds on all validation negatives, no prefix cap), every row a ``population`` equal to
 its own counts (``tp + fn`` positives, ``fp + tn`` negatives), and the file ``sampling: null``.
-Nothing else changes: thresholds, counts and rates are copied as they are, and the result is read
-back through ``read_sweep`` before it replaces the file.
+Nothing else changes: thresholds, counts and rates are copied as they are. The upgraded document
+is parsed by ``read_sweep``'s own parser and written by ``write_sweep``, so it passes every check
+a new file passes and its keys come out in the order future writes use.
 
     uv run python scripts/migrate_sweep_schema_3.py results/sentinel_pan2012_sweep.json
 """

@@ -152,6 +152,34 @@ def latency_f1(
     )
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PopulationEstimate:
+    """Precision, F1 and ``F_latency`` estimated for a population from a sample that took each
+    label at its own rate (decision-115). Not counts: no numerator or denominator goes with them."""
+
+    precision: float
+    f1: float
+    f_latency: float
+
+
+def population_estimate(
+    metrics: LatencyF1, *, negatives: int, positives: int
+) -> PopulationEstimate:
+    """``metrics``' precision, F1 and ``F_latency`` for a population of ``negatives`` and
+    ``positives``, of which ``metrics`` counted a uniform sample of each label.
+
+    Each label is weighted by population over scored (``negatives / (fp + tn)``, ``positives /
+    (tp + fn)``), so precision is ``R·N_pos / (R·N_pos + FPR·N_neg)``; F1 is from the weighted
+    counts, the harmonic mean of that and the unweighted recall; ``F_latency`` is F1 times
+    ``metrics.speed`` (true positives only, so no weight). Computed in exact fractions and rounded
+    once, so a population equal to the counts gives ``metrics``' own values bit for bit. As in
+    ``latency_f1`` (decision-43): precision is 0.0 with no flags, F1 0.0 with no true positives,
+    ``F_latency`` 0.0 when ``speed`` is ``None``. Raises ``ValueError`` when a population is below
+    its scored count, or a label has a population but no scored conversation to stand for it.
+    """
+    raise NotImplementedError
+
+
 def threshold_at_fpr(negative_scores: Sequence[Sequence[float]], max_fpr: float) -> OperatingPoint:
     """The lowest threshold at which at most ``max_fpr`` of the negatives are ever flagged.
 

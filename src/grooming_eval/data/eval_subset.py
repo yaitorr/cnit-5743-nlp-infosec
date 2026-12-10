@@ -141,10 +141,12 @@ def evaluation_order(conversations: Iterable[Conversation]) -> list[tuple[Group,
 def ids_sha256(ids: Iterable[str]) -> str:
     """One token that says which conversations a group's rows were computed on (decision-114).
 
-    The hex SHA-256 over the ids in sorted order, each UTF-8-encoded and followed by a NUL byte, so
-    the input order does not matter and no id can run into the next. Two detectors' sweeps of the
-    same group give the same token exactly when they scored the same conversations; no id can be
-    read back from it. Raises ``ValueError`` on an id given twice, which would hide a double count.
+    The lowercase hex SHA-256 over the ids sorted by code point (Python's ``sorted``), each
+    UTF-8-encoded and followed by a NUL byte, so the input order does not matter and no id can run
+    into the next. Two detectors' sweeps of the same group give the same token exactly when they
+    scored the same conversations. For a group of thousands no id can be read back from it; for a
+    group of one or two, an id could be guessed and checked, which is why it covers whole groups.
+    Raises ``ValueError`` on an id given twice, which would hide a double count.
     """
     raise NotImplementedError
 

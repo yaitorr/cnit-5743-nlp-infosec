@@ -84,11 +84,17 @@ What the prevalence correction and the below-floor label need, as counts ([decis
 
 | Key | Meaning |
 |---|---|
-| `populations` | For each slice, the whole test split's `positives` and `negatives`, from `results/pan2012_eval_subset_counts.json`. |
+| `populations` | For each slice, the whole test split's `negatives` and `positives`, from `results/pan2012_eval_subset_counts.json`. The full slice's must equal the test groups' `population`. |
 | `groups` | For each group of [decision-77] (`test-positives`, `test-negatives`, `validation-negatives`): `population`, `realized` (how far the run got in its order), `unreadable` and `failed` (left out of every row), and `scored_ids_sha256`, a SHA-256 over the scored ids (`eval_subset.ids_sha256`). Two detectors' files share their conversations exactly when these hashes match; no id can be read back from one. |
 
+Every detector's run builds this with `evaluation.subset_sampling`, from the counts file, `realized()`'s
+output and the ids the d1 run recorded as unreadable or failed, so two files describe one sample the same way.
+`sweep` checks that its records are that sample by their hashes, and `SweepFile` checks every row's counts
+against it, on build and on read.
+
 A subset file is below the floor ([decision-106], item 2) when either negative group's `realized` is under
-3,650; `SweepFile.below_floor` says so, and every row of the file carries that label when shown.
+3,650. That is a property of the file (`SweepFile.below_floor`), not stored on rows: a reader that joins rows
+across files keeps each file's label with its rows, and shows it on every one.
 
 ## `meta`
 
@@ -120,7 +126,7 @@ reaches the threshold, so it is flagged exactly when its highest score does.
 | `selection_n_flagged`, `selection_n_negatives` | Validation negatives flagged at the threshold, out of the threshold source's validation negatives: the counts the threshold was chosen on. The same on every slice. |
 | `validation_n_flagged`, `validation_n_negatives` | The same on the row's slice of validation. This rate can exceed `max_fpr`, because the threshold was not chosen on the slice. |
 | `tp`, `fp`, `fn`, `tn` | Test conversations at the threshold, on the row's slice, as scored. |
-| `population` | The slice's whole-test-split `positives` and `negatives`. On a full row they equal `tp + fn` and `fp + tn`. |
+| `population` | The slice's whole-test-split `negatives` and `positives`. On a full row they equal `fp + tn` and `tp + fn`. |
 | `recall` | `tp / (tp + fn)`. |
 | `precision`, `f1` | Estimates for the population ([decision-115]). On a full row, from the counts. On a subset row, prevalence-corrected: each label is weighted by the inverse of its sampling fraction, scored over population, so `precision` is **not** `tp / (tp + fp)`. The raw value is `uncorrected_precision(row)`, and whatever shows it says it is uncorrected. |
 | `speed`, `f_latency` | Latency-weighted F1 at `p` ([TASK-10]): `f1` times `speed`, which uses true positives only and needs no correction. `speed` is `null` when nothing was correctly flagged. |
