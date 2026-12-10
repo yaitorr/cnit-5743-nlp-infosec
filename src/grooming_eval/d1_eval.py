@@ -3,8 +3,8 @@
 - ``scored_conversations``: a run's scored records under one rule, as the harness's
   ``ScoredConversation``, ready for ``evaluation.selection_negatives``, ``threshold_at_fpr`` and the
   sweep. Unreadable and failed records are left out (decisions 110 and 111); ``left_out``
-  counts them by group. Their ids, for TASK-39's sampling fractions, come from ``d1_results.left_out_ids``
-  (decision-129).
+  counts them by group. Their ids, for TASK-39's sampling fractions, come from
+  ``d1_results.left_out_ids`` (decision-129).
 - ``alert_alone_check``: can one explicit signal alert on its own? docs/alert-rule.md's check on
   the realized validation negatives only, with decision-119's trigger and near-miss rule.
 - ``age_share``: how often q01 (age evidence) answers yes, by group (decision-121), for TASK-30.
