@@ -143,8 +143,11 @@ def realized_order(
     (decision-123; TASK-39's step 1 keeps every realized conversation, decision-116).
 
     Checks ``order`` against ``expect["order_sha256"]`` and its groups, as every reader here does,
-    then lists the ids that have a complete file (``.partial`` ignored) and returns
-    ``realized(order, ids)``. Raises ``ValueError`` where those checks fail.
+    then lists the ids that have a complete file (``d1_run._record_files``'s rule: names ending in
+    ``.jsonl.gz`` and not starting with a dot, so the lock and ``.partial`` files are skipped) and
+    returns ``realized(order, ids)``. Every status is a file, so names give the realized order
+    but never a status: a failed record may later be replaced by its retry. Raises ``ValueError``
+    where those checks fail.
     """
     raise NotImplementedError
 
