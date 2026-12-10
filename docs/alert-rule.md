@@ -1,7 +1,8 @@
 # The d1 alert rule ([TASK-25])
 
 How d1's answers to the question set become one score per prefix and an alert. This rule is fixed before any d1 test
-result is seen ([TASK-13] AC #2), and [TASK-13] applies it unchanged. Policy choices are recorded in [decision-65] to
+result is seen ([TASK-13] AC #2), and [TASK-13] applies it unchanged. Policy choices are recorded in [decision-113], which
+restates the rule for question-set version 4 and supersedes [decision-65] and [decision-66], and in [decision-67] to
 [decision-69], [decision-83] and [decision-84]; Claude Code wrote this page at the assignee's direction.
 
 ## Inputs
@@ -98,7 +99,8 @@ prefix that reaches `t`, and the flag is final. Every alert goes to a human revi
 **Can an explicit signal alert alone?** [Decision-26] says alert-driving means a weight high enough to cross the
 review threshold alone. That depends on `t`, which is not known until validation, and on the background the other
 answers add, since d1 rarely answers exactly 0. So [TASK-13] checks it on the validation carve-out only, before any
-test result: take the per-question median answers of the validation negatives at their last prefix, set one
+test result: take the per-question median answers of the realized validation negatives ([decision-78]) at their last prefix up
+to message 50, leaving out unreadable and failed conversations ([decision-110] and [decision-111]), set one
 alert-driving question to p = 0.9, and score that with the median age answer and with p_age = 1. It reports, for each
 explicit question and each [decision-54] threshold, whether that score reaches `t`. If one does not, the assignee
 revises the weights once, before any test result is seen, and the check is run again; after that the rule is fixed
@@ -174,9 +176,13 @@ the contributions are for the analysis, and for a reviewer only in a later deplo
 [decision-67]: <../backlog/decisions/decision-67 - The-alert-rule-requires-no-co-occurrence-or-order-between-strategy-signals.md>
 [decision-68]: <../backlog/decisions/decision-68 - q13-GS-09-deception-stays-in-the-question-set-but-has-weight-0-in-the-alert-rule-and-its-answer-is-shown-to-the-reviewer-as-context.md>
 [decision-69]: <../backlog/decisions/decision-69 - Two-overlapping-question-pairs-q03-and-q11-q05-and-q10-each-count-once-in-the-alert-score-as-the-larger-of-the-pair.md>
+[decision-78]: <../backlog/decisions/decision-78 - Sentinel-and-d1-comparison-rows-take-both-thresholds-from-the-same-realized-validation-negatives-capped-at-50-messages-and-d1-is-reported-on-the-subset-only.md>
 [decision-83]: <../backlog/decisions/decision-83 - The-alert-rule-reports-a-third-ablation-media-progression-q08-at-weight-0.3-instead-of-0.1-because-age-banded-chat-may-make-app-and-media-switching-a-stronger-signal.md>
 [decision-84]: <../backlog/decisions/decision-84 - If-the-one-weight-revision-still-leaves-an-explicit-signal-unable-to-alert-alone-the-alert-rule-stays-as-it-is-and-the-miss-is-reported-as-a-finding.md>
 [decision-107]: <../backlog/decisions/decision-107 - Each-d1-questions-yes-and-no-criteria-go-in-d1s-criteria-field-so-d1-reads-every-question-whole-and-question-set-version-4-replaces-version-3-as-the-frozen-set.md>
+[decision-110]: <../backlog/decisions/decision-110 - A-conversation-whose-d1-state-exceeds-d1s-context-is-recorded-as-unreadable-and-left-out-of-both-detectors-comparison-rows.md>
+[decision-111]: <../backlog/decisions/decision-111 - A-conversation-d1-fails-on-three-times-is-recorded-as-failed-and-the-run-continues-failed-conversations-are-retried-once-when-the-order-is-done.md>
+[decision-113]: <../backlog/decisions/decision-113 - The-d1-alert-rule-for-question-set-version-4-is-decision-65s-weighted-sum-with-age-discount-and-decision-66s-weights-with-q13-at-0-and-the-two-overlapping-pairs-counted-once.md>
 [TASK-12]: <../backlog/tasks/task-12 - Write-the-d1-question-set.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>

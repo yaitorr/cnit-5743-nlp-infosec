@@ -1,11 +1,12 @@
 ---
-updated_date: '2026-12-07T14:16:20Z'
+superseded_by: decision-113
+updated_date: '2026-12-10T03:00:30Z'
 id: decision-65
 title: >-
   d1's alert score is a weighted sum of its answers, discounted to 60 percent of
   each term when there is no age evidence
 date: '2026-12-07T13:44:28Z'
-status: accepted
+status: superseded
 ---
 ## Context
 
