@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-09T18:51:50Z'
-updated_date: '2026-12-10T11:23:58Z'
+updated_date: '2026-12-10T11:42:45Z'
 due_date: '2026-12-14'
 labels:
   - experiment
@@ -30,6 +30,15 @@ documentation:
   - >-
     backlog/decisions/decision-122 -
     A-subset-file-hashes-each-groups-realized-ids-and-the-two-detectors-sweeps-share-one-private-list-of-left-out-conversations.md
+  - >-
+    backlog/decisions/decision-123 -
+    TASK-39s-step-1-runs-before-d1s-test-read-gate-from-the-run-folders-file-names-alone-and-steps-2-and-3-run-after-it-through-d1_results.md
+  - >-
+    backlog/decisions/decision-124 -
+    Step-1-of-the-Sentinel-full-versus-subset-check-passes-on-exact-true-positives-when-d1-reached-every-positive-and-on-Wilson-intervals-otherwise-gating-only-the-reported-points.md
+  - >-
+    backlog/decisions/decision-125 -
+    The-clipped-near-rule-takes-the-prefix-cap-as-a-required-argument-so-a-capped-sweeps-near-counts-read-only-messages-up-to-the-cap.md
 priority: high
 ordinal: 35000
 ---
@@ -86,4 +95,13 @@ AC #2 implementation (agent-written at @yaitorr's direction, layers: plan, contr
 2026-12-10: Yai accepted the residual risk in decision-122 (rows and curves searchable by someone who holds the data and reruns a detector): the concern is inference by those without the data. No question remains open on the hash.
 
 2026-12-10: the brief edit proposed in decision-115 was approved by Yai, recorded on the AC #2 pull request, and published to the brief (Early detection wording, byline and update line).
+
+2026-12-10, AC #1 and #3 plan (agent-driven at Yai's direction): Yai approved the four plan choices, recorded as decision-123 (step 1 before d1's test-read gate from file names; steps 2 and 3 after it through d1_results; a private rehearsal of step 1), decision-124 (step 1's pass criterion) and decision-125 (the near rule takes the cap). The branch is stacked on TASK-13 Track B (PR #48) with main merged in, since it needs both.
+
+Proposed brief edit (decision-55), approved by Yai on 2026-12-10, to be recorded in this branch's pull request:
+- Section: What we'll measure, Early detection.
+- Now says: "Each chat is read up to its 50th message, and the few chats too long for d1 to read are left out."
+- Contradicted by: decision-111 and decision-116; chats d1 fails on three times are also left out of both detectors' comparison rows.
+- New wording: "Each chat is read up to its 50th message, and the few chats d1 cannot read, because they are too long or it keeps failing on them, are left out."
+- Update line: "Updated December 10, 2026: chats d1 keeps failing on are left out of the comparison too, like those too long for it to read."
 <!-- SECTION:NOTES:END -->
