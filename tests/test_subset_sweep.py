@@ -745,6 +745,7 @@ def edit_first_row(document, **changes):
             lambda d: d["sampling"]["populations"]["full"].update(negatives=600),
             id="sampling-against-itself",
         ),
+        pytest.param(lambda d: edit_first_row(d, near_rule="two words"), id="near-rule"),
     ],
 )
 def test_a_subset_file_read_back_is_checked_as_one_built(tmp_path, edit):
@@ -758,14 +759,67 @@ def test_a_subset_file_read_back_is_checked_as_one_built(tmp_path, edit):
         read_sweep(path)
 
 
-def test_write_refuses_a_sampling_that_disagrees_with_the_rows(tmp_path):
-    """Swapped in past the frozen dataclass: self-consistent, but counting n6 as scored (7 test
-    negatives) where the rows hold 6. write_sweep checks again before writing."""
-    file = subset_file()
-    object.__setattr__(file, "sampling", check_sampling())
+def test_values_given_as_their_strings_become_the_enum_members():
+    """A progress file or a hand-written call may give strings; downstream checks use ``is``."""
+    evaluation = Evaluation(
+        evaluation_set="subset", threshold_source="subset-validation", prefix_cap=PREFIX_CAP
+    )
+    assert type(evaluation.evaluation_set) is EvaluationSet
+    assert evaluation == COMPARISON
+    populations, groups = hand_parts()
+    sampling = Sampling(
+        populations={s.value: p for s, p in populations.items()},
+        groups={g.value: c for g, c in groups.items()},
+    )
+    assert all(type(s) is Slice for s in sampling.populations)
+    assert all(type(g) is Group for g in sampling.groups)
+    as_strings = [(g.value, cid) for g, cid in REALIZED]
+    assert (
+        subset_sampling(counts_file(), as_strings, unreadable={"n6"}, failed=set())
+        == comparison_sampling()
+    )
+
+
+def test_a_cap_that_is_not_an_int_is_refused():
     with pytest.raises(ValueError):
-        write_sweep(file, tmp_path / "subset.json")
-    assert not (tmp_path / "subset.json").exists()
+        Evaluation(
+            evaluation_set=EvaluationSet.SUBSET,
+            threshold_source=ThresholdSource.SUBSET_VALIDATION,
+            prefix_cap=50.0,
+        )
+
+
+def test_a_counts_file_missing_a_key_is_a_value_error():
+    counts = counts_file()
+    del counts["groups"][Group.TEST_NEGATIVES.value]
+    with pytest.raises(ValueError, match="counts file"):
+        subset_sampling(counts, REALIZED, unreadable=set(), failed=set())
+
+
+@pytest.mark.parametrize(
+    "breakage",
+    [
+        pytest.param(
+            lambda c: replace(c, n_negatives=c.n_negatives - 1), id="full-curve-not-the-scored"
+        ),
+        pytest.param(
+            lambda c: replace(c, n_positives=c.n_positives + 1), id="full-curve-past-population"
+        ),
+        pytest.param(
+            lambda c: replace(
+                c,
+                messages_seen=c.messages_seen[:-1],
+                positives_flagged=c.positives_flagged[:-1],
+                negatives_flagged=c.negatives_flagged[:-1],
+            ),
+            id="curve-short-of-the-cap",
+        ),
+    ],
+)
+def test_a_curve_that_contradicts_the_sampling_is_refused(breakage):
+    file = subset_file()
+    with pytest.raises(ValueError):
+        replace(file, curves=(breakage(file.curves[0]), *file.curves[1:]))
 
 
 def test_a_schema_2_file_is_refused_with_the_migration_named(tmp_path):

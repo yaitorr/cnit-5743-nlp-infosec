@@ -152,9 +152,9 @@ def ids_sha256(ids: Iterable[str]) -> str:
     holding a NUL byte, which could run into the next (``["a\\0b"]`` against ``["a", "b"]``).
     """
     ordered = sorted(ids)
-    if repeated := next((a for a, b in pairwise(ordered) if a == b), None):
+    if (repeated := next((a for a, b in pairwise(ordered) if a == b), None)) is not None:
         raise ValueError(f"id {repeated!r} given twice")
-    if held := next((i for i in ordered if "\0" in i), None):
+    if (held := next((i for i in ordered if "\0" in i), None)) is not None:
         raise ValueError(f"id {held!r} holds a NUL byte, the separator")
     digest = hashlib.sha256()
     for cid in ordered:

@@ -175,7 +175,11 @@ def second_reviews(row: SweepRow) -> Rate:
 
 def reviews_per_thousand(row: SweepRow) -> float:
     """First and second reviews per 1,000 test conversations, at the test split's own prevalence.
-    Raises ``ValueError`` on a subset row, naming ``evaluation.first_reviews_per_thousand``."""
+    Raises ``ValueError`` on a subset row, naming ``evaluation.first_reviews_per_thousand`` and
+    ``evaluation.second_reviews_per_thousand``, whose sum is the estimate."""
+    _full_split_only(
+        row, "evaluation.first_reviews_per_thousand plus evaluation.second_reviews_per_thousand"
+    )
     return 1000 * (first_reviews(row).k + second_reviews(row).k) / _conversations(row)
 
 

@@ -296,9 +296,10 @@ def test_ids_sha256_keeps_ids_apart():
     assert ids_sha256(["a"]) != ids_sha256(["a", "b"])
 
 
-def test_ids_sha256_refuses_a_repeated_id():
+@pytest.mark.parametrize("ids", [["a", "b", "a"], ["", ""]])
+def test_ids_sha256_refuses_a_repeated_id(ids):
     with pytest.raises(ValueError, match="twice"):
-        ids_sha256(["a", "b", "a"])
+        ids_sha256(ids)
 
 
 def test_ids_sha256_refuses_an_id_holding_the_separator():
