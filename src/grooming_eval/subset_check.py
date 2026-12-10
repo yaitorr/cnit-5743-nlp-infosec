@@ -3,7 +3,7 @@ full-split rows, and why, one change at a time (docs/evaluation-subset.md).
 
 Step 1 (``CHECK_SAMPLE``) tests the sampling and the prevalence correction alone, against the
 committed full split (``sample_check``, decision-124). It runs before d1's test-read gate
-(decision-123), and the gate file attests its report (decision-118). Steps 2 (``CHECK_CAP``) and 3
+(decision-128), and the gate file attests its report (decision-118). Steps 2 (``CHECK_CAP``) and 3
 (``COMPARISON``) give what the cap with the exclusion, and then the subset threshold, change
 (``subset_check``).
 

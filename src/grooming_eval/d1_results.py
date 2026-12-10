@@ -141,7 +141,7 @@ def realized_order(
 ) -> list[tuple[Group, str]]:
     """The part of ``order`` the run has saved, from the record files' names alone: no record is
     opened, test or validation, so it reveals no status and no answer and may run before the gate
-    (decision-123; TASK-39's step 1 keeps every realized conversation, decision-116).
+    (decision-128; TASK-39's step 1 keeps every realized conversation, decision-116).
 
     Checks ``order`` against ``expect["order_sha256"]`` and its groups, as every reader here does,
     then lists the ids that have a complete file (``d1_run._record_files``'s rule: names ending in

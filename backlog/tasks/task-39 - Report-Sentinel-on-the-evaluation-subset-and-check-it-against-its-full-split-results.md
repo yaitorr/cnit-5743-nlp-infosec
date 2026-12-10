@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-09T18:51:50Z'
-updated_date: '2026-12-10T11:43:21Z'
+updated_date: '2026-12-10T12:06:13Z'
 due_date: '2026-12-14'
 labels:
   - experiment
@@ -39,6 +39,12 @@ documentation:
   - >-
     backlog/decisions/decision-125 -
     The-clipped-near-rule-takes-the-prefix-cap-as-a-required-argument-so-a-capped-sweeps-near-counts-read-only-messages-up-to-the-cap.md
+  - >-
+    backlog/decisions/decision-128 -
+    TASK-39s-step-1-runs-before-d1s-test-read-gate-from-the-run-folders-file-names-alone-its-rehearsal-lists-the-live-folder-read-only-and-writes-nothing-and-steps-2-and-3-run-after-the-gate.md
+  - >-
+    backlog/decisions/decision-129 -
+    Both-detectors-subset-sweeps-read-their-left-out-ids-from-one-reader-d1_results.left_out_ids-over-the-combined-cache-grouped-by-group.md
 priority: high
 ordinal: 35000
 ---
@@ -106,4 +112,6 @@ Proposed brief edit (decision-55), approved by Yai on 2026-12-10, to be recorded
 - Update line: "Updated December 10, 2026: chats d1 keeps failing on are left out of the comparison too, like those too long for it to read."
 
 2026-12-10: the brief edit above was approved by Yai on this branch's pull request and published to the brief the same day (Early detection wording and an update line).
+
+2026-12-10, checkpoint 2 (contract): Yai approved the three contract choices. decision-128 supersedes decision-123 (the step-1 rehearsal reads the live run folder read-only and writes nothing). decision-129: one left_out_ids reader for both detectors. The gate recomputing the step-1 check document's hash amends decision-118 in TASK-13 Track B, which records it.
 <!-- SECTION:NOTES:END -->

@@ -1,11 +1,12 @@
 ---
-updated_date: '2026-12-10T12:03:20Z'
+superseded_by: decision-128
+updated_date: '2026-12-10T12:06:11Z'
 id: decision-123
 title: >-
   TASK-39's step 1 runs before d1's test-read gate from the run folder's file
   names alone, and steps 2 and 3 run after it through d1_results
 date: '2026-12-10T11:42:33Z'
-status: accepted
+status: superseded
 ---
 ## Context
 

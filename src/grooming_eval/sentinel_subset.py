@@ -6,7 +6,7 @@ decision-116), ``CHECK_CAP`` (capped at 50, leaving out what d1 could not read o
 ``COMPARISON`` (capped, at the threshold set on the realized validation negatives: the rows d1 is
 compared with). ``subset_check`` compares the resulting files; this module only produces them.
 
-The run's ids come from TASK-13's d1 run through ``d1_results`` (decision-123): the realized order
+The run's ids come from TASK-13's d1 run through ``d1_results`` (decision-128): the realized order
 from file names before the gate, the left-out ids after it. They stay in memory; nothing here
 prints or writes an id.
 """

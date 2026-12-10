@@ -17,10 +17,11 @@ the machine has (decision-96):
 * ``sweep``: from the cache alone, the four configurations over the shared grid fixed before the
   run (decision-76), written to ``results/sentinel_pan2012_sweep.json`` (``docs/sweep-format.md``).
 * ``check-sample``: TASK-39's step 1, once d1's run has stopped and before its test-read gate
-  (decision-123): the realized subset from the d1 run folder's file names, swept uncapped at the
+  (decision-128): the realized subset from the d1 run folder's file names, swept uncapped at the
   full split's thresholds, and checked against the full-split file (decision-124). Writes the
   sweep and the check beside it, prints the verdict and exits 1 if it failed. ``--provisional``
-  rehearses it on a run still going: it prints the verdict and writes nothing, so no rehearsal
+  rehearses it read only on a run still going (``--d1-run`` at the live folder): it prints the
+  verdict and writes nothing, so no rehearsal
   sweep exists to be mistaken for the real one (``write_sweep`` refuses private paths anyway).
 * ``subset``: TASK-39's steps 2 and 3, after the gate has opened: the left-out ids from d1's
   combined cache (decisions 118 and 122), the ``check-cap`` and ``comparison`` sweeps, and the
