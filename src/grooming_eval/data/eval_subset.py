@@ -138,6 +138,17 @@ def evaluation_order(conversations: Iterable[Conversation]) -> list[tuple[Group,
     return interleave({g: hash_order(g.salt, ids[g]) for g in Group}, targets)
 
 
+def ids_sha256(ids: Iterable[str]) -> str:
+    """One token that says which conversations a group's rows were computed on (decision-114).
+
+    The hex SHA-256 over the ids in sorted order, each UTF-8-encoded and followed by a NUL byte, so
+    the input order does not matter and no id can run into the next. Two detectors' sweeps of the
+    same group give the same token exactly when they scored the same conversations; no id can be
+    read back from it. Raises ``ValueError`` on an id given twice, which would hide a double count.
+    """
+    raise NotImplementedError
+
+
 def realized(order: Sequence[tuple[Group, str]], done: Set[str]) -> list[tuple[Group, str]]:
     """The part of ``order`` a run finished, which is what gets reported.
 

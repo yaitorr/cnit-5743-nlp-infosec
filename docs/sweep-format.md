@@ -1,7 +1,7 @@
 # The sweep file format
 
-A sweep is one detector's results over a grid fixed before the run ([decision-39]), written as one JSON
-file under `results/` and committed. [TASK-11] writes the first one, `results/sentinel_pan2012_sweep.json`;
+A sweep is one detector's results over a grid fixed before the run ([decision-39]), on one evaluation set
+([decision-114]), written as one JSON file under `results/` and committed. [TASK-11] writes the first one, `results/sentinel_pan2012_sweep.json`;
 [TASK-13] (d1) and [TASK-18] (the cascade) write theirs in the same format, so the results notebook reads
 every detector the same way.
 
@@ -34,8 +34,10 @@ residue is accepted ([decision-81]); per-conversation output belongs in `results
 
 | Key | Holds |
 |---|---|
-| `schema` | `2` (rows name their near rule since [decision-97]). `read_sweep` refuses any other value. |
-| `grid` | The grid the rows cover, fixed before the run: `grooming_eval.evaluation.GRID` on the full test split; a run on an evaluation subset names its own (decision-77, which lands with TASK-35). |
+| `schema` | `3`: rows name their near rule since [decision-97], and their evaluation set since [decision-114]. `read_sweep` refuses any other value; `scripts/migrate_sweep_schema_3.py` rewrites a schema-2 file without reading any data. |
+| `grid` | The grid the rows cover, fixed before the run: `grooming_eval.evaluation.GRID` on the full test split, `SUBSET_GRID` (curves to message 50) on the evaluation subset. |
+| `evaluation` | Which conversations, prefixes and validation negatives every row and curve in the file was computed on. One per file. |
+| `sampling` | For a subset file, how the run sampled PAN-2012; `null` for the full split. |
 | `meta` | What a reader needs to trust and reproduce the sweep. |
 | `rows` | One row per configuration, target rate, latency anchor and slice. |
 | `curves` | Detection-rate curve counts per configuration, target rate and slice. |
@@ -52,6 +54,42 @@ residue is accepted ([decision-81]); per-conversation output belongs in `results
 Nothing in the grid is in a detector's score units. The near-threshold tolerance, which is, sits in each
 row ([decision-81]).
 
+## `evaluation`
+
+[decision-78] has every row say whether it is a full-split or a subset row, so rows with different
+thresholds are never compared unseen. A file holds one combination ([decision-114]); every row and curve
+repeats it, so rows joined across files keep their label.
+
+| Key | Values |
+|---|---|
+| `evaluation_set` | `full`: the whole test split. `subset`: the realized evaluation subset ([decision-77]), less the conversations [TASK-13]'s d1 run records as unreadable or failed, which both detectors' subset rows leave out. |
+| `threshold_source` | `validation`: all validation negatives, uncapped ([decision-72], [decision-75]). `subset-validation`: the realized validation negatives, capped like test ([decision-78]). |
+| `prefix_cap` | The last prefix scored (`50`), or `null` for every prefix. A conversation first flagged after it counts as not flagged. |
+
+Four combinations mean something, and each has a name in `grooming_eval.evaluation`:
+
+| Name | Set | Threshold source | Cap | Used for |
+|---|---|---|---|---|
+| `FULL_SPLIT` | `full` | `validation` | none | Sentinel's headline rows |
+| `COMPARISON` | `subset` | `subset-validation` | 50 | Sentinel versus d1, and step 3 of the check in `docs/evaluation-subset.md` |
+| `CHECK_SAMPLE` | `subset` | `validation` | none | step 1 of that check |
+| `CHECK_CAP` | `subset` | `validation` | 50 | step 2 of that check |
+
+`sweep` applies the cap itself, to test and, for `subset-validation`, to validation, so no caller can forget
+it.
+
+## `sampling`
+
+What the prevalence correction and the below-floor label need, as counts ([decision-114], [decision-115]).
+
+| Key | Meaning |
+|---|---|
+| `populations` | For each slice, the whole test split's `positives` and `negatives`, from `results/pan2012_eval_subset_counts.json`. |
+| `groups` | For each group of [decision-77] (`test-positives`, `test-negatives`, `validation-negatives`): `population`, `realized` (how far the run got in its order), `unreadable` and `failed` (left out of every row), and `scored_ids_sha256`, a SHA-256 over the scored ids (`eval_subset.ids_sha256`). Two detectors' files share their conversations exactly when these hashes match; no id can be read back from one. |
+
+A subset file is below the floor ([decision-106], item 2) when either negative group's `realized` is under
+3,650; `SweepFile.below_floor` says so, and every row of the file carries that label when shown.
+
 ## `meta`
 
 | Key | Meaning |
@@ -67,25 +105,35 @@ Pairs written as two-element lists are always `[negatives, positives]`.
 
 ## `rows`
 
-One threshold is chosen per configuration and `max_fpr`, on all validation negatives, and applied
-unchanged to every slice of test ([decision-75]). A conversation counts as flagged once any prefix's score
+One threshold is chosen per configuration and `max_fpr`, on the threshold source's validation negatives,
+and applied unchanged to every slice of test ([decision-75]). A conversation counts as flagged once any prefix's score
 reaches the threshold, so it is flagged exactly when its highest score does.
 
 | Key | Meaning |
 |---|---|
 | `configuration` | `detector`, `score` and `aggregator`, for example `sentinel`, `clipped`, `skewness`. The notebook filters on these. |
+| `evaluation` | The file's `evaluation`, repeated. |
 | `max_fpr`, `p_anchor`, `p`, `slice` | The grid cell. |
 | `threshold` | The threshold chosen for this configuration and `max_fpr`. |
 | `near_tolerance` | How far numerical noise may move a score, in this configuration's score units; the near counts are judged with it. For Sentinel it is 10 times the noise floor of a log ratio ([decision-35]): exact for a top-k mean, approximate for skewness, which divides by a spread. |
 | `near_rule` | Which rule judged `n_near_positives` and `n_near_negatives`: `highest_score` (the highest score within `near_tolerance` of the threshold) or `clipped_cut_off:0.1` (Sentinel's clipped scores, cut-off 0.1). A rule with a parameter carries it after a colon, so two rules that judge differently never share a name. A detector with its own rule names it here, so rows joined across detectors say what their near counts mean ([decision-97]). |
-| `selection_n_flagged`, `selection_n_negatives` | Validation negatives flagged at the threshold, out of all validation negatives: the counts the threshold was chosen on. The same on every slice. |
+| `selection_n_flagged`, `selection_n_negatives` | Validation negatives flagged at the threshold, out of the threshold source's validation negatives: the counts the threshold was chosen on. The same on every slice. |
 | `validation_n_flagged`, `validation_n_negatives` | The same on the row's slice of validation. This rate can exceed `max_fpr`, because the threshold was not chosen on the slice. |
-| `tp`, `fp`, `fn`, `tn` | Test conversations at the threshold, on the row's slice. |
-| `precision`, `recall`, `f1` | From those counts. |
-| `speed`, `f_latency` | Latency-weighted F1 at `p` ([TASK-10]). `speed` is `null` when nothing was correctly flagged. |
+| `tp`, `fp`, `fn`, `tn` | Test conversations at the threshold, on the row's slice, as scored. |
+| `population` | The slice's whole-test-split `positives` and `negatives`. On a full row they equal `tp + fn` and `fp + tn`. |
+| `recall` | `tp / (tp + fn)`. |
+| `precision`, `f1` | Estimates for the population ([decision-115]). On a full row, from the counts. On a subset row, prevalence-corrected: each label is weighted by the inverse of its sampling fraction, scored over population, so `precision` is **not** `tp / (tp + fp)`. The raw value is `uncorrected_precision(row)`, and whatever shows it says it is uncorrected. |
+| `speed`, `f_latency` | Latency-weighted F1 at `p` ([TASK-10]): `f1` times `speed`, which uses true positives only and needs no correction. `speed` is `null` when nothing was correctly flagged. |
 | `n_near_positives`, `n_near_negatives` | The slice's test positives and negatives whose flag noise within `near_tolerance` could flip. By default, those whose highest score lies within `near_tolerance` of the threshold. Sentinel's clipped scores jump at `clip_cut_off`, so for them a conversation is near when a log ratio lies within `near_tolerance` of the cut-off, or when one is above it and its highest score is near the threshold; one whose log ratios are all below the cut-off scores 0 under any such noise and is never near ([decision-97]). That rule is conservative for skewness, which stays 0 under 10 messages. |
 
-Every rate comes with its numerator and denominator, so a reader can tell 2 of 4 from 200 of 400. Rows come
+Every rate within one label (recall, false-positive rates) comes with its numerator and denominator, so a
+reader can tell 2 of 4 from 200 of 400. Precision, F1 and latency-weighted F1 on a subset row are estimates,
+not counts; the row holds everything they are computed from.
+
+Reviews per 1,000 conversations are computed from a row, not stored: `first_reviews_per_thousand` and
+`second_reviews_per_thousand` in `grooming_eval.evaluation` estimate them for the population on any row.
+`grooming_eval.report`'s count-based helpers (`precision`, `first_reviews`, `second_reviews`,
+`reviews_per_thousand`) refuse a subset row. Rows come
 one configuration after another, and within each in grid order (`max_fpr`, then anchor, then slice); curves
 likewise (`max_fpr`, then slice). Never in conversation order.
 
@@ -100,8 +148,9 @@ the curve, so the last point can sit below the row's recall or false-positive ra
 
 ## Adding a detector
 
-A new detector writes its own sweep file with `GRID`, so its rows line up with Sentinel's cell by cell; a run
-on an evaluation subset names its own grid (decision-77, which lands with TASK-35). The results page reads early catches at
+A new detector writes its own sweep file with `GRID` and `FULL_SPLIT` for the full test split, or with
+`SUBSET_GRID`, `COMPARISON` and the run's `Sampling` for the evaluation subset, so its rows line up with
+Sentinel's of the same evaluation cell by cell. The results page reads early catches at
 `EARLY_ANCHOR` (message 15, [decision-53]), so a grid meant for that page keeps it among its anchors. It fills
 `configuration` with its own names, `settings` with its own settings and `leakage` with `null` if it has no
 index. A new grouping of conversations (for example [TASK-15]'s slang and standard English) is a new entry in
@@ -117,10 +166,16 @@ index. A new grouping of conversations (for example [TASK-15]'s slang and standa
 [decision-53]: <../backlog/decisions/decision-53 - Early-means-within-15-non-empty-messages-so-the-runs-latency-penalty-uses-p-ln3-14.md>
 [decision-54]: <../backlog/decisions/decision-54 - Evaluate-false-positive-rates-of-2.5-5-preferred-and-10-fixed-on-held-out-data-with-1-for-comparison-only.md>
 [decision-56]: <../backlog/decisions/decision-56 - Results-are-reported-on-the-full-splits-single-author-conversations-included-and-on-the-flagged-slice.md>
+[decision-72]: <../backlog/decisions/decision-72 - Train-test-separation-is-structural-the-validation-carve-out-takes-20-of-trains-author-groups-stratified-by-label-and-every-detectors-threshold-comes-from-it.md>
 [decision-75]: <../backlog/decisions/decision-75 - One-operating-threshold-per-detector-configuration-and-target-rate-chosen-on-all-validation-negatives-applies-to-the-full-split-and-the-flagged-slice-alike.md>
+[decision-77]: <../backlog/decisions/decision-77 - d1-and-Sentinel-are-compared-on-every-PAN-2012-test-positive-plus-7300-test-and-7300-validation-negatives-taken-in-a-salted-hash-order-with-prefixes-capped-at-50-messages.md>
+[decision-78]: <../backlog/decisions/decision-78 - Sentinel-and-d1-comparison-rows-take-both-thresholds-from-the-same-realized-validation-negatives-capped-at-50-messages-and-d1-is-reported-on-the-subset-only.md>
 [decision-81]: <../backlog/decisions/decision-81 - Leakage-counts-short-chats-only-as-exact-repeats-the-near-threshold-tolerance-is-set-per-configuration-the-sweeps-meta-is-typed-and-a-cache-is-read-only-under-its-expected-provenance.md>
 [decision-96]: <../backlog/decisions/decision-96 - TASK-11-encodes-on-the-fastest-device-the-machine-has-in-float32-and-records-which.md>
 [decision-97]: <../backlog/decisions/decision-97 - For-clipped-Sentinel-scores-a-flag-counts-as-near-the-threshold-when-a-log-ratio-sits-within-tolerance-of-the-clipping-cut-off-or-when-one-is-above-the-cut-off-and-the-highest-score-is-within-tolerance-of-the-threshold.md>
+[decision-106]: <../backlog/decisions/decision-106 - If-a-d1-run-slips-what-finished-is-reported-with-its-size-PAN-2012-may-run-until-its-target-but-no-later-than-noon-on-2026-12-14-and-CONDA-takes-the-rest-of-the-day.md>
+[decision-114]: <../backlog/decisions/decision-114 - Subset-rows-carry-their-evaluation-set-threshold-source-and-prefix-cap-one-combination-per-sweep-file-at-schema-3-with-the-cap-applied-by-sweep.md>
+[decision-115]: <../backlog/decisions/decision-115 - Subset-precision-F1-latency-weighted-F1-and-reviews-are-prevalence-corrected-with-f-scored-over-population-and-raw-subset-precision-appears-only-labelled-uncorrected.md>
 [TASK-10]: <../backlog/tasks/task-10 - Implement-latency-weighted-F1-and-early-detection-curves.md>
 [TASK-11]: <../backlog/tasks/task-11 - Run-Sentinel-on-PAN-2012.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
