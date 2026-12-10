@@ -135,6 +135,13 @@ def held_lock(out: Path) -> Iterator[None]:
             fcntl.flock(lock, fcntl.LOCK_UN)
 
 
+def poison(out: Path, ids) -> None:
+    """Overwrite each id's record file with bytes no reader can parse, keeping its name: a reader
+    that opens one fails loudly, whatever route it reads by, while file-name checks still see it."""
+    for cid in ids:
+        record_path(out, cid).write_bytes(b"not a record")
+
+
 class Opened:
     """The names of every gzip file opened while installed (``install`` with ``monkeypatch``)."""
 

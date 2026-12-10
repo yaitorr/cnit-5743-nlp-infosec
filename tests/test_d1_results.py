@@ -14,6 +14,7 @@ from d1_world import (
     Opened,
     held_lock,
     order_of,
+    poison,
     provenance,
     record,
     row,
@@ -39,6 +40,7 @@ from grooming_eval.d1_results import (
 )
 from grooming_eval.d1_run import (
     ATTEMPTS,
+    SCORING_KEYS,
     SUFFIX,
     Status,
     combine_records,
@@ -106,6 +108,11 @@ def gate_file(path, *, fingerprint=None, sample_check="reported") -> Path:
         path,
     )
     return path
+
+
+def as_json(provenance_):
+    """A provenance as a file holds it (tuples read back as lists), every scoring key."""
+    return json.loads(json.dumps({k: provenance_[k] for k in SCORING_KEYS}))
 
 
 def by_id(records):
@@ -177,7 +184,7 @@ def test_read_run_by_ids_opens_only_those_files_in_that_order(out, root, opened)
     with read_run(out, expect=expect, ids=["v2", "missing", "v1"]) as (found, records):
         assert by_id(records) == ["v2", "v1"]
     assert opened.ids() == {"v2", "v1"}
-    assert found["order_sha256"] == expect["order_sha256"]
+    assert found == as_json(expect)
 
 
 def test_read_run_by_no_ids_opens_nothing(out, root, opened):
@@ -203,7 +210,7 @@ def test_combine_records_writes_the_run_in_order_and_reads_back(out, root):
     with read_combined(cache, expect=expect) as (found, records):
         records = list(records)
     assert records == RECORDS  # realized order, every field, every status
-    assert found == {k: expect[k] for k in found}
+    assert found == as_json(expect)
 
 
 def test_combine_records_refuses_a_gap_a_wrong_order_and_a_public_path(out, root):
@@ -214,10 +221,10 @@ def test_combine_records_refuses_a_gap_a_wrong_order_and_a_public_path(out, root
     expect = saved(out, root)
     with pytest.raises(ValueError, match="order"):
         combine_records(out, cache, ORDER[:-1], expect=expect, root=root)
+    public = root / "results" / "combined.jsonl.gz"
     with pytest.raises(ValueError):
-        combine_records(
-            out, root / "results" / "combined.jsonl.gz", ORDER, expect=expect, root=root
-        )
+        combine_records(out, public, ORDER, expect=expect, root=root)
+    assert not cache.exists() and not public.exists()  # a refused combine leaves no file
 
 
 def test_read_combined_checks_kind_and_provenance(out, root):
@@ -238,6 +245,7 @@ def test_read_combined_checks_kind_and_provenance(out, root):
 
 def test_realized_order_reads_file_names_and_one_validation_header(out, root, opened):
     saved(out, root)
+    poison(out, TEST_IDS & {r.id for r in RECORDS})
     assert realized_order(out, ORDER) == ORDER[: len(RECORDS)]
     assert opened.ids() <= {"v1", "v2", "v3"} and len(opened.names) <= 1
 
@@ -267,6 +275,7 @@ def test_realized_order_needs_a_validation_record_for_the_hash(out, root):
 
 def test_validation_records_are_the_realized_validation_ones_in_order(out, root, opened):
     expect = saved(out, root)
+    poison(out, TEST_IDS & {r.id for r in RECORDS})  # any read of a test file now fails
     records = validation_records(out, ORDER, expect=expect)
     assert by_id(records) == ["v1", "v2", "v3"]
     assert records == [r for r in RECORDS if r.id in {"v1", "v2", "v3"}]
@@ -296,6 +305,13 @@ def test_a_validation_file_holding_a_test_record_is_refused(out, root):
         validation_records(out, ORDER, expect=expect)
 
 
+def test_a_validation_file_holding_another_groups_record_is_refused(out, root):
+    records = [*RECORDS[:5], record("v2", NEG), RECORDS[6]]
+    expect = write_run(out, records, ORDER, root=root)
+    with pytest.raises(ValueError, match="group"):
+        validation_records(out, ORDER, expect=expect)
+
+
 def test_validation_records_refuse_a_gap(out, root):
     expect = saved(out, root, records=[r for r in RECORDS if r.id != "n1"])
     with pytest.raises(ValueError):
@@ -311,13 +327,21 @@ def test_a_run_holding_its_lock_has_not_stopped_even_after_the_clock(out, root):
         assert not run_stopped(out, ORDER, expect=expect, now=clock(AFTER))
 
 
-def test_a_crashed_run_before_the_clock_has_not_stopped(out, root):
+def test_a_crashed_run_before_the_clock_has_not_stopped_and_reads_no_test_file(out, root):
     expect = saved(out, root)  # lock free, three ids not saved
+    poison(out, TEST_IDS & {r.id for r in RECORDS})  # not all saved: no status needs reading
     assert not run_stopped(out, ORDER, expect=expect, now=clock(BEFORE))
+
+
+def test_run_stopped_checks_the_order_first(out, root):
+    expect = saved(out, root)
+    with pytest.raises(ValueError, match="order"):
+        run_stopped(out, ORDER[:-1], expect=expect, now=clock(AFTER))
 
 
 def test_a_free_run_after_the_clock_has_stopped_whatever_is_saved(out, root):
     expect = saved(out, root)
+    poison(out, TEST_IDS & {r.id for r in RECORDS})  # after the clock no status needs reading
     assert run_stopped(out, ORDER, expect=expect, now=clock(AFTER))
     assert run_stopped(out, ORDER, expect=expect, now=clock(STOP_AT))
 
@@ -370,6 +394,12 @@ def test_reading_a_missing_or_foreign_gate_file_fails(root):
     path.write_text(json.dumps(data))
     with pytest.raises(ValueError, match="schema"):
         read_gate_file(path)
+    path = gate_file(root / "results" / "gate.json")
+    data = json.loads(path.read_text())
+    del data["attested_by"]
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="attested_by"):
+        read_gate_file(path)
 
 
 # --- open_gate ----------------------------------------------------------------------------------
@@ -377,6 +407,7 @@ def test_reading_a_missing_or_foreign_gate_file_fails(root):
 
 def test_the_gate_opens_when_every_condition_holds(out, root):
     expect = saved(out, root)
+    poison(out, TEST_IDS & {r.id for r in RECORDS})  # after the clock it reads no test file
     path = gate_file(root / "results" / "gate.json")
     gate = open_gate(out, ORDER, expect=expect, rule=MAIN, gate_file=path, now=clock(AFTER))
     assert gate == GatePass(
@@ -445,11 +476,30 @@ def gate(out, root):
     return expect, open_gate(out, ORDER, expect=expect, rule=MAIN, gate_file=path, now=clock(AFTER))
 
 
-def test_test_records_are_the_realized_test_ones_in_order(out, gate):
+def test_test_records_are_the_realized_test_ones_in_order(out, gate, opened):
     expect, opened_gate = gate
     records = d1_results.test_records(out, ORDER, expect=expect, gate=opened_gate)
     assert by_id(records) == ["p1", "n1", "p2", "n2"]
     assert records == [r for r in RECORDS if r.id in {"p1", "n1", "p2", "n2"}]
+    assert not opened.ids() & {"v1", "v2", "v3"}
+
+
+def test_the_gate_holds_for_another_spelling_of_its_folder(out, gate):
+    expect, opened_gate = gate
+    spelled = out.parent / "." / ".." / out.parent.name / out.name
+    assert len(d1_results.test_records(spelled, ORDER, expect=expect, gate=opened_gate)) == 4
+
+
+def test_test_records_check_the_order_gaps_and_splits(out, root):
+    path = gate_file(root / "results" / "gate.json")
+    records = [*RECORDS[:3], record("p2", POS, split=Split.VALIDATION), *RECORDS[4:]]
+    expect = write_run(out, records, ORDER, root=root)
+    gate = open_gate(out, ORDER, expect=expect, rule=MAIN, gate_file=path, now=clock(AFTER))
+    with pytest.raises(ValueError, match="split"):
+        d1_results.test_records(out, ORDER, expect=expect, gate=gate)
+    record_path(out, "n1").unlink()  # now a gap
+    with pytest.raises(ValueError):
+        d1_results.test_records(out, ORDER, expect=expect, gate=gate)
 
 
 def test_a_gate_for_another_folder_or_order_is_refused_before_any_file(out, root, gate, opened):
@@ -491,15 +541,28 @@ SRC = Path(d1_results.__file__).resolve().parent
 SCRIPTS = SRC.parents[1] / "scripts"
 
 
+NOTEBOOKS = SRC.parents[1] / "notebooks"
+
+
 def calls(path: Path, name: str) -> list[str]:
-    """The functions in ``path`` that call ``name`` (``<module>`` at top level)."""
+    """The functions in ``path`` that call ``name``, as a bare name or an attribute
+    (``d1_run.read_run``); ``<module>`` for a call outside any function."""
     tree = ast.parse(path.read_text(encoding="utf-8"))
     found = []
-    for node in ast.walk(tree):
-        if isinstance(node, ast.FunctionDef):
-            for inner in ast.walk(node):
-                if isinstance(inner, ast.Call) and getattr(inner.func, "id", None) == name:
-                    found.append(node.name)
+
+    def visit(node, where):
+        for child in ast.iter_child_nodes(node):
+            inner = (
+                child.name if isinstance(child, ast.FunctionDef | ast.AsyncFunctionDef) else where
+            )
+            if isinstance(child, ast.Call):
+                func = child.func
+                called = func.id if isinstance(func, ast.Name) else getattr(func, "attr", None)
+                if called == name:
+                    found.append(where)
+            visit(child, inner)
+
+    visit(tree, "<module>")
     return found
 
 
@@ -518,9 +581,10 @@ def calls(path: Path, name: str) -> list[str]:
             },
         ),
         ("combine_records", {("d1_results.py", "combine_pan2012")}),
+        ("retry_pending", {("d1_results.py", "run_stopped")}),
     ],
 )
 def test_only_the_gate_module_reads_or_combines_the_pan2012_run(name, allowed):
-    files = [*SRC.rglob("*.py"), *SCRIPTS.glob("*.py")]
+    files = [*SRC.rglob("*.py"), *SCRIPTS.glob("*.py"), *NOTEBOOKS.rglob("*.py")]
     callers = {(p.name, f) for p in files if p.name != "d1_run.py" for f in calls(p, name)}
     assert callers <= allowed

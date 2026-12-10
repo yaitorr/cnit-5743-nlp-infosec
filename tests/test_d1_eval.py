@@ -32,6 +32,7 @@ from grooming_eval.d1_run import Status
 from grooming_eval.data import Split
 from grooming_eval.data.eval_subset import Group
 from grooming_eval.evaluation import HIGHEST_SCORE, Configuration
+from grooming_eval.metrics.latency import threshold_at_fpr
 
 POS, NEG, VAL = Group.TEST_POSITIVES, Group.TEST_NEGATIVES, Group.VALIDATION_NEGATIVES
 CHECK_SCORE = {AgeCase.MEDIAN: (0.47 + 0.8) * 0.6, AgeCase.CERTAIN: 0.47 + 0.8}
@@ -39,6 +40,12 @@ CHECK_SCORE = {AgeCase.MEDIAN: (0.47 + 0.8) * 0.6, AgeCase.CERTAIN: 0.47 + 0.8}
 
 def negatives(n, prefix="v"):
     return [record(f"{prefix}{i}", VAL) for i in range(n)]
+
+
+def expected_thresholds(rule, negatives_):
+    """What the check must use: ``threshold_at_fpr`` on every prefix score, as the sweep does."""
+    scores = [prefix_scores(rule, r, QIDS) for r in negatives_ if r.status is Status.SCORED]
+    return {f: threshold_at_fpr(scores, f).threshold for f in CHECK_FPRS}
 
 
 def outcomes(check):
@@ -110,9 +117,9 @@ def test_first_flags_give_the_flag_and_the_first_suspicious_message():
         record("n1", NEG, status=Status.UNREADABLE),
     ]
     flags = first_flags(records, MAIN, QIDS, threshold=0.5)
-    assert [(f.id, f.first_flag, f.first_suspicious) for f in flags] == [
-        ("p1", 2, 3),
-        ("p2", None, None),
+    assert [(f.id, f.group, f.first_flag, f.first_suspicious) for f in flags] == [
+        ("p1", str(POS), 2, 3),
+        ("p2", str(POS), None, None),
     ]
     assert all(f.label for f in flags)
 
@@ -135,6 +142,7 @@ def test_on_quiet_negatives_every_explicit_signal_alerts_alone():
     assert dict(check.medians) == {q: (0.0 if q == "q01" else 0.1) for q in QIDS}
     plain = score(MAIN, row(), QIDS)
     assert dict(check.thresholds) == {f: math.nextafter(plain, math.inf) for f in CHECK_FPRS}
+    assert dict(check.thresholds) == expected_thresholds(MAIN, negatives(10))
     assert len(check.cells) == 3 * len(CHECK_FPRS) * 2
     for cell in check.cells:
         assert cell.score == pytest.approx(CHECK_SCORE[cell.age])
@@ -143,21 +151,27 @@ def test_on_quiet_negatives_every_explicit_signal_alerts_alone():
 
 
 def test_a_check_score_just_below_the_threshold_is_near_and_counts_as_a_miss():
+    # Every negative's last prefix has clear age evidence, so the median age is 1 and both age
+    # cases score 1.27: only a near miss, no plain miss, can trigger the revision here.
     tolerance = MAIN.near_tolerance()
-    high = 0.9 + tolerance / 2  # these two negatives score 1.27 + tolerance / 2 with p_age = 1
-    loud = [record(f"h{i}", VAL, [row(q06=high, q01=1.0)]) for i in range(2)]
-    check = alert_alone_check(MAIN, negatives(8) + loud, QIDS)
+    high = 0.9 + tolerance / 2  # a loud first prefix scores 1.27 + tolerance / 2
+    quiet = [record(f"v{i}", VAL, [row(q01=1.0)]) for i in range(8)]
+    loud = [record(f"h{i}", VAL, [row(q06=high, q01=1.0), row(q01=1.0)]) for i in range(2)]
+    check = alert_alone_check(MAIN, quiet + loud, QIDS)
     assert dict(check.medians)["q06"] == pytest.approx(0.1)
-    for (question, _, age), outcome in outcomes(check).items():
-        assert outcome is (Outcome.NEAR if age is AgeCase.CERTAIN else Outcome.MISS), question
+    assert dict(check.medians)["q01"] == 1.0
+    assert dict(check.thresholds) == expected_thresholds(MAIN, quiet + loud)
+    assert set(outcomes(check).values()) == {Outcome.NEAR}
     assert check.revision_needed
 
 
 def test_a_miss_at_one_percent_alone_does_not_trigger_the_revision():
     # 40 negatives: 1% allows none to be flagged, 2.5% allows one. One loud negative sets the 1%
     # threshold above every check score; at 2.5% and up the threshold sits on the quiet ones.
-    loud = record("loud", VAL, [row(q06=1.0, q09=1.0, q14=1.0, q01=1.0)])
+    # The loud prefix comes first: a threshold on last-prefix scores would miss it.
+    loud = record("loud", VAL, [row(q06=1.0, q09=1.0, q14=1.0, q01=1.0), row()])
     check = alert_alone_check(MAIN, negatives(39) + [loud], QIDS)
+    assert dict(check.thresholds) == expected_thresholds(MAIN, negatives(39) + [loud])
     for (_, max_fpr, _), outcome in outcomes(check).items():
         assert outcome is (Outcome.MISS if max_fpr == 0.01 else Outcome.PASS)
     assert not check.revision_needed
@@ -208,9 +222,13 @@ def test_the_check_needs_a_scored_negative():
 
 def test_the_check_writes_strict_json_with_the_rule_and_no_id():
     check = alert_alone_check(MAIN, negatives(10, prefix="conversation-"), QIDS)
-    text = json.dumps(check.to_json(), allow_nan=False)
+    data = check.to_json()
+    text = json.dumps(data, allow_nan=False)
     assert MAIN.fingerprint() in text and MAIN.name in text
     assert "conversation-" not in text
+    assert len(data["cells"]) == len(check.cells)
+    assert {c["outcome"] for c in data["cells"]} == {"pass"}
+    assert sorted(t["max_fpr"] for t in data["thresholds"]) == sorted(CHECK_FPRS)
     assert check.rule_fingerprint == MAIN.fingerprint()
     assert check.near_tolerance == MAIN.near_tolerance()
 
@@ -238,6 +256,11 @@ def test_age_share_counts_the_last_prefix_at_or_above_one_half_by_group():
     assert all(sum(s.deciles) == s.n_scored for s in shares.values())
 
 
+def test_age_share_lists_only_the_groups_present():
+    shares = age_share([record("v1", VAL, [row(q01=0.7)])], MAIN, QIDS)
+    assert [(s.group, s.n_yes, s.n_scored) for s in shares] == [(str(VAL), 1, 1)]
+
+
 # --- Sweep inputs (decisions 117 and 120) ---------------------------------------------------------
 
 
@@ -253,5 +276,6 @@ def test_one_sweep_input_per_rule_with_its_own_tolerance():
     for item, the_rule in zip(inputs, RULES, strict=True):
         assert item.near_tolerance == the_rule.near_tolerance()
         assert item.near is HIGHEST_SCORE
+        assert item.validation == scored_conversations(validation, the_rule, QIDS)
         assert [v.id for v in item.validation] == ["v1"]
         assert item.test == scored_conversations(test, the_rule, QIDS)
