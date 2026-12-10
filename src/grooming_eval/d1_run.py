@@ -240,10 +240,12 @@ def run(
     cap: int = PREFIX_CAP,
     now: Callable[[], datetime] = utc_now,
     log: Callable[[str], None] = print,
+    cleanup: Callable[[], None] = lambda: None,
     root: Path = REPO_ROOT,
 ) -> RunSummary:
-    """Score ``order`` in order, saving each conversation before the next, until it ends or
-    ``now() >= stop_at``; then retry failed conversations once while the clock allows.
+    """Retry failed conversations saved by earlier sessions, then score ``order`` in order,
+    saving each conversation before the next, until it ends or ``now() >= stop_at``; then retry
+    this session's failed conversations, all while the clock allows (decision-126).
 
     Before any model call it raises ``ValueError`` if: ``stop_at`` or ``now()`` is not
     timezone-aware; ``out_dir`` is not under ``root``'s private directories; two ids in ``order``
@@ -251,13 +253,18 @@ def run(
     saved records fail ``saved``; or they are not exactly the start of ``order`` (``realized``).
     It raises ``RuntimeError`` if another process holds ``out_dir``'s lock.
 
-    A conversation gets ``ATTEMPTS`` tries, then a failed record; ``CONSECUTIVE_FAILURES`` failed
-    conversations in a row stop the run, with no retry pass. Only conversations that reach the
+    A conversation gets ``ATTEMPTS`` tries, then a failed record, and one retry: at the start of
+    the next session or at the end of the order, whichever comes first, so in a fresh process
+    when a session ends before the order does. ``CONSECUTIVE_FAILURES`` failed conversations in a
+    row stop the run, with no retry pass at the end; retries never count in that streak. Only
+    conversations that reach the
     model count in that streak: a scored one resets it, an unreadable one neither adds to it nor
     resets it. The stop reason is ``CLOCK`` whenever the clock cut off planned work (conversations
     or the retry pass) and ``END_OF_ORDER`` only when the order and the retry pass both finished.
     ``log`` receives progress lines with counts, rates and an estimated finish, never a score, an
-    id or any text of a conversation (error messages included).
+    id or any text of a conversation (error messages included). ``cleanup`` runs after every
+    attempt, scored or failed (the PAN-2012 script frees MPS memory there); an error it raises
+    stops the run rather than failing a conversation.
     """
     if stop_at.tzinfo is None or now().tzinfo is None:
         raise ValueError("stop_at and now() must be timezone-aware")
@@ -283,6 +290,7 @@ def run(
             cap=cap,
             now=now,
             log=log,
+            cleanup=cleanup,
             root=root,
         )
         return session.run()
@@ -485,6 +493,7 @@ class _Session:
     cap: int
     now: Callable[[], datetime]
     log: Callable[[str], None]
+    cleanup: Callable[[], None]
     root: Path
     records: dict[str, D1Record] = field(init=False)  # every saved record, by id
     main: dict[Status, int] = field(init=False)  # main-pass records saved this session
@@ -504,9 +513,12 @@ class _Session:
             f"d1 run: {already} of {len(self.order)} conversations saved earlier, "
             f"{len(self.order) - already} to go; stops at {self.stop_at.isoformat()}"
         )
-        stop = self._main_pass(already)
-        if stop is None:
-            stop = self._retry_pass()
+        stop = (
+            self._retry_pass()  # failed in an earlier process: retry in this fresh one
+            or self._main_pass(already)
+            or self._retry_pass()
+            or StopReason.END_OF_ORDER
+        )
         summary = RunSummary(
             stop=stop,
             already_done=already,
@@ -537,8 +549,9 @@ class _Session:
                 self._progress()
         return None
 
-    def _retry_pass(self) -> StopReason:
-        """Each failed conversation not yet retried gets one more attempt (decision-111)."""
+    def _retry_pass(self) -> StopReason | None:
+        """Each failed conversation not yet retried gets one more attempt (decision-126).
+        ``CLOCK`` if the clock cut it off, else ``None``."""
         for group, conversation in self.order:
             record = self.records.get(conversation.id)
             if record is None or record.status is not Status.FAILED or _retried(record):
@@ -549,7 +562,7 @@ class _Session:
             record = retry or _empty(conversation, group, Status.FAILED)
             self._save(replace(record, attempts=ATTEMPTS + 1))
             self.retries[record.status] += 1
-        return StopReason.END_OF_ORDER
+        return None
 
     def _score_with_attempts(self, conversation: Conversation, group: str) -> D1Record:
         for attempt in range(1, ATTEMPTS + 1):
@@ -570,6 +583,8 @@ class _Session:
         except Exception as error:
             self.log(f"{what} failed ({type(error).__name__})")
             return None
+        finally:
+            self.cleanup()  # outside the except: its own error is not a failed attempt
 
     def _save(self, record: D1Record) -> None:
         write_records(

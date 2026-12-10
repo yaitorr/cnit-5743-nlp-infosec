@@ -4,15 +4,16 @@
 Both run in environment B, offline, with the pinned d1 snapshot fetched (``scripts/fetch_d1.py``):
 
     HF_HUB_OFFLINE=1 uv run --project envs/spike-b --locked python scripts/run_d1_pan2012.py smoke
-    HF_HUB_OFFLINE=1 caffeinate -dims \\
-        uv run --project envs/spike-b --locked python scripts/run_d1_pan2012.py run
+    caffeinate -dims scripts/supervise_d1_pan2012.sh
 
 * ``smoke``: the first ``SMOKE_SIZE`` validation negatives in their hash order, into a folder of
   their own, then aggregates of what was saved (decision-112). ``--stop-in MINUTES`` stops it
   early, so running it twice tests a resume. Never test conversations, so its scores may be read.
-* ``run``: TASK-35's whole order (decision-77) until it ends or ``STOP_AT`` (decision-106).
-  Refuses to start unless the checkout is clean, so the commit it records is the code that ran
-  (decision-112). Run it again after any stop: it resumes from what is saved.
+* ``run``: TASK-35's whole order (decision-77) until it ends or ``STOP_AT`` (decision-106), in
+  sessions of at most ``SESSION_HOURS`` (decision-126). Refuses to start unless the checkout is
+  clean, so the commit it records is the code that ran (decision-112). A session that ends on its
+  own window exits with ``SESSION_ENDED``, and the supervisor starts a fresh process, which
+  retries the failed conversations first and resumes from what is saved.
 
 The settings are fixed by decisions, not flags: MPS float16 (decision-20), batch size 1 and the
 50-message cap (decision-77), question-set version 4 (decision-107), whole prefixes with no window
@@ -24,6 +25,7 @@ id, a score of a test conversation or any text.
 from __future__ import annotations
 
 import argparse
+import gc
 import inspect
 import statistics
 import subprocess
@@ -37,7 +39,7 @@ import fetch_d1  # the sibling script: the pinned snapshot's path and its integr
 
 from grooming_eval import questions
 from grooming_eval.d1_results import STOP_AT  # decision-106
-from grooming_eval.d1_run import read_run, run, scoring_provenance
+from grooming_eval.d1_run import StopReason, read_run, run, scoring_provenance
 from grooming_eval.data import Conversation
 from grooming_eval.data.eval_subset import PREFIX_CAP, SUBSET_VERSION, Group, evaluation_order
 from grooming_eval.detectors.d1 import DEFAULT_MAX_STATE_TOKENS, D1Detector, transcript
@@ -51,6 +53,9 @@ SMOKE_OUT = REPO_ROOT / "results" / "private" / "d1_pan2012_smoke"
 SMOKE_SIZE = 20  # decision-112
 DEVICE, DTYPE = "mps", "float16"  # decision-20
 BATCH_SIZE = 1  # decision-77, point 6
+SESSION_HOURS = 2  # a fresh process at least this often: MPS memory grows (decision-126)
+SESSION_ENDED = 75  # exit code (EX_TEMPFAIL): this session's window ended, start a fresh one
+FAILURE_STREAK = 76  # exit code: 5 failures in a row; the supervisor tries one fresh process
 MS_PER_TOKEN_PER_QUESTION = 0.325  # TASK-35's fit on MPS float16, to compare the smoke run with
 PACKAGES = ("torch", "transformers", "numpy")
 
@@ -140,6 +145,28 @@ def load_model():
     return model
 
 
+def session_stop(now: datetime, hours: float = SESSION_HOURS) -> datetime:
+    """When this session stops: after ``hours``, or at the run's own stop if that comes first."""
+    return min(STOP_AT, now + timedelta(hours=hours))
+
+
+def exit_code(stop: StopReason, now: datetime) -> int:
+    """What the supervisor does next (decision-126): ``SESSION_ENDED`` when only this session's
+    window stopped the run (start a fresh process), ``FAILURE_STREAK`` after five failures in a
+    row (one fresh process, then stop), ``0`` when the run is over (its end or its clock)."""
+    if stop is StopReason.CONSECUTIVE_FAILURES:
+        return FAILURE_STREAK
+    return SESSION_ENDED if stop is StopReason.CLOCK and now < STOP_AT else 0
+
+
+def free_mps_memory() -> None:
+    """After every attempt: drop Python's references, then MPS's cached blocks (decision-126)."""
+    import torch
+
+    gc.collect()
+    torch.mps.empty_cache()
+
+
 def say(message: str) -> None:
     print(f"{datetime.now(UTC):%Y-%m-%d %H:%M}Z {message}", file=sys.stderr, flush=True)
 
@@ -196,7 +223,7 @@ def main(argv: list[str] | None = None) -> int:
     if smoke:
         order = smoke_order(order)
     out = SMOKE_OUT if smoke else OUT
-    stop_at = STOP_AT
+    stop_at = session_stop(datetime.now(UTC))
     if args.stop_in is not None:
         stop_at = min(stop_at, datetime.now(UTC) + timedelta(minutes=args.stop_in))
 
@@ -208,7 +235,15 @@ def main(argv: list[str] | None = None) -> int:
         purpose=args.step,
     )
     start = time.perf_counter()
-    summary = run(order, detector, out, provenance=provenance, stop_at=stop_at, log=say)
+    summary = run(
+        order,
+        detector,
+        out,
+        provenance=provenance,
+        stop_at=stop_at,
+        log=say,
+        cleanup=free_mps_memory,
+    )
     seconds = time.perf_counter() - start
     say(f"{summary}")
     if smoke:
@@ -216,7 +251,8 @@ def main(argv: list[str] | None = None) -> int:
         say(
             "smoke run aggregates:\n" + smoke_report(out, expect, seconds, list(detector.questions))
         )
-    return 0
+        return 0
+    return exit_code(summary.stop, datetime.now(UTC))
 
 
 if __name__ == "__main__":

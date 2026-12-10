@@ -1,11 +1,12 @@
 ---
-updated_date: '2026-12-09T20:51:56Z'
+superseded_by: decision-126
+updated_date: '2026-12-10T11:44:31Z'
 id: decision-111
 title: >-
   A conversation d1 fails on three times is recorded as failed and the run
   continues; failed conversations are retried once when the order is done
 date: '2026-12-09T20:39:05Z'
-status: accepted
+status: superseded
 ---
 ## Context
 
