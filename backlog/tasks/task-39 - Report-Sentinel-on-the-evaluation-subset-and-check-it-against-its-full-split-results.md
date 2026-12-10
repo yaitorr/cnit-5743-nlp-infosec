@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-09T18:51:50Z'
-updated_date: '2026-12-10T04:00:54Z'
+updated_date: '2026-12-10T10:49:31Z'
 due_date: '2026-12-14'
 labels:
   - experiment
@@ -27,6 +27,9 @@ documentation:
   - >-
     backlog/decisions/decision-116 -
     Step-1-of-the-Sentinel-full-versus-subset-check-keeps-the-conversations-d1-could-not-read-or-failed-on-steps-2-and-3-leave-them-out.md
+  - >-
+    backlog/decisions/decision-122 -
+    A-subset-file-hashes-each-groups-realized-ids-and-the-two-detectors-sweeps-share-one-private-list-of-left-out-conversations.md
 priority: high
 ordinal: 35000
 ---

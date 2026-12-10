@@ -134,17 +134,19 @@ def test_a_population_below_zero_is_refused(counts):
 )
 def test_group_counts_that_cannot_happen_are_refused(counts):
     with pytest.raises(ValueError):
-        GroupCounts(**counts, scored_ids_sha256=HASH)
+        GroupCounts(**counts, realized_ids_sha256=HASH)
 
 
 @pytest.mark.parametrize("digest", ["0" * 63, "0" * 65, "g" * 64, "A" * 64, ""])
 def test_a_hash_that_is_not_64_lowercase_hex_digits_is_refused(digest):
     with pytest.raises(ValueError):
-        GroupCounts(population=1, realized=1, unreadable=0, failed=0, scored_ids_sha256=digest)
+        GroupCounts(population=1, realized=1, unreadable=0, failed=0, realized_ids_sha256=digest)
 
 
 def test_scored_is_realized_less_what_was_left_out():
-    counts = GroupCounts(population=10, realized=7, unreadable=2, failed=1, scored_ids_sha256=HASH)
+    counts = GroupCounts(
+        population=10, realized=7, unreadable=2, failed=1, realized_ids_sha256=HASH
+    )
     assert counts.scored == 4
 
 
@@ -157,7 +159,7 @@ def hand_parts(*, full=(60, 4), flagged=(20, 2), realized=(4, 7, 11)):
     sizes = dict(zip(Group, (4, 60, 20), strict=True))
     groups = {
         g: GroupCounts(
-            population=sizes[g], realized=n, unreadable=0, failed=0, scored_ids_sha256=HASH
+            population=sizes[g], realized=n, unreadable=0, failed=0, realized_ids_sha256=HASH
         )
         for g, n in zip(Group, realized, strict=True)
     }
@@ -221,7 +223,7 @@ def floor_sampling(test_negatives, validation_negatives, *, left_out=0):
             realized=realized,
             unreadable=unreadable,
             failed=0,
-            scored_ids_sha256=HASH,
+            realized_ids_sha256=HASH,
         )
 
     return Sampling(
@@ -272,16 +274,20 @@ def test_subset_sampling_counts_and_hashes_each_group():
     assert (negatives.population, negatives.realized, negatives.unreadable) == (60, 7, 1)
     assert negatives.scored == 6
     assert (validation.population, validation.realized, validation.scored) == (20, 11, 11)
-    assert positives.scored_ids_sha256 == ids_sha256(r.id for r in POSITIVES)
-    assert negatives.scored_ids_sha256 == ids_sha256(r.id for r in NEGATIVES)  # n6 left out
-    assert validation.scored_ids_sha256 == ids_sha256(r.id for r in REALIZED_VALIDATION)
+    assert positives.realized_ids_sha256 == ids_sha256(r.id for r in POSITIVES)
+    # n6 is left out of the rows but in the hash: the hash says nothing about who failed.
+    assert negatives.realized_ids_sha256 == ids_sha256(r.id for r in [*NEGATIVES, UNREADABLE])
+    assert validation.realized_ids_sha256 == ids_sha256(r.id for r in REALIZED_VALIDATION)
+    assert sampling.left_out[Group.TEST_NEGATIVES] == {"n6"}
+    assert sampling.left_out[Group.TEST_POSITIVES] == frozenset()
 
 
 def test_failed_conversations_are_left_out_like_unreadable_ones():
     sampling = subset_sampling(counts_file(), REALIZED, unreadable=set(), failed={"p3", "v0"})
     positives = sampling.groups[Group.TEST_POSITIVES]
     assert (positives.failed, positives.scored) == (1, 3)
-    assert positives.scored_ids_sha256 == ids_sha256(["p0", "p1", "p2"])
+    assert positives.realized_ids_sha256 == ids_sha256(r.id for r in POSITIVES)
+    assert sampling.left_out[Group.TEST_POSITIVES] == {"p3"}
     assert sampling.groups[Group.VALIDATION_NEGATIVES].failed == 1
 
 
@@ -289,7 +295,10 @@ def test_keeping_everything_hashes_every_realized_id():
     """Step 1 of the check passes no exclusions (decision-116)."""
     negatives = check_sampling().groups[Group.TEST_NEGATIVES]
     assert (negatives.unreadable, negatives.scored) == (0, 7)
-    assert negatives.scored_ids_sha256 == ids_sha256(r.id for r in [*NEGATIVES, UNREADABLE])
+    assert (
+        negatives.realized_ids_sha256
+        == comparison_sampling().groups[Group.TEST_NEGATIVES].realized_ids_sha256
+    )  # one sample, whatever each run leaves out
 
 
 @pytest.mark.parametrize("left_out", ["unreadable", "failed"])
@@ -778,6 +787,43 @@ def test_values_given_as_their_strings_become_the_enum_members():
         subset_sampling(counts_file(), as_strings, unreadable={"n6"}, failed=set())
         == comparison_sampling()
     )
+
+
+def test_the_committed_hash_does_not_tell_who_was_left_out():
+    """decision-122: two runs over one realized sample that leave out different conversations
+    write the same hash, so no committed file reveals which conversation d1 failed on."""
+    n6_out = subset_sampling(counts_file(), REALIZED, unreadable={"n6"}, failed=set())
+    n5_out = subset_sampling(counts_file(), REALIZED, unreadable={"n5"}, failed=set())
+    assert n6_out == n5_out  # left_out takes no part in comparing samplings
+    assert n6_out.left_out != n5_out.left_out
+
+
+def test_a_sampling_read_from_a_file_cannot_be_swept(tmp_path):
+    """Its left-out ids were never written, so the records cannot be checked against it."""
+    path = tmp_path / "subset.json"
+    write_sweep(subset_file(), path)
+    read_back = read_sweep(path).sampling
+    assert read_back.left_out is None
+    with pytest.raises(ValueError, match="subset_sampling"):
+        run(COMPARISON, REALIZED_VALIDATION, TEST, read_back)
+
+
+def test_left_out_ids_must_number_the_counts():
+    populations, groups = hand_parts()
+    left_out = {g: frozenset() for g in Group} | {Group.TEST_NEGATIVES: frozenset({"n6"})}
+    with pytest.raises(ValueError, match="test-negatives"):
+        Sampling(populations=populations, groups=groups, left_out=left_out)
+
+
+def test_records_are_checked_with_the_run_s_own_left_out_ids():
+    """A run that left out n5 instead of n6 sweeps n6 and not n5; a record for n5, which it
+    left out, is refused."""
+    sampling = subset_sampling(counts_file(), REALIZED, unreadable={"n5"}, failed=set())
+    n5_out = [*POSITIVES, *NEGATIVES[:-1], UNREADABLE]
+    rows, _ = run(COMPARISON, REALIZED_VALIDATION, n5_out, sampling)
+    assert at(rows, 0.2).fp == 3  # n0, n2 and n6 (0.99) flagged
+    with pytest.raises(ValueError, match="test-negatives"):
+        run(COMPARISON, REALIZED_VALIDATION, [*POSITIVES, *NEGATIVES], sampling)
 
 
 def test_a_cap_that_is_not_an_int_is_refused():

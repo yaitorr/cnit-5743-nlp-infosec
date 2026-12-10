@@ -264,7 +264,7 @@ def test_realized_rejects_an_id_outside_the_order():
         realized(ORDER, {"a1", "z9"})
 
 
-# --- One token for a group's scored ids (decision-114) -------------------------------------------
+# --- One token for a group's realized ids (decisions 114 and 122) --------------------------------
 
 
 def test_ids_sha256_is_pinned_so_every_detector_computes_the_same_token():

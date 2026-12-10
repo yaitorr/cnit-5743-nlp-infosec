@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-10T03:27:33Z'
+updated_date: '2026-12-10T10:49:30Z'
 id: decision-114
 title: >-
   Subset rows carry their evaluation set, threshold source and prefix cap, one
@@ -33,6 +33,7 @@ Items 1, 3, 4 and 5 were refined on 2026-12-10 after the contract's architectura
 - TASK-13 Track B writes d1's file with SUBSET_GRID, the same sampling description and ids_sha256.
 - A reader joining files filters on the three labels as well as the cell.
 - The anchor at 90 lies past the 50-message cap; it is kept so subset and full rows line up cell by cell.
+- Item 5's hash of the scored ids was replaced on 2026-12-10, before merge, by decision-122: the file hashes the realized ids, and the left-out ids stay private.
 <!-- SECTION:CONSEQUENCES:END -->
 
 ## Alternatives

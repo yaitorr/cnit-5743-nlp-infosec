@@ -305,16 +305,19 @@ class GroupCounts:
 
     ``realized`` is how far the run got in the group's order (``realized()``); ``unreadable``
     and ``failed`` are those of them the d1 run could not score (TASK-13), left out of every row,
-    so ``scored`` is what the rows count. ``scored_ids_sha256`` is ``ids_sha256`` over the scored
-    ids. Raises ``ValueError`` unless ``0 <= unreadable``, ``0 <= failed``,
-    ``unreadable + failed <= realized <= population``, and the hash is 64 lowercase hex digits.
+    so ``scored`` is what the rows count. ``realized_ids_sha256`` is ``ids_sha256`` over the
+    realized ids, left-out ones included: anyone holding the data can rebuild them from the public
+    order and ``realized``, so the hash reveals nothing more, whereas one over the scored ids
+    would reveal which few were left out (decision-122). Raises ``ValueError`` unless
+    ``0 <= unreadable``, ``0 <= failed``, ``unreadable + failed <= realized <= population``, and
+    the hash is 64 lowercase hex digits.
     """
 
     population: int
     realized: int
     unreadable: int
     failed: int
-    scored_ids_sha256: str
+    realized_ids_sha256: str
 
     def __post_init__(self) -> None:
         if not (
@@ -323,8 +326,8 @@ class GroupCounts:
             and self.unreadable + self.failed <= self.realized <= self.population
         ):
             raise ValueError(f"group counts that cannot happen: {self}")
-        if not SHA256_HEX.fullmatch(self.scored_ids_sha256):
-            raise ValueError("scored_ids_sha256 must be 64 lowercase hex digits")
+        if not SHA256_HEX.fullmatch(self.realized_ids_sha256):
+            raise ValueError("realized_ids_sha256 must be 64 lowercase hex digits")
 
     @property
     def scored(self) -> int:
@@ -342,10 +345,17 @@ class Sampling:
     twice, so it must agree); and unless no slice's population exceeds the full slice's, for
     either label. It holds copies of what it is given, read-only (``MappingProxyType``), so
     changing the caller's dicts afterwards changes nothing. Not hashable: it holds mappings.
+
+    ``left_out`` holds each group's unreadable and failed ids, in memory only (decision-122):
+    ``sweep`` needs them to check its records against ``realized_ids_sha256``. They are never
+    written and take no part in comparing samplings, so a sampling read back from a file has none
+    (``None``) and cannot be swept. When given, each group's must number its ``unreadable +
+    failed``.
     """
 
     populations: Mapping[Slice, Population]
     groups: Mapping[Group, GroupCounts]
+    left_out: Mapping[Group, frozenset[str]] | None = field(default=None, compare=False, repr=False)
 
     def __post_init__(self) -> None:
         # Copies with enum keys, so the checks below stay true whatever the caller does with its
@@ -366,6 +376,18 @@ class Sampling:
         for slice_, population in self.populations.items():
             if population.negatives > full.negatives or population.positives > full.positives:
                 raise ValueError(f"the {slice_} slice's population exceeds the full slice's")
+        if self.left_out is not None:
+            left_out = {Group(g): frozenset(ids) for g, ids in self.left_out.items()}
+            object.__setattr__(self, "left_out", MappingProxyType(left_out))
+            if left_out.keys() != set(Group):
+                raise ValueError("left_out needs every group's ids, empty where none")
+            for group, ids in left_out.items():
+                counts = self.groups[group]
+                if len(ids) != counts.unreadable + counts.failed:
+                    raise ValueError(
+                        f"{group}: {len(ids)} left-out ids for the counts' "
+                        f"{counts.unreadable + counts.failed}"
+                    )
 
     @property
     def below_floor(self) -> bool:
@@ -433,12 +455,11 @@ def _subset_sampling(
             realized=len(ids[g]),
             unreadable=sum(cid in unreadable for cid in ids[g]),
             failed=sum(cid in failed for cid in ids[g]),
-            scored_ids_sha256=ids_sha256(
-                cid for cid in ids[g] if cid not in unreadable and cid not in failed
-            ),
+            realized_ids_sha256=ids_sha256(ids[g]),
         )
         for g in Group
     }
+    left_out = {g: frozenset(c for c in ids[g] if c in unreadable or c in failed) for g in Group}
     populations = {
         s: Population(
             negatives=population(Group.TEST_NEGATIVES, s),
@@ -446,7 +467,7 @@ def _subset_sampling(
         )
         for s in Slice
     }
-    return Sampling(populations=populations, groups=groups)
+    return Sampling(populations=populations, groups=groups, left_out=left_out)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -537,10 +558,12 @@ def sweep(
     With it, each row's ``population`` is the slice's, and its precision, F1 and latency-weighted
     F1 are population estimates (decision-115). ``sweep`` checks the records are the sample the
     counts describe, by identity, not size: ``ids_sha256`` of the test positives and test
-    negatives must equal their groups' ``scored_ids_sha256``, and of the validation negatives
-    too under ``SUBSET_VALIDATION``; under ``VALIDATION`` the validation negatives must number
-    the group's ``population`` (the whole carve-out). Any mismatch raises ``ValueError`` naming
-    the group (an id given twice, naming the id). ``sweep`` checks identity only; whether the
+    negatives, each with their group's ``left_out`` ids, must equal its ``realized_ids_sha256``,
+    and of the validation negatives too under ``SUBSET_VALIDATION``; a record that is also left
+    out is refused, and so is a sampling with no ``left_out`` (one read from a file); under
+    ``VALIDATION`` the validation negatives must number the group's ``population`` (the whole
+    carve-out). Any mismatch raises ``ValueError`` naming the group (an id given twice, naming
+    the id). ``sweep`` checks identity only; whether the
     rows' counts agree with the sampling's realized and left-out counts is ``SweepFile``'s rule,
     checked when the file is built.
 
@@ -687,7 +710,12 @@ def _check_identity(
     test: Sequence[ScoredConversation],
 ) -> None:
     """Raise ``ValueError``, naming the group, unless the records are the sample ``sampling``
-    describes: the same ids, not merely as many (decision-114)."""
+    describes: the same ids, not merely as many (decisions 114 and 122)."""
+    if sampling.left_out is None:
+        raise ValueError(
+            "a sampling read from a file has no left-out ids to check records against; "
+            "build it with subset_sampling"
+        )
     validation_negatives = [r.id for r in only(Split.VALIDATION, validation) if not r.label]
     by_hash = {
         Group.TEST_POSITIVES: [r.id for r in test if r.label],
@@ -696,7 +724,10 @@ def _check_identity(
     if evaluation.threshold_source is ThresholdSource.SUBSET_VALIDATION:
         by_hash[Group.VALIDATION_NEGATIVES] = validation_negatives
     for group, ids in by_hash.items():
-        if ids_sha256(ids) != sampling.groups[group].scored_ids_sha256:
+        left_out = sampling.left_out[group]
+        if not left_out.isdisjoint(ids):
+            raise ValueError(f"{group}: records for conversations the sampling leaves out")
+        if ids_sha256([*ids, *left_out]) != sampling.groups[group].realized_ids_sha256:
             raise ValueError(f"{group}: the records are not the sample's scored conversations")
     if evaluation.threshold_source is ThresholdSource.VALIDATION:
         carve_out = sampling.groups[Group.VALIDATION_NEGATIVES].population

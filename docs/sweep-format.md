@@ -86,7 +86,7 @@ What the prevalence correction and the below-floor label need, as counts ([decis
 | Key | Meaning |
 |---|---|
 | `populations` | For each slice, the whole test split's `negatives` and `positives`, from `results/pan2012_eval_subset_counts.json`. The full slice's must equal the test groups' `population`. |
-| `groups` | For each group of [decision-77] (`test-positives`, `test-negatives`, `validation-negatives`): `population`, `realized` (how far the run got in its order), `unreadable` and `failed` (left out of every row), and `scored_ids_sha256`, a SHA-256 over the scored ids (`eval_subset.ids_sha256`). Two detectors' files share their conversations exactly when these hashes match; no id can be read back from one. |
+| `groups` | For each group of [decision-77] (`test-positives`, `test-negatives`, `validation-negatives`): `population`, `realized` (how far the run got in its order), `unreadable` and `failed` (left out of every row), and `realized_ids_sha256`, a SHA-256 over the realized ids, left-out ones included (`eval_subset.ids_sha256`). Two detectors' files cover the same realized sample exactly when these hashes match. The hash says nothing about which conversations were left out ([decision-122]): both detectors' sweeps take those ids from the same private d1 run record, and `Sampling.left_out` holds them in memory only, so a sampling read back from a file cannot be swept. |
 
 Every detector's run builds this with `evaluation.subset_sampling`, from the counts file, `realized()`'s
 output and the ids the d1 run recorded as unreadable or failed, so two files describe one sample the same way.
@@ -183,6 +183,7 @@ index. A new grouping of conversations (for example [TASK-15]'s slang and standa
 [decision-106]: <../backlog/decisions/decision-106 - If-a-d1-run-slips-what-finished-is-reported-with-its-size-PAN-2012-may-run-until-its-target-but-no-later-than-noon-on-2026-12-14-and-CONDA-takes-the-rest-of-the-day.md>
 [decision-114]: <../backlog/decisions/decision-114 - Subset-rows-carry-their-evaluation-set-threshold-source-and-prefix-cap-one-combination-per-sweep-file-at-schema-3-with-the-cap-applied-by-sweep.md>
 [decision-115]: <../backlog/decisions/decision-115 - Subset-precision-F1-latency-weighted-F1-and-reviews-are-prevalence-corrected-with-f-scored-over-population-and-raw-subset-precision-appears-only-labelled-uncorrected.md>
+[decision-122]: <../backlog/decisions/decision-122 - A-subset-file-hashes-each-groups-realized-ids-and-the-two-detectors-sweeps-share-one-private-list-of-left-out-conversations.md>
 [TASK-10]: <../backlog/tasks/task-10 - Implement-latency-weighted-F1-and-early-detection-curves.md>
 [TASK-11]: <../backlog/tasks/task-11 - Run-Sentinel-on-PAN-2012.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
