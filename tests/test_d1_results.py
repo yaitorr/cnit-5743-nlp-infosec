@@ -204,8 +204,9 @@ def test_read_run_by_ids_opens_only_those_files_in_that_order(out, root, opened)
 
 def test_read_run_by_no_ids_opens_nothing(out, root, opened):
     expect = saved(out, root)
-    with read_run(out, expect=expect, ids=[]) as (_, records):
+    with read_run(out, expect=expect, ids=[]) as (found, records):
         assert list(records) == []
+    assert found == as_json(expect)
     assert opened.names == []
 
 
@@ -518,6 +519,22 @@ def test_the_gate_names_every_unmet_condition_and_no_id(out, root):
     assert not any(cid in message for _, cid in ORDER)
 
 
+def test_an_unreadable_gate_file_closes_the_gate(out, root):
+    expect = saved(out, root)
+    path = gate_file(root / "results" / "gate.json")
+    path.write_text(json.dumps(json.loads(path.read_text()) | {"schema": 99}))
+    with pytest.raises(GateClosed, match="unreadable"):
+        open_gate(
+            out,
+            ORDER,
+            expect=expect,
+            rule=MAIN,
+            gate_file=path,
+            check_sample=check_of(path),
+            now=clock(AFTER),
+        )
+
+
 def test_the_gate_refuses_another_rules_fingerprint(out, root):
     expect = saved(out, root)
     path = gate_file(root / "results" / "gate.json", fingerprint=NO_BOOSTER.fingerprint())
@@ -742,6 +759,7 @@ def calls(path: Path, name: str) -> list[str]:
         ),
         ("combine_records", {("d1_results.py", "combine_pan2012")}),
         ("retry_pending", {("d1_results.py", "run_stopped")}),
+        ("saved", set()),  # it decodes every record, test ones included; only run() may use it
     ],
 )
 def test_only_the_gate_module_reads_or_combines_the_pan2012_run(name, allowed):

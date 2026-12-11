@@ -8,8 +8,8 @@ by question id, the two overlapping pairs that count once, the age question and 
 
 Each question is one term, except a pair, which is one term at the larger of its two answers.
 ``MAIN`` is the reported rule; ``Q02_PROMOTED``, ``NO_BOOSTER`` and ``Q08_RAISED`` are the three
-ablations (decision-66, decision-83), each ``dataclasses.replace(MAIN, ...)`` with one value
-changed. Each gets its own thresholds; none changes ``MAIN``.
+ablations (decision-66, decision-83), each a copy of ``MAIN`` with one value changed
+(``with_weight``, or ``replace`` for ``c``). Each gets its own thresholds; none changes ``MAIN``.
 
 The freeze (decision-117): a rule's ``fingerprint`` is a SHA-256 of its canonical form and of
 ``FORMULA_VERSION``, recorded in every output. A test pins ``MAIN``'s fingerprint, ``ANSWER_NOISE``,
@@ -211,13 +211,9 @@ MAIN: Final = AlertRule(
 q03/q11 and q05/q10); q08, q12 at 0.1; q02, q13 at 0; q01 the booster; c = 0.6."""
 
 # The ablations: MAIN with one value changed each (decision-66, decision-83, decision-117).
-Q02_PROMOTED: Final = replace(
-    MAIN, name="q02-promoted", weights=tuple((q, 0.3 if q == "q02" else w) for q, w in MAIN.weights)
-)
+Q02_PROMOTED: Final = MAIN.with_weight("q02-promoted", "q02", 0.3)
 NO_BOOSTER: Final = replace(MAIN, name="no-booster", c=1.0)
-Q08_RAISED: Final = replace(
-    MAIN, name="q08-raised", weights=tuple((q, 0.3 if q == "q08" else w) for q, w in MAIN.weights)
-)
+Q08_RAISED: Final = MAIN.with_weight("q08-raised", "q08", 0.3)
 RULES: Final = (MAIN, Q02_PROMOTED, NO_BOOSTER, Q08_RAISED)
 """MAIN first, then the ablations: one sweep configuration each."""
 

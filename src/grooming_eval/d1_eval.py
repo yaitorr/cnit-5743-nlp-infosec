@@ -17,6 +17,7 @@ Everything else returned is counts, rates, medians or thresholds. Nothing here r
 """
 
 import statistics
+from bisect import bisect_right
 from collections import Counter
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import asdict, dataclass, field
@@ -36,6 +37,8 @@ CHECK_P: Final = 0.9  # the explicit answer the check sets (docs/alert-rule.md)
 CHECK_FPRS: Final = (0.01, 0.025, 0.05, 0.10)  # decision-54
 TRIGGER_FPRS: Final = (0.025, 0.05, 0.10)  # a miss at these triggers the revision (decision-119)
 HIGH: Final = 0.9  # the explicit-answer level whose share on negatives is reported (decision-119)
+DECILE_EDGES: Final = tuple(i / 10 for i in range(1, 10))
+"""age_share's bin edges, compared directly: int(p * 10) would put 0.8999999999999999 at 0.9."""
 
 
 def explicit_questions() -> tuple[str, ...]:
@@ -281,15 +284,17 @@ class AgeShare:
 def age_share(
     records: Iterable[D1Record], rule: AlertRule, question_ids: Sequence[str]
 ) -> tuple[AgeShare, ...]:
-    """One ``AgeShare`` per group present, over scored records only, for ``rule.age``."""
+    """One ``AgeShare`` per group present, counting scored records only (a group whose records are
+    all unreadable or failed shows ``n_scored`` 0), for ``rule.age``."""
     column = list(question_ids).index(rule.age)
     last: dict[str, list[float]] = {}  # group -> last-prefix P(yes), groups in order of first sight
     for r in records:
+        values = last.setdefault(r.group, [])  # a group with nothing scored still shows, at 0
         if r.status is Status.SCORED:
-            last.setdefault(r.group, []).append(r.p_yes[-1][column])
+            values.append(r.p_yes[-1][column])
     shares = []
     for group, values in last.items():
-        deciles = Counter(min(int(p * 10), 9) for p in values)  # 1.0 goes in the last bin
+        deciles = Counter(min(bisect_right(DECILE_EDGES, p), 9) for p in values)  # 1.0: last bin
         shares.append(
             AgeShare(
                 group=group,

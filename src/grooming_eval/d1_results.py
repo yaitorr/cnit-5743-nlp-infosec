@@ -30,7 +30,7 @@ Orders are ``(group, id)`` pairs, as ``evaluation_order`` gives them, and must h
 
 import hashlib
 import json
-from collections.abc import Callable, Mapping, Sequence, Set
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, fields
 from datetime import date, datetime
 from pathlib import Path
@@ -136,7 +136,7 @@ def run_stopped(
         return False
     if now() >= STOP_AT:
         return True
-    if not {cid for _, cid in order} <= _saved_ids(out_dir):
+    if not {cid for _, cid in order} <= d1_run.saved_ids(out_dir):
         return False  # not all saved: no file needs opening to know the run has not stopped
     return not d1_run.retry_pending(out_dir, expect=expect)
 
@@ -166,6 +166,9 @@ def open_gate(
     except FileNotFoundError:
         gate = None
         unmet.append(f"no gate file at {gate_file.name}")
+    except (ValueError, TypeError) as unreadable:  # TypeError: a field of the wrong JSON type
+        gate = None
+        unmet.append(f"the gate file {gate_file.name} is unreadable: {unreadable}")
     if gate is not None:
         if gate.rule_fingerprint != rule.fingerprint():
             unmet.append(f"the gate file's rule fingerprint is not {rule.name}'s")
@@ -195,7 +198,9 @@ def recorded_provenance(out_dir: Path, order: Sequence[tuple[Group, str]]) -> Ma
     opening validation files before the gate), so a reader that has no ``D1Detector`` (TASK-39's
     Sentinel steps) can pass the run's own provenance as ``expect``. ``order`` says which ids are
     validation: file names alone do not, and opening a test file before the gate is not allowed.
-    It must hash to the recorded ``order_sha256``. Raises ``ValueError`` if it does not, or if
+    It must hash to the recorded ``order_sha256``, which is checked after the header is read: an
+    order forged to name a test id first would open that file's header (provenance only, no
+    record), never a record. Raises ``ValueError`` if it does not, or if
     there is no validation record yet.
 
     What it does not protect: an ``expect`` read from the run checks only that the run's files
@@ -203,7 +208,7 @@ def recorded_provenance(out_dir: Path, order: Sequence[tuple[Group, str]]) -> Ma
     ``expect`` from the detector and question set (``d1_run.scoring_provenance``). The order is
     still checked, because the caller rebuilds it from TASK-35's data, not from the run."""
     _check_groups(order)
-    saved = _saved_ids(out_dir)
+    saved = d1_run.saved_ids(out_dir)
     first = next((cid for g, cid in order if Group(g) in VALIDATION_GROUPS and cid in saved), None)
     if first is None:
         raise ValueError("no validation record is saved yet to read the run's provenance from")
@@ -222,14 +227,14 @@ def realized_order(
     (decision-128; TASK-39's step 1 keeps every realized conversation, decision-116).
 
     Checks ``order`` against ``expect["order_sha256"]`` and its groups, as every reader here does,
-    then lists the ids that have a complete file (``d1_run._record_files``'s rule: names ending in
+    then lists the ids that have a complete file (``d1_run.saved_ids``: names ending in
     ``.jsonl.gz`` and not starting with a dot, so the lock and ``.partial`` files are skipped) and
     returns ``realized(order, ids)``. Every status is a file, so names give the realized order
     but never a status: a failed record may later be replaced by its retry. Raises ``ValueError``
     where those checks fail.
     """
     _check_order(order, expect)
-    return realized(order, _saved_ids(out_dir))
+    return realized(order, d1_run.saved_ids(out_dir))
 
 
 def left_out_ids(
@@ -317,11 +322,6 @@ def _check_gate(gate: GatePass, out_dir: Path, order: Sequence[tuple[Group, str]
         raise GateClosed("this gate was opened for another run folder or order")
 
 
-def _saved_ids(out_dir: Path) -> Set[str]:
-    """The ids with a complete record file, from names alone: no file is opened."""
-    return {p.name.removesuffix(d1_run.SUFFIX) for p in d1_run._record_files(out_dir)}
-
-
 def _read_realized(
     out_dir: Path,
     order: Sequence[tuple[Group, str]],
@@ -332,7 +332,7 @@ def _read_realized(
     """The realized records of ``groups``, in order, opening only their files. The one place this
     module reads the run's records (a test checks no other module does)."""
     _check_order(order, expect)
-    finished = realized(order, _saved_ids(out_dir))
+    finished = realized(order, d1_run.saved_ids(out_dir))
     ids = [cid for g, cid in finished if Group(g) in groups]
     with d1_run.read_run(out_dir, expect=expect, ids=ids) as (_, records):
         records = list(records)

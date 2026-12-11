@@ -254,6 +254,16 @@ def test_age_share_counts_the_last_prefix_at_or_above_one_half_by_group():
     assert all(sum(s.deciles) == s.n_scored for s in shares.values())
 
 
+def test_a_value_just_below_a_decile_edge_stays_below_it():
+    shares = age_share([record("v1", VAL, [row(q01=math.nextafter(0.9, 0))])], MAIN, QIDS)
+    assert shares[0].deciles[8] == 1
+
+
+def test_a_group_with_nothing_scored_shows_zero():
+    shares = age_share([record("n1", NEG, status=Status.UNREADABLE)], MAIN, QIDS)
+    assert [(s.group, s.n_yes, s.n_scored, sum(s.deciles)) for s in shares] == [(str(NEG), 0, 0, 0)]
+
+
 def test_age_share_lists_only_the_groups_present():
     shares = age_share([record("v1", VAL, [row(q01=0.7)])], MAIN, QIDS)
     assert [(s.group, s.n_yes, s.n_scored) for s in shares] == [(str(VAL), 1, 1)]

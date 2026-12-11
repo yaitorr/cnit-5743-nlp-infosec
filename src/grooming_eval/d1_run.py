@@ -158,7 +158,7 @@ def scoring_provenance(
         "window": detector.window,
         "max_state_tokens": detector.max_state_tokens,
         "prefix_cap": cap,
-        "order_sha256": _sha256([[str(group), c.id] for group, c in order]),
+        "order_sha256": order_sha256([(group, c.id) for group, c in order]),
     }
     given = {k: caller[k] for k in DERIVED_KEYS & caller.keys()}
     if disagree := differing(_as_json(derived), given):
@@ -335,7 +335,7 @@ def combine_records(
     answers, not scores, so it serves every rule. For PAN-2012, call it through the test-read gate
     (``grooming_eval.d1_results.combine_pan2012``); CONDA decides its own (decision-118)."""
     private_path(cache, root=root)  # refuse a public cache before reading anything
-    if order_sha256(order) != expect["order_sha256"]:
+    if order_sha256(order) != expect.get("order_sha256"):
         raise ValueError("the order does not hash to the run's order_sha256")
     records = _saved_records(out_dir, {cid: str(group) for group, cid in order}, expect)
     finished = realized(order, set(records))
@@ -358,6 +358,12 @@ def read_combined(
     with read_records(cache, kind=COMBINED_KIND, schema=COMBINED_SCHEMA) as (found, rows):
         _check(cache, found, expect)
         yield {k: found[k] for k in SCORING_KEYS}, (record_from_json(row) for row in rows)
+
+
+def saved_ids(out_dir: Path) -> frozenset[str]:
+    """The ids with a complete record in ``out_dir``, from file names alone (the inverse of
+    ``record_path``): no file is opened, so it reveals no status and no answer."""
+    return frozenset(p.name.removesuffix(SUFFIX) for p in _record_files(out_dir))
 
 
 def lock_free(out_dir: Path) -> bool:
@@ -398,6 +404,8 @@ def read_run(
         with read_records(paths[0], kind=RUN_KIND, schema=RUN_SCHEMA) as (found, _):
             _check(paths[0], found, expect)
             provenance = {k: found[k] for k in SCORING_KEYS}
+    elif ids is not None:  # nothing opened: the provenance the caller expects, as a file holds it
+        provenance = _as_json({k: expect[k] for k in SCORING_KEYS})
     yield provenance, (_read_one(path, expect) for path in paths)
 
 
