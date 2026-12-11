@@ -127,9 +127,10 @@ def open_gate(
 ) -> GatePass:
     """Check decision-118's conditions and return a ``GatePass``, or raise ``GateClosed`` naming
     every one that fails: the run has not stopped, no gate file, a fingerprint other than
-    ``rule``'s, a sample check not reported, a check document (``check_sample``) that is missing or does not hash to
-    the gate file's ``check_sample_sha256`` (decision-130). Raises ``ValueError`` first if
-    ``order`` does not hash to ``expect["order_sha256"]`` or holds a group in neither set."""
+    ``rule``'s, a sample check not reported, a check document (``check_sample``) that is missing
+    or does not hash to the gate file's ``check_sample_sha256`` (decision-130). Raises
+    ``ValueError`` first if ``order`` does not hash to ``expect["order_sha256"]`` or holds a group
+    in neither set."""
     raise NotImplementedError
 
 
