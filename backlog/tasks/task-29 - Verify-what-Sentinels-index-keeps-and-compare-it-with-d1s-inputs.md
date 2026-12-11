@@ -1,10 +1,11 @@
 ---
 id: TASK-29
 title: Verify what Sentinel's index keeps and compare it with d1's inputs
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@yaitorr'
 created_date: '2026-12-07T11:06:28Z'
-updated_date: '2026-12-07T11:10:10Z'
+updated_date: '2026-12-11T10:28:54Z'
 labels:
   - privacy
   - track-both
@@ -14,6 +15,12 @@ documentation:
   - >-
     backlog/decisions/decision-59 -
     Open-tasks-carry-a-priority-for-the-final-week-and-a-task-never-ranks-above-a-task-it-depends-on.md
+  - >-
+    backlog/decisions/decision-131 -
+    Sentinels-default-scoring-explanations-are-a-privacy-finding-a-reviewer-sees-only-the-assigned-case-so-a-platform-turns-explanations-off-or-limits-them-to-the-case.md
+  - >-
+    backlog/decisions/decision-132 -
+    TASK-29-states-what-input-each-detector-needs-from-the-decisions-already-taken-with-no-separate-task-to-measure-the-input-buffer.md
 priority: high
 type: task
 ordinal: 28000
@@ -41,8 +48,35 @@ Privacy focus area: the project needs a privacy result in the report, and the in
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. AC1: verify from Sentinel 66c69854 what save() writes (config json, embeddings.safetensors, corpus.json; corpus.json always written, nulls without a corpus), that from_texts always keeps the corpus and the constructor can omit it, that subsample and the negative ratio keep it aligned, and that S3 save/load stage embeddings in a local temp file. Cite permalinks at the pin. State that the index holds deduplicated example messages, not conversations (decisions 71, 103), and that the library never adds scored users' messages.
+2. AC1: extend tests/test_sentinel_smoke.py (test_saved_index_keeps_the_plaintext_corpus) with the corpus-less constructor case; passes in environments A and B.
+3. AC1: list the TASK-11 index directory with ls -l only (names and sizes, never contents), including run.json.
+4. AC2: Sentinel at scoring time: default explain=True / include_neighbors=True returns neighbour index texts and DEBUG logs them; our runs use explain=False and INFO (decision-131).
+5. AC2: d1 keeps nothing itself, citing docs/d1-environment.md's audit of its five code files and the model card; state what is outside that audit (transformers, HF cache) and that our run keeps per-prefix answers in results/private/.
+6. AC2: both detectors as run need the conversation so far, capped at 50 messages in the comparison (decisions 34, 36; TASK-35; TASK-13; decision-132).
+7. AC3: inversion still matters for an embeddings-only index and a leaked embeddings.safetensors (S3 temp copies included); written into TASK-16's notes.
+8. Write docs/index-retention.md (keeps / needs-as-input table, one citation per cell; cites decisions 90, 95, 131); run link_backlog_refs.py.
+9. Proposed brief edits in this task's notes (decision-55) for a team member to approve in the PR.
+10. Quality, code and alignment-drift reviews; ruff, scripts/test_envs.py, lychee; PR.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Carried from TASK-16's notes (from TASK-4, Sentinel commit 66c69854; decisions 9 and 10): SentinelLocalIndex.from_texts keeps every input text as positive_corpus / negative_corpus, and save() writes them as plaintext corpus.json next to embeddings.safetensors. Confirmed on 2026-11-30 with a synthetic index. A corpus.json under artifacts/ is raw chat text and must be handled as such.
+
+2026-12-11 (Claude Code drives this task at Yai's direction; Yai owns the design and DoD #5). Plan checked by an alignment reviewer before it was proposed. Agreed with Yai on 2026-12-11:
+- Include an ls -l of the TASK-11 index directory (names and sizes only); there is no reason to skip it, since the output is file names that are Sentinel constants plus sizes.
+- No separate task to measure the input buffer; criterion #2 states it (decision-132).
+- Sentinel's default explanations are a privacy finding: the data a reviewer sees should be scoped to the assigned case. The recommendation to a platform is to turn explanations off or limit them to the case (decision-131).
+- The finding goes in docs/index-retention.md for TASK-24 to build on; TASK-24 is David's, so it reaches him through this task's pull request, not through edits to his notes.
+- Decisions are recorded in Backlog once the task is claimed, so they travel with the branch.
+
+2026-12-11, layer 1 (storage facts and test):
+- Verified at Sentinel 66c69854: save() writes sentinel_local_index_config.json, embeddings.safetensors and corpus.json (io/index_io.py l.38-42, 118-216); corpus.json is written even without a corpus, with nulls (l.196-215); the constructor can omit the corpus (sentinel_local_index.py l.259-316); from_texts keeps every text when neg_to_pos_ratio is None (l.418-419, 473-474); a caller's model_card goes into the config as-is (io/saved_index_config.py l.44-50).
+- tests/test_sentinel_smoke.py: the saved-index test now checks the exact corpus and that no other file holds the texts; a new test covers the corpus-less constructor (nulls, and an earlier corpus is cleared). Passes in environments A and B. Quality reviewer findings applied (start state asserted, positive control over every text, ASCII-only scope stated, docstrings narrowed).
+- The TASK-11 index on disk (ls -l only, no contents): corpus.json 31,128,755 bytes, embeddings.safetensors 815,183,040 bytes (about 530,700 rows of 384 float32, matching decision-103's count), run.json 555 bytes, config 140 bytes. So the index we built keeps its text in plaintext.
 <!-- SECTION:NOTES:END -->
