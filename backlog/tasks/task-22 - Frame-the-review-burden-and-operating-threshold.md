@@ -5,10 +5,9 @@ status: Done
 assignee:
   - '@dbmn2212'
 created_date: '2026-11-24T10:36:00Z'
-updated_date: '2026-12-07T13:13:22Z'
+updated_date: '2026-12-11T23:46:37Z'
 labels:
   - track-policy
-  - pickup-ready
 milestone: m-1
 dependencies: []
 references:

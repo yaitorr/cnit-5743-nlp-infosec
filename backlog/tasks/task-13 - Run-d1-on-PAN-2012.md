@@ -5,12 +5,13 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-11T10:08:23Z'
+updated_date: '2026-12-11T23:52:52Z'
 due_date: '2026-12-14'
 labels:
   - d1
   - experiment
   - track-tech
+  - pickup-ready
 milestone: m-1
 dependencies:
   - TASK-9
@@ -178,4 +179,6 @@ Layers: contract, tests (quality reviewer), implementation (code reviewer), each
 2026-12-11 Track B implementation (Claude Code, at @yaitorr's direction): alert_rule, the d1_run reading helpers, d1_results (gate and readers) and d1_eval are implemented; all 1,239 tests pass. MAIN's fingerprint is pinned at 4fb2ae07b6acea73ba033d7e65b7d9495fb95271d5c3d2b1f384f217a923ea18 and changes only by decision-84's one revision. Contract changes: recorded_provenance takes the order (file names do not say which ids are validation), approved by Yai on 2026-12-11 in TASK-39's session; d1_run.saved_ids is new and public, replacing d1_results' use of a private name. The code review found no path that reads a test record's answers before the gate; its findings fixed: an unreadable gate file now closes the gate, age_share's decile edges are compared directly (int(p*10) put values just under 0.9 in the top bin), a group with nothing scored shows n_scored 0, d1_run.saved is in the caller guard, read_run with no ids returns the expected provenance. Not changed, for Yai to weigh: integrity errors (mixed provenance, a gap) name a conversation id in their ValueError, as d1_run and eval_subset already did; a GatePass can still be built by hand. Remaining Definition of Done items about explaining the code are Yai's to attest.
 
 2026-12-11 Checkpoint 4: Yai approved the Track B implementation ("all looks good") and chose to keep integrity errors as they are, naming a conversation id but never an answer or a score ("no need" to change them to counts only).
+
+2026-12-11 Pre-stop preparation (Claude Code, at @yaitorr's direction): main merged into Track B (sweep schema 3). scripts/d1_pan2012_results.py runs each post-stop step as one command (check, gate, open, sweep, age-share), rebuilding the order and expected provenance from the data and code; its review's findings are fixed (see the commit). Safety choices made in it, for Yai to confirm: check refuses before the stop and will not replace its output without --force; gate refuses a second gate file, a missing check document, or an alert-alone check for another rule; sweep and age-share refuse a cache whose gate file names another rule. The sweep reports MAIN at 5% and 1%, as Sentinel's does. Read-only rehearsal on the live run's folder (Yai's permission, 2026-12-11): expected provenance and order match; 2,405 scored validation negatives, none left out; nothing written, no outcome shown. Suite passes in environments A and B.
 <!-- SECTION:NOTES:END -->

@@ -36,6 +36,7 @@ from grooming_eval.metrics import threshold_at_fpr
 CHECK_P: Final = 0.9  # the explicit answer the check sets (docs/alert-rule.md)
 CHECK_FPRS: Final = (0.01, 0.025, 0.05, 0.10)  # decision-54
 TRIGGER_FPRS: Final = (0.025, 0.05, 0.10)  # a miss at these triggers the revision (decision-119)
+AGE_YES: Final = 0.5  # q01 answers yes at or above this P(yes) (decision-121)
 HIGH: Final = 0.9  # the explicit-answer level whose share on negatives is reported (decision-119)
 DECILE_EDGES: Final = tuple(i / 10 for i in range(1, 10))
 """age_share's bin edges, compared directly: int(p * 10) would put 0.8999999999999999 at 0.9."""
@@ -298,7 +299,7 @@ def age_share(
         shares.append(
             AgeShare(
                 group=group,
-                n_yes=sum(p >= 0.5 for p in values),
+                n_yes=sum(p >= AGE_YES for p in values),
                 n_scored=len(values),
                 deciles=tuple(deciles[i] for i in range(10)),
             )

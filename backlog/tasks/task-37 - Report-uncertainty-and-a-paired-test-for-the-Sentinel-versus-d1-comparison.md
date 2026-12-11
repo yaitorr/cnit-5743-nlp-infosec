@@ -4,10 +4,11 @@ title: Report uncertainty and a paired test for the Sentinel versus d1 compariso
 status: To Do
 assignee: []
 created_date: '2026-12-08T15:09:29Z'
-updated_date: '2026-12-10T11:46:50Z'
+updated_date: '2026-12-11T23:46:38Z'
 labels:
   - experiment
   - track-tech
+  - pickup-ready
 milestone: m-3
 dependencies:
   - TASK-35
