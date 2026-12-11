@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-09T18:51:50Z'
-updated_date: '2026-12-10T12:06:13Z'
+updated_date: '2026-12-11T10:50:46Z'
 due_date: '2026-12-14'
 labels:
   - experiment
@@ -45,6 +45,9 @@ documentation:
   - >-
     backlog/decisions/decision-129 -
     Both-detectors-subset-sweeps-read-their-left-out-ids-from-one-reader-d1_results.left_out_ids-over-the-combined-cache-grouped-by-group.md
+  - >-
+    backlog/decisions/decision-134 -
+    check-sample-writes-its-sweep-and-report-even-when-step-1-fails-and-exits-1-a-failing-check-is-never-committed.md
 priority: high
 ordinal: 35000
 ---

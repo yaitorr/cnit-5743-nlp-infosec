@@ -329,7 +329,7 @@ def run_check_sample(args: argparse.Namespace, root: Path) -> None:
     ``CHECK_SAMPLE``, then ``subset_check.sample_check`` against the committed full split.
     Refuses unless d1's run has stopped (``d1_results.run_stopped``), except with
     ``--provisional``, which writes nothing. A check that fails is still written, so the failure
-    is on record, and the step exits 1."""
+    is on record (decision-134), and the step exits 1."""
     inputs = cached_sweep_inputs(args)
     order = subset_order(inputs.records)
     expect = d1_results.recorded_provenance(args.d1_run, order)
