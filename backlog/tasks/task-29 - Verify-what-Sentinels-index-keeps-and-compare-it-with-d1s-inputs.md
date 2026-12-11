@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@yaitorr'
 created_date: '2026-12-07T11:06:28Z'
-updated_date: '2026-12-11T10:54:23Z'
+updated_date: '2026-12-11T10:57:00Z'
 labels:
   - privacy
   - track-both
@@ -103,6 +103,8 @@ Status update, not a decision-55 edit: in "Where we stand", once this task merge
 Yai approved updating the brief in chat on 2026-12-11. Under decision-55 the approval is given in the pull request that carries this item, so the brief is published after that approval there, not before.
 
 Vec2Text as an open question: the brief already says "if we don't run it, the report names it as an open question", so the brief needs no change for it. What is missing is a task that guarantees it: TASK-24's criteria cite TASK-16's results "if they are available" but do not require naming it as open otherwise. Proposed for David (TASK-24 and the report are his to change): add to TASK-24 "If TASK-16 has no result, the argument names embedding inversion as an open question."
+
+2026-12-11: brief edits 1 and 2 approved by Yai in the pull request (comment https://github.com/yaitorr/cnit-5743-nlp-infosec/pull/53#issuecomment-7618184172, posted by Claude Code at Yai's request) and published, with an update line dated December 11. The "Where we stand" status update waits until this pull request merges.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
