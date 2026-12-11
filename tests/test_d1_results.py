@@ -295,14 +295,14 @@ def test_realized_order_refuses_an_unknown_group(out, root):
 def test_recorded_provenance_is_the_runs_own_from_a_validation_header(out, root, opened):
     expect = saved(out, root)
     poison(out, TEST_IDS & {r.id for r in RECORDS})
-    assert recorded_provenance(out) == as_json(expect)
+    assert recorded_provenance(out, ORDER) == as_json(expect)
     assert opened.ids() <= {"v1", "v2", "v3"} and len(opened.names) == 1
 
 
 def test_recorded_provenance_needs_a_validation_record(out, root):
     write_run(out, [r for r in RECORDS if Group(r.group) is not VAL], ORDER, root=root)
     with pytest.raises(ValueError, match="validation"):
-        recorded_provenance(out)
+        recorded_provenance(out, ORDER)
 
 
 def test_left_out_ids_are_each_groups_unreadable_and_failed_ids(out, root):
@@ -738,12 +738,7 @@ def calls(path: Path, name: str) -> list[str]:
         # its own throwaway folder (decision-112).
         (
             "read_run",
-            {
-                ("d1_results.py", "validation_records"),
-                ("d1_results.py", "realized_order"),
-                ("d1_results.py", "test_records"),
-                ("run_d1_pan2012.py", "smoke_report"),
-            },
+            {("d1_results.py", "_read_realized"), ("run_d1_pan2012.py", "smoke_report")},
         ),
         ("combine_records", {("d1_results.py", "combine_pan2012")}),
         ("retry_pending", {("d1_results.py", "run_stopped")}),

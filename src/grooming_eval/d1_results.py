@@ -28,17 +28,21 @@ Orders are ``(group, id)`` pairs, as ``evaluation_order`` gives them, and must h
 ``order_sha256``: a truncated or altered order is refused before any file is opened.
 """
 
-from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+import hashlib
+import json
+from collections.abc import Callable, Mapping, Sequence, Set
+from dataclasses import asdict, dataclass, fields
 from datetime import date, datetime
 from pathlib import Path
 from typing import Final
 from zoneinfo import ZoneInfo
 
+from grooming_eval import d1_run
 from grooming_eval.alert_rule import AlertRule
-from grooming_eval.d1_run import D1Record, utc_now
-from grooming_eval.data.eval_subset import Group
-from grooming_eval.private_io import REPO_ROOT
+from grooming_eval.d1_run import D1Record, Status, utc_now
+from grooming_eval.data import Split
+from grooming_eval.data.eval_subset import Group, realized
+from grooming_eval.private_io import REPO_ROOT, is_private, read_records
 
 STOP_AT: Final = datetime(2026, 12, 14, 12, tzinfo=ZoneInfo("America/New_York"))
 """The PAN-2012 run's clock stop (decision-106). ``scripts/run_d1_pan2012.py`` uses this one."""
@@ -93,13 +97,28 @@ def write_gate_file(gate: GateFile, path: Path = GATE_FILE) -> None:
     """Write ``gate`` as JSON with ``GATE_SCHEMA``. Refuses a path with a private directory
     anywhere on it, as ``write_sweep`` does (the file is meant to be committed), and a
     ``sample_check`` other than ``"reported"``."""
-    raise NotImplementedError
+    if any(is_private(path, root=ancestor) for ancestor in path.absolute().parents):
+        raise ValueError(
+            f"{path} is in a private directory; the gate file is meant to be committed"
+        )
+    if gate.sample_check != "reported":
+        raise ValueError(f"sample_check is {gate.sample_check!r}, not 'reported'")
+    document = {"schema": GATE_SCHEMA, **asdict(gate), "attested_on": gate.attested_on.isoformat()}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
 def read_gate_file(path: Path = GATE_FILE) -> GateFile:
     """Read a gate file. Raises ``FileNotFoundError`` if there is none, ``ValueError`` on another
     schema or a missing field."""
-    raise NotImplementedError
+    document = json.loads(path.read_text(encoding="utf-8"))
+    if document.get("schema") != GATE_SCHEMA:
+        raise ValueError(f"{path.name}: schema {document.get('schema')!r}, expected {GATE_SCHEMA}")
+    names = [f.name for f in fields(GateFile)]
+    if missing := [n for n in names if n not in document]:
+        raise ValueError(f"{path.name}: lacks {', '.join(missing)}")
+    values = {n: document[n] for n in names}
+    return GateFile(**values | {"attested_on": date.fromisoformat(values["attested_on"])})
 
 
 def run_stopped(
@@ -112,7 +131,14 @@ def run_stopped(
     """Whether the run writing ``out_dir`` has stopped as decision-106 means it:
     ``d1_run.lock_free`` and either ``now() >= STOP_AT`` or every id in ``order`` is saved and
     ``d1_run.retry_pending`` is false. Checks ``order`` against ``expect`` first."""
-    raise NotImplementedError
+    _check_order(order, expect)
+    if not d1_run.lock_free(out_dir):
+        return False
+    if now() >= STOP_AT:
+        return True
+    if not {cid for _, cid in order} <= _saved_ids(out_dir):
+        return False  # not all saved: no file needs opening to know the run has not stopped
+    return not d1_run.retry_pending(out_dir, expect=expect)
 
 
 def open_gate(
@@ -131,20 +157,61 @@ def open_gate(
     or does not hash to the gate file's ``check_sample_sha256`` (decision-130). Raises
     ``ValueError`` first if ``order`` does not hash to ``expect["order_sha256"]`` or holds a group
     in neither set."""
-    raise NotImplementedError
+    _check_order(order, expect)
+    unmet = []
+    if not run_stopped(out_dir, order, expect=expect, now=now):
+        unmet.append("the run has not stopped (decision-106)")
+    try:
+        gate = read_gate_file(gate_file)
+    except FileNotFoundError:
+        gate = None
+        unmet.append(f"no gate file at {gate_file.name}")
+    if gate is not None:
+        if gate.rule_fingerprint != rule.fingerprint():
+            unmet.append(f"the gate file's rule fingerprint is not {rule.name}'s")
+        if gate.sample_check != "reported":
+            unmet.append("the gate file does not record the sample check as reported")
+    if not check_sample.is_file():
+        unmet.append(f"no check document at {check_sample.name} (decision-130)")
+    elif gate is not None:
+        digest = hashlib.sha256(check_sample.read_bytes()).hexdigest()
+        if digest != gate.check_sample_sha256:
+            unmet.append(
+                f"the check document {check_sample.name} does not hash to the gate file's"
+                " check_sample_sha256 (decision-130)"
+            )
+    if unmet:
+        raise GateClosed("; ".join(unmet))
+    return GatePass(
+        out_dir=out_dir.resolve(),
+        order_sha256=str(expect["order_sha256"]),
+        rule_fingerprint=rule.fingerprint(),
+        opened_at=now(),
+    )
 
 
-def recorded_provenance(out_dir: Path) -> Mapping[str, object]:
+def recorded_provenance(out_dir: Path, order: Sequence[tuple[Group, str]]) -> Mapping[str, object]:
     """The run's ``SCORING_KEYS``, read from one validation record's header (decision-118 allows
     opening validation files before the gate), so a reader that has no ``D1Detector`` (TASK-39's
-    Sentinel steps) can pass the run's own provenance as ``expect``. Raises ``ValueError`` if there
-    is no validation record yet.
+    Sentinel steps) can pass the run's own provenance as ``expect``. ``order`` says which ids are
+    validation: file names alone do not, and opening a test file before the gate is not allowed.
+    It must hash to the recorded ``order_sha256``. Raises ``ValueError`` if it does not, or if
+    there is no validation record yet.
 
     What it does not protect: an ``expect`` read from the run checks only that the run's files
     agree with one another, not that the run is the configuration meant. d1's own readers build
     ``expect`` from the detector and question set (``d1_run.scoring_provenance``). The order is
     still checked, because the caller rebuilds it from TASK-35's data, not from the run."""
-    raise NotImplementedError
+    _check_groups(order)
+    saved = _saved_ids(out_dir)
+    first = next((cid for g, cid in order if Group(g) in VALIDATION_GROUPS and cid in saved), None)
+    if first is None:
+        raise ValueError("no validation record is saved yet to read the run's provenance from")
+    path = d1_run.record_path(out_dir, first)
+    with read_records(path, kind=d1_run.RUN_KIND, schema=d1_run.RUN_SCHEMA) as (found, _):
+        provenance = {k: found[k] for k in d1_run.SCORING_KEYS}  # the header only: no record
+    _check_order(order, provenance)
+    return provenance
 
 
 def realized_order(
@@ -161,7 +228,8 @@ def realized_order(
     but never a status: a failed record may later be replaced by its retry. Raises ``ValueError``
     where those checks fail.
     """
-    raise NotImplementedError
+    _check_order(order, expect)
+    return realized(order, _saved_ids(out_dir))
 
 
 def left_out_ids(
@@ -172,7 +240,15 @@ def left_out_ids(
     detectors' subset sweeps leave out (decision-122), read here once for both, keeping no answer.
     Raises ``ValueError`` where ``d1_run.read_combined`` does; its messages give counts, never
     ids."""
-    raise NotImplementedError
+    left: dict[Group, tuple[set[str], set[str]]] = {}
+    with d1_run.read_combined(cache, expect=expect) as (_, records):
+        for record in records:
+            unreadable, failed = left.setdefault(Group(record.group), (set(), set()))
+            if record.status is Status.UNREADABLE:
+                unreadable.add(record.id)
+            elif record.status is Status.FAILED:
+                failed.add(record.id)
+    return {g: (frozenset(u), frozenset(f)) for g, (u, f) in left.items()}
 
 
 def validation_records(
@@ -185,7 +261,7 @@ def validation_records(
     validation files, through ``d1_run.read_run(ids=...)``. Raises ``ValueError`` where those
     checks fail, where ``read_run`` does, and if a record's group or split is not validation.
     """
-    raise NotImplementedError
+    return _read_realized(out_dir, order, expect, VALIDATION_GROUPS, Split.VALIDATION)
 
 
 def test_records(
@@ -198,7 +274,8 @@ def test_records(
     """The saved records of the run's realized test ids, in order. Raises ``GateClosed`` for a
     ``gate`` opened for another folder or order, before opening any file. Same checks as
     ``validation_records``, for test."""
-    raise NotImplementedError
+    _check_gate(gate, out_dir, order)
+    return _read_realized(out_dir, order, expect, TEST_GROUPS, Split.TEST)
 
 
 def combine_pan2012(
@@ -213,4 +290,56 @@ def combine_pan2012(
     """``d1_run.combine_records`` for the PAN-2012 run, behind the gate (decision-118): raises
     ``GateClosed`` for a ``gate`` opened for another folder or order. Returns how many records the
     cache holds."""
-    raise NotImplementedError
+    _check_gate(gate, out_dir, order)
+    _check_order(order, expect)
+    return d1_run.combine_records(out_dir, cache, order, expect=expect, root=root)
+
+
+# --- Internals ---------------------------------------------------------------------------------
+
+
+def _check_groups(order: Sequence[tuple[Group, str]]) -> None:
+    known = {str(g) for g in VALIDATION_GROUPS | TEST_GROUPS}
+    if unknown := sorted({str(g) for g, _ in order} - known):
+        raise ValueError(f"the order holds an unknown group: {', '.join(unknown)}")
+
+
+def _check_order(order: Sequence[tuple[Group, str]], expect: Mapping[str, object]) -> None:
+    """Every reader's first check: known groups, and the order the run recorded."""
+    _check_groups(order)
+    if d1_run.order_sha256(order) != expect.get("order_sha256"):
+        raise ValueError("the order does not hash to the run's order_sha256")
+
+
+def _check_gate(gate: GatePass, out_dir: Path, order: Sequence[tuple[Group, str]]) -> None:
+    """Before any file: the gate must have been opened for this folder and this order."""
+    if gate.out_dir != out_dir.resolve() or gate.order_sha256 != d1_run.order_sha256(order):
+        raise GateClosed("this gate was opened for another run folder or order")
+
+
+def _saved_ids(out_dir: Path) -> Set[str]:
+    """The ids with a complete record file, from names alone: no file is opened."""
+    return {p.name.removesuffix(d1_run.SUFFIX) for p in d1_run._record_files(out_dir)}
+
+
+def _read_realized(
+    out_dir: Path,
+    order: Sequence[tuple[Group, str]],
+    expect: Mapping[str, object],
+    groups: frozenset[Group],
+    split: Split,
+) -> list[D1Record]:
+    """The realized records of ``groups``, in order, opening only their files. The one place this
+    module reads the run's records (a test checks no other module does)."""
+    _check_order(order, expect)
+    finished = realized(order, _saved_ids(out_dir))
+    ids = [cid for g, cid in finished if Group(g) in groups]
+    with d1_run.read_run(out_dir, expect=expect, ids=ids) as (_, records):
+        records = list(records)
+    allowed = {str(g) for g in groups}
+    for record in records:
+        if record.group not in allowed:
+            raise ValueError(f"a {split} file holds a record of group {record.group}")
+        if record.split is not split:
+            raise ValueError(f"a {record.group} file holds a record of split {record.split}")
+    return records
