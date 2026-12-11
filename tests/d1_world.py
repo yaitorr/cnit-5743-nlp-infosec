@@ -143,7 +143,8 @@ def poison(out: Path, ids) -> None:
 
 
 class Opened:
-    """The names of every gzip file opened while installed (``install`` with ``monkeypatch``)."""
+    """The names of every gzip file opened for reading while installed (``install`` with
+    ``monkeypatch``). Writes, such as a test's own ``write_run``, are not reads and are left out."""
 
     def __init__(self) -> None:
         self.names: list[str] = []
@@ -151,9 +152,10 @@ class Opened:
     def install(self, monkeypatch) -> "Opened":
         real = gzip.open
 
-        def spy(filename, *args, **kwargs):
-            self.names.append(Path(filename).name)
-            return real(filename, *args, **kwargs)
+        def spy(filename, mode="rb", *args, **kwargs):
+            if not set(mode) & set("wax"):
+                self.names.append(Path(filename).name)
+            return real(filename, mode, *args, **kwargs)
 
         monkeypatch.setattr(gzip, "open", spy)
         return self
