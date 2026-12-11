@@ -4,11 +4,12 @@ title: Embedding-inversion test on Sentinel's index
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-11T10:37:31Z'
+updated_date: '2026-12-11T23:46:38Z'
 labels:
   - privacy
   - experiment
   - track-both
+  - pickup-ready
 milestone: m-2
 dependencies:
   - TASK-4

@@ -11,6 +11,7 @@ labels:
   - d1
   - experiment
   - track-tech
+  - pickup-ready
 milestone: m-1
 dependencies:
   - TASK-9
