@@ -6,10 +6,12 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-09T18:29:36Z'
+updated_date: '2026-12-11T23:46:38Z'
 labels:
   - sentinel
   - experiment
   - track-tech
+  - pickup-ready
 milestone: m-1
 dependencies:
   - TASK-11
