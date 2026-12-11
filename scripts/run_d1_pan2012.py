@@ -93,14 +93,22 @@ def commit_of(root: Path = REPO_ROOT, *, require_clean: bool) -> str:
     return f"{head}-dirty" if dirty else head
 
 
-def caller_provenance(*, question_set_version: int, commit: str, purpose: str) -> dict:
-    """What the run records beyond what ``scoring_provenance`` derives from the detector."""
+def scoring_caller(*, question_set_version: int) -> dict:
+    """The ``CALLER_KEYS`` the run records: what a reader needs to rebuild the run's expected
+    provenance, without the environment's pins (which would import torch)."""
     return {
         "question_set_version": question_set_version,
         "d1_revision": fetch_d1.REVISION,
         "device": DEVICE,
         "dtype": DTYPE,
         "render": transcript.__name__,
+    }
+
+
+def caller_provenance(*, question_set_version: int, commit: str, purpose: str) -> dict:
+    """What the run records beyond what ``scoring_provenance`` derives from the detector."""
+    return {
+        **scoring_caller(question_set_version=question_set_version),
         "dataset": "pan2012",
         "subset_version": SUBSET_VERSION,
         "purpose": purpose,
