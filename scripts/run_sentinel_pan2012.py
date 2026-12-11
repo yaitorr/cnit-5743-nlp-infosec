@@ -283,11 +283,12 @@ def run_sweep(args: argparse.Namespace, root: Path) -> None:
 
 
 def run_check_sample(args: argparse.Namespace, root: Path) -> None:
-    """Step 1 (decisions 116, 123 and 124): ``d1_results.recorded_provenance`` as ``expect``,
-    ``sentinel_subset.subset_order`` checked by ``d1_results.realized_order``, a sampling with no
-    exclusions, ``sentinel_subset.subset_sweep`` under ``CHECK_SAMPLE``, then
-    ``subset_check.sample_check`` against the committed full split. Refuses unless d1's run has
-    stopped (``d1_results.run_stopped``), except with ``--provisional``, which writes nothing."""
+    """Step 1 (decisions 116, 124 and 128): ``sentinel_subset.subset_order``, then
+    ``d1_results.recorded_provenance(run, order)`` as ``expect``, ``d1_results.realized_order``
+    with it, a sampling with no exclusions, ``sentinel_subset.subset_sweep`` under
+    ``CHECK_SAMPLE``, then ``subset_check.sample_check`` against the committed full split.
+    Refuses unless d1's run has stopped (``d1_results.run_stopped``), except with
+    ``--provisional``, which writes nothing."""
     raise NotImplementedError
 
 

@@ -133,11 +133,13 @@ def open_gate(
     raise NotImplementedError
 
 
-def recorded_provenance(out_dir: Path) -> Mapping[str, object]:
-    """The run's ``SCORING_KEYS``, read from one validation record's header (decision-118 allows
-    opening validation files before the gate), so a reader that has no ``D1Detector`` (TASK-39's
-    Sentinel steps) can pass the run's own provenance as ``expect``. Raises ``ValueError`` if there
-    is no validation record yet.
+def recorded_provenance(out_dir: Path, order: Sequence[tuple[Group, str]]) -> Mapping[str, object]:
+    """The run's ``SCORING_KEYS``, read from the header of the first saved validation id in
+    ``order`` (file names do not say which ids are validation, and decision-118 allows opening
+    only validation files before the gate), so a reader that has no ``D1Detector`` (TASK-39's
+    Sentinel steps) can pass the run's own provenance as ``expect``. Then checks that ``order``
+    hashes to the recorded ``order_sha256``. Raises ``ValueError`` if no validation id is saved
+    yet, or the order does not match.
 
     What it does not protect: an ``expect`` read from the run checks only that the run's files
     agree with one another, not that the run is the configuration meant. d1's own readers build
