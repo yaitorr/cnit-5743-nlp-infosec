@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-11T10:03:50Z'
+updated_date: '2026-12-11T10:08:23Z'
 due_date: '2026-12-14'
 labels:
   - d1
@@ -176,4 +176,6 @@ Layers: contract, tests (quality reviewer), implementation (code reviewer), each
 2026-12-10 Track B (Claude Code, at @yaitorr's direction): Yai approved TASK-39's d1_results proposals at TASK-39's checkpoint 2 (decision-129) and the gate's sample-check hash (decision-130). Track B now carries TASK-39's d1_results stubs word for word (realized_order taking expect, recorded_provenance, left_out_ids), drops d1_eval.excluded_ids, adds GateFile.check_sample_sha256, open_gate's check_sample, CHECK_SAMPLE and COMBINED_CACHE, and updates the tests. The changed tests have not had a quality review yet; implementation waits on Yai's yes.
 
 2026-12-11 Track B implementation (Claude Code, at @yaitorr's direction): alert_rule, the d1_run reading helpers, d1_results (gate and readers) and d1_eval are implemented; all 1,239 tests pass. MAIN's fingerprint is pinned at 4fb2ae07b6acea73ba033d7e65b7d9495fb95271d5c3d2b1f384f217a923ea18 and changes only by decision-84's one revision. Contract changes: recorded_provenance takes the order (file names do not say which ids are validation), approved by Yai on 2026-12-11 in TASK-39's session; d1_run.saved_ids is new and public, replacing d1_results' use of a private name. The code review found no path that reads a test record's answers before the gate; its findings fixed: an unreadable gate file now closes the gate, age_share's decile edges are compared directly (int(p*10) put values just under 0.9 in the top bin), a group with nothing scored shows n_scored 0, d1_run.saved is in the caller guard, read_run with no ids returns the expected provenance. Not changed, for Yai to weigh: integrity errors (mixed provenance, a gap) name a conversation id in their ValueError, as d1_run and eval_subset already did; a GatePass can still be built by hand. Remaining Definition of Done items about explaining the code are Yai's to attest.
+
+2026-12-11 Checkpoint 4: Yai approved the Track B implementation ("all looks good") and chose to keep integrity errors as they are, naming a conversation id but never an answer or a score ("no need" to change them to counts only).
 <!-- SECTION:NOTES:END -->
