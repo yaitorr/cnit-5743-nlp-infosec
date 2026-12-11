@@ -3,9 +3,11 @@ id: TASK-39
 title: >-
   Report Sentinel on the evaluation subset and check it against its full-split
   results
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@yaitorr'
 created_date: '2026-12-09T18:51:50Z'
+updated_date: '2026-12-10T11:23:58Z'
 due_date: '2026-12-14'
 labels:
   - experiment
@@ -16,6 +18,18 @@ dependencies:
   - TASK-35
 documentation:
   - docs/evaluation-subset.md
+  - >-
+    backlog/decisions/decision-114 -
+    Subset-rows-carry-their-evaluation-set-threshold-source-and-prefix-cap-one-combination-per-sweep-file-at-schema-3-with-the-cap-applied-by-sweep.md
+  - >-
+    backlog/decisions/decision-115 -
+    Subset-precision-F1-latency-weighted-F1-and-reviews-are-prevalence-corrected-with-f-scored-over-population-and-raw-subset-precision-appears-only-labelled-uncorrected.md
+  - >-
+    backlog/decisions/decision-116 -
+    Step-1-of-the-Sentinel-full-versus-subset-check-keeps-the-conversations-d1-could-not-read-or-failed-on-steps-2-and-3-leave-them-out.md
+  - >-
+    backlog/decisions/decision-122 -
+    A-subset-file-hashes-each-groups-realized-ids-and-the-two-detectors-sweeps-share-one-private-list-of-left-out-conversations.md
 priority: high
 ordinal: 35000
 ---
@@ -29,7 +43,7 @@ The report's headline compares Sentinel with d1 on TASK-35's shared subset (deci
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Sentinel rows on the realized subset (realized() over TASK-13's finished ids), prefixes capped at 50 messages, with one threshold per configuration and target rate chosen on the realized validation negatives capped at 50 and used unchanged for the full and flagged-slice rows (decisions 75 and 78), computed from TASK-11's score cache without rerunning Sentinel
-- [ ] #2 The sweep format gains the full/subset dimension, the threshold source and each group's realized sampling fraction (decision-79), and subset rows report precision, F1, latency-weighted F1 and reviews per 1,000 with the prevalence correction in docs/evaluation-subset.md; raw subset precision never appears unlabelled
+- [x] #2 The sweep format gains the full/subset dimension, the threshold source and each group's realized sampling fraction (decision-79), and subset rows report precision, F1, latency-weighted F1 and reviews per 1,000 with the prevalence correction in docs/evaluation-subset.md; raw subset precision never appears unlabelled
 - [ ] #3 The three-step full-versus-subset check (sample uncapped at the full threshold, then capped, then at the subset threshold) is reported as aggregates; a step-1 gap larger than the subset's confidence intervals is investigated before any d1 test result is read
 - [ ] #4 Tested on synthetic data; ruff check, pytest and scripts/test_envs.py pass
 <!-- AC:END -->
@@ -42,3 +56,34 @@ The report's headline compares Sentinel with d1 on TASK-35's shared subset (deci
 - [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Agent-driven at Yai's direction (Claude Code), in layers with a checkpoint after each: plan, contract, tests, implementation. Decisions: 114 (format), 115 (correction), 116 (check step 1), 122 (realized-ids hash).
+
+AC #2 first (TASK-13 Track B writes d1's subset rows with it), in its own PR into main before 2026-12-14; AC #1 and #3 stack on it.
+1. grooming_eval.evaluation: Evaluation (evaluation_set full-split or subset, threshold_source validation or subset-validation, prefix_cap) on every row and curve; the four named combinations FULL_SPLIT, COMPARISON, CHECK_SAMPLE, CHECK_CAP; one per file, so decision-101's cell key is unchanged inside a file; SUBSET_GRID and GRIDS (decision-114).
+2. Sampling, built only by subset_sampling(counts file, realized(), unreadable, failed): slice populations, per-group population/realized/unreadable/failed and ids_sha256 of the realized ids (eval_subset.ids_sha256, shared with Track B; left-out ids in memory only, decision-122); top-level in the file; below_floor derived per file.
+3. sweep applies the prefix cap itself and checks its records against the sampling's hashes; SweepFile checks rows' counts against the sampling on build and on read.
+4. Prevalence correction with f = scored / population: metrics.population_estimate in exact fractions; precision, F1 and latency-weighted F1 on every row are population estimates (bit-identical on full-split rows); uncorrected_precision and corrected first and second reviews per 1,000 in evaluation (decision-115).
+5. report.py count-based helpers raise on subset rows.
+6. Schema 3; scripts/migrate_sweep_schema_3.py migrates Sentinel's committed sweep from its JSON alone; read_sweep reads 3 only.
+7. Docs: sweep-format.md, evaluation-subset.md. Brief edit proposed in decision-115 for a team member's approval in the PR. Re-export the notebook and look at it after the migration (desktop and 375 px).
+
+AC #1 and #3 (after TASK-13 stops, 2026-12-14), stacked PR: run_sentinel_pan2012.py subset and subset-check steps; three sweep files: step 1 CHECK_SAMPLE keeping unreadable/failed (tp and recall equal to the full rows when every positive is scored, FPR within Wilson), step 2 CHECK_CAP and step 3 COMPARISON leaving them out (decision-116); realized ids and record kinds read outside Track B's B5 gate.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Agent-driven: Claude Code writes the code at Yai's direction (2026-12-10); Yai chose the plan's recommended options (decision-114, decision-115). DoD #5 (can explain the decisions without help) remains Yai's to attest.
+
+AC #2 implementation (agent-written at @yaitorr's direction, layers: plan, contract, tests, implementation; reviewed by alignment, architectural, quality and code reviewers). Commits on claude/task-39-subset-sweep-337884 up to c684604: sweep caps and checks identity by ids_sha256; population estimates via metrics.population_estimate; SweepFile rules on build and read; schema-3 migration of results/sentinel_pan2012_sweep.json (fingerprint test: no number changed; exported results page identical in every visible number). Open for the assignee: whether a committed scored_ids_sha256 may reveal which few conversations d1 failed on (the realized prefix is reconstructable from the public salt). DoD items on explaining the decisions remain the owner's to attest.
+
+2026-12-10: decision-122 (chosen by Yai) replaced the scored-ids hash with a realized-ids hash; left-out ids stay in memory (Sampling.left_out), error messages give counts only. This settles the hash question above. Still open for the assignee: rows and curves over scored conversations let anyone who can rerun a detector search for which conversations were left out (decision-122 consequences); accept and record, or change what subset rows count. Plan item 2's 'ids_sha256 of the scored ids' now reads 'of the realized ids'.
+
+2026-12-10: Yai accepted the residual risk in decision-122 (rows and curves searchable by someone who holds the data and reruns a detector): the concern is inference by those without the data. No question remains open on the hash.
+
+2026-12-10: the brief edit proposed in decision-115 was approved by Yai, recorded on the AC #2 pull request, and published to the brief (Early detection wording, byline and update line).
+<!-- SECTION:NOTES:END -->

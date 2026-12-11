@@ -4,7 +4,7 @@ title: Embedding-inversion test on Sentinel's index
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-07T11:10:10Z'
+updated_date: '2026-12-11T10:37:31Z'
 labels:
   - privacy
   - experiment
@@ -20,6 +20,7 @@ documentation:
   - >-
     backlog/decisions/decision-59 -
     Open-tasks-carry-a-priority-for-the-final-week-and-a-task-never-ranks-above-a-task-it-depends-on.md
+  - docs/index-retention.md
 priority: medium
 type: spike
 ordinal: 16000
@@ -54,4 +55,6 @@ From TASK-4 (Sentinel commit 66c69854; see decisions 9 and 10): SentinelLocalInd
 Inversion model for the chosen encoder (all-MiniLM-L6-v2): vec2text/sbert-L6-128-noise-0.00001 at c7213a3e (T5-base, max length 128, embedder noise 1e-5). Its model card is blank and its provenance and licence are unstated, so validate it on synthetic text first. If it proves unusable, gtr-t5-base with the ielabgroup/vec2text_gtr-base-st_* models is the fallback; a result from that fallback would not show that Sentinel's own index can be inverted. Also unchecked: whether the vec2text library (0.0.13, no version caps) works alongside environment A's sentence-transformers<4 / transformers<5 / numpy<2; a separate environment may be needed.
 
 2026-12-07 (agreed with Yai): split for the final week. What the index keeps and the comparison with d1 (former acceptance criteria #1 and #4) moved to TASK-29, which is High and needs no TASK-11 run; this task keeps the inversion experiment at Medium. It keeps its ID because decision-9 names TASK-16 as the task that validates the MiniLM inversion model. TASK-29 states which cases inversion still matters for.
+
+2026-12-11, from TASK-29 (Claude Code at Yai's direction; docs/index-retention.md): inversion is the question only when embeddings travel without text. (1) An embeddings-only index: built through the constructor with no corpus, or saved with corpus.json emptied or removed; its explanations then name row numbers, not text. (2) embeddings.safetensors alone, leaked or copied, including the local temporary copy an S3 save or load makes. In both the attacker has 384-number all-MiniLM-L6-v2 vectors and nothing else. tests/test_sentinel_smoke.py builds the embeddings-only case on synthetic text, which can be the starting point for AC #1.
 <!-- SECTION:NOTES:END -->

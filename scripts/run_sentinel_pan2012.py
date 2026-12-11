@@ -43,7 +43,7 @@ from grooming_eval.data.hash_order import hash_order
 from grooming_eval.data.pan2012 import Pan2012
 from grooming_eval.data.splits import EvaluationSplit, evaluation_split
 from grooming_eval.detectors.sentinel import SentinelDetector, per_position, scores_by_text
-from grooming_eval.evaluation import GRID, Configuration, sweep_all, write_sweep
+from grooming_eval.evaluation import FULL_SPLIT, GRID, Configuration, sweep_all, write_sweep
 from grooming_eval.pins import environment_pins
 from grooming_eval.private_io import REPO_ROOT
 from grooming_eval.sentinel_run import (
@@ -251,6 +251,8 @@ def run_sweep(args: argparse.Namespace, root: Path) -> None:
         sweep_inputs(records, NEAR_TOLERANCE_MULTIPLE * floor),
         meta=meta,
         grid=GRID,
+        evaluation=FULL_SPLIT,  # the subset's evaluations are TASK-39's separate runs
+        sampling=None,
         on_swept=progress,
     )
     write_sweep(sweep_file, args.output)
