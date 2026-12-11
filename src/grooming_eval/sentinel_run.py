@@ -484,8 +484,8 @@ def near_clipped(
     ``ValueError`` for an id twice in ``records``, a ``tolerance`` that is not finite and at least
     0, or a ``cut_off`` that is not positive (clipping at 0 has no jump).
     """
-    if cap is not None:
-        raise NotImplementedError("the capped near test is TASK-39's next layer")
+    if cap is not None and cap < 1:
+        raise ValueError(f"cap must be at least 1, got {cap}")
     if not cut_off > 0:  # also refuses NaN
         raise ValueError(f"cut_off must be positive, got {cut_off}")
     if not (math.isfinite(tolerance) and tolerance >= 0):
@@ -503,7 +503,7 @@ def near_clipped(
     for r in records:
         if r.id in kinds:
             raise ValueError(f"conversation {r.id} is given twice")
-        kinds[r.id] = kind(r.log_ratios)
+        kinds[r.id] = kind(r.log_ratios[:cap])  # [:None] is every message
 
     def near(record: ScoredConversation, threshold: float) -> bool:
         match kinds[record.id]:

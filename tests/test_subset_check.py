@@ -167,6 +167,12 @@ def test_with_every_positive_reached_the_true_positives_must_be_equal():
     assert point(all_positives_reached=True, full_tp=91, full_n_positives=100).tp_equal is False
 
 
+def test_equal_true_positives_out_of_different_positives_are_not_equal():
+    """decision-124 asks for equal recall too: a positive dropped from the cache shows here."""
+    reached = dict(all_positives_reached=True, full_tp=90, sample_tp=90, sample_n_positives=100)
+    assert point(**reached, full_n_positives=101).tp_equal is False
+
+
 def test_a_run_that_stopped_short_of_the_positives_has_no_exact_criterion():
     assert point(all_positives_reached=False).tp_equal is None
 
@@ -338,6 +344,16 @@ def test_step_1_refuses_files_of_different_configurations_or_rates():
         sample_check(full(), sample(grid=replace(UNCAPPED, max_fprs=(0.1,))))
 
 
+def test_step_1_refuses_a_check_that_would_gate_nothing():
+    """With no reported point every cell would be ungated, and the check would pass vacuously."""
+    unreported = replace(REPORTED, reported=())
+    full_file, sample_file = full(), sample()
+    with pytest.raises(ValueError, match="nothing would gate"):
+        sample_check(replace(full_file, meta=unreported), replace(sample_file, meta=unreported))
+    with pytest.raises(ValueError, match="report different points"):
+        sample_check(full_file, replace(sample_file, meta=unreported))
+
+
 def test_the_check_carries_the_samples_floor_label(monkeypatch):
     """decision-106: a sample below the floor is labelled as such wherever it is reported. The
     world's 7 and 11 realized negatives are below the real floor; at a floor of 0 they are not."""
@@ -414,6 +430,19 @@ def test_a_check_document_whose_verdict_contradicts_its_counts_is_refused():
     reported["tp_equal"] = True
     with pytest.raises(ValueError, match="tp_equal"):
         check_from_document(edited)
+
+
+def test_a_check_document_whose_reported_points_contradict_its_cells_is_refused():
+    document = json.loads(json.dumps(check_document(sample_check(full(), sample()))))
+    with pytest.raises(ValueError, match="reported"):
+        check_from_document(document | {"reported": []})
+
+
+def test_a_malformed_check_document_is_refused_as_such():
+    document = json.loads(json.dumps(check_document(sample_check(full(), sample()))))
+    del document["points"][0]["full_tp"]
+    with pytest.raises(ValueError, match="malformed"):
+        check_from_document(document)
 
 
 @pytest.mark.parametrize(("key", "value"), [("kind", "sweep"), ("schema", 999)])

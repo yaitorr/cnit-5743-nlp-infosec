@@ -13,9 +13,21 @@ prints or writes an id.
 
 from collections.abc import Callable, Sequence
 
-from grooming_eval.data.eval_subset import Group
-from grooming_eval.evaluation import Configuration, Evaluation, Sampling, SweepFile, SweepMeta
-from grooming_eval.sentinel_run import CachedConversation
+from grooming_eval.data import Split
+from grooming_eval.data.eval_subset import Group, evaluation_order
+from grooming_eval.evaluation import (
+    CHECK_SAMPLE,
+    Configuration,
+    Evaluation,
+    EvaluationSet,
+    Sampling,
+    SweepFile,
+    SweepMeta,
+    ThresholdSource,
+)
+from grooming_eval.sentinel_run import CachedConversation, sentinel_sweep
+
+TEST_GROUPS = (Group.TEST_POSITIVES, Group.TEST_NEGATIVES)
 
 
 def subset_order(records: Sequence[CachedConversation]) -> list[tuple[Group, str]]:
@@ -23,7 +35,7 @@ def subset_order(records: Sequence[CachedConversation]) -> list[tuple[Group, str
     (``evaluation_order``; train records, if any, are skipped). Not checked here: the caller hands
     it to ``d1_results.realized_order``, which refuses an order that does not hash to the run's, so
     the Sentinel sweeps walk the order d1 walked."""
-    raise NotImplementedError
+    return evaluation_order(r for r in records if r.split is not Split.TRAIN)
 
 
 def subset_sweep(
@@ -52,4 +64,40 @@ def subset_sweep(
     realized id with no cached record; and where ``sentinel_sweep`` does (``sweep``'s identity
     check compares the swept ids with ``sampling``'s hashes).
     """
-    raise NotImplementedError
+    if evaluation.evaluation_set is not EvaluationSet.SUBSET:
+        raise ValueError(
+            f"{evaluation.evaluation_set} is not a subset step: sweep the full split with "
+            "sentinel_run.sentinel_sweep"
+        )
+    if sampling.left_out is None:
+        raise ValueError(
+            "a sampling read from a file has no left-out ids to choose records by; "
+            "build it with subset_sampling"
+        )
+    if evaluation == CHECK_SAMPLE and any(sampling.left_out.values()):
+        raise ValueError(
+            "step 1 keeps every realized conversation (decision-116), but this sampling has "
+            f"{sum(map(len, sampling.left_out.values()))} left out"
+        )
+    by_id = {r.id: r for r in records}
+    if len(by_id) != len(records):
+        raise ValueError(f"the cache holds {len(records) - len(by_id)} repeated ids")
+    if missing := sum(cid not in by_id for _, cid in realized):
+        raise ValueError(f"{missing} realized conversations have no record in the cache")
+    kept = {
+        group: [cid for g, cid in realized if g is group and cid not in sampling.left_out[group]]
+        for group in Group
+    }
+    test = [by_id[cid] for group in TEST_GROUPS for cid in kept[group]]
+    if evaluation.threshold_source is ThresholdSource.VALIDATION:  # the full split's thresholds
+        validation = [r for r in records if r.split is Split.VALIDATION and not r.label]
+    else:
+        validation = [by_id[cid] for cid in kept[Group.VALIDATION_NEGATIVES]]
+    return sentinel_sweep(
+        [*validation, *test],
+        evaluation=evaluation,
+        sampling=sampling,
+        meta=meta,
+        near_tolerance=near_tolerance,
+        on_swept=on_swept,
+    )
