@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-07T11:06:28Z'
-updated_date: '2026-12-11T10:28:54Z'
+updated_date: '2026-12-11T10:46:41Z'
 labels:
   - privacy
   - track-both
@@ -21,6 +21,10 @@ documentation:
   - >-
     backlog/decisions/decision-132 -
     TASK-29-states-what-input-each-detector-needs-from-the-decisions-already-taken-with-no-separate-task-to-measure-the-input-buffer.md
+  - docs/index-retention.md
+  - >-
+    backlog/decisions/decision-133 -
+    Sentinel-as-we-run-it-reads-each-messages-text-once-and-keeps-one-score-per-message-while-d1-re-reads-the-conversations-text-on-every-call-TASK-29-states-this-from-the-code-with-no-task-to-measure-it.md
 priority: high
 type: task
 ordinal: 28000
@@ -79,4 +83,24 @@ Carried from TASK-16's notes (from TASK-4, Sentinel commit 66c69854; decisions 9
 - Verified at Sentinel 66c69854: save() writes sentinel_local_index_config.json, embeddings.safetensors and corpus.json (io/index_io.py l.38-42, 118-216); corpus.json is written even without a corpus, with nulls (l.196-215); the constructor can omit the corpus (sentinel_local_index.py l.259-316); from_texts keeps every text when neg_to_pos_ratio is None (l.418-419, 473-474); a caller's model_card goes into the config as-is (io/saved_index_config.py l.44-50).
 - tests/test_sentinel_smoke.py: the saved-index test now checks the exact corpus and that no other file holds the texts; a new test covers the corpus-less constructor (nulls, and an earlier corpus is cleared). Passes in environments A and B. Quality reviewer findings applied (start state asserted, positive control over every text, ASCII-only scope stated, docstrings narrowed).
 - The TASK-11 index on disk (ls -l only, no contents): corpus.json 31,128,755 bytes, embeddings.safetensors 815,183,040 bytes (about 530,700 rows of 384 float32, matching decision-103's count), run.json 555 bytes, config 140 bytes. So the index we built keeps its text in plaintext.
+
+2026-12-11, layer 2: docs/index-retention.md written (what each detector keeps and needs as input, with a code reference per claim; the scoring-time finding of decision-131; the inversion cases for TASK-16, also in TASK-16's notes).
+
+Proposed brief edits (decision-55; for a team member to approve in this task's pull request before the brief is changed):
+1. Section "The two detectors", Sentinel, Privacy angle. Now: "The index stores real conversations: a saved index keeps their raw text right next to the embeddings." Contradicted by: the index holds deduplicated example messages, not conversations, and scoring by default returns the nearest stored messages' text (docs/index-retention.md). New: "The index stores example messages from real chats: a saved index keeps their raw text next to the embeddings, and by default each score returns the nearest stored messages' text too."
+2. Section "The two detectors", d1, Privacy angle. Now: "Keeps nothing itself, but needs long windows of conversation as input." Contradicted by: as this project runs them, Sentinel needs the same window, so the window is not a difference between them. New: "Keeps nothing itself; like Sentinel as we run it, it needs the conversation so far as input."
+3. Section "Where we stand", Next: once this task merges, move "what a saved Sentinel index keeps compared with what d1 needs" to Done.
+
+2026-12-11, after the code review and the second alignment review:
+- Correction (Claude Code's error, found by the second alignment review): decision-132 said both detectors need the same input. As we run it, Sentinel reads each message's text once and keeps one score per message; d1 re-reads the conversation's text on every call. Yai agreed to supersede it: decision-133 supersedes decision-132, and docs/index-retention.md now states the difference.
+- Code review fixes applied: line ranges corrected; the 530,000 count is stated as derived from the embeddings file size; the benign side is the index-side negative train chats (decision-80); the S3 temporary file is a transient copy; d1 writes no file and reads only its tokenizer; the test's limits are stated; the recommendation spells out include_neighbors=False and keeping Sentinel's logger above DEBUG.
+
+Proposed brief edits, revised (these replace the earlier list; decision-55):
+1. Section "The two detectors", Sentinel, Privacy angle. Now: "The index stores real conversations: a saved index keeps their raw text right next to the embeddings." Contradicted by: the index holds example messages, not conversations, and scoring by default returns the nearest stored messages' text (docs/index-retention.md). New: "The index stores example messages from real chats: a saved index keeps their raw text next to the embeddings, and by default each score returns the nearest stored messages' text too."
+2. Section "The two detectors", d1, Privacy angle. Now: "Keeps nothing itself, but needs long windows of conversation as input." Not contradicted, but incomplete: it reads as if Sentinel needed none, while the difference is in kind (decision-133). New: "Keeps nothing itself, but needs the conversation's text so far on every call; Sentinel needs each message only once."
+Status update, not a decision-55 edit: in "Where we stand", once this task merges, move "what a saved Sentinel index keeps compared with what d1 needs" to Done.
+
+Yai approved updating the brief in chat on 2026-12-11. Under decision-55 the approval is given in the pull request that carries this item, so the brief is published after that approval there, not before.
+
+Vec2Text as an open question: the brief already says "if we don't run it, the report names it as an open question", so the brief needs no change for it. What is missing is a task that guarantees it: TASK-24's criteria cite TASK-16's results "if they are available" but do not require naming it as open otherwise. Proposed for David (TASK-24 and the report are his to change): add to TASK-24 "If TASK-16 has no result, the argument names embedding inversion as an open question."
 <!-- SECTION:NOTES:END -->

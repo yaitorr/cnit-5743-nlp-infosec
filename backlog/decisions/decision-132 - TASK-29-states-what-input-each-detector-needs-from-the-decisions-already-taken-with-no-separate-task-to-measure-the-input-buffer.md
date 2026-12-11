@@ -1,10 +1,12 @@
 ---
+superseded_by: decision-133
+updated_date: '2026-12-11T10:46:16Z'
 id: decision-132
 title: >-
   TASK-29 states what input each detector needs from the decisions already
   taken, with no separate task to measure the input buffer
 date: '2026-12-11T10:23:16Z'
-status: accepted
+status: superseded
 ---
 ## Context
 
