@@ -265,17 +265,17 @@ def test_realized_order_reads_file_names_only(out, root, opened):
     assert opened.names == []
 
 
-def test_realized_order_skips_partial_and_lock_files(out, root):
+def test_realized_order_skips_partial_and_dot_files(out, root):
     expect = saved(out, root)
-    partial = record_path(out, "p3").with_name(f"p3{SUFFIX}.partial")
-    partial.write_bytes(b"")
-    with held_lock(out):
+    record_path(out, "p3").with_name(f"p3{SUFFIX}.partial").write_bytes(b"")
+    record_path(out, "p3").with_name(f".p3{SUFFIX}").write_bytes(b"")  # ends in the suffix
+    with held_lock(out):  # and a held lock does not stop a read of the names
         assert realized_order(out, ORDER, expect=expect) == ORDER[: len(RECORDS)]
 
 
 def test_realized_order_refuses_a_gap_and_an_altered_order(out, root):
     expect = saved(out, root, records=[r for r in RECORDS if r.id != "n1"])
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="not done"):  # eval_subset.realized's gap
         realized_order(out, ORDER, expect=expect)
     expect = saved(out, root)
     with pytest.raises(ValueError, match="order"):
@@ -315,12 +315,30 @@ def test_left_out_ids_are_each_groups_unreadable_and_failed_ids(out, root):
     assert all(isinstance(g, Group) for g in left_out_ids(cache, expect=expect))
 
 
-def test_left_out_ids_check_the_caches_provenance(out, root):
+def test_left_out_ids_hold_both_kinds_and_several_ids_in_one_group(out, root):
+    records = [
+        record("v1", VAL, status=Status.UNREADABLE),
+        record("v2", VAL, status=Status.FAILED, attempts=ATTEMPTS + 1),
+        record("v3", VAL, status=Status.FAILED, attempts=ATTEMPTS + 1),
+        record("v4", VAL),
+    ]
+    order = order_of(records)
+    expect = write_run(out, records, order, root=root)
+    cache = root / "results" / "private" / "combined.jsonl.gz"
+    combine_records(out, cache, order, expect=expect, root=root)
+    assert left_out_ids(cache, expect=expect)[VAL] == (
+        frozenset({"v1"}),
+        frozenset({"v2", "v3"}),
+    )
+
+
+def test_left_out_ids_check_the_caches_provenance_and_name_no_id(out, root):
     expect = saved(out, root)
     cache = root / "results" / "private" / "combined.jsonl.gz"
     combine_records(out, cache, ORDER, expect=expect, root=root)
-    with pytest.raises(ValueError, match="provenance"):
+    with pytest.raises(ValueError, match="provenance") as refused:
         left_out_ids(cache, expect=provenance(ORDER, device="cpu"))
+    assert not any(r.id in str(refused.value) for r in RECORDS)
 
 
 def test_validation_records_are_the_realized_validation_ones_in_order(out, root, opened):
@@ -451,6 +469,12 @@ def test_reading_a_missing_or_foreign_gate_file_fails(root):
     path.write_text(json.dumps(data))
     with pytest.raises(ValueError, match="attested_by"):
         read_gate_file(path)
+    path = gate_file(root / "results" / "gate.json")
+    data = json.loads(path.read_text())
+    del data["check_sample_sha256"]  # a gate file from before decision-130
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="check_sample_sha256"):
+        read_gate_file(path)
 
 
 # --- open_gate ----------------------------------------------------------------------------------
@@ -481,10 +505,16 @@ def test_the_gate_names_every_unmet_condition_and_no_id(out, root):
     expect = saved(out, root)
     with pytest.raises(GateClosed) as refused:
         open_gate(
-            out, ORDER, expect=expect, rule=MAIN, gate_file=root / "none.json", now=clock(BEFORE)
+            out,
+            ORDER,
+            expect=expect,
+            rule=MAIN,
+            gate_file=root / "none.json",
+            check_sample=root / "none-check.json",
+            now=clock(BEFORE),
         )
     message = str(refused.value)
-    assert "stopped" in message and "gate file" in message
+    assert "stopped" in message and "gate file" in message and "check document" in message
     assert not any(cid in message for _, cid in ORDER)
 
 
@@ -506,8 +536,8 @@ def test_the_gate_refuses_another_rules_fingerprint(out, root):
 def test_the_gate_refuses_a_changed_or_missing_check_document(out, root):
     expect = saved(out, root)
     path = gate_file(root / "results" / "gate.json")
-    check_of(path).write_bytes(CHECK_TEXT + b" ")
-    with pytest.raises(GateClosed, match="check"):
+    check_of(path).write_bytes(CHECK_TEXT.replace(b"within", b"beyond"))
+    with pytest.raises(GateClosed, match="check document") as changed:
         open_gate(
             out,
             ORDER,
@@ -517,8 +547,9 @@ def test_the_gate_refuses_a_changed_or_missing_check_document(out, root):
             check_sample=check_of(path),
             now=clock(AFTER),
         )
+    assert not any(cid in str(changed.value) for _, cid in ORDER)
     check_of(path).unlink()
-    with pytest.raises(GateClosed, match="check"):
+    with pytest.raises(GateClosed, match="check document"):
         open_gate(
             out,
             ORDER,

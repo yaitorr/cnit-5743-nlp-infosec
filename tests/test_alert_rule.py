@@ -51,9 +51,9 @@ MAIN_WEIGHTS = {
 MAIN_PAIRS = (("q03", "q11"), ("q05", "q10"))
 TERM_KEYS = ("q02", "q03", "q04", "q05", "q06", "q07", "q08", "q09", "q12", "q13", "q14", "q15")
 
-# The frozen rule's fingerprint. Filled in when the implementation lands, and changed only by the
-# one revision decision-84 allows, recorded in a decision (decision-117).
-MAIN_FINGERPRINT = "set-when-the-implementation-lands"
+# The rule's fingerprint, pinned when the implementation landed (2026-12-11). It changes only by the
+# one revision decision-84 allows, recorded in a decision, and is frozen then (decision-117).
+MAIN_FINGERPRINT = "4fb2ae07b6acea73ba033d7e65b7d9495fb95271d5c3d2b1f384f217a923ea18"
 
 probabilities = st.floats(min_value=0.0, max_value=1.0, allow_nan=False)
 rows = st.lists(probabilities, min_size=len(QIDS), max_size=len(QIDS)).map(tuple)
