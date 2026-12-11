@@ -95,7 +95,7 @@ class SettingDifference:
 class Inputs:
     """What a check was computed from, so a check from a rehearsal or a stale cache cannot pass
     for the real one (decision-118's gate file attests a check document). ``*_sha256`` are each
-    sweep file's canonical-JSON digest (``sweep_digest``); ``realized`` and
+    sweep file's digest (``sweep_digest``: of the bytes ``write_sweep`` writes); ``realized`` and
     ``realized_ids_sha256`` are the sample's per group, from its sampling. No id."""
 
     full_sha256: str
