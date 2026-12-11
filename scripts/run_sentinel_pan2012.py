@@ -478,8 +478,7 @@ def parser() -> argparse.ArgumentParser:
     subset_step.add_argument("--check-cap-sweep", type=resolved, default=CHECK_CAP_SWEEP)
     subset_step.add_argument("--comparison-sweep", type=resolved, default=COMPARISON_SWEEP)
     subset_step.add_argument("--subset-check", type=resolved, default=SUBSET_CHECK)
-    # combine_pan2012's cache: required until TASK-13 Track B fixes its default path
-    subset_step.add_argument("--d1-cache", type=resolved, required=True)
+    subset_step.add_argument("--d1-cache", type=resolved, default=d1_results.COMBINED_CACHE)
     return main_parser
 
 

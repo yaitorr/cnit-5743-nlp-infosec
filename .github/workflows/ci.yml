@@ -1,6 +1,7 @@
 name: ci
 
-# Lint and test every pull request into main, so reviewers see objective evidence for the
+# Lint and test every pull request, whatever its base branch (a PR based on another PR's branch
+# included), so reviewers see objective evidence for the
 # Definition of Done item "ruff check and pytest pass".
 #
 # Scope: only the shared base and dev dependencies are installed. The Sentinel and d1 extras are
@@ -8,7 +9,6 @@ name: ci
 # covered here. See the "Checks" section of the README for what this does and does not cover.
 on:
   pull_request:
-    branches: [main]
 
 permissions:
   contents: read

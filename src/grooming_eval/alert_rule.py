@@ -8,8 +8,8 @@ by question id, the two overlapping pairs that count once, the age question and 
 
 Each question is one term, except a pair, which is one term at the larger of its two answers.
 ``MAIN`` is the reported rule; ``Q02_PROMOTED``, ``NO_BOOSTER`` and ``Q08_RAISED`` are the three
-ablations (decision-66, decision-83), each ``dataclasses.replace(MAIN, ...)`` with one value
-changed. Each gets its own thresholds; none changes ``MAIN``.
+ablations (decision-66, decision-83), each a copy of ``MAIN`` with one value changed
+(``with_weight``, or ``replace`` for ``c``). Each gets its own thresholds; none changes ``MAIN``.
 
 The freeze (decision-117): a rule's ``fingerprint`` is a SHA-256 of its canonical form and of
 ``FORMULA_VERSION``, recorded in every output. A test pins ``MAIN``'s fingerprint, ``ANSWER_NOISE``,
@@ -22,11 +22,15 @@ the run's ``question_ids``, any permutation of version 4's) or d1's ``Answers`` 
 (``combine``, for ``D1Detector``). Nothing here reads chat text.
 """
 
+import hashlib
+import json
+import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Final
 
 from grooming_eval.detectors.d1 import Answers
+from grooming_eval.evaluation import TOKEN
 
 QUESTION_SET_VERSION: Final = 4
 """The question set the rule is written for (decision-107, decision-113). A run on another version
@@ -64,34 +68,89 @@ class AlertRule:
     c: float = 0.6
 
     def __post_init__(self) -> None:
-        pass  # Track B contract: normalising and validation land with the implementation
+        if not TOKEN.fullmatch(self.name):
+            raise ValueError(f"name {self.name!r} is not a sweep token")
+        if self.age not in QUESTION_IDS:
+            raise ValueError(f"age question {self.age!r} is not a version-4 question")
+        if not 0.0 <= self.c <= 1.0:  # False for NaN too
+            raise ValueError(f"c must be in [0, 1], not {self.c!r}")
+        ids = [q for q, _ in self.weights]
+        if twice := sorted({q for q in ids if ids.count(q) > 1}):
+            raise ValueError(f"weights name {', '.join(twice)} more than once")
+        expected = set(QUESTION_IDS) - {self.age}
+        missing, extra = sorted(expected - set(ids)), sorted(set(ids) - expected)
+        if missing or extra:
+            raise ValueError(
+                f"with age question {self.age}, weights must name every other version-4"
+                f" question: missing {', '.join(missing) or 'none'},"
+                f" not weighted {', '.join(extra) or 'none'}"
+            )
+        weights = tuple(sorted((q, float(w)) for q, w in self.weights))
+        for q, w in weights:
+            if not (math.isfinite(w) and w >= 0.0):
+                raise ValueError(f"{q}'s weight must be finite and >= 0, not {w!r}")
+        pairs = tuple(sorted(tuple(sorted(pair)) for pair in self.pairs))
+        by_id = dict(weights)
+        seen: set[str] = set()
+        for a, b in pairs:
+            if a == b:
+                raise ValueError(f"pair ({a}, {b}) names {a} twice")
+            for q in (a, b):
+                if q not in by_id:
+                    raise ValueError(f"pair ({a}, {b}) names {q}, not a weighted question")
+                if q in seen:
+                    raise ValueError(f"{q} is in more than one pair")
+                seen.add(q)
+            if by_id[a] != by_id[b]:
+                raise ValueError(f"pair ({a}, {b}) has unequal weights {by_id[a]} and {by_id[b]}")
+        # frozen: normalise through object.__setattr__, the documented way in __post_init__
+        object.__setattr__(self, "weights", weights)
+        object.__setattr__(self, "pairs", pairs)
+        object.__setattr__(self, "c", float(self.c))
 
     def weight(self, question: str) -> float:
         """``question``'s weight. Raises ``KeyError`` for the age question or an unknown id."""
-        raise NotImplementedError
+        return dict(self.weights)[question]
 
     def with_weight(self, name: str, question: str, weight: float) -> "AlertRule":
         """A copy renamed ``name`` with one question's weight changed (an ablation)."""
-        raise NotImplementedError
+        self.weight(question)  # KeyError for a question the rule does not weight
+        weights = tuple((q, weight if q == question else w) for q, w in self.weights)
+        return replace(self, name=name, weights=weights)
+
+    def _term_weights(self) -> dict[str, float]:
+        """Each term's weight by key: a pair's second member is not a term of its own."""
+        second = {b for _, b in self.pairs}
+        return {q: w for q, w in self.weights if q not in second}
 
     def fingerprint(self) -> str:
         """SHA-256 hex of the UTF-8 of ``json.dumps(..., sort_keys=True, separators=(",", ":"))``
         over ``{"name", "weights": [[id, float]...], "pairs": [[a, b]...], "age", "c",
         "question_set_version", "formula_version"}``, after normalising (sorted, floats). The same
         rule gives the same fingerprint on any machine."""
-        raise NotImplementedError
+        canonical = {
+            "name": self.name,
+            "weights": [list(item) for item in self.weights],
+            "pairs": [list(pair) for pair in self.pairs],
+            "age": self.age,
+            "c": self.c,
+            "question_set_version": QUESTION_SET_VERSION,
+            "formula_version": FORMULA_VERSION,
+        }
+        text = json.dumps(canonical, sort_keys=True, separators=(",", ":"))
+        return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
     def sensitivity(self) -> float:
         """The most the score can move when every answer moves by 1: the sum of the term weights
         (a pair counted once) times ``1 + (1 - c)``, since the age answer can move every term by
         up to ``(1 - c)`` of its weight. ``MAIN``: 4.7 x 1.4 = 6.58 (decision-120)."""
-        raise NotImplementedError
+        return math.fsum(self._term_weights().values()) * (1.0 + (1.0 - self.c))
 
     def near_tolerance(self) -> float:
         """``ANSWER_NOISE * sensitivity()``: the sweep's near tolerance, in this rule's score
         units (decision-81, decision-120). An overestimate: it assumes every answer moves the
         same way at once."""
-        raise NotImplementedError
+        return ANSWER_NOISE * self.sensitivity()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -152,13 +211,9 @@ MAIN: Final = AlertRule(
 q03/q11 and q05/q10); q08, q12 at 0.1; q02, q13 at 0; q01 the booster; c = 0.6."""
 
 # The ablations: MAIN with one value changed each (decision-66, decision-83, decision-117).
-Q02_PROMOTED: Final = replace(
-    MAIN, name="q02-promoted", weights=tuple((q, 0.3 if q == "q02" else w) for q, w in MAIN.weights)
-)
+Q02_PROMOTED: Final = MAIN.with_weight("q02-promoted", "q02", 0.3)
 NO_BOOSTER: Final = replace(MAIN, name="no-booster", c=1.0)
-Q08_RAISED: Final = replace(
-    MAIN, name="q08-raised", weights=tuple((q, 0.3 if q == "q08" else w) for q, w in MAIN.weights)
-)
+Q08_RAISED: Final = MAIN.with_weight("q08-raised", "q08", 0.3)
 RULES: Final = (MAIN, Q02_PROMOTED, NO_BOOSTER, Q08_RAISED)
 """MAIN first, then the ablations: one sweep configuration each."""
 
@@ -169,15 +224,47 @@ def contributions(
     """One prefix's score from a row of P(yes) whose columns ``question_ids`` names, split into
     terms. Raises ``ValueError`` if ``question_ids`` is not a permutation of ``QUESTION_IDS`` or
     ``row`` has another length. Values are trusted to be in [0, 1]: the runner checked them."""
-    raise NotImplementedError
+    if len(question_ids) != len(set(question_ids)) or set(question_ids) != set(QUESTION_IDS):
+        raise ValueError("the columns are not a permutation of version 4's question ids")
+    if len(row) != len(question_ids):
+        raise ValueError(f"a row of {len(row)} answers for {len(question_ids)} questions")
+    p = dict(zip(question_ids, map(float, row), strict=True))
+    p_age = p[rule.age]
+    g = rule.c + (1.0 - rule.c) * p_age
+    partner = {a: b for a, b in rule.pairs}
+    terms = []
+    for key, weight in rule._term_weights().items():
+        credited, overlaps = key, partner.get(key)
+        if overlaps is not None and p[overlaps] > p[key]:  # a tie stays with the lower id
+            credited, overlaps = overlaps, key
+        answer = p[credited]
+        terms.append(
+            Term(
+                key=key,
+                credited=credited,
+                overlaps=overlaps,
+                weight=weight,
+                p=answer,
+                contribution=weight * answer * g,
+                age_part=weight * answer * (1.0 - rule.c) * p_age,
+            )
+        )
+    return Contributions(
+        score=math.fsum(t.contribution for t in terms), p_age=p_age, g=g, terms=tuple(terms)
+    )
 
 
 def score(rule: AlertRule, row: Sequence[float], question_ids: Sequence[str]) -> float:
     """``contributions(rule, row, question_ids).score``."""
-    raise NotImplementedError
+    return contributions(rule, row, question_ids).score
 
 
 def combine(rule: AlertRule) -> Callable[[Answers], float]:
     """The rule as ``D1Detector``'s ``combine``: answers keyed by question id, P(yes) under
     ``"noul"``. The function raises ``ValueError`` if the answers' ids are not version 4's."""
-    raise NotImplementedError
+
+    def combined(answers: Answers) -> float:
+        ids = tuple(answers)
+        return score(rule, [float(answers[q]["noul"]) for q in ids], ids)
+
+    return combined
