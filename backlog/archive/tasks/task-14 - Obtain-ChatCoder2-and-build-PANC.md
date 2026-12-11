@@ -4,7 +4,7 @@ title: Obtain ChatCoder2 and build PANC
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-07T11:10:11Z'
+updated_date: '2026-12-11T10:09:17Z'
 labels:
   - data
   - track-tech
@@ -45,4 +45,6 @@ PANC (Vogt et al., 2021) keeps grooming chats at full length, which measuring ho
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-07: decision-47 assumes PANC will not be obtained, so PAN-2012 is the evaluation dataset and no task waits on this one. It stays open in case ChatCoder2 access arrives; whether to archive it is Yai's call.
+
+2026-12-11 (Claude Code, at Yai's direction): archived without doing. ChatCoder2 never arrived and decision-47 makes PAN-2012 the evaluation dataset; the brief's ground rules now say PANC is not used.
 <!-- SECTION:NOTES:END -->

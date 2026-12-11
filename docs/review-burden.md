@@ -332,7 +332,7 @@ a live platform would be held to section 1's budget.
 [TASK-10]: <../backlog/tasks/task-10 - Implement-latency-weighted-F1-and-early-detection-curves.md>
 [TASK-11]: <../backlog/tasks/task-11 - Run-Sentinel-on-PAN-2012.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
-[TASK-14]: <../backlog/tasks/task-14 - Obtain-ChatCoder2-and-build-PANC.md>
+[TASK-14]: <../backlog/archive/tasks/task-14 - Obtain-ChatCoder2-and-build-PANC.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
 [TASK-17]: <../backlog/tasks/task-17 - Calibration-and-review-threshold-analysis.md>
 [TASK-18]: <../backlog/tasks/task-18 - Evaluate-the-Sentinel-to-d1-cascade.md>
