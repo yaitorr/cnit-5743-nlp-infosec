@@ -5,12 +5,13 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-10T12:00:41Z'
+updated_date: '2026-12-11T23:46:37Z'
 due_date: '2026-12-14'
 labels:
   - d1
   - experiment
   - track-tech
+  - pickup-ready
 milestone: m-1
 dependencies:
   - TASK-9

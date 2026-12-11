@@ -12,7 +12,11 @@ them, for every detector (Sentinel in TASK-11, d1 in TASK-13, the cascade in TAS
   ``GRID`` is that grid, shared by every detector. A ``NearRule`` says which flags noise could
   flip, and every row names it; ``HIGHEST_SCORE`` is the default.
 * ``sweep_all``: every configuration's ``SweepInput`` into one ``SweepFile``, the committed file
-  TASK-13 and TASK-18 reuse, with ``write_sweep`` / ``read_sweep``.
+  TASK-13 and TASK-18 reuse, with ``write_sweep`` / ``read_sweep`` (``parse_sweep``).
+* ``Evaluation``: which test conversations, prefixes and validation negatives a file's rows are
+  computed on, one of four (decision-114); a subset run also needs its ``Sampling``, built by
+  ``subset_sampling`` from the committed counts. Subset rows carry population estimates
+  (decision-115), with ``sampling_fractions`` and the review helpers beside them.
 
 Nothing here reads text, and nothing written from it carries ids or dataset order (decision-40).
 """
@@ -20,9 +24,10 @@ Nothing here reads text, and nothing written from it carries ids or dataset orde
 import json
 import math
 import re
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence, Set
 from dataclasses import asdict, dataclass, field, fields, replace
 from enum import StrEnum
+from fractions import Fraction
 from operator import attrgetter
 from pathlib import Path
 from types import MappingProxyType
@@ -30,13 +35,20 @@ from typing import NamedTuple
 
 from grooming_eval.data import Split, only
 from grooming_eval.data.base import MIN_MESSAGES
+from grooming_eval.data.eval_subset import FLOOR, PREFIX_CAP, SUBSET_VERSION, Group, ids_sha256
 from grooming_eval.data.leakage import LeakageCounts
 from grooming_eval.data.validation import CarveOutCounts
 from grooming_eval.harness import ScoredConversation, first_flag
-from grooming_eval.metrics import detection_curve, latency_f1, p_from_anchor, threshold_at_fpr
+from grooming_eval.metrics import (
+    detection_curve,
+    latency_f1,
+    p_from_anchor,
+    population_estimate,
+    threshold_at_fpr,
+)
 from grooming_eval.private_io import is_private, replacing
 
-SWEEP_SCHEMA = 2  # 2: rows name their near rule (decision-97)
+SWEEP_SCHEMA = 3  # 2: rows name their near rule (decision-97); 3: the evaluation set (decision-114)
 
 TOKEN = re.compile(r"[A-Za-z0-9_.:/+-]{1,64}")
 """Every string in ``SweepMeta`` (keys, settings, names, the salt) must be one short token: no
@@ -173,21 +185,315 @@ GRID = Grid(
     slices=(Slice.FULL, Slice.FLAGGED),  # decision-56
 )
 """The full test split's grid, fixed before TASK-11's run (decision-76). Full-split rows of every
-detector use it, so the notebook can join them cell by cell; rows on d1's evaluation subset cap
-prefixes at 50 messages (decision-77) and wait for the subset dimension (decision-79)."""
+detector use it, so the notebook can join them cell by cell."""
+
+# A cap below the flagged slice's length would empty the slice of every long conversation.
+assert PREFIX_CAP >= MIN_MESSAGES
+SUBSET_GRID = replace(GRID, max_messages=PREFIX_CAP)
+"""The evaluation subset's grid (decision-114): ``GRID``'s rates, anchors and slices, with curves up
+to the 50-message cap (decision-77). The anchor at 90 lies past the cap; it is kept so subset and
+full rows line up cell by cell."""
+
+
+# --- The evaluation-set dimension (decisions 78, 79 and 114) --------------------------------------
+
+
+class EvaluationSet(StrEnum):
+    """Which test conversations a row is computed on (decision-78)."""
+
+    FULL_SPLIT = "full-split"  # the whole test split (not "full", which is a slice)
+    SUBSET = "subset"  # the realized evaluation subset (decision-77), less unreadable and failed
+
+
+class ThresholdSource(StrEnum):
+    """Which validation negatives a row's threshold was chosen on."""
+
+    VALIDATION = "validation"  # all of the carve-out's, uncapped (decisions 72 and 75)
+    SUBSET_VALIDATION = "subset-validation"  # the realized ones, capped at 50 (decision-78)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Evaluation:
+    """What a sweep file's rows were computed on: one combination per file (decision-114).
+
+    ``prefix_cap`` is the last prefix scored, on test, and on validation when the threshold source
+    is ``SUBSET_VALIDATION``; ``None`` scores every prefix. Only the four named combinations below
+    mean something; building any other raises ``ValueError``.
+    """
+
+    evaluation_set: EvaluationSet
+    threshold_source: ThresholdSource
+    prefix_cap: int | None
+
+    def __post_init__(self) -> None:
+        # Coerced, so ``is`` comparisons downstream hold for a value given as its string.
+        object.__setattr__(self, "evaluation_set", EvaluationSet(self.evaluation_set))
+        object.__setattr__(self, "threshold_source", ThresholdSource(self.threshold_source))
+        if not (self.prefix_cap is None or type(self.prefix_cap) is int):
+            raise ValueError(f"prefix_cap must be an int or None, got {self.prefix_cap!r}")
+        combination = (self.evaluation_set, self.threshold_source, self.prefix_cap)
+        if combination not in _NAMED_COMBINATIONS:
+            raise ValueError(f"not one of the four named evaluations: {combination}")
+
+
+_NAMED_COMBINATIONS = frozenset(
+    {
+        (EvaluationSet.FULL_SPLIT, ThresholdSource.VALIDATION, None),
+        (EvaluationSet.SUBSET, ThresholdSource.SUBSET_VALIDATION, PREFIX_CAP),
+        (EvaluationSet.SUBSET, ThresholdSource.VALIDATION, None),
+        (EvaluationSet.SUBSET, ThresholdSource.VALIDATION, PREFIX_CAP),
+    }
+)
+
+
+FULL_SPLIT = Evaluation(
+    evaluation_set=EvaluationSet.FULL_SPLIT,
+    threshold_source=ThresholdSource.VALIDATION,
+    prefix_cap=None,
+)
+"""Sentinel's headline rows (decisions 72 and 75)."""
+
+COMPARISON = Evaluation(
+    evaluation_set=EvaluationSet.SUBSET,
+    threshold_source=ThresholdSource.SUBSET_VALIDATION,
+    prefix_cap=PREFIX_CAP,
+)
+"""The Sentinel versus d1 rows (decision-78), and step 3 of TASK-39's check."""
+
+CHECK_SAMPLE = Evaluation(
+    evaluation_set=EvaluationSet.SUBSET,
+    threshold_source=ThresholdSource.VALIDATION,
+    prefix_cap=None,
+)
+"""Step 1 of TASK-39's check: the subset sample alone, at the full split's thresholds."""
+
+CHECK_CAP = Evaluation(
+    evaluation_set=EvaluationSet.SUBSET,
+    threshold_source=ThresholdSource.VALIDATION,
+    prefix_cap=PREFIX_CAP,
+)
+"""Step 2 of TASK-39's check: the sample capped at 50, still at the full split's thresholds."""
+
+GRIDS: Mapping[Evaluation, Grid] = MappingProxyType(
+    {FULL_SPLIT: GRID, COMPARISON: SUBSET_GRID, CHECK_SAMPLE: GRID, CHECK_CAP: SUBSET_GRID}
+)
+"""The grid each real run sweeps an evaluation over: curves run to the cap, or to ``GRID``'s 150
+without one. ``sweep`` and ``SweepFile`` check only what must hold for any grid, so synthetic
+tests can use small ones: with a cap, ``grid.max_messages`` equals it."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Population:
+    """How many test conversations of each label a slice holds in the whole test split: what a
+    subset row's prevalence correction weights to (decision-115). Negatives first, as every pair
+    in the sweep. Raises ``ValueError`` on a count below 0."""
+
+    negatives: int
+    positives: int
+
+    def __post_init__(self) -> None:
+        if self.negatives < 0 or self.positives < 0:
+            raise ValueError(f"a population cannot be below 0: {self}")
+
+
+SHA256_HEX = re.compile(r"[0-9a-f]{64}")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GroupCounts:
+    """One group of decision-77 in a subset run, as counts only.
+
+    ``realized`` is how far the run got in the group's order (``realized()``); ``unreadable``
+    and ``failed`` are those of them the d1 run could not score (TASK-13), left out of every row,
+    so ``scored`` is what the rows count. ``realized_ids_sha256`` is ``ids_sha256`` over the
+    realized ids, left-out ones included: anyone holding the data can rebuild them from the public
+    order and ``realized``, so the hash reveals nothing more, whereas one over the scored ids
+    would reveal which few were left out (decision-122). Raises ``ValueError`` unless
+    ``0 <= unreadable``, ``0 <= failed``, ``unreadable + failed <= realized <= population``, and
+    the hash is 64 lowercase hex digits.
+    """
+
+    population: int
+    realized: int
+    unreadable: int
+    failed: int
+    realized_ids_sha256: str
+
+    def __post_init__(self) -> None:
+        if not (
+            0 <= self.unreadable
+            and 0 <= self.failed
+            and self.unreadable + self.failed <= self.realized <= self.population
+        ):
+            raise ValueError(f"group counts that cannot happen: {self}")
+        if not SHA256_HEX.fullmatch(self.realized_ids_sha256):
+            raise ValueError("realized_ids_sha256 must be 64 lowercase hex digits")
+
+    @property
+    def scored(self) -> int:
+        return self.realized - self.unreadable - self.failed
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Sampling:
+    """How a subset run sampled PAN-2012: what a subset file needs beyond its rows (decision-114).
+
+    Build it with ``subset_sampling``, so every detector's run describes its sample the same way.
+    ``populations`` gives each slice's test population; ``groups`` every group's counts. Raises
+    ``ValueError`` unless ``populations`` covers every ``Slice`` and ``groups`` every ``Group``;
+    unless ``populations[FULL]`` equals the test groups' ``population`` (the one count is held
+    twice, so it must agree); and unless no slice's population exceeds the full slice's, for
+    either label. It holds copies of what it is given, read-only (``MappingProxyType``), so
+    changing the caller's dicts afterwards changes nothing. Not hashable: it holds mappings.
+
+    ``left_out`` holds each group's unreadable and failed ids, in memory only (decision-122):
+    ``sweep`` needs them to check its records against ``realized_ids_sha256``. They are never
+    written and take no part in comparing samplings, so a sampling read back from a file has none
+    (``None``) and cannot be swept. When given, each group's must number its ``unreadable +
+    failed``.
+    """
+
+    populations: Mapping[Slice, Population]
+    groups: Mapping[Group, GroupCounts]
+    left_out: Mapping[Group, frozenset[str]] | None = field(default=None, compare=False, repr=False)
+
+    def __post_init__(self) -> None:
+        # Copies with enum keys, so the checks below stay true whatever the caller does with its
+        # dicts, and a key given as its string is the member.
+        populations = {Slice(s): p for s, p in self.populations.items()}
+        groups = {Group(g): c for g, c in self.groups.items()}
+        object.__setattr__(self, "populations", MappingProxyType(populations))
+        object.__setattr__(self, "groups", MappingProxyType(groups))
+        if self.populations.keys() != set(Slice) or self.groups.keys() != set(Group):
+            raise ValueError("a sampling needs every slice's population and every group's counts")
+        full = self.populations[Slice.FULL]
+        held_by_groups = Population(
+            negatives=self.groups[Group.TEST_NEGATIVES].population,
+            positives=self.groups[Group.TEST_POSITIVES].population,
+        )
+        if full != held_by_groups:
+            raise ValueError(f"the full slice's population {full} is not the groups' one")
+        for slice_, population in self.populations.items():
+            if population.negatives > full.negatives or population.positives > full.positives:
+                raise ValueError(f"the {slice_} slice's population exceeds the full slice's")
+        if self.left_out is not None:
+            if any(isinstance(ids, str) for ids in self.left_out.values()):
+                raise ValueError("left_out holds sets of ids, not a string per group")
+            left_out = {Group(g): frozenset(ids) for g, ids in self.left_out.items()}
+            object.__setattr__(self, "left_out", MappingProxyType(left_out))
+            if left_out.keys() != set(Group):
+                raise ValueError("left_out needs every group's ids, empty where none")
+            for group, ids in left_out.items():
+                counts = self.groups[group]
+                if len(ids) != counts.unreadable + counts.failed:
+                    raise ValueError(
+                        f"{group}: {len(ids)} left-out ids for the counts' "
+                        f"{counts.unreadable + counts.failed}"
+                    )
+
+    @property
+    def below_floor(self) -> bool:
+        """Whether either negative group's run stopped short of ``FLOOR``: decision-106 item 2
+        then labels every row below the floor. Judged on ``realized``, as decision-77 counts it."""
+        return any(
+            self.groups[g].realized < FLOOR
+            for g in (Group.TEST_NEGATIVES, Group.VALIDATION_NEGATIVES)
+        )
+
+
+def subset_sampling(
+    counts: Mapping[str, object],
+    realized: Sequence[tuple[Group, str]],
+    *,
+    unreadable: Set[str],
+    failed: Set[str],
+) -> Sampling:
+    """The ``Sampling`` of a subset run: the one builder TASK-13's d1 sweep and TASK-39's Sentinel
+    sweeps share (decision-114).
+
+    ``counts`` is the parsed ``results/pan2012_eval_subset_counts.json`` (TASK-35), which gives
+    each group's population and each slice's test population. ``realized`` is ``realized()``'s
+    output for the run; ``unreadable`` and ``failed`` are the ids the d1 run recorded so (TASK-13),
+    each of which must be in ``realized``. Each group's realized ids are hashed with
+    ``ids_sha256``, and its left-out ids kept in ``Sampling.left_out`` (decision-122). Passing
+    empty sets keeps every realized conversation in, as a check that should not leave them out
+    would. Raises ``ValueError``, naming the id or the group, if the counts' subset version or
+    prefix cap differ from ``SUBSET_VERSION`` and ``PREFIX_CAP`` (a stale counts file), if an
+    excluded id is not realized, or if an id is both unreadable and failed (it would be subtracted
+    twice). A counts file missing one of the keys read here raises ``ValueError`` too.
+    """
+    try:
+        return _subset_sampling(counts, realized, unreadable=unreadable, failed=failed)
+    except (KeyError, TypeError) as error:
+        raise ValueError(f"the counts file lacks what a sampling needs: {error!r}") from error
+
+
+def _subset_sampling(
+    counts: Mapping[str, object],
+    realized: Sequence[tuple[Group, str]],
+    *,
+    unreadable: Set[str],
+    failed: Set[str],
+) -> Sampling:
+    if (counts["subset_version"], counts["prefix_cap"]) != (SUBSET_VERSION, PREFIX_CAP):
+        raise ValueError(
+            f"counts for subset {counts['subset_version']!r} capped at {counts['prefix_cap']}, "
+            f"not {SUBSET_VERSION!r} at {PREFIX_CAP}: a stale counts file"
+        )
+    if both := sorted(set(unreadable) & set(failed)):
+        # Counts, not ids: d1's left-out ids are private (decision-122), and errors reach logs.
+        raise ValueError(f"{len(both)} ids are both unreadable and failed")
+    ids: dict[Group, list[str]] = {g: [] for g in Group}
+    for group, cid in realized:  # a group read back from JSON is its string
+        ids[Group(group)].append(cid)
+    reached = {cid for group_ids in ids.values() for cid in group_ids}
+    if unknown := sorted((set(unreadable) | set(failed)) - reached):
+        raise ValueError(f"{len(unknown)} left-out ids are not among the run's realized ids")
+
+    def population(group: Group, slice_: Slice) -> int:
+        return counts["groups"][group.value]["population"][slice_.value]["conversations"]
+
+    groups = {
+        g: GroupCounts(
+            population=population(g, Slice.FULL),
+            realized=len(ids[g]),
+            unreadable=sum(cid in unreadable for cid in ids[g]),
+            failed=sum(cid in failed for cid in ids[g]),
+            realized_ids_sha256=ids_sha256(ids[g]),
+        )
+        for g in Group
+    }
+    left_out = {g: frozenset(c for c in ids[g] if c in unreadable or c in failed) for g in Group}
+    populations = {
+        s: Population(
+            negatives=population(Group.TEST_NEGATIVES, s),
+            positives=population(Group.TEST_POSITIVES, s),
+        )
+        for s in Slice
+    }
+    return Sampling(populations=populations, groups=groups, left_out=left_out)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SweepRow:
     """One grid cell for one configuration: every rate with its numerator and denominator.
 
-    The threshold is chosen on all validation negatives (decision-75): ``selection_*`` are those
-    counts, the same on every slice. ``validation_*`` are the counts on the row's slice of
-    validation, whose rate can exceed ``max_fpr``. ``tp``..``f_latency`` are ``latency_f1`` on the
-    row's slice of test.
+    ``evaluation`` says which test conversations, prefixes and validation negatives the row was
+    computed on (decision-114). The threshold is chosen on that threshold source's validation
+    negatives, once per ``max_fpr`` and the same on every slice (decision-75): ``selection_*`` are
+    those counts. ``validation_*`` are the counts on the row's slice of validation, whose rate can
+    exceed ``max_fpr``. ``tp``..``tn``, ``recall`` and ``speed`` are ``latency_f1`` on the row's
+    slice of test, as scored.
+
+    ``population`` is the slice's whole-test-split count of each label. ``precision``, ``f1`` and
+    ``f_latency`` estimate that population (decision-115): on a subset row they are
+    prevalence-corrected, so ``precision`` is not ``tp / (tp + fp)``;
+    on a full row the population is the counts and they are ``latency_f1``'s, unchanged
+    (``metrics.population_estimate``). The uncorrected value is ``uncorrected_precision(row)``.
     """
 
     configuration: Configuration
+    evaluation: Evaluation
     max_fpr: float
     p_anchor: int
     p: float
@@ -203,20 +509,24 @@ class SweepRow:
     fp: int
     fn: int
     tn: int
-    precision: float
+    population: Population
+    precision: float  # population estimate (decision-115)
     recall: float
-    f1: float
+    f1: float  # population estimate
     speed: float | None
-    f_latency: float
+    f_latency: float  # population estimate
     n_near_positives: int  # the slice's test positives whose flag noise could flip (NearTest)
     n_near_negatives: int  # the slice's test negatives likewise
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SweepCurve:
-    """Detection-rate curve counts (``FlagRates``) for one configuration, target rate and slice."""
+    """Detection-rate curve counts (``FlagRates``) for one configuration, target rate and slice,
+    on the conversations and prefixes ``evaluation`` names. Counts within one label need no
+    prevalence correction."""
 
     configuration: Configuration
+    evaluation: Evaluation
     max_fpr: float
     slice: Slice
     messages_seen: tuple[int, ...]
@@ -234,8 +544,32 @@ def sweep(
     *,
     near_tolerance: float,
     near: NearRule,
+    evaluation: Evaluation,
+    sampling: Sampling | None,
 ) -> tuple[list[SweepRow], list[SweepCurve]]:
     """Every row and curve of ``grid`` for one configuration.
+
+    ``evaluation`` says what ``validation`` and ``test`` are (decision-114); it has no default,
+    so every caller states it; with a cap, ``grid.max_messages`` must equal it (a real run passes
+    ``GRIDS[evaluation]``). ``sweep`` applies the
+    ``prefix_cap`` itself: each test record's scores are cut to the cap, and each validation
+    record's too when the threshold source is ``SUBSET_VALIDATION``. A cap does not move a record
+    out of the flagged slice by length (``PREFIX_CAP >= MIN_MESSAGES``), but ``sweep`` cannot see
+    authors past the cap: callers must set ``has_multiple_authors`` from the whole conversation,
+    not from one already cut to the cap.
+
+    ``sampling`` is required for a subset evaluation and must be ``None`` for the full split.
+    With it, each row's ``population`` is the slice's, and its precision, F1 and latency-weighted
+    F1 are population estimates (decision-115). ``sweep`` checks the records are the sample the
+    counts describe, by identity, not size: ``ids_sha256`` of the test positives and test
+    negatives, each with their group's ``left_out`` ids, must equal its ``realized_ids_sha256``,
+    and of the validation negatives too under ``SUBSET_VALIDATION``; a record that is also left
+    out is refused, and so is a sampling with no ``left_out`` (one read from a file); under
+    ``VALIDATION`` the validation negatives must number the group's ``population`` (the whole
+    carve-out). Any mismatch raises ``ValueError`` naming the group (an id given twice, naming
+    the id). ``sweep`` checks identity only; whether the
+    rows' counts agree with the sampling's realized and left-out counts is ``SweepFile``'s rule,
+    checked when the file is built.
 
     ``near_tolerance`` is how close a conversation's highest score may sit to the threshold before
     its flag is counted as one batch noise could flip. It is in this configuration's score units,
@@ -254,8 +588,14 @@ def sweep(
     """
     if not (math.isfinite(near_tolerance) and near_tolerance >= 0):
         raise ValueError(f"near_tolerance must be finite and at least 0, got {near_tolerance}")
-    test = list(only(Split.TEST, test))
+    _check_evaluation(evaluation, grid, sampling)
+    cap = evaluation.prefix_cap
+    test = [_capped(r, cap) for r in only(Split.TEST, test)]
+    if evaluation.threshold_source is ThresholdSource.SUBSET_VALIDATION:
+        validation = [_capped(r, cap) for r in validation]
     negatives = selection_negatives(validation)
+    if sampling is not None:
+        _check_identity(evaluation, sampling, validation, test)
     # Which records each slice holds does not depend on the threshold: decided once.
     in_slice = {s: [i for i, r in enumerate(test) if SLICES[s](r)] for s in grid.slices}
     for slice_, members in in_slice.items():
@@ -291,6 +631,7 @@ def sweep(
             curves.append(
                 SweepCurve(
                     configuration=configuration,
+                    evaluation=evaluation,
                     max_fpr=max_fpr,
                     slice=slice_,
                     messages_seen=curve.positives.messages_seen,
@@ -305,9 +646,18 @@ def sweep(
             for slice_ in grid.slices:
                 result = results[slice_]
                 metrics = latency_f1(result.labels, result.flagged_at, p=p)
+                population = (
+                    Population(negatives=metrics.fp + metrics.tn, positives=metrics.tp + metrics.fn)
+                    if sampling is None
+                    else sampling.populations[slice_]
+                )
+                estimate = population_estimate(
+                    metrics, negatives=population.negatives, positives=population.positives
+                )
                 rows.append(
                     SweepRow(
                         configuration=configuration,
+                        evaluation=evaluation,
                         max_fpr=max_fpr,
                         p_anchor=anchor,
                         p=p,
@@ -323,16 +673,73 @@ def sweep(
                         fp=metrics.fp,
                         fn=metrics.fn,
                         tn=metrics.tn,
-                        precision=metrics.precision,
+                        population=population,
+                        precision=estimate.precision,
                         recall=metrics.recall,
-                        f1=metrics.f1,
+                        f1=estimate.f1,
                         speed=metrics.speed,
-                        f_latency=metrics.f_latency,
+                        f_latency=estimate.f_latency,
                         n_near_positives=result.n_near_positives,
                         n_near_negatives=result.n_near_negatives,
                     )
                 )
     return rows, curves
+
+
+def _check_evaluation(evaluation: Evaluation, grid: Grid, sampling: Sampling | None) -> None:
+    """What ``sweep`` and ``SweepFile`` both require of an evaluation, its grid and sampling."""
+    if (sampling is None) != (evaluation.evaluation_set is EvaluationSet.FULL_SPLIT):
+        raise ValueError(
+            "a subset evaluation needs a sampling, and the full split takes none "
+            f"({evaluation.evaluation_set}, sampling {'absent' if sampling is None else 'given'})"
+        )
+    if evaluation.prefix_cap is not None and grid.max_messages != evaluation.prefix_cap:
+        raise ValueError(
+            f"grid.max_messages is {grid.max_messages}; curves must end at the cap, "
+            f"{evaluation.prefix_cap}"
+        )
+
+
+def _capped(record: ScoredConversation, cap: int | None) -> ScoredConversation:
+    """``record`` scored up to message ``cap`` only; unchanged without a cap."""
+    if cap is None or len(record.scores) <= cap:
+        return record
+    return replace(record, scores=record.scores[:cap])
+
+
+def _check_identity(
+    evaluation: Evaluation,
+    sampling: Sampling,
+    validation: Sequence[ScoredConversation],
+    test: Sequence[ScoredConversation],
+) -> None:
+    """Raise ``ValueError``, naming the group, unless the records are the sample ``sampling``
+    describes: the same ids, not merely as many (decisions 114 and 122)."""
+    if sampling.left_out is None:
+        raise ValueError(
+            "a sampling read from a file has no left-out ids to check records against; "
+            "build it with subset_sampling"
+        )
+    validation_negatives = [r.id for r in only(Split.VALIDATION, validation) if not r.label]
+    by_hash = {
+        Group.TEST_POSITIVES: [r.id for r in test if r.label],
+        Group.TEST_NEGATIVES: [r.id for r in test if not r.label],
+    }
+    if evaluation.threshold_source is ThresholdSource.SUBSET_VALIDATION:
+        by_hash[Group.VALIDATION_NEGATIVES] = validation_negatives
+    for group, ids in by_hash.items():
+        left_out = sampling.left_out[group]
+        if not left_out.isdisjoint(ids):
+            raise ValueError(f"{group}: records for conversations the sampling leaves out")
+        if ids_sha256([*ids, *left_out]) != sampling.groups[group].realized_ids_sha256:
+            raise ValueError(f"{group}: the records and left-out ids are not the realized sample")
+    if evaluation.threshold_source is ThresholdSource.VALIDATION:
+        carve_out = sampling.groups[Group.VALIDATION_NEGATIVES].population
+        if len(validation_negatives) != carve_out:
+            raise ValueError(
+                f"{Group.VALIDATION_NEGATIVES}: {len(validation_negatives)} records, but the "
+                f"full split's threshold is chosen on all {carve_out} carve-out negatives"
+            )
 
 
 class _SliceResult(NamedTuple):
@@ -363,6 +770,54 @@ class _SliceResult(NamedTuple):
             validation_n_flagged=sum(m is not None and m >= threshold for m in validation_maxima),
             validation_n_negatives=len(validation_maxima),
         )
+
+
+# --- The prevalence correction (decision-115, docs/evaluation-subset.md) --------------------------
+
+
+# Rows onto the metrics' population estimate (decision-42 keeps the arithmetic in ``metrics``).
+
+
+def sampling_fractions(row: SweepRow) -> tuple[float, float]:
+    """The row's ``(f_neg, f_pos)``: scored over population for each label in its slice, a
+    ``[negatives, positives]`` pair as elsewhere in the sweep. 1.0 for both on a full row."""
+    f_neg, f_pos = _fractions(row)
+    return float(f_neg), float(f_pos)
+
+
+def _fractions(row: SweepRow) -> tuple[Fraction, Fraction]:
+    # A row's slice holds both labels (decision-79), and a population is at least its counts
+    # (SweepFile), so neither denominator is 0.
+    return (
+        Fraction(row.fp + row.tn, row.population.negatives),
+        Fraction(row.tp + row.fn, row.population.positives),
+    )
+
+
+def uncorrected_precision(row: SweepRow) -> float:
+    """``tp / (tp + fp)`` as scored, 0.0 with no flags (decision-43). On a subset row this is not
+    an estimate of anything a platform would see (about a third of the subset is positive, 2.4%
+    of test), so whatever shows it must say it is uncorrected (decision-115)."""
+    return row.tp / (row.tp + row.fp) if row.tp + row.fp else 0.0
+
+
+def first_reviews_per_thousand(row: SweepRow) -> float:
+    """Conversations flagged per 1,000 in the slice's population, each a first human review
+    (decision-92): ``1000 · (tp / f_pos + fp / f_neg) / (N_pos + N_neg)``. On a full row this
+    equals ``report.first_reviews(row)`` per 1,000, up to rounding in the last bit."""
+    f_neg, f_pos = _fractions(row)
+    return _per_thousand(row.tp / f_pos + row.fp / f_neg, row)
+
+
+def second_reviews_per_thousand(row: SweepRow) -> float:
+    """Second, independent reviews per 1,000 (decision-92), one per grooming conversation caught:
+    ``1000 · (tp / f_pos) / (N_pos + N_neg)``."""
+    _, f_pos = _fractions(row)
+    return _per_thousand(row.tp / f_pos, row)
+
+
+def _per_thousand(reviews: Fraction, row: SweepRow) -> float:
+    return float(1000 * reviews / (row.population.negatives + row.population.positives))
 
 
 ID_LIKE_KEYS = frozenset({"id", "ids", "conversation_id", "conversation_ids", "author", "authors"})
@@ -453,10 +908,27 @@ class SweepFile:
     Each cell is one row (configuration, ``max_fpr``, ``p_anchor``, slice) or one curve
     (configuration, ``max_fpr``, slice), held once and inside ``grid``: building or reading a file
     that breaks this raises ``ValueError``, so a loop over ``rows`` never counts a cell twice.
+
+    A file holds one ``evaluation`` (decision-114), with ``grid.max_messages`` equal to its cap
+    when it has one, and every row and curve carries the file's. ``sampling`` is set exactly when
+    the evaluation is a subset, and only for ``meta.dataset == "pan2012"`` (the groups and counts
+    are PAN-2012's). The counts must agree with it, so a file read back is checked as one built:
+
+    * on every row, ``tp + fn <= population.positives`` and ``fp + tn <= population.negatives``;
+      on a full file they are equal;
+    * on a subset file, each row's ``population`` is ``sampling.populations[row.slice]``, and the
+      full slice's ``tp + fn`` and ``fp + tn`` are the test groups' ``scored``;
+    * ``selection_n_negatives`` is the validation group's ``scored`` under ``SUBSET_VALIDATION``
+      and its ``population`` under ``VALIDATION`` (checked when there is a sampling).
+
+    Any break raises ``ValueError``. ``below_floor`` belongs to the file, not to a row: a reader
+    that joins rows across files keeps each file's label with them (``docs/sweep-format.md``).
     """
 
     schema: int
     grid: Grid
+    evaluation: Evaluation
+    sampling: Sampling | None
     meta: SweepMeta
     rows: tuple[SweepRow, ...]
     curves: tuple[SweepCurve, ...]
@@ -480,6 +952,73 @@ class SweepFile:
                 for axis in axes:
                     if getattr(entry, axis) not in grid[axis]:
                         raise ValueError(f"a {kind} outside the grid's {axis} values: {key}")
+                if entry.evaluation != self.evaluation:
+                    raise ValueError(f"a {kind} of another evaluation than the file's: {key}")
+        for row in self.rows:  # NearRule checks its name; a row built without one is not
+            if not TOKEN.fullmatch(row.near_rule):
+                raise ValueError(f"near_rule must be one short token ({TOKEN.pattern})")
+        _check_evaluation(self.evaluation, self.grid, self.sampling)
+        if self.sampling is not None and self.meta.dataset != "pan2012":
+            raise ValueError(f"a sampling describes PAN-2012, not {self.meta.dataset}")
+        for row in self.rows:
+            self._check_counts(row)
+        for curve in self.curves:
+            self._check_curve(curve)
+
+    def _check_curve(self, curve: SweepCurve) -> None:
+        """A curve runs to ``grid.max_messages`` and, with a sampling, counts its slice's scored
+        conversations: the full slice's are the test groups' ``scored``."""
+        key = _curve_cell(curve)
+        if curve.messages_seen[-1:] != (self.grid.max_messages,):
+            raise ValueError(f"a curve that does not end at grid.max_messages: {key}")
+        if self.sampling is None:
+            return
+        population = self.sampling.populations[curve.slice]
+        if curve.n_negatives > population.negatives or curve.n_positives > population.positives:
+            raise ValueError(f"a curve counts more than its slice's population: {key}")
+        groups = self.sampling.groups
+        if curve.slice is Slice.FULL and (curve.n_negatives, curve.n_positives) != (
+            groups[Group.TEST_NEGATIVES].scored,
+            groups[Group.TEST_POSITIVES].scored,
+        ):
+            raise ValueError(f"a full-slice curve does not count the groups' scored tests: {key}")
+
+    def _check_counts(self, row: SweepRow) -> None:
+        """The rules on a row's counts listed in the class docstring."""
+        key = _row_cell(row)
+        scored = Population(negatives=row.fp + row.tn, positives=row.tp + row.fn)
+        population = row.population
+        if scored.negatives > population.negatives or scored.positives > population.positives:
+            raise ValueError(f"a row counts more than its population: {key}")
+        if self.sampling is None:
+            if scored != population:
+                raise ValueError(f"a full-split row's population is not its counts: {key}")
+            return
+        groups = self.sampling.groups
+        if population != self.sampling.populations[row.slice]:
+            raise ValueError(f"a row's population is not its slice's in the sampling: {key}")
+        if row.slice is Slice.FULL and scored != Population(
+            negatives=groups[Group.TEST_NEGATIVES].scored,
+            positives=groups[Group.TEST_POSITIVES].scored,
+        ):
+            raise ValueError(f"a full-slice row does not count the groups' scored tests: {key}")
+        validation = groups[Group.VALIDATION_NEGATIVES]
+        chosen_on = (
+            validation.scored
+            if self.evaluation.threshold_source is ThresholdSource.SUBSET_VALIDATION
+            else validation.population
+        )
+        if row.selection_n_negatives != chosen_on:
+            raise ValueError(
+                f"a threshold chosen on {row.selection_n_negatives} validation negatives, "
+                f"not the {chosen_on} its source names: {key}"
+            )
+
+    @property
+    def below_floor(self) -> bool:
+        """Whether decision-106 item 2 labels this file's rows as below the floor: a subset run
+        that stopped short of ``FLOOR`` in a negative group. Always ``False`` for the full split."""
+        return self.sampling is not None and self.sampling.below_floor
 
     def row(
         self, configuration: Configuration, *, max_fpr: float, p_anchor: int, slice_: Slice
@@ -526,14 +1065,18 @@ def sweep_all(
     *,
     meta: SweepMeta,
     grid: Grid,
+    evaluation: Evaluation,
+    sampling: Sampling | None,
     on_swept: Callable[[Configuration, int], None] | None = None,
 ) -> SweepFile:
     """``sweep`` each input over ``grid`` and gather the rows and curves, in input order, into one
     ``SweepFile`` at the current schema, with ``n_validation_records`` and ``n_test_records``
     added to ``meta.settings``.
 
-    ``grid`` has no default: ``GRID`` is the full test split's, and d1's evaluation subset caps
-    prefixes at 50 messages (decision-77), so each run names its grid. ``inputs`` is consumed one
+    ``grid``, ``evaluation`` and ``sampling`` have no default: ``GRID`` with ``FULL_SPLIT`` and no
+    sampling is the full test split's; ``SUBSET_GRID`` with ``COMPARISON`` and the run's
+    ``Sampling`` are the Sentinel versus d1 rows (decisions 77, 78 and 114). Every input is swept
+    under the same evaluation and sampling, so the file holds one. ``inputs`` is consumed one
     at a time, so a generator keeps only one configuration's records in memory;
     ``on_swept(configuration, n_rows)`` is called after each, for progress. Raises ``ValueError``,
     before sweeping where it can, for a ``meta.reported`` rate not in the grid or point whose
@@ -565,6 +1108,8 @@ def sweep_all(
             grid,
             near_tolerance=item.near_tolerance,
             near=item.near,
+            evaluation=evaluation,
+            sampling=sampling,
         )
         rows += item_rows
         curves += item_curves
@@ -578,6 +1123,8 @@ def sweep_all(
     return SweepFile(
         schema=SWEEP_SCHEMA,
         grid=grid,
+        evaluation=evaluation,
+        sampling=sampling,
         meta=replace(meta, settings=meta.settings | counts),
         rows=tuple(rows),
         curves=tuple(curves),
@@ -592,16 +1139,22 @@ def write_sweep(sweep_file: SweepFile, path: Path) -> None:
     partial file.
 
     "Private" means a ``results/private`` or ``artifacts`` directory anywhere on the path, so the
-    check holds for a path outside this checkout too."""
+    check holds for a path outside this checkout too.
+
+    ``evaluation`` and ``sampling`` are encoded field by field, not through ``asdict`` (which
+    cannot copy a ``MappingProxyType``): ``sampling`` as ``{"populations": {slice: {"negatives",
+    "positives"}}, "groups": {group: {...}}}`` keyed by the enums' values; ``left_out`` is never
+    written (decision-122). Everything but ``meta``'s
+    dicts is frozen, so ``SweepFile``'s own checks from when it was built still hold."""
     if any(is_private(path, root=ancestor) for ancestor in path.absolute().parents):
         raise ValueError(f"{path} is in a private directory; the sweep is meant to be committed")
     check_meta(sweep_file.meta)
-    for row in sweep_file.rows:  # NearRule checks its name; a row built without one is not
-        if not TOKEN.fullmatch(row.near_rule):
-            raise ValueError(f"near_rule must be one short token ({TOKEN.pattern})")
+    sampling = sweep_file.sampling
     document = {
         "schema": sweep_file.schema,
         "grid": asdict(sweep_file.grid),
+        "evaluation": asdict(sweep_file.evaluation),
+        "sampling": None if sampling is None else _sampling_json(sampling),
         "meta": asdict(sweep_file.meta),
         "rows": [asdict(row) | {"threshold": _number(row.threshold)} for row in sweep_file.rows],
         "curves": [asdict(curve) for curve in sweep_file.curves],
@@ -613,15 +1166,31 @@ def write_sweep(sweep_file: SweepFile, path: Path) -> None:
 
 def read_sweep(path: Path) -> SweepFile:
     """Read a file written by ``write_sweep``; raises on an unknown schema. The notebook and later
-    detectors' runs read sweeps through this."""
-    document = json.loads(path.read_text(encoding="utf-8"))
+    detectors' runs read sweeps through this.
+
+    Only schema 3 is read. A schema-2 file (full split only) is refused with a message naming
+    ``scripts/migrate_sweep_schema_3.py``, which rewrites it without reading any data
+    (decision-114). Mapping keys come back as ``Slice`` and ``Group`` members, not strings."""
+    return parse_sweep(json.loads(path.read_text(encoding="utf-8")), source=str(path))
+
+
+def parse_sweep(document: Mapping[str, object], *, source: str = "sweep") -> SweepFile:
+    """``read_sweep`` on a document already parsed from JSON; ``source`` names it in errors."""
+    if document.get("schema") == 2:
+        raise ValueError(
+            f"{source}: sweep schema 2; rewrite it as schema {SWEEP_SCHEMA} with "
+            "scripts/migrate_sweep_schema_3.py"
+        )
     if document.get("schema") != SWEEP_SCHEMA:
         raise ValueError(
-            f"{path}: sweep schema {document.get('schema')!r}, expected {SWEEP_SCHEMA}"
+            f"{source}: sweep schema {document.get('schema')!r}, expected {SWEEP_SCHEMA}"
         )
     grid = document["grid"]
+    sampling = document["sampling"]
     return SweepFile(
         schema=SWEEP_SCHEMA,
+        evaluation=_evaluation(document["evaluation"]),
+        sampling=None if sampling is None else _sampling(sampling),
         grid=Grid(
             **grid
             | {
@@ -655,11 +1224,38 @@ def _number(value: float) -> float | str:
 
 
 def _labelled(entry: dict) -> dict:
-    """A row or curve as read, with its configuration and slice turned back into their types."""
-    return entry | {
+    """A row or curve as read, with its labels and counts turned back into their types."""
+    typed = entry | {
         "configuration": Configuration(**entry["configuration"]),
+        "evaluation": _evaluation(entry["evaluation"]),
         "slice": Slice(entry["slice"]),
     }
+    if "population" in entry:  # rows only
+        typed["population"] = Population(**entry["population"])
+    return typed
+
+
+def _evaluation(values: Mapping[str, object]) -> Evaluation:
+    return Evaluation(
+        evaluation_set=EvaluationSet(values["evaluation_set"]),
+        threshold_source=ThresholdSource(values["threshold_source"]),
+        prefix_cap=values["prefix_cap"],
+    )
+
+
+def _sampling_json(sampling: Sampling) -> dict:
+    """``sampling`` keyed by the enums' values (``asdict`` cannot copy a ``MappingProxyType``)."""
+    return {
+        "populations": {s.value: asdict(p) for s, p in sampling.populations.items()},
+        "groups": {g.value: asdict(c) for g, c in sampling.groups.items()},
+    }
+
+
+def _sampling(values: Mapping[str, Mapping[str, dict]]) -> Sampling:
+    return Sampling(
+        populations={Slice(s): Population(**p) for s, p in values["populations"].items()},
+        groups={Group(g): GroupCounts(**c) for g, c in values["groups"].items()},
+    )
 
 
 def _meta(meta: dict) -> SweepMeta:

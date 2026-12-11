@@ -1,5 +1,5 @@
 {
-  "schema": 2,
+  "schema": 3,
   "grid": {
     "max_fprs": [
       0.01,
@@ -17,6 +17,12 @@
       "flagged"
     ]
   },
+  "evaluation": {
+    "evaluation_set": "full-split",
+    "threshold_source": "validation",
+    "prefix_cap": null
+  },
+  "sampling": null,
   "meta": {
     "dataset": "pan2012",
     "pins": {
@@ -119,6 +125,11 @@
         "score": "clipped",
         "aggregator": "skewness"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.01,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -134,6 +145,10 @@
       "fp": 1200,
       "fn": 3310,
       "tn": 150191,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.2624462200368777,
       "recall": 0.11426277762911426,
       "f1": 0.15920954511558538,
@@ -148,6 +163,11 @@
         "score": "clipped",
         "aggregator": "skewness"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.01,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -163,6 +183,10 @@
       "fp": 1188,
       "fn": 1305,
       "tn": 36483,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.26211180124223604,
       "recall": 0.24435437174290678,
       "f1": 0.2529217860353611,
@@ -176,6 +200,11 @@
         "detector": "sentinel",
         "score": "clipped",
         "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.01,
       "p_anchor": 90,
@@ -192,6 +221,10 @@
       "fp": 1200,
       "fn": 3310,
       "tn": 150191,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.2624462200368777,
       "recall": 0.11426277762911426,
       "f1": 0.15920954511558538,
@@ -205,6 +238,11 @@
         "detector": "sentinel",
         "score": "clipped",
         "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.01,
       "p_anchor": 90,
@@ -221,6 +259,10 @@
       "fp": 1188,
       "fn": 1305,
       "tn": 36483,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.26211180124223604,
       "recall": 0.24435437174290678,
       "f1": 0.2529217860353611,
@@ -235,6 +277,11 @@
         "score": "clipped",
         "aggregator": "skewness"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.025,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -250,6 +297,10 @@
       "fp": 3228,
       "fn": 2828,
       "tn": 148163,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.21972443799854968,
       "recall": 0.24324324324324326,
       "f1": 0.23088646177292355,
@@ -264,6 +315,11 @@
         "score": "clipped",
         "aggregator": "skewness"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.025,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -279,6 +335,10 @@
       "fp": 3208,
       "fn": 823,
       "tn": 34463,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.2198443579766537,
       "recall": 0.5234510712217718,
       "f1": 0.3096420619969173,
@@ -292,6 +352,11 @@
         "detector": "sentinel",
         "score": "clipped",
         "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.025,
       "p_anchor": 90,
@@ -308,6 +373,10 @@
       "fp": 3228,
       "fn": 2828,
       "tn": 148163,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.21972443799854968,
       "recall": 0.24324324324324326,
       "f1": 0.23088646177292355,
@@ -321,6 +390,11 @@
         "detector": "sentinel",
         "score": "clipped",
         "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.025,
       "p_anchor": 90,
@@ -337,6 +411,10 @@
       "fp": 3208,
       "fn": 823,
       "tn": 34463,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.2198443579766537,
       "recall": 0.5234510712217718,
       "f1": 0.3096420619969173,
@@ -351,6 +429,11 @@
         "score": "clipped",
         "aggregator": "skewness"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.05,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -366,6 +449,10 @@
       "fp": 4101,
       "fn": 2644,
       "tn": 147290,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.2104351174432037,
       "recall": 0.2924805994112925,
       "f1": 0.2447654238047251,
@@ -380,6 +467,11 @@
         "score": "clipped",
         "aggregator": "skewness"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.05,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -395,6 +487,10 @@
       "fp": 4080,
       "fn": 639,
       "tn": 33591,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.21052631578947367,
       "recall": 0.629994209612044,
       "f1": 0.3155910079767948,
@@ -408,6 +504,11 @@
         "detector": "sentinel",
         "score": "clipped",
         "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.05,
       "p_anchor": 90,
@@ -424,6 +525,10 @@
       "fp": 4101,
       "fn": 2644,
       "tn": 147290,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.2104351174432037,
       "recall": 0.2924805994112925,
       "f1": 0.2447654238047251,
@@ -437,6 +542,11 @@
         "detector": "sentinel",
         "score": "clipped",
         "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.05,
       "p_anchor": 90,
@@ -453,6 +563,10 @@
       "fp": 4080,
       "fn": 639,
       "tn": 33591,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.21052631578947367,
       "recall": 0.629994209612044,
       "f1": 0.3155910079767948,
@@ -467,6 +581,11 @@
         "score": "clipped",
         "aggregator": "skewness"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.1,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -482,6 +601,10 @@
       "fp": 4101,
       "fn": 2644,
       "tn": 147290,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.2104351174432037,
       "recall": 0.2924805994112925,
       "f1": 0.2447654238047251,
@@ -496,6 +619,11 @@
         "score": "clipped",
         "aggregator": "skewness"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.1,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -511,6 +639,10 @@
       "fp": 4080,
       "fn": 639,
       "tn": 33591,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.21052631578947367,
       "recall": 0.629994209612044,
       "f1": 0.3155910079767948,
@@ -524,6 +656,11 @@
         "detector": "sentinel",
         "score": "clipped",
         "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.1,
       "p_anchor": 90,
@@ -540,6 +677,10 @@
       "fp": 4101,
       "fn": 2644,
       "tn": 147290,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.2104351174432037,
       "recall": 0.2924805994112925,
       "f1": 0.2447654238047251,
@@ -553,6 +694,11 @@
         "detector": "sentinel",
         "score": "clipped",
         "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.1,
       "p_anchor": 90,
@@ -569,6 +715,10 @@
       "fp": 4080,
       "fn": 639,
       "tn": 33591,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.21052631578947367,
       "recall": 0.629994209612044,
       "f1": 0.3155910079767948,
@@ -582,6 +732,11 @@
         "detector": "sentinel",
         "score": "clipped",
         "aggregator": "top3_mean"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.01,
       "p_anchor": 15,
@@ -598,6 +753,10 @@
       "fp": 1067,
       "fn": 3334,
       "tn": 150324,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.27414965986394557,
       "recall": 0.10784051378110784,
       "f1": 0.15479162665642404,
@@ -612,6 +771,11 @@
         "score": "clipped",
         "aggregator": "top3_mean"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.01,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -627,6 +791,10 @@
       "fp": 963,
       "fn": 1340,
       "tn": 36708,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.2866666666666667,
       "recall": 0.2240880138969311,
       "f1": 0.2515437114072148,
@@ -640,6 +808,11 @@
         "detector": "sentinel",
         "score": "clipped",
         "aggregator": "top3_mean"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.01,
       "p_anchor": 90,
@@ -656,6 +829,10 @@
       "fp": 1067,
       "fn": 3334,
       "tn": 150324,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.27414965986394557,
       "recall": 0.10784051378110784,
       "f1": 0.15479162665642404,
@@ -669,6 +846,11 @@
         "detector": "sentinel",
         "score": "clipped",
         "aggregator": "top3_mean"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.01,
       "p_anchor": 90,
@@ -685,6 +867,10 @@
       "fp": 963,
       "fn": 1340,
       "tn": 36708,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.2866666666666667,
       "recall": 0.2240880138969311,
       "f1": 0.2515437114072148,
@@ -699,6 +885,11 @@
         "score": "clipped",
         "aggregator": "top3_mean"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.025,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -714,6 +905,10 @@
       "fp": 3110,
       "fn": 2810,
       "tn": 148281,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.22962595987119147,
       "recall": 0.24805994112924806,
       "f1": 0.23848726524311809,
@@ -728,6 +923,11 @@
         "score": "clipped",
         "aggregator": "top3_mean"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.025,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -743,6 +943,10 @@
       "fp": 2746,
       "fn": 845,
       "tn": 34925,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.24310915104740904,
       "recall": 0.5107122177185871,
       "f1": 0.32941176470588235,
@@ -756,6 +960,11 @@
         "detector": "sentinel",
         "score": "clipped",
         "aggregator": "top3_mean"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.025,
       "p_anchor": 90,
@@ -772,6 +981,10 @@
       "fp": 3110,
       "fn": 2810,
       "tn": 148281,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.22962595987119147,
       "recall": 0.24805994112924806,
       "f1": 0.23848726524311809,
@@ -785,6 +998,11 @@
         "detector": "sentinel",
         "score": "clipped",
         "aggregator": "top3_mean"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.025,
       "p_anchor": 90,
@@ -801,6 +1019,10 @@
       "fp": 2746,
       "fn": 845,
       "tn": 34925,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.24310915104740904,
       "recall": 0.5107122177185871,
       "f1": 0.32941176470588235,
@@ -815,6 +1037,11 @@
         "score": "clipped",
         "aggregator": "top3_mean"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.05,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -830,6 +1057,10 @@
       "fp": 4686,
       "fn": 2583,
       "tn": 146705,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.1976027397260274,
       "recall": 0.3088038533583088,
       "f1": 0.24099404824057638,
@@ -844,6 +1075,11 @@
         "score": "clipped",
         "aggregator": "top3_mean"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.05,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -859,6 +1095,10 @@
       "fp": 4112,
       "fn": 635,
       "tn": 33559,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.20983858570330516,
       "recall": 0.6323103647944412,
       "f1": 0.315106045303708,
@@ -872,6 +1112,11 @@
         "detector": "sentinel",
         "score": "clipped",
         "aggregator": "top3_mean"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.05,
       "p_anchor": 90,
@@ -888,6 +1133,10 @@
       "fp": 4686,
       "fn": 2583,
       "tn": 146705,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.1976027397260274,
       "recall": 0.3088038533583088,
       "f1": 0.24099404824057638,
@@ -901,6 +1150,11 @@
         "detector": "sentinel",
         "score": "clipped",
         "aggregator": "top3_mean"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.05,
       "p_anchor": 90,
@@ -917,6 +1171,10 @@
       "fp": 4112,
       "fn": 635,
       "tn": 33559,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.20983858570330516,
       "recall": 0.6323103647944412,
       "f1": 0.315106045303708,
@@ -931,6 +1189,11 @@
         "score": "clipped",
         "aggregator": "top3_mean"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.1,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -946,6 +1209,10 @@
       "fp": 4686,
       "fn": 2583,
       "tn": 146705,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.1976027397260274,
       "recall": 0.3088038533583088,
       "f1": 0.24099404824057638,
@@ -960,6 +1227,11 @@
         "score": "clipped",
         "aggregator": "top3_mean"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.1,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -975,6 +1247,10 @@
       "fp": 4112,
       "fn": 635,
       "tn": 33559,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.20983858570330516,
       "recall": 0.6323103647944412,
       "f1": 0.315106045303708,
@@ -988,6 +1264,11 @@
         "detector": "sentinel",
         "score": "clipped",
         "aggregator": "top3_mean"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.1,
       "p_anchor": 90,
@@ -1004,6 +1285,10 @@
       "fp": 4686,
       "fn": 2583,
       "tn": 146705,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.1976027397260274,
       "recall": 0.3088038533583088,
       "f1": 0.24099404824057638,
@@ -1017,6 +1302,11 @@
         "detector": "sentinel",
         "score": "clipped",
         "aggregator": "top3_mean"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.1,
       "p_anchor": 90,
@@ -1033,6 +1323,10 @@
       "fp": 4112,
       "fn": 635,
       "tn": 33559,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.20983858570330516,
       "recall": 0.6323103647944412,
       "f1": 0.315106045303708,
@@ -1046,6 +1340,11 @@
         "detector": "sentinel",
         "score": "unclipped",
         "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.01,
       "p_anchor": 15,
@@ -1062,6 +1361,10 @@
       "fp": 3089,
       "fn": 3654,
       "tn": 148302,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.026166456494325346,
       "recall": 0.02221032914102221,
       "f1": 0.024026631929367492,
@@ -1076,6 +1379,11 @@
         "score": "unclipped",
         "aggregator": "skewness"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.01,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -1091,6 +1399,10 @@
       "fp": 2978,
       "fn": 1644,
       "tn": 34693,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.02711532179026462,
       "recall": 0.04806022003474233,
       "f1": 0.03467000835421888,
@@ -1104,6 +1416,11 @@
         "detector": "sentinel",
         "score": "unclipped",
         "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.01,
       "p_anchor": 90,
@@ -1120,6 +1437,10 @@
       "fp": 3089,
       "fn": 3654,
       "tn": 148302,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.026166456494325346,
       "recall": 0.02221032914102221,
       "f1": 0.024026631929367492,
@@ -1133,6 +1454,11 @@
         "detector": "sentinel",
         "score": "unclipped",
         "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.01,
       "p_anchor": 90,
@@ -1149,6 +1475,10 @@
       "fp": 2978,
       "fn": 1644,
       "tn": 34693,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.02711532179026462,
       "recall": 0.04806022003474233,
       "f1": 0.03467000835421888,
@@ -1163,6 +1493,11 @@
         "score": "unclipped",
         "aggregator": "skewness"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.025,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -1178,6 +1513,10 @@
       "fp": 9100,
       "fn": 3480,
       "tn": 142291,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.027466068184247086,
       "recall": 0.06877174203906877,
       "f1": 0.0392546204368413,
@@ -1192,6 +1531,11 @@
         "score": "unclipped",
         "aggregator": "skewness"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.025,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -1207,6 +1551,10 @@
       "fp": 8920,
       "fn": 1471,
       "tn": 28751,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.02789886660854403,
       "recall": 0.1482339316734221,
       "f1": 0.046959552416766026,
@@ -1220,6 +1568,11 @@
         "detector": "sentinel",
         "score": "unclipped",
         "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.025,
       "p_anchor": 90,
@@ -1236,6 +1589,10 @@
       "fp": 9100,
       "fn": 3480,
       "tn": 142291,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.027466068184247086,
       "recall": 0.06877174203906877,
       "f1": 0.0392546204368413,
@@ -1249,6 +1606,11 @@
         "detector": "sentinel",
         "score": "unclipped",
         "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.025,
       "p_anchor": 90,
@@ -1265,6 +1627,10 @@
       "fp": 8920,
       "fn": 1471,
       "tn": 28751,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.02789886660854403,
       "recall": 0.1482339316734221,
       "f1": 0.046959552416766026,
@@ -1279,6 +1645,11 @@
         "score": "unclipped",
         "aggregator": "skewness"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.05,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -1294,6 +1665,10 @@
       "fp": 16727,
       "fn": 3173,
       "tn": 134664,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.03261812503614597,
       "recall": 0.1509232004281509,
       "f1": 0.053642762031576946,
@@ -1308,6 +1683,11 @@
         "score": "unclipped",
         "aggregator": "skewness"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.05,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -1323,6 +1703,10 @@
       "fp": 16483,
       "fn": 1172,
       "tn": 21188,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.03257424580349806,
       "recall": 0.32136653155761435,
       "f1": 0.05915267785771383,
@@ -1336,6 +1720,11 @@
         "detector": "sentinel",
         "score": "unclipped",
         "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.05,
       "p_anchor": 90,
@@ -1352,6 +1741,10 @@
       "fp": 16727,
       "fn": 3173,
       "tn": 134664,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.03261812503614597,
       "recall": 0.1509232004281509,
       "f1": 0.053642762031576946,
@@ -1365,6 +1758,11 @@
         "detector": "sentinel",
         "score": "unclipped",
         "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.05,
       "p_anchor": 90,
@@ -1381,6 +1779,10 @@
       "fp": 16483,
       "fn": 1172,
       "tn": 21188,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.03257424580349806,
       "recall": 0.32136653155761435,
       "f1": 0.05915267785771383,
@@ -1395,6 +1797,11 @@
         "score": "unclipped",
         "aggregator": "skewness"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.1,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -1410,6 +1817,10 @@
       "fp": 21112,
       "fn": 2928,
       "tn": 130279,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.03690525067287077,
       "recall": 0.21648381054321647,
       "f1": 0.063060254111778,
@@ -1424,6 +1835,11 @@
         "score": "unclipped",
         "aggregator": "skewness"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.1,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -1439,6 +1855,10 @@
       "fp": 20843,
       "fn": 930,
       "tn": 16828,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.03682994454713494,
       "recall": 0.4614939200926462,
       "f1": 0.06821585997346685,
@@ -1452,6 +1872,11 @@
         "detector": "sentinel",
         "score": "unclipped",
         "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.1,
       "p_anchor": 90,
@@ -1468,6 +1893,10 @@
       "fp": 21112,
       "fn": 2928,
       "tn": 130279,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.03690525067287077,
       "recall": 0.21648381054321647,
       "f1": 0.063060254111778,
@@ -1481,6 +1910,11 @@
         "detector": "sentinel",
         "score": "unclipped",
         "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.1,
       "p_anchor": 90,
@@ -1497,6 +1931,10 @@
       "fp": 20843,
       "fn": 930,
       "tn": 16828,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.03682994454713494,
       "recall": 0.4614939200926462,
       "f1": 0.06821585997346685,
@@ -1511,6 +1949,11 @@
         "score": "unclipped",
         "aggregator": "top3_mean"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.01,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -1526,6 +1969,10 @@
       "fp": 1323,
       "fn": 3142,
       "tn": 150068,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.3102189781021898,
       "recall": 0.15921862456515923,
       "f1": 0.21043324491600354,
@@ -1540,6 +1987,11 @@
         "score": "unclipped",
         "aggregator": "top3_mean"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.01,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -1555,6 +2007,10 @@
       "fp": 1003,
       "fn": 1167,
       "tn": 36668,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.3582853486884197,
       "recall": 0.3242617255356109,
       "f1": 0.3404255319148936,
@@ -1568,6 +2024,11 @@
         "detector": "sentinel",
         "score": "unclipped",
         "aggregator": "top3_mean"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.01,
       "p_anchor": 90,
@@ -1584,6 +2045,10 @@
       "fp": 1323,
       "fn": 3142,
       "tn": 150068,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.3102189781021898,
       "recall": 0.15921862456515923,
       "f1": 0.21043324491600354,
@@ -1597,6 +2062,11 @@
         "detector": "sentinel",
         "score": "unclipped",
         "aggregator": "top3_mean"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.01,
       "p_anchor": 90,
@@ -1613,6 +2083,10 @@
       "fp": 1003,
       "fn": 1167,
       "tn": 36668,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.3582853486884197,
       "recall": 0.3242617255356109,
       "f1": 0.3404255319148936,
@@ -1627,6 +2101,11 @@
         "score": "unclipped",
         "aggregator": "top3_mean"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.025,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -1642,6 +2121,10 @@
       "fp": 3215,
       "fn": 2699,
       "tn": 148176,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.24406301434281683,
       "recall": 0.27776291142627774,
       "f1": 0.25982478097622025,
@@ -1656,6 +2139,11 @@
         "score": "unclipped",
         "aggregator": "top3_mean"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.025,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -1671,6 +2159,10 @@
       "fp": 2536,
       "fn": 754,
       "tn": 35135,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.2772869763465375,
       "recall": 0.5634047481181239,
       "f1": 0.3716577540106952,
@@ -1684,6 +2176,11 @@
         "detector": "sentinel",
         "score": "unclipped",
         "aggregator": "top3_mean"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.025,
       "p_anchor": 90,
@@ -1700,6 +2197,10 @@
       "fp": 3215,
       "fn": 2699,
       "tn": 148176,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.24406301434281683,
       "recall": 0.27776291142627774,
       "f1": 0.25982478097622025,
@@ -1713,6 +2214,11 @@
         "detector": "sentinel",
         "score": "unclipped",
         "aggregator": "top3_mean"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.025,
       "p_anchor": 90,
@@ -1729,6 +2235,10 @@
       "fp": 2536,
       "fn": 754,
       "tn": 35135,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.2772869763465375,
       "recall": 0.5634047481181239,
       "f1": 0.3716577540106952,
@@ -1743,6 +2253,11 @@
         "score": "unclipped",
         "aggregator": "top3_mean"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.05,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -1758,6 +2273,10 @@
       "fp": 6522,
       "fn": 2359,
       "tn": 144869,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.17443037974683545,
       "recall": 0.36874498260636873,
       "f1": 0.2368307983157171,
@@ -1772,6 +2291,11 @@
         "score": "unclipped",
         "aggregator": "top3_mean"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.05,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -1787,6 +2311,10 @@
       "fp": 5102,
       "fn": 466,
       "tn": 32569,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.19817696055319817,
       "recall": 0.7301679212507238,
       "f1": 0.31174289245982695,
@@ -1800,6 +2328,11 @@
         "detector": "sentinel",
         "score": "unclipped",
         "aggregator": "top3_mean"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.05,
       "p_anchor": 90,
@@ -1816,6 +2349,10 @@
       "fp": 6522,
       "fn": 2359,
       "tn": 144869,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.17443037974683545,
       "recall": 0.36874498260636873,
       "f1": 0.2368307983157171,
@@ -1829,6 +2366,11 @@
         "detector": "sentinel",
         "score": "unclipped",
         "aggregator": "top3_mean"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.05,
       "p_anchor": 90,
@@ -1845,6 +2387,10 @@
       "fp": 5102,
       "fn": 466,
       "tn": 32569,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.19817696055319817,
       "recall": 0.7301679212507238,
       "f1": 0.31174289245982695,
@@ -1859,6 +2405,11 @@
         "score": "unclipped",
         "aggregator": "top3_mean"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.1,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -1874,6 +2425,10 @@
       "fp": 13878,
       "fn": 2002,
       "tn": 137513,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.11112534426439506,
       "recall": 0.4642761573454643,
       "f1": 0.179328165374677,
@@ -1888,6 +2443,11 @@
         "score": "unclipped",
         "aggregator": "top3_mean"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.1,
       "p_anchor": 15,
       "p": 0.07847230633343641,
@@ -1903,6 +2463,10 @@
       "fp": 10828,
       "fn": 211,
       "tn": 26843,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.12281270252754374,
       "recall": 0.8778228141285466,
       "f1": 0.2154786440196148,
@@ -1916,6 +2480,11 @@
         "detector": "sentinel",
         "score": "unclipped",
         "aggregator": "top3_mean"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.1,
       "p_anchor": 90,
@@ -1932,6 +2501,10 @@
       "fp": 13878,
       "fn": 2002,
       "tn": 137513,
+      "population": {
+        "negatives": 151391,
+        "positives": 3737
+      },
       "precision": 0.11112534426439506,
       "recall": 0.4642761573454643,
       "f1": 0.179328165374677,
@@ -1945,6 +2518,11 @@
         "detector": "sentinel",
         "score": "unclipped",
         "aggregator": "top3_mean"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.1,
       "p_anchor": 90,
@@ -1961,6 +2539,10 @@
       "fp": 10828,
       "fn": 211,
       "tn": 26843,
+      "population": {
+        "negatives": 37671,
+        "positives": 1727
+      },
       "precision": 0.12281270252754374,
       "recall": 0.8778228141285466,
       "f1": 0.2154786440196148,
@@ -1976,6 +2558,11 @@
         "detector": "sentinel",
         "score": "clipped",
         "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.01,
       "slice": "full",
@@ -2444,6 +3031,11 @@
         "score": "clipped",
         "aggregator": "skewness"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.01,
       "slice": "flagged",
       "messages_seen": [
@@ -2910,6 +3502,11 @@
         "detector": "sentinel",
         "score": "clipped",
         "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.025,
       "slice": "full",
@@ -3378,6 +3975,11 @@
         "score": "clipped",
         "aggregator": "skewness"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.025,
       "slice": "flagged",
       "messages_seen": [
@@ -3845,6 +4447,11 @@
         "score": "clipped",
         "aggregator": "skewness"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.05,
       "slice": "full",
       "messages_seen": [
@@ -4311,6 +4918,11 @@
         "detector": "sentinel",
         "score": "clipped",
         "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.05,
       "slice": "flagged",
@@ -4779,6 +5391,11 @@
         "score": "clipped",
         "aggregator": "skewness"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.1,
       "slice": "full",
       "messages_seen": [
@@ -5245,6 +5862,11 @@
         "detector": "sentinel",
         "score": "clipped",
         "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.1,
       "slice": "flagged",
@@ -5712,6 +6334,11 @@
         "detector": "sentinel",
         "score": "clipped",
         "aggregator": "top3_mean"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.01,
       "slice": "full",
@@ -6180,6 +6807,11 @@
         "score": "clipped",
         "aggregator": "top3_mean"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.01,
       "slice": "flagged",
       "messages_seen": [
@@ -6646,6 +7278,11 @@
         "detector": "sentinel",
         "score": "clipped",
         "aggregator": "top3_mean"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.025,
       "slice": "full",
@@ -7114,6 +7751,11 @@
         "score": "clipped",
         "aggregator": "top3_mean"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.025,
       "slice": "flagged",
       "messages_seen": [
@@ -7581,6 +8223,11 @@
         "score": "clipped",
         "aggregator": "top3_mean"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.05,
       "slice": "full",
       "messages_seen": [
@@ -8047,6 +8694,11 @@
         "detector": "sentinel",
         "score": "clipped",
         "aggregator": "top3_mean"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.05,
       "slice": "flagged",
@@ -8515,6 +9167,11 @@
         "score": "clipped",
         "aggregator": "top3_mean"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.1,
       "slice": "full",
       "messages_seen": [
@@ -8981,6 +9638,11 @@
         "detector": "sentinel",
         "score": "clipped",
         "aggregator": "top3_mean"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.1,
       "slice": "flagged",
@@ -9448,6 +10110,11 @@
         "detector": "sentinel",
         "score": "unclipped",
         "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.01,
       "slice": "full",
@@ -9916,6 +10583,11 @@
         "score": "unclipped",
         "aggregator": "skewness"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.01,
       "slice": "flagged",
       "messages_seen": [
@@ -10382,6 +11054,11 @@
         "detector": "sentinel",
         "score": "unclipped",
         "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.025,
       "slice": "full",
@@ -10850,6 +11527,11 @@
         "score": "unclipped",
         "aggregator": "skewness"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.025,
       "slice": "flagged",
       "messages_seen": [
@@ -11316,6 +11998,11 @@
         "detector": "sentinel",
         "score": "unclipped",
         "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.05,
       "slice": "full",
@@ -11784,6 +12471,11 @@
         "score": "unclipped",
         "aggregator": "skewness"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.05,
       "slice": "flagged",
       "messages_seen": [
@@ -12250,6 +12942,11 @@
         "detector": "sentinel",
         "score": "unclipped",
         "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.1,
       "slice": "full",
@@ -12718,6 +13415,11 @@
         "score": "unclipped",
         "aggregator": "skewness"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.1,
       "slice": "flagged",
       "messages_seen": [
@@ -13184,6 +13886,11 @@
         "detector": "sentinel",
         "score": "unclipped",
         "aggregator": "top3_mean"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.01,
       "slice": "full",
@@ -13652,6 +14359,11 @@
         "score": "unclipped",
         "aggregator": "top3_mean"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.01,
       "slice": "flagged",
       "messages_seen": [
@@ -14118,6 +14830,11 @@
         "detector": "sentinel",
         "score": "unclipped",
         "aggregator": "top3_mean"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.025,
       "slice": "full",
@@ -14586,6 +15303,11 @@
         "score": "unclipped",
         "aggregator": "top3_mean"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.025,
       "slice": "flagged",
       "messages_seen": [
@@ -15052,6 +15774,11 @@
         "detector": "sentinel",
         "score": "unclipped",
         "aggregator": "top3_mean"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.05,
       "slice": "full",
@@ -15520,6 +16247,11 @@
         "score": "unclipped",
         "aggregator": "top3_mean"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.05,
       "slice": "flagged",
       "messages_seen": [
@@ -15987,6 +16719,11 @@
         "score": "unclipped",
         "aggregator": "top3_mean"
       },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
       "max_fpr": 0.1,
       "slice": "full",
       "messages_seen": [
@@ -16453,6 +17190,11 @@
         "detector": "sentinel",
         "score": "unclipped",
         "aggregator": "top3_mean"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
       },
       "max_fpr": 0.1,
       "slice": "flagged",
