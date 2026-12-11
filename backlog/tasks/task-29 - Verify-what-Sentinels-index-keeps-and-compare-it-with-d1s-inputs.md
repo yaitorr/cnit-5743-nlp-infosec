@@ -1,11 +1,11 @@
 ---
 id: TASK-29
 title: Verify what Sentinel's index keeps and compare it with d1's inputs
-status: In Progress
+status: Done
 assignee:
   - '@yaitorr'
 created_date: '2026-12-07T11:06:28Z'
-updated_date: '2026-12-11T10:46:41Z'
+updated_date: '2026-12-11T10:54:23Z'
 labels:
   - privacy
   - track-both
@@ -38,17 +38,17 @@ Privacy focus area: the project needs a privacy result in the report, and the in
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 What the index keeps (corpus, embeddings or both), and where save() writes each, is verified from the code at the pinned Sentinel commit and recorded with file and line references
-- [ ] #2 A short comparison states what Sentinel and d1 each keep and what each needs as input, citing the code or model card for every claim
-- [ ] #3 The cases where embedding inversion still matters (embeddings-only index, leaked embeddings file) are stated for TASK-16
+- [x] #1 What the index keeps (corpus, embeddings or both), and where save() writes each, is verified from the code at the pinned Sentinel commit and recorded with file and line references
+- [x] #2 A short comparison states what Sentinel and d1 each keep and what each needs as input, citing the code or model card for every claim
+- [x] #3 The cases where embedding inversion still matters (embeddings-only index, leaked embeddings file) are stated for TASK-16
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 If code changed: ruff check and pytest pass
-- [ ] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
-- [ ] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
-- [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
+- [x] #1 If code changed: ruff check and pytest pass
+- [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
+- [x] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
+- [x] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
@@ -104,3 +104,15 @@ Yai approved updating the brief in chat on 2026-12-11. Under decision-55 the app
 
 Vec2Text as an open question: the brief already says "if we don't run it, the report names it as an open question", so the brief needs no change for it. What is missing is a task that guarantees it: TASK-24's criteria cite TASK-16's results "if they are available" but do not require naming it as open otherwise. Proposed for David (TASK-24 and the report are his to change): add to TASK-24 "If TASK-16 has no result, the argument names embedding inversion as an open question."
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+What changed: docs/index-retention.md states, from the pinned code (Sentinel 66c69854, d1 02b55d70), what each detector keeps and needs as input, with a line reference for every claim about code. tests/test_sentinel_smoke.py pins the storage facts: a saved index's corpus.json holds exactly its input texts and no other saved file holds them; an index built without a corpus saves nulls, clearing any earlier text.
+
+Findings: a saved Sentinel index keeps its text in plaintext beside the embeddings, so reading it needs no attack (our TASK-11 index has a 31 MB corpus.json). By default scoring also returns up to five stored messages' text per scored message and logs them at DEBUG, which shows reviewers messages unrelated to the case; our runs avoid it (decision-131). d1 keeps nothing itself but needs the conversation's text on every call, while Sentinel as we run it reads each message once and keeps a score (decision-133, superseding decision-132). Inversion matters only for an embeddings-only index or the embeddings file alone (in TASK-16's notes).
+
+Verification: ruff and pytest pass (1118 passed); the smoke tests pass in environments A and B; lychee finds no broken links; CI passes on the pull request; the page was inspected as rendered on GitHub. Reviewed by alignment (plan and drift), quality (test) and code (doc) reviewers; findings applied.
+
+Open: the two proposed brief edits in the notes wait for approval in this task's pull request (decision-55) before the brief is published. The proposed TASK-24 criterion on naming inversion as an open question is for David. DoD #5 is Yai's to attest; Claude Code wrote the code and doc at Yai's direction.
+<!-- SECTION:FINAL_SUMMARY:END -->
