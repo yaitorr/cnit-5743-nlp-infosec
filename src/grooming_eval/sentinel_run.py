@@ -38,7 +38,7 @@ from functools import partial
 from importlib.metadata import distribution
 from pathlib import Path
 from types import MappingProxyType
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from grooming_eval.data import Conversation, Split, only
 from grooming_eval.data.base import MIN_MESSAGES
@@ -399,6 +399,10 @@ CLIPPED_SKEWNESS = Configuration(detector="sentinel", score="clipped", aggregato
 CLIPPED_TOP3_MEAN = Configuration(detector="sentinel", score="clipped", aggregator="top3_mean")
 """The sensitivity run beside the headline: Sentinel's clipped scores without skewness's
 10-message floor (decision-76)."""
+SWEEP_FILE: Final = "sentinel_pan2012_sweep.json"
+"""The committed sweep's file name under ``results/``; the run script, the page and the report's
+figures all read it by this name."""
+
 REPORTED = (  # the headline, named before the run (decision-76)
     ReportedPoint(configuration=CLIPPED_SKEWNESS, max_fpr=0.05),
     ReportedPoint(configuration=CLIPPED_SKEWNESS, max_fpr=0.01),

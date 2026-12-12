@@ -50,6 +50,7 @@ from grooming_eval.sentinel_run import (
     CLIP_CUT_OFF,
     NEAR_TOLERANCE_MULTIPLE,
     SCORER_OPTIONS,
+    SWEEP_FILE,
     CachedConversation,
     IndexInputs,
     build_index,
@@ -72,7 +73,7 @@ if TYPE_CHECKING:
 DATA = REPO_ROOT / "data" / "pan2012"
 INDEX_DIR = REPO_ROOT / "artifacts" / "sentinel" / "pan2012"
 CACHE = REPO_ROOT / "results" / "private" / "sentinel_pan2012_message_scores.jsonl.gz"
-SWEEP = REPO_ROOT / "results" / "sentinel_pan2012_sweep.json"
+SWEEP = REPO_ROOT / "results" / SWEEP_FILE
 NOISE_FLOOR = REPO_ROOT / "results" / "sentinel_noise_floor.json"
 
 CHUNK = 4096  # distinct texts per call to Sentinel: sets progress granularity, not the scores

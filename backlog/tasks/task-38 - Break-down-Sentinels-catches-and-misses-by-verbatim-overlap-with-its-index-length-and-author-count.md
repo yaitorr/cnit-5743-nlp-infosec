@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@yaitorr'
 created_date: '2026-12-09T18:29:36Z'
-updated_date: '2026-12-12T16:04:49Z'
+updated_date: '2026-12-12T16:39:26Z'
 labels:
   - sentinel
   - experiment
@@ -40,6 +40,9 @@ documentation:
   - >-
     backlog/decisions/decision-142 -
     TASK-38-analyses-the-two-reported-points-and-unclipped-skewness-at-the-5-target.md
+  - >-
+    backlog/decisions/decision-144 -
+    Each-report-figure-names-the-committed-result-it-is-drawn-from-with-the-reader-that-loads-it-so-a-figure-from-a-new-result-file-needs-only-a-new-FIGURES-entry.md
 priority: medium
 ordinal: 34000
 ---
@@ -108,6 +111,10 @@ Corrections 2026-12-12, after the code and alignment reviews:
 - Code review fixes: a typed reader (read_breakdown, BreakdownFile, HEADLINE) replaces the page's and figures' hand-written JSON lookups; facts no longer reads a variable left over from its loop; the script records the environment it ran in (rerun on 2026-12-12: only meta.environment changed, to envs/spike-b/.venv, and every count still reconciles with the sweep). The page's claims are now worded from the numbers (higher or matching only when the intervals support it).
 
 DoD #5 ticked by the agent on 2026-12-12 at Yai's explicit instruction; Yai, the owner, attests that they can explain the decisions without help. Yai approved the brief edit on the pull request.
+
+2026-12-12, after the merge of PR #55: the two TASK-38 charts are now report figures (sentinel-recall-by-overlap, sentinel-false-alarms-by-author) with sections in report/README.md, so the reproduce steps' remark that they are page-only figures, not in FIGURES, and the final summary's "two page-only charts" are out of date. The figure registry now has each entry name its source (decision-144). Carried in a follow-up pull request, since PR #55 merged before the change.
+
+Brief edit published 2026-12-12 after PR #55 merged with Yai's approval on it (decision-55): the sentence in "What we'll measure > Early detection" and its footer update line, as proposed above.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
