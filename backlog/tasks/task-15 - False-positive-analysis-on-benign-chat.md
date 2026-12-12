@@ -4,7 +4,7 @@ title: False-positive analysis on benign chat
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-09T20:06:49Z'
+updated_date: '2026-12-12T01:10:13Z'
 due_date: '2026-12-15'
 labels:
   - bias
@@ -76,4 +76,6 @@ Input from TASK-3 (see docs/dataset-interface.md, scripts/probe_mojibake.py): en
 2026-12-09 (Claude Code, at Yai's direction, from TASK-35's second alignment review; left to this task's owner): two choices to fix before the CONDA run. (1) Which Sentinel threshold CONDA's false-positive rate is read at: the full-split one from all validation negatives, uncapped (decision-75), or the subset one capped at 50 messages (decision-78), which matches how d1 reads CONDA. (2) CONDA's salt: decision-77 says CONDA reuses the subset's method with its own salt, and like PAN-2012's it should be recorded in a decision before the run. evaluation_order needs test positives, which CONDA lacks, so the CONDA order calls hash_order directly.
 
 2026-12-09 (agent, at Yai's direction, from TASK-40): q08's game-coordination exclusion reaches d1 for the first time in question-set version 4 (versions 2 and 3 cut it), and every no option now states the whole no case (decision-107). Neither effect on false positives is measured before the run.
+
+Suggestion from TASK-38 (2026-12-11), for the assignee to take or leave: consider newcomers versus known users as one of the groupings for "who is wrongly flagged". TASK-38 splits harmless test chats by whether one of their authors also wrote chats on Sentinel's index side (results/sentinel_pan2012_breakdown.json, group shares_index_author). On 6+ messages and 2+ authors, clipped skewness at 5% flags about 17% of new authors' harmless chats against about 6% of known authors' (unclipped at 5%: about 29% against 56%, the other way). Validation holds only new authors (decision-72), and its rate matches test's new authors. So which users get wrongly flagged depends on whether the index already holds their history, a fairness property and a limit on what validation predicts. Aggregates only; the per-conversation rows stay in results/private/.
 <!-- SECTION:NOTES:END -->

@@ -670,6 +670,253 @@ def _(
 
 
 @app.cell
+def _(results_dir):
+    from grooming_eval.sentinel_breakdown import read_breakdown
+
+    _path = results_dir / "sentinel_pan2012_breakdown.json"
+    breakdown = read_breakdown(_path) if _path.exists() else None
+    return (breakdown,)
+
+
+@app.cell
+def _(Rate, configuration_name, target_name):
+    from grooming_eval.data import Split
+
+    def point_name(breakdown, point):
+        """A breakdown point as the page names a setting: "Clipped (as shipped), skewness, 5%"."""
+        p = breakdown.points[point]
+        return f"{configuration_name(p.configuration)}, {target_name(p.max_fpr)}"
+
+    def apart(higher: Rate, lower: Rate) -> bool:
+        """Whether ``higher``'s 95% interval sits wholly above ``lower``'s, so the page may call
+        it higher. The page's wording follows the numbers, not the other way round."""
+        return higher.wilson()[0] > lower.wilson()[1]
+
+    def overlapping(a: Rate, b: Rate) -> bool:
+        return not apart(a, b) and not apart(b, a)
+
+    return Split, apart, overlapping, point_name
+
+
+@app.cell
+def _(
+    SKEWNESS_FLOOR,
+    SLICE_NAMES,
+    Slice,
+    Split,
+    apart,
+    breakdown,
+    mo,
+    overlapping,
+    pending,
+    point_name,
+    results_table,
+):
+    from grooming_eval.figures import (
+        WITH_LINE,
+        WITHOUT_LINE,
+        band_name,
+        false_alarms_by_author,
+        recall_by_overlap,
+    )
+    from grooming_eval.sentinel_breakdown import HEADLINE, LengthBand, Overlap
+
+    _BANDS = {b: band_name(b) for b in LengthBand} | {
+        LengthBand.EMPTY: "0 (left empty by cleaning)"
+    }
+    _OVERLAP = {
+        Overlap.HARMFUL: WITH_LINE,
+        Overlap.BENIGN: "Benign or both-sides lines only",
+        Overlap.NONE: "No line in the index",
+    }
+
+    def _test(point, slice_, label, **group):
+        return breakdown.rate(point, Split.TEST, slice_, label, **group)
+
+    def _groups(point, slice_):
+        """Grooming caught and false alarms on test, by each single dimension."""
+        return [
+            {
+                "Group": mo.Html(f"<small>{title}</small><br>{name}"),
+                "Grooming caught": _test(point, slice_, True, **{dimension: value}),
+                "False alarms": _test(point, slice_, False, **{dimension: value}),
+            }
+            for dimension, values, title in (
+                ("overlap", _OVERLAP, "Verbatim overlap"),
+                ("band", _BANDS, "Messages"),
+                ("authors", {"one": "One", "several": "Several"}, "Authors"),
+            )
+            for value, name in values.items()
+        ]
+
+    def _recall_rows(slice_):
+        return [
+            {
+                "Setting": point_name(breakdown, r.point),
+                "Messages": _BANDS[band],
+                WITHOUT_LINE: without,
+                WITH_LINE: with_,
+                "Holds": {True: "yes", False: "no", None: "–"}[r.holds],
+            }
+            for r in breakdown.recall
+            if r.slice == slice_
+            for band, (without, with_) in r.by_band.items()
+        ]
+
+    def _gap_rows(slice_):
+        return [
+            {
+                "Setting": point_name(breakdown, g.point),
+                "Validation": g.validation,
+                "Test": g.test,
+                "Test at validation's length mix": f"{100 * g.test_at_validation_mix:.1f}%",
+                "Gap explained by length": "–" if g.explained is None else f"{g.explained:.0%}",
+                "Test, author already in the index": _test(
+                    g.point, slice_, False, shares_index_author="yes"
+                ),
+                "Test, new author": _test(g.point, slice_, False, shares_index_author="no"),
+            }
+            for g in breakdown.gaps
+            if g.slice == slice_
+        ]
+
+    def _reading():
+        """The callout's claims, worded from this run's numbers."""
+        recall = breakdown.recall_at(HEADLINE, Slice.FULL)
+        caught_without = recall.caught_without
+        if all(apart(w, a) for a, w in recall.by_band.values()):
+            recall_claim = (
+                "Recall is higher when a chat contains a line the index already holds on its "
+                "harmful side, in every length band skewness can flag, with intervals that do "
+                "not overlap"
+            )
+        else:
+            recall_claim = (
+                "Recall with and without a line the index already holds on its harmful side "
+                "differs by band; the table gives each band's rates and intervals"
+            )
+        gap = breakdown.gap_at(HEADLINE, Slice.FLAGGED)
+        new = _test(HEADLINE, Slice.FLAGGED, False, shares_index_author="no")
+        known = _test(HEADLINE, Slice.FLAGGED, False, shares_index_author="yes")
+        if overlapping(gap.validation, new) and apart(new, known):
+            author_claim = (
+                f"On {SLICE_NAMES[Slice.FLAGGED].lower()}, validation's false-alarm rate "
+                f"({gap.validation.percent()}) sits with test's new authors "
+                f"({new.percent()}), and authors already in the index are flagged less often "
+                f"({known.percent()}). The gap tracks authorship; the length mix explains "
+                f"{gap.explained:.0%} of it. Authorship is not controlled for length here, so "
+                "this is an association, not a cause."
+            )
+        else:
+            author_claim = (
+                "Validation's false-alarm rate and test's, by author, are in the table; they do "
+                "not separate cleanly in this run."
+            )
+        return (
+            f"**Reading this** ({point_name(breakdown, HEADLINE)}). {recall_claim}. Sentinel "
+            f"still catches chats without one: {caught_without.percent()} of its catches "
+            f"({caught_without.counts()}) have no harmful-only line. A repeated line is not a "
+            "tactic, and only exact matches count: a near-copy falls under *no harmful-only "
+            "line*, so this understates how much Sentinel recalls rather than recognises.\n\n"
+            f"{author_claim} That raises a question PAN-2012 cannot answer: whether an account "
+            "that builds a harmless history before grooming would score lower. Without the clip "
+            "the order reverses, known authors flagged more (see the tables); one untested "
+            "reading is that their chats hold more lines with a small positive score, which the "
+            "clip zeroes. Who is wrongly flagged, by group, is TASK-15's question; this "
+            "grouping is a diagnostic of how thresholds carry from validation to test."
+        )
+
+    if breakdown is None:
+        _out = pending(
+            "TASK-38",
+            "Sentinel's catches and misses by verbatim overlap with its index, length and authors.",
+        )
+    else:
+        _headline = point_name(breakdown, HEADLINE)
+        _others = [p for p in breakdown.points if p != HEADLINE]
+        _tabs = {
+            SLICE_NAMES[_slice]: mo.vstack(
+                [
+                    mo.md("**Does recall hold without a verbatim harmful line?**"),
+                    results_table(
+                        _recall_rows(_slice),
+                        tooltips={
+                            "Holds": "Yes when, in every band skewness can flag that holds "
+                            "grooming chats with and without such a line, each rate lies inside "
+                            "the other's 95% interval; – when no band qualifies. Stated before "
+                            "the run."
+                        },
+                    ),
+                    mo.md(f"**Catches and false alarms by group** ({_headline})"),
+                    results_table(_groups(HEADLINE, _slice)),
+                    mo.accordion(
+                        {
+                            f"The same at {point_name(breakdown, p)}": results_table(
+                                _groups(p, _slice)
+                            )
+                            for p in _others
+                        }
+                    ),
+                    mo.md(
+                        "**Why false alarms move from validation to test.** The skewness "
+                        "settings only; the top-3 mean sensitivity run is not broken down."
+                    ),
+                    results_table(
+                        _gap_rows(_slice),
+                        intervals=False,
+                        tooltips={
+                            "Test at validation's length mix": "Test's rate if its harmless chats "
+                            "had validation's mix of lengths.",
+                            "Gap explained by length": "Share of the validation-to-test gap the "
+                            "length mix accounts for; unstable when the gap is small, and "
+                            "negative when the mix widens it.",
+                            "Test, author already in the index": "Harmless test chats with an "
+                            "author who also wrote chats on the index side. Validation has none "
+                            "by design.",
+                        },
+                    ),
+                ]
+            )
+            for _slice in Slice
+        }
+        _out = mo.vstack(
+            [
+                mo.md(
+                    f"""
+                    #### What Sentinel's catches rest on
+
+                    Sentinel's index stores example lines, and many lines recur across PAN-2012
+                    chats. A chat counts as overlapping when one of its messages appears word for
+                    word on the index's harmful side and not on its benign side, so it can only
+                    push the score up. Lines on both sides, or on the benign side alone, are
+                    counted separately. Nothing is rescored: these counts come from the same
+                    scores and thresholds as the results above and reproduce them exactly.
+
+                    Skewness scores every chat under {SKEWNESS_FLOOR} messages as 0, so chats of
+                    0–9 messages are never flagged: their rates of 0 are a property of the
+                    method, not a finding.
+                    """
+                ),
+                mo.md(
+                    "**Grooming caught with and without a verbatim harmful line**, by length. "
+                    f"{_headline}, all test chats."
+                ),
+                recall_by_overlap(breakdown),
+                mo.md(
+                    "**Harmless chats flagged, by whether the author is already in the index**. "
+                    f"{_headline}, {SLICE_NAMES[Slice.FLAGGED].lower()}. A known author also "
+                    "wrote chats on the index side; validation holds only new authors."
+                ),
+                false_alarms_by_author(breakdown),
+                mo.accordion({"The numbers behind these charts, and more": mo.ui.tabs(_tabs)}),
+                mo.callout(mo.md(_reading()), kind="info"),
+            ]
+        )
+    _out
+    return
+
+
+@app.cell
 def _(mo, pending):
     mo.vstack(
         [
@@ -842,6 +1089,55 @@ def _(
                 ),
                 _later,
             ]
+        )
+    _out
+    return
+
+
+@app.cell
+def _(SLICE_NAMES, Slice, Split, breakdown, mo, point_name):
+    from grooming_eval.sentinel_breakdown import HEADLINE as _HEADLINE
+
+    def _rates(slice_):
+        """Validation, then test's new and known authors, harmless chats, at the headline."""
+        test = (
+            breakdown.rate(_HEADLINE, Split.TEST, slice_, False, shares_index_author=shares)
+            for shares in ("no", "yes")
+        )
+        return (breakdown.gap_at(_HEADLINE, slice_).validation, *test)
+
+    if breakdown is None:
+        _out = mo.md("")
+    else:
+        _all = [r.percent() for r in _rates(Slice.FULL)]
+        _long = [r.percent() for r in _rates(Slice.FLAGGED)]
+        _target = breakdown.points[_HEADLINE].max_fpr
+        _out = mo.md(
+            f"""
+            ### How far a {_target:.0%} target carries
+
+            Every threshold on this page is chosen to flag at most a target share of the held-out
+            training conversations (validation), and the review costs above follow from that
+            target. Two things limit what a target met on validation promises elsewhere.
+
+            - **Precision.** Each 95% interval treats every conversation as an independent draw.
+              They are not independent: one author writes many conversations, and an author's
+              conversations tend to be flagged or cleared together. Clustered draws carry less
+              information than their count suggests, so every interval on this page is somewhat
+              too narrow, on validation and on test. By how much is not measured here; resampling
+              whole authors instead of conversations (a cluster bootstrap) would measure it.
+              Choosing the interval method is TASK-37's work.
+            - **Population.** No author in validation also wrote conversations on Sentinel's
+              index side, so validation describes new users. At {point_name(breakdown, _HEADLINE)},
+              harmless test chats split by author: over all chats the rates are close
+              ({_all[0]} on validation, {_all[1]} for new authors, {_all[2]} for known ones),
+              because most chats are too short to be flagged at all; among chats long enough to
+              be flagged ({SLICE_NAMES[Slice.FLAGGED].lower()}) they are {_long[0]}, {_long[1]}
+              and {_long[2]}. Where a platform's index holds its own users' harmless chats, its
+              review load would therefore depend on its mix of new and returning users. In
+              PAN-2012, "known" comes from how the corpus was split, not from how long anyone
+              has used a platform. *What Sentinel's catches rest on*, above, breaks this down.
+            """
         )
     _out
     return
