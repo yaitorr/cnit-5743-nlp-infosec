@@ -8,7 +8,6 @@ name: figures
 # not install, and because it only needs to run when one of the paths below changes.
 on:
   pull_request:
-    branches: [main]
     paths:
       - "results/**"
       - "src/grooming_eval/**"

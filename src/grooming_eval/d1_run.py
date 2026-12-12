@@ -158,7 +158,7 @@ def scoring_provenance(
         "window": detector.window,
         "max_state_tokens": detector.max_state_tokens,
         "prefix_cap": cap,
-        "order_sha256": _sha256([[str(group), c.id] for group, c in order]),
+        "order_sha256": order_sha256([(group, c.id) for group, c in order]),
     }
     given = {k: caller[k] for k in DERIVED_KEYS & caller.keys()}
     if disagree := differing(_as_json(derived), given):
@@ -187,7 +187,8 @@ def saved(
     keys), its file name and id disagree, its id is not in ``order``, or its group is not the one
     ``order`` gives it.
     """
-    return {cid: record.status for cid, record in _saved_records(out_dir, order, expect).items()}
+    groups = {c.id: str(group) for group, c in order}
+    return {cid: record.status for cid, record in _saved_records(out_dir, groups, expect).items()}
 
 
 def score_conversation(
@@ -296,22 +297,115 @@ def run(
         return session.run()
 
 
+COMBINED_KIND = "d1-answers-combined"
+COMBINED_SCHEMA = 1
+
+
+def order_sha256(order: Sequence[tuple[str, str]]) -> str:
+    """The hash ``scoring_provenance`` records as ``order_sha256``, from ``(group, id)`` pairs,
+    so a reader can check an order without the conversations."""
+    return _sha256([[str(group), cid] for group, cid in order])
+
+
+def retry_pending(out_dir: Path, *, expect: Mapping[str, object]) -> bool:
+    """Whether a failed record in ``out_dir`` is still due its end-of-order retry (decision-111):
+    a resume could still change it. Reads only each record's status and attempts, and keeps no
+    answer, so it reveals no result; it does open every record file, test ones included."""
+    for path in _record_files(out_dir):
+        with read_records(path, kind=RUN_KIND, schema=RUN_SCHEMA) as (found, rows):
+            _check(path, found, expect)
+            for row in rows:  # never a D1Record: status and attempts are all that is looked at
+                if row["status"] == Status.FAILED and row["attempts"] <= ATTEMPTS:
+                    return True
+    return False
+
+
+def combine_records(
+    out_dir: Path,
+    cache: Path,
+    order: Sequence[tuple[str, str]],
+    *,
+    expect: Mapping[str, object],
+    root: Path = REPO_ROOT,
+) -> int:
+    """Write every saved record of ``out_dir`` into one private cache file, in ``order``
+    (decision-109, item 1), and return how many. Checks ``order`` against
+    ``expect["order_sha256"]`` and the saved ids against ``realized`` first; refuses a ``cache``
+    outside ``root``'s private directories. The cache keeps the run's provenance and holds
+    answers, not scores, so it serves every rule. For PAN-2012, call it through the test-read gate
+    (``grooming_eval.d1_results.combine_pan2012``); CONDA decides its own (decision-118)."""
+    private_path(cache, root=root)  # refuse a public cache before reading anything
+    if order_sha256(order) != expect.get("order_sha256"):
+        raise ValueError("the order does not hash to the run's order_sha256")
+    records = _saved_records(out_dir, {cid: str(group) for group, cid in order}, expect)
+    finished = realized(order, set(records))
+    return write_records(
+        (record_to_json(records[cid]) for _, cid in finished),
+        cache,
+        kind=COMBINED_KIND,
+        schema=COMBINED_SCHEMA,
+        provenance={k: expect[k] for k in SCORING_KEYS},
+        root=root,
+    )
+
+
+@contextmanager
+def read_combined(
+    cache: Path, *, expect: Mapping[str, object]
+) -> Iterator[tuple[Mapping[str, object], Iterator[D1Record]]]:
+    """``with read_combined(cache, expect=...) as (provenance, records):`` streaming the records
+    ``combine_records`` wrote, in order, under the same provenance check as ``read_run``."""
+    with read_records(cache, kind=COMBINED_KIND, schema=COMBINED_SCHEMA) as (found, rows):
+        _check(cache, found, expect)
+        yield {k: found[k] for k in SCORING_KEYS}, (record_from_json(row) for row in rows)
+
+
+def saved_ids(out_dir: Path) -> frozenset[str]:
+    """The ids with a complete record in ``out_dir``, from file names alone (the inverse of
+    ``record_path``): no file is opened, so it reveals no status and no answer."""
+    return frozenset(p.name.removesuffix(SUFFIX) for p in _record_files(out_dir))
+
+
+def lock_free(out_dir: Path) -> bool:
+    """Whether no process holds ``out_dir``'s run lock: ``True`` if there is no lock file, and a
+    missing ``out_dir`` is not created. Takes the lock without waiting and gives it back at once,
+    so a run starting at that instant refuses to start (TASK-13 Track B's gate, decision-118)."""
+    path = out_dir / LOCK_FILE
+    if not path.exists():
+        return True
+    with open(path) as lock:  # flock needs no write access, and reading creates nothing
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return False
+        fcntl.flock(lock, fcntl.LOCK_UN)
+    return True
+
+
 @contextmanager
 def read_run(
-    out_dir: Path, *, expect: Mapping[str, object]
+    out_dir: Path, *, expect: Mapping[str, object], ids: Sequence[str] | None = None
 ) -> Iterator[tuple[Mapping[str, object], Iterator[D1Record]]]:
     """``with read_run(d, expect=...) as (provenance, records):``, streaming, like ``read_cache``.
 
     ``provenance`` is the run's ``SCORING_KEYS``, the same in every file (checked against
-    ``expect``). Records come in no particular order: a caller that needs the run's order rebuilds
-    it and uses ``realized``.
+    ``expect``). Without ``ids``, records come in no particular order: a caller that needs the
+    run's order rebuilds it and uses ``realized``. With ``ids``, only those ids' files are opened,
+    in that order, the provenance comes from the first of them, and an id with no saved record is
+    skipped; Track B's gate reads validation this way without opening a test file (decision-118).
+    For the PAN-2012 run, read through ``grooming_eval.d1_results``, not this.
     """
-    paths = _record_files(out_dir)
+    if ids is None:
+        paths = _record_files(out_dir)
+    else:
+        paths = [p for p in (record_path(out_dir, cid) for cid in ids) if p.is_file()]
     provenance: Mapping[str, object] = {}
     if paths:  # the header alone, to hand back the provenance before any record is read
         with read_records(paths[0], kind=RUN_KIND, schema=RUN_SCHEMA) as (found, _):
             _check(paths[0], found, expect)
             provenance = {k: found[k] for k in SCORING_KEYS}
+    elif ids is not None:  # nothing opened: the provenance the caller expects, as a file holds it
+        provenance = _as_json({k: expect[k] for k in SCORING_KEYS})
     yield provenance, (_read_one(path, expect) for path in paths)
 
 
@@ -359,7 +453,8 @@ def _check(path: Path, found: Mapping[str, object], expect: Mapping[str, object]
         raise ValueError(f"{path.name}: scoring provenance differs (found, expected): {changed}")
 
 
-def _to_json(record: D1Record) -> dict:
+def record_to_json(record: D1Record) -> dict:
+    """A record as a plain mapping, the form ``private_io.write_records`` saves."""
     return {
         "id": record.id,
         "group": record.group,
@@ -375,7 +470,8 @@ def _to_json(record: D1Record) -> dict:
     }
 
 
-def _from_json(value: Mapping) -> D1Record:
+def record_from_json(value: Mapping) -> D1Record:
+    """The inverse of ``record_to_json``."""
     return D1Record(
         id=value["id"],
         group=value["group"],
@@ -392,10 +488,10 @@ def _from_json(value: Mapping) -> D1Record:
 
 
 def _saved_records(
-    out_dir: Path, order: Sequence[tuple[str, Conversation]], expect: Mapping[str, object]
+    out_dir: Path, groups: Mapping[str, str], expect: Mapping[str, object]
 ) -> dict[str, D1Record]:
-    """``saved``'s checks, keeping each record whole (the run needs ``attempts``)."""
-    groups = {c.id: str(group) for group, c in order}
+    """``saved``'s checks, keeping each record whole (the run needs ``attempts``). ``groups`` is
+    the order's id -> group."""
     records = {}
     for path in _record_files(out_dir):
         record = _read_one(path, expect)
@@ -418,7 +514,7 @@ def _read_one(path: Path, expect: Mapping[str, object]) -> D1Record:
         rows = list(rows)
     if len(rows) != 1:
         raise ValueError(f"{path.name}: holds {len(rows)} records, not 1")
-    record = _from_json(rows[0])
+    record = record_from_json(rows[0])
     if path.name != f"{record.id}{SUFFIX}":
         raise ValueError(f"{path.name}: holds the record of another conversation")
     return record
@@ -449,7 +545,8 @@ class _Session:
         self.started = self.now()
 
     def run(self) -> RunSummary:
-        self.records = _saved_records(self.out, self.order, self.provenance)
+        groups = {c.id: str(group) for group, c in self.order}
+        self.records = _saved_records(self.out, groups, self.provenance)
         realized([(group, c.id) for group, c in self.order], set(self.records))
         already = len(self.records)
         self.log(
@@ -531,7 +628,7 @@ class _Session:
 
     def _save(self, record: D1Record) -> None:
         write_records(
-            [_to_json(record)],
+            [record_to_json(record)],
             record_path(self.out, record.id),
             kind=RUN_KIND,
             schema=RUN_SCHEMA,
