@@ -66,7 +66,13 @@ from grooming_eval.evaluation import (
     near_highest_score,
 )
 from grooming_eval.harness import ScoredConversation
-from grooming_eval.private_io import REPO_ROOT, private_path, read_records, write_records
+from grooming_eval.private_io import (
+    REPO_ROOT,
+    differing,
+    private_path,
+    read_records,
+    write_records,
+)
 from grooming_eval.scores import nan_positions
 
 if TYPE_CHECKING:
@@ -287,8 +293,8 @@ def load_index(index_dir: Path, *, expect: Mapping[str, Setting | None]) -> Sent
         recorded = json.loads((index_dir / INDEX_RECORD).read_text(encoding="utf-8"))
     except FileNotFoundError:
         raise ValueError(f"no {INDEX_RECORD} in the index directory; build the index") from None
-    if differing := _differing(recorded, expect):
-        raise ValueError(f"the index was built under other settings: {differing}; rebuild it")
+    if changed := differing(recorded, expect):
+        raise ValueError(f"the index was built under other settings: {changed}; rebuild it")
     with contextlib.chdir(REPO_ROOT):  # Sentinel resolves the saved repo-relative encoder path
         config = json.loads((index_dir / CONFIG_FILE_NAME).read_text(encoding="utf-8"))
         _encoder_on_device(config["encoder_model_name_or_path"], expect["device"])
@@ -313,19 +319,6 @@ def _encoder_on_device(model_name: str, device: str) -> None:
 
     model, _ = get_sentence_transformer_and_scaling_fn(model_name, use_cache=True)
     model.to(device)
-
-
-def _differing(recorded: Mapping[str, object], expect: Mapping[str, object]) -> dict:
-    """``{key: (recorded, expected)}`` for every key of ``expect`` the record lacks or holds
-    otherwise. ``expect`` is compared as JSON reads it back, so a tuple matches the list a file
-    holds; a missing key never matches, even an expected ``None``."""
-    missing = object()
-    expected = json.loads(json.dumps(dict(expect)))
-    return {
-        k: (recorded.get(k), v)
-        for k, v in sorted(expected.items())
-        if recorded.get(k, missing) != v
-    }
 
 
 def _check_device(index: SentinelLocalIndex, device: str) -> None:
@@ -539,8 +532,8 @@ def read_cache(
     """
     _require(expect, "expect")
     with read_records(path, kind=CACHE_KIND, schema=CACHE_SCHEMA) as (provenance, rows):
-        if differing := _differing(provenance, expect):
-            raise ValueError(f"{path.name}: (found, expected) provenance differs: {differing}")
+        if changed := differing(provenance, expect):
+            raise ValueError(f"{path.name}: (found, expected) provenance differs: {changed}")
         yield provenance, map(_from_json, rows)
 
 
