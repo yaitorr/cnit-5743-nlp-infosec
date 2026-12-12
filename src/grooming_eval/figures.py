@@ -1,10 +1,10 @@
-"""The report's figures, drawn from a committed sweep only (decision-39).
+"""The report's figures, drawn from committed results only (decision-39).
 
 Each figure is an Altair chart. The results page shows it as a cell's output, as marimo's plotting
 guide does, at the page's width (``width="container"``), so it reflows on a phone and has tooltips.
 ``scripts/build_figures.py`` writes the same chart, its plot ``SLIDE`` pixels, to
 ``report/figures/``, so the page, the report and the slides draw from one piece of code. A figure
-is named in ``FIGURES``; the report cites it by that name.
+is named in ``FIGURES``, with the committed result it reads; the report cites it by that name.
 
 Text is sized in pixels for the page. Written at ``SLIDE`` size, a figure is about 700 pixels wide
 with its axes and key; stretched across a 13.33-inch slide, its 12- to 14-pixel text reads at about
@@ -14,14 +14,16 @@ the same numbers.
 """
 
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
 from types import MappingProxyType
-from typing import Literal
+from typing import Any, Literal, Protocol
 
 import altair as alt
 
 from grooming_eval.data import Split
 from grooming_eval.detectors.sentinel import DEFAULT_MIN_SIZE_OF_SCORES
-from grooming_eval.evaluation import EARLY_ANCHOR, Configuration, Slice, SweepFile
+from grooming_eval.evaluation import EARLY_ANCHOR, Configuration, Slice, SweepFile, read_sweep
 from grooming_eval.report import (
     AGGREGATOR_NAMES,
     REVIEW_BUDGET,
@@ -32,8 +34,14 @@ from grooming_eval.report import (
     target_name,
     targets_by_threshold,
 )
-from grooming_eval.sentinel_breakdown import HEADLINE, BreakdownFile, LengthBand
-from grooming_eval.sentinel_run import CLIPPED_TOP3_MEAN
+from grooming_eval.sentinel_breakdown import (
+    BREAKDOWN_FILE,
+    HEADLINE,
+    BreakdownFile,
+    LengthBand,
+    read_breakdown,
+)
+from grooming_eval.sentinel_run import CLIPPED_TOP3_MEAN, SWEEP_FILE
 
 SLIDE = (640, 360)
 """Width and height in pixels of a figure written for the report and slides (16:9)."""
@@ -60,7 +68,7 @@ def how_early_series(sweep: SweepFile) -> list[Series]:
     ]
 
 
-def how_early(sweep: SweepFile, *, width: int = SLIDE[0]) -> alt.VConcatChart:
+def how_early(sweep: SweepFile, *, width: Width = SLIDE[0]) -> alt.VConcatChart:
     """Grooming caught (top) and harmless flagged (bottom) by each message, on all test chats,
     with grey lines at Sentinel's skewness floor and at the message by which a catch is early.
     One chart, for the report and slides; the page shows ``how_early_panels``."""
@@ -244,7 +252,6 @@ def review_cost(sweep: SweepFile, *, width: Width = "container") -> alt.LayerCha
 
 
 # --- TASK-38's breakdown (read through sentinel_breakdown.read_breakdown) ------------------------
-# Page figures only: ``FIGURES`` takes a sweep, and the report cites these through the page.
 
 WITH_LINE, WITHOUT_LINE = "A harmful-only line", "No harmful-only line"
 """The two groups of AC #2, as the page names them; benign or both-sides overlap counts as
@@ -278,7 +285,12 @@ def recall_by_overlap(
         points += pair
         spans.append({"row": row, "low": low["value"], "high": high["value"]})
     y = alt.Y("row:N", title=None, sort=[s["row"] for s in spans], axis=alt.Axis(labelPadding=8))
-    x = alt.X("value:Q", title="Grooming caught (%)", scale=alt.Scale(domain=[0, 100]))
+    x = alt.X(
+        "value:Q",
+        title="Grooming caught (%)",
+        scale=alt.Scale(domain=[0, 100]),
+        axis=alt.Axis(values=list(range(0, 101, 10))),  # every 5 crowds "95" into "100"
+    )
     color = alt.Color(
         "group:N",
         scale=alt.Scale(domain=list(groups), range=list(SERIES[: len(groups)])),
@@ -378,11 +390,43 @@ def _dot(row: str, group: str, rate: Rate) -> dict:
     }
 
 
-FIGURES: Mapping[str, Callable[..., alt.TopLevelMixin]] = MappingProxyType(
-    {"sentinel-how-early": how_early, "sentinel-review-cost": review_cost}
+class Draw[R](Protocol):
+    """How a figure is drawn: from one loaded result, at a keyword ``width``."""
+
+    def __call__(self, result: R, /, *, width: Width) -> alt.TopLevelMixin: ...
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Figure[R]:
+    """A figure the report may cite: the committed result it is drawn from (a path relative to
+    the repository root), the reader that loads that file, and the function that draws the
+    loaded result at a keyword ``width``. Each figure names its own source, so a figure drawn
+    from a new result file (d1's, say) needs only a new entry."""
+
+    source: str
+    read: Callable[[Path], R]
+    draw: Draw[R]
+
+    def chart(self, root: Path, *, width: Width) -> alt.TopLevelMixin:
+        """The figure drawn from ``root / source`` at ``width``."""
+        return self.draw(self.read(root / self.source), width=width)
+
+
+SWEEP, BREAKDOWN = f"results/{SWEEP_FILE}", f"results/{BREAKDOWN_FILE}"
+
+FIGURES: Mapping[str, Figure[Any]] = MappingProxyType(
+    {
+        "sentinel-how-early": Figure(source=SWEEP, read=read_sweep, draw=how_early),
+        "sentinel-review-cost": Figure(source=SWEEP, read=read_sweep, draw=review_cost),
+        "sentinel-recall-by-overlap": Figure(
+            source=BREAKDOWN, read=read_breakdown, draw=recall_by_overlap
+        ),
+        "sentinel-false-alarms-by-author": Figure(
+            source=BREAKDOWN, read=read_breakdown, draw=false_alarms_by_author
+        ),
+    }
 )
-"""Each figure the report may cite, by the file name it is written under (without extension).
-Each takes the sweep and a keyword ``width`` in pixels."""
+"""Each figure the report may cite, by the file name it is written under (without extension)."""
 
 
 def _configure[C: alt.TopLevelMixin](chart: C) -> C:

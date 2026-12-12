@@ -86,6 +86,8 @@ from grooming_eval.sentinel_run import (
 
 BREAKDOWN_KIND: Final = "sentinel-breakdown"
 BREAKDOWN_SCHEMA: Final = 1
+BREAKDOWN_FILE: Final = "sentinel_pan2012_breakdown.json"
+"""The committed breakdown's file name under ``results/``."""
 
 UNCLIPPED_SKEWNESS: Final = Configuration(
     detector="sentinel", score="unclipped", aggregator="skewness"
@@ -812,6 +814,7 @@ def _is_number(value: object) -> bool:
 __all__ = [
     "ANALYSED",
     "BAND_EDGES",
+    "BREAKDOWN_FILE",
     "BREAKDOWN_KIND",
     "BREAKDOWN_SCHEMA",
     "CANNOT_FLAG",

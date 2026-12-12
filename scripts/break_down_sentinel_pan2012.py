@@ -31,6 +31,7 @@ from grooming_eval.private_io import write_records
 from grooming_eval.sentinel_breakdown import (
     ANALYSED,
     BAND_EDGES,
+    BREAKDOWN_FILE,
     BREAKDOWN_SCHEMA,
     breakdown_document,
     facts,
@@ -44,6 +45,7 @@ from grooming_eval.sentinel_breakdown import (
     write_breakdown,
 )
 from grooming_eval.sentinel_run import (
+    SWEEP_FILE,
     fastest_device,
     fixed_settings,
     index_inputs,
@@ -55,8 +57,8 @@ from grooming_eval.sentinel_run import (
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DATA = REPO_ROOT / "data" / "pan2012"
 CACHE = REPO_ROOT / "results" / "private" / "sentinel_pan2012_message_scores.jsonl.gz"
-SWEEP = REPO_ROOT / "results" / "sentinel_pan2012_sweep.json"
-OUTPUT = REPO_ROOT / "results" / "sentinel_pan2012_breakdown.json"
+SWEEP = REPO_ROOT / "results" / SWEEP_FILE
+OUTPUT = REPO_ROOT / "results" / BREAKDOWN_FILE
 ROWS = REPO_ROOT / "results" / "private" / "sentinel_pan2012_breakdown_rows.jsonl.gz"
 
 
