@@ -4,7 +4,7 @@ title: Write the final report and record the 10-minute video
 status: To Do
 assignee: []
 created_date: '2026-12-08T10:03:18Z'
-updated_date: '2026-12-09T03:54:04Z'
+updated_date: '2026-12-12T14:50:37Z'
 labels:
   - track-both
 milestone: m-3
@@ -45,4 +45,12 @@ Created 2026-12-08 by Claude Code at David's request, from TASK-30's alignment r
 2026-12-09, from TASK-30 (the PR 34 review, at Yai's direction): before the report cites the policy analysis, check the sources it marks as secondary against primary text (its section 6, item 1: the MDL 3166 counts and the Ninth Circuit ruling, the state-suit list, Lawshe v. Verizon, and the state table rows not read clause by clause).
 
 2026-12-09 (Yai's call): in the source checks above, the MDL 3166 counts are optional; the report may cite the tracker's figures as approximate, naming the source.
+
+From TASK-38 (2026-12-12, Yai): three points for the experiment-design and results discussion. TASK-38's notes have the details and caveats; the results page carries them (the TASK-38 section, and "How far a 5% target carries" under the review-cost section).
+
+1. Newcomers versus known authors (a known author also wrote chats on Sentinel's index side). Clipped skewness at the 5% target flags harmless chats by new and known authors at almost the same rate over all chats (2.8% against 2.4%). Among chats long enough to flag (6+ messages, 2+ authors) the gap is large: 17.2% against 5.6%. This bears on fairness (TASK-15) and on an evasion hypothesis for the threat model, aging accounts (see TASK-38's note for TASK-32), which PAN-2012 cannot test.
+2. Population: validation holds only new authors (decision-72), so a target met on validation is a target for newcomers, and a platform's review load depends on its mix of new and returning users.
+3. Precision: the 95% intervals treat conversations as independent, but an author's conversations are flagged together, so every interval is somewhat too narrow, validation's most. The size of the effect is not measured; TASK-37 owns the interval method.
+
+Correction 2026-12-12 to the TASK-38 note above: point 3 says every interval is too narrow "validation's most". Clustering by author makes every interval somewhat too narrow, on validation and on test alike; validation's interval is wider only because it has fewer chats.
 <!-- SECTION:NOTES:END -->
