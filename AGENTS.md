@@ -15,6 +15,12 @@ only when a tool is missing or a command fails.
   `GROOMING_SHOW_CHAT=1`. **Agents never set it**, and never print real messages by any other route:
   their command output reaches an outside service and can end up in a PR. Look at raw data through counts
   and `(conversation id, line)` addresses, not text.
+- **Agents disclose any access to raw data.** Reading a file under `data/`, `artifacts/` or
+  `results/private/` sends its text to the model provider even when nothing is printed, so it is never
+  silent: an agent says in its reply, or in its report if it is a reviewer, which paths it read and why.
+  Reviewers work from code, plans and diffs and should not need the data at all. No permission rules
+  block these paths: they would also bar the counts and addresses above, and a shell gets around them
+  ([decision-143]).
 - Commit statistics over conversations at any granularity: counts, rates, curves and score distributions,
   including ROC or precision-recall curves drawn at the observed scores, as long as they are not in dataset
   order and carry no other per-conversation attribute.
@@ -103,8 +109,12 @@ defend every part of it, whoever typed the code.
   managers, `uv`/`ruff`/`pytest` conventions) over generic or hand-rolled patterns. If the existing code
   works but a more idiomatic form exists, say so.
 - **Check your work against an adversarial reviewer sub-agent** before calling it done. Brief the reviewer
-  to look for problems, not to approve, and fix or explicitly answer each finding. Pick the reviewer by
-  what changed:
+  to look for problems, not to approve, and fix or explicitly answer each finding. The architectural,
+  alignment and editorial reviewers run on the most capable model available (for Claude, Opus) at high
+  reasoning effort, since they weigh a change against the whole project; the quality and code reviewers run
+  on the model and effort of the session that starts them. For Claude Code, each reviewer is defined in `.claude/agents/`, which sets its
+  model and effort and points back to its bullet here; this file stays the source of truth. Pick the
+  reviewer by what changed:
   - **Architectural reviewer** when changing contracts or module seams (loader interfaces, metric
     signatures, harness boundaries, public function shapes, cross-module data formats).
   - **Quality reviewer** every time tests are introduced or changed: do they assert real behavior, cover
@@ -112,15 +122,21 @@ defend every part of it, whoever typed the code.
   - **Code reviewer** for clarity and cohesiveness: duplication (DRY), needless complexity or scope (keep
     it simple, do less), naming, and whether each unit does one thing.
   - **Alignment reviewer** for tasks whose output other tasks consume (loaders, metrics, the harness, the
-    sweep format) or that answer one of the brief's questions. It reviews the plan, not the code: run it
-    before the plan is proposed to the assignee, and again before the pull request. Give it the plan, the
-    project brief, the accepted decisions and the acceptance criteria of dependent tasks. It reports which
-    brief question the plan serves, what the brief asks that no task covers, conflicts with accepted
-    decisions or dependent tasks, and design choices settled without the assignee. The second run looks
-    for drift: decisions that landed during the task, and scope that grew. Both runs also report where the
-    brief is out of date with accepted decisions, as a proposed brief edit (see "Division of work"). Its
-    findings go to the assignee with the plan; it settles nothing and edits nothing, the brief included
-    ([decision-38] and [decision-55]).
+    sweep format) or that answer one of the brief's questions. It reviews the plan, not the code, once:
+    before the plan is proposed to the assignee. Give it the plan, the project brief, the accepted
+    decisions and the acceptance criteria of dependent tasks. It reports which brief question the plan
+    serves, what the brief asks that no task covers, conflicts with accepted decisions or dependent tasks,
+    design choices settled without the assignee, and where the brief is already out of date with accepted
+    decisions, as a proposed brief edit (see "Division of work"). Its findings go to the assignee with the
+    plan; it settles nothing and edits nothing, the brief included ([decision-143] and [decision-55]).
+  - **Editorial reviewer** before the pull request, for tasks that touch something a reader sees (the
+    notebooks or results site, committed results, the README or other docs, or a decision that changes the
+    project as a whole) and for every task that ran the alignment reviewer. It reviews the diff against the plan and asks what the task changed that has not
+    been carried into the documents that should reflect it: a brief edit the task calls for (proposed in
+    the Backlog item, never published), results-page prose, docs, a decision that was settled but not
+    recorded, and unlinked task or decision references. Comparing the diff with the plan also shows drift:
+    scope that grew, and decisions that landed during the task. Notebook text a reader sees is its to judge;
+    comments and docstrings are the code reviewer's. Like the alignment reviewer, it settles and edits nothing.
 - The reviewers never see raw chat data: give them code, plans and aggregate outputs only (see Data
   handling).
 
@@ -198,8 +214,8 @@ Do not edit Backlog task, draft, document, decision, or milestone markdown files
 
 [decision-31]: <backlog/decisions/decision-31 - Spike-B-adopts-the-single-environment-provisionally-gates-1a-and-1b-pass-with-A-and-B-identical-pending-gates-2-and-3-in-TASK-26.md>
 [decision-32]: <backlog/decisions/decision-32 - Work-continues-in-environment-B-A-stays-the-reference-and-the-suite-must-pass-in-both-until-TASK-26.md>
-[decision-38]: <backlog/decisions/decision-38 - Every-task-plan-is-checked-against-the-project-brief-and-an-alignment-reviewer-checks-the-plan-for-tasks-others-build-on.md>
 [decision-55]: <backlog/decisions/decision-55 - Brief-drift-is-a-reviewer-finding-and-a-brief-change-needs-a-team-members-approval-in-the-pull-request-that-carries-it.md>
 [decision-104]: <backlog/decisions/decision-104 - The-results-page-uses-marimo-components-that-work-without-a-kernel-such-as-tabs-and-tables-and-still-no-control-whose-value-recomputes-other-cells.md>
+[decision-143]: <backlog/decisions/decision-143 - The-alignment-reviewer-runs-once-at-plan-time-an-editorial-reviewer-checks-the-pull-request-the-reviewers-that-weigh-a-change-against-the-whole-project-run-at-high-effort-and-agents-disclose-raw-data-access.md>
 [TASK-26]: <backlog/tasks/task-26 - Spike-B-evaluate-gates-2-and-3-for-the-single-environment.md>
 [TASK-27]: <backlog/tasks/task-27 - Consolidate-into-the-single-environment.md>
