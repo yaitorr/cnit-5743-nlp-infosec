@@ -19,17 +19,20 @@ from typing import Literal
 
 import altair as alt
 
+from grooming_eval.data import Split
 from grooming_eval.detectors.sentinel import DEFAULT_MIN_SIZE_OF_SCORES
 from grooming_eval.evaluation import EARLY_ANCHOR, Configuration, Slice, SweepFile
 from grooming_eval.report import (
     AGGREGATOR_NAMES,
     REVIEW_BUDGET,
     REVIEW_BUDGET_RANGE,
+    Rate,
     caught,
     false_alarms,
     target_name,
     targets_by_threshold,
 )
+from grooming_eval.sentinel_breakdown import HEADLINE, BreakdownFile, LengthBand
 from grooming_eval.sentinel_run import CLIPPED_TOP3_MEAN
 
 SLIDE = (640, 360)
@@ -238,6 +241,141 @@ def review_cost(sweep: SweepFile, *, width: Width = "container") -> alt.LayerCha
             width=width, height=SLIDE[1] - 70
         )
     )
+
+
+# --- TASK-38's breakdown (read through sentinel_breakdown.read_breakdown) ------------------------
+# Page figures only: ``FIGURES`` takes a sweep, and the report cites these through the page.
+
+WITH_LINE, WITHOUT_LINE = "A harmful-only line", "No harmful-only line"
+"""The two groups of AC #2, as the page names them; benign or both-sides overlap counts as
+without (decision-135)."""
+
+
+def band_name(band: LengthBand) -> str:
+    """A length band as the page writes it: ``"10–49"``, with an en dash."""
+    return band.replace("-", "–")
+
+
+def recall_by_overlap(
+    breakdown: BreakdownFile, *, point: str = HEADLINE, width: Width = "container"
+) -> alt.LayerChart:
+    """Grooming caught with and without a verbatim harmful-only line, per length band Sentinel
+    can flag, on all test chats (AC #2).
+
+    A dumbbell: the claim is the gap within each band, so the two rates of a band share a row,
+    joined by a grey line, each labelled with its value on its outer side. The bands control for
+    length: chats without such a line are shorter. Wilson 95% intervals are in the tooltip and
+    the page's table, which also carries whether recall holds."""
+    groups = (WITH_LINE, WITHOUT_LINE)
+    points, spans = [], []
+    for band, (without, with_) in breakdown.recall_at(point, Slice.FULL).by_band.items():
+        row = f"{band_name(band)} messages"
+        pair = [_dot(row, g, r) for g, r in zip(groups, (with_, without), strict=True)]
+        low, high = sorted(pair, key=lambda d: d["value"])  # stable: equal rates keep this order
+        low["side"], high["side"] = "left", "right"
+        for d in pair:
+            d["text"] = f"{d['value']:.0f}%"
+        points += pair
+        spans.append({"row": row, "low": low["value"], "high": high["value"]})
+    y = alt.Y("row:N", title=None, sort=[s["row"] for s in spans], axis=alt.Axis(labelPadding=8))
+    x = alt.X("value:Q", title="Grooming caught (%)", scale=alt.Scale(domain=[0, 100]))
+    color = alt.Color(
+        "group:N",
+        scale=alt.Scale(domain=list(groups), range=list(SERIES[: len(groups)])),
+        legend=alt.Legend(title=None, orient="top", labelLimit=0),
+    )
+    tooltip = [
+        alt.Tooltip("row:N", title="Length"),
+        alt.Tooltip("group:N", title="Group"),
+        alt.Tooltip("value:Q", title="Grooming caught (%)", format=".1f"),
+        alt.Tooltip("interval:N", title="95% interval"),
+        alt.Tooltip("counts:N", title="Conversations"),
+    ]
+    connector = (
+        alt.Chart(alt.Data(values=spans))
+        .mark_rule(color=REFERENCE, strokeWidth=2)
+        .encode(x=alt.X("low:Q", scale=alt.Scale(domain=[0, 100])), x2="high:Q", y=y)
+    )
+    data = alt.Chart(alt.Data(values=points))
+    dot = data.mark_circle(size=110, opacity=1, stroke="white", strokeWidth=2).encode(
+        x=x, y=y, color=color, tooltip=tooltip
+    )
+    labels = [
+        data.transform_filter(alt.datum.side == side)
+        .mark_text(align=align, dx=dx, color=INK, fontSize=FONT - 1)
+        .encode(x="value:Q", y=y, text="text:N")
+        for side, align, dx in (("left", "right", -10), ("right", "left", 10))
+    ]
+    return _configure(
+        alt.layer(connector, dot, *labels).properties(width=width, height=50 * len(spans) + 20)
+    )
+
+
+def false_alarms_by_author(
+    breakdown: BreakdownFile,
+    *,
+    point: str = HEADLINE,
+    slice_: Slice = Slice.FLAGGED,
+    width: Width = "container",
+) -> alt.LayerChart:
+    """False alarms at one setting: on validation, and on test split by whether one of the
+    chat's authors also wrote chats on the index side ("known"). Validation holds only new
+    authors (decision-72), so its row sits beside test's two groups (AC #3).
+
+    One series, so one hue and no legend: each row is named on the axis and each dot carries its
+    rate. Other settings stay in the page's tables, where a reader can compare them row by row."""
+    rates = {
+        "Validation": breakdown.gap_at(point, slice_).validation,
+        "Test, new author": breakdown.rate(
+            point, Split.TEST, slice_, False, shares_index_author="no"
+        ),
+        "Test, known author": breakdown.rate(
+            point, Split.TEST, slice_, False, shares_index_author="yes"
+        ),
+    }
+    points = [_dot(row, row, rate) for row, rate in rates.items()]
+    for p in points:
+        p["text"] = f"{p['value']:.1f}%"
+    y = alt.Y("row:N", title=None, sort=list(rates), axis=alt.Axis(labelPadding=8))
+    # Room on the right for each dot's value, past the end of its interval.
+    x = alt.X(
+        "value:Q",
+        title="Harmless chats flagged (%)",
+        scale=alt.Scale(domain=[0, max(p["high"] for p in points) * 1.4], nice=False),
+    )
+    tooltip = [
+        alt.Tooltip("row:N", title="Group"),
+        alt.Tooltip("value:Q", title="Rate (%)", format=".1f"),
+        alt.Tooltip("interval:N", title="95% interval"),
+        alt.Tooltip("counts:N", title="Conversations"),
+    ]
+    data = alt.Chart(alt.Data(values=points))
+    interval = data.mark_rule(color=SERIES[0], strokeWidth=2, strokeCap="round").encode(
+        x="low:Q", x2="high:Q", y=y, tooltip=tooltip
+    )
+    dot = data.mark_circle(
+        color=SERIES[0], size=90, opacity=1, stroke="white", strokeWidth=2
+    ).encode(x=x, y=y, tooltip=tooltip)
+    value = data.mark_text(align="left", dx=8, color=INK, fontSize=FONT).encode(
+        x="high:Q", y=y, text="text:N"
+    )
+    return _configure(alt.layer(interval, dot, value).properties(width=width, height=150))
+
+
+def _dot(row: str, group: str, rate: Rate) -> dict:
+    """A plotted rate in percent, with its Wilson 95% interval and counts for the tooltip."""
+    if not rate.n:
+        raise ValueError(f"no conversations behind {row!r}, {group!r}: nothing to plot")
+    low, high = rate.wilson()
+    return {
+        "row": row,
+        "group": group,
+        "value": 100 * rate.value,
+        "low": 100 * low,
+        "high": 100 * high,
+        "counts": rate.counts(),
+        "interval": rate.interval(),
+    }
 
 
 FIGURES: Mapping[str, Callable[..., alt.TopLevelMixin]] = MappingProxyType(
