@@ -1,4 +1,4 @@
-"""The report's figures: drawn from the committed sweep, sized for slides, written repeatably.
+"""The report's figures: drawn from committed results, sized for slides, written repeatably.
 
 Needs Altair and vl-convert, from the ``notebooks`` group: skipped without them.
 """
@@ -17,6 +17,7 @@ from grooming_eval.figures import (  # noqa: E402
     FIGURES,
     REFERENCE,
     SERIES,
+    Figure,
     false_alarms_by_author,
     how_early,
     how_early_panels,
@@ -50,8 +51,16 @@ def views(chart):
 
 
 @pytest.mark.parametrize("name", sorted(FIGURES))
-def test_every_figure_draws_at_the_width_asked_with_the_recessive_theme(sweep, name):
-    chart = FIGURES[name](sweep, width=500)  # not the default, so a width ignored would fail
+def test_every_figure_reads_a_committed_result_not_a_private_one(name):
+    source = (REPO / FIGURES[name].source).resolve()  # no "..", no symlink out of results/
+    assert source.is_relative_to(REPO / "results")
+    assert not source.is_relative_to(REPO / "results" / "private")
+    assert source.is_file()
+
+
+@pytest.mark.parametrize("name", sorted(FIGURES))
+def test_every_figure_draws_at_the_width_asked_with_the_recessive_theme(name):
+    chart = FIGURES[name].chart(REPO, width=500)  # not the default: a width ignored would fail
     assert [view.width for view in views(chart)] == [500] * len(views(chart))
     spec = chart.to_dict()  # a valid Vega-Lite spec, or Altair raises
     assert spec["config"]["view"]["stroke"] is None
@@ -388,8 +397,8 @@ def build_script():
 
 
 def test_the_build_writes_svg_png_and_spec_for_each_figure_repeatably(tmp_path, build_script):
-    first = build_script.build(SWEEP, tmp_path / "a")
-    second = build_script.build(SWEEP, tmp_path / "b")
+    first = build_script.build(REPO, tmp_path / "a")
+    second = build_script.build(REPO, tmp_path / "b")
     assert [p.name for p in first] == [
         f"{name}.{kind}" for name in sorted(FIGURES) for kind in ("svg", "png", "vl.json")
     ]
@@ -404,23 +413,36 @@ def test_the_build_writes_svg_png_and_spec_for_each_figure_repeatably(tmp_path, 
 
 def test_the_committed_figures_are_up_to_date_with_the_code_and_results(build_script):
     """CI's freshness check: rebuild and commit report/figures/ when this fails."""
-    assert build_script.check(SWEEP, REPO / "report" / "figures") == []
+    assert build_script.check(REPO, REPO / "report" / "figures") == []
 
 
 def test_the_check_names_a_missing_a_stale_and_an_unregistered_spec(tmp_path, build_script):
     out = tmp_path / "figures"
-    build_script.build(SWEEP, out)
-    assert build_script.check(SWEEP, out) == []
-    first, second = sorted(FIGURES)
+    build_script.build(REPO, out)
+    assert build_script.check(REPO, out) == []
+    first, second, *_ = sorted(FIGURES)
     (out / f"{first}.vl.json").unlink()
     (out / f"{second}.vl.json").write_text("{}\n", "utf-8")
     (out / "old-figure.vl.json").write_text("{}\n", "utf-8")
     (out / f"{second}.png").unlink()  # renders are not committed, so not checked
-    assert build_script.check(SWEEP, out) == [
+    assert build_script.check(REPO, out) == [
         f"missing: {first}.vl.json",
         "not a registered figure: old-figure.vl.json",
         f"stale: {second}.vl.json",
     ]
+
+
+def test_a_figure_is_drawn_from_its_own_source_under_the_root(tmp_path):
+    """The root is where results are read from, so a figure follows its source, not the repo."""
+    calls = []
+
+    def read(path):
+        calls.append(path)
+        return "result"
+
+    figure = Figure(source="results/x.json", read=read, draw=lambda r, *, width: (r, width))
+    assert figure.chart(tmp_path, width=300) == ("result", 300)
+    assert calls == [tmp_path / "results" / "x.json"]
 
 
 def test_the_report_readme_links_every_figure():

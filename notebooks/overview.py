@@ -144,8 +144,9 @@ def _(mo):
 @app.cell
 def _(results_dir):
     from grooming_eval.evaluation import read_sweep
+    from grooming_eval.sentinel_run import SWEEP_FILE
 
-    _path = results_dir / "sentinel_pan2012_sweep.json"
+    _path = results_dir / SWEEP_FILE
     sentinel = read_sweep(_path) if _path.exists() else None
     return (sentinel,)
 
@@ -671,9 +672,9 @@ def _(
 
 @app.cell
 def _(results_dir):
-    from grooming_eval.sentinel_breakdown import read_breakdown
+    from grooming_eval.sentinel_breakdown import BREAKDOWN_FILE, read_breakdown
 
-    _path = results_dir / "sentinel_pan2012_breakdown.json"
+    _path = results_dir / BREAKDOWN_FILE
     breakdown = read_breakdown(_path) if _path.exists() else None
     return (breakdown,)
 
