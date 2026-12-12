@@ -20,8 +20,9 @@
 The order of the steps is kept by discipline; the script enforces only what decisions require:
 the stop, and the test-read gate in ``d1_results``. Every command rebuilds the order from TASK-35's
 data and the expected provenance from the detector and the question set (``scoring_provenance``),
-never from the run itself, so a run on another configuration is refused. Only counts, rates, thresholds and fingerprints are printed or written;
-per-conversation output stays under ``results/private/``.
+never from the run itself, so a run on another configuration is refused. Only counts, rates,
+thresholds and fingerprints are printed or written; per-conversation output stays under
+``results/private/``.
 """
 
 import argparse
