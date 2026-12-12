@@ -1,10 +1,11 @@
 ---
 id: TASK-34
 title: Write the final report and record the 10-minute video
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@dbmn2212'
 created_date: '2026-12-08T10:03:18Z'
-updated_date: '2026-12-09T03:54:04Z'
+updated_date: '2026-12-09T11:21:16Z'
 labels:
   - track-both
 milestone: m-3
@@ -45,4 +46,6 @@ Created 2026-12-08 by Claude Code at David's request, from TASK-30's alignment r
 2026-12-09, from TASK-30 (the PR 34 review, at Yai's direction): before the report cites the policy analysis, check the sources it marks as secondary against primary text (its section 6, item 1: the MDL 3166 counts and the Ninth Circuit ruling, the state-suit list, Lawshe v. Verizon, and the state table rows not read clause by clause).
 
 2026-12-09 (Yai's call): in the source checks above, the MDL 3166 counts are optional; the report may cite the tracker's figures as approximate, naming the source.
+
+2026-12-09 (Claude Code at David's direction): David drives the report for now. Outline built from the course's milestone instructions (steps 1-5), the three milestone papers and the instructor's feedback, and the project brief. Steps 1-3 were covered by milestones 1-2; step 4's experiment, data quality and dataset gap, and step 5, appear first in this report. Split agreed by David (to confirm with Yai): David leads the application framing, the nature of the data (step 2), the d1 question set and alert rule paragraphs, privacy (TASK-24), the dataset gap (TASK-33), trustworthy computing including 'innocent until proven guilty' (TASK-32), policy recommendations (TASK-30, TASK-31) and references; Yai leads model behaviors (step 3), datasets and data quality, the experiment and results, and bias results (TASK-15, TASK-23, TASK-28); abstract and limitations shared. Drafting happens in a Microsoft Word shell shared through SharePoint (no chat text or data in it); the final PDF goes to dist/ per AC #3.
 <!-- SECTION:NOTES:END -->
