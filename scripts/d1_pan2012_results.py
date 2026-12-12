@@ -2,27 +2,25 @@
 
 * ``check``: the alert-alone check on the realized validation negatives (decision-119), written to
   ``results/d1_alert_alone_check.json`` for David. Refused until the run has stopped
-  (decision-106): the check must see every realized negative; refused too if the file exists,
-  unless ``--force`` (after David's revision, the revised rule's check replaces it).
+  (decision-106): the check must see every realized negative. After David's one revision the
+  check is run again (docs/alert-rule.md) and replaces the file; git keeps the first.
   ``--rehearse`` runs it on what is saved so far and prints counts only, writing nothing, so the
   code is tried before the stop without showing an early result.
 * ``gate``: write the gate file (decisions 118 and 130) for a team member to commit. Run it once
   the rule is frozen and TASK-39's sample check is reported; it records the frozen rule's
-  fingerprint and the SHA-256 of the committed check document. Refused if a gate file exists, if
-  the check document is missing, or if the alert-alone check on file is not this rule's.
+  fingerprint and the SHA-256 of the committed check document.
 * ``open``: open the test-read gate and write the combined cache (``d1_results.COMBINED_CACHE``),
   printing counts only.
-* ``sweep`` and ``age-share`` read the combined cache, and refuse unless the committed gate file
-  names the rule they apply, so a rule edited after the gate opened is not swept.
 * ``sweep``: the comparison sweep of ``RULES`` (MAIN and its three ablations) over the realized
   subset with the prevalence correction (decisions 114, 115 and 117), written to
   ``results/d1_pan2012_sweep.json``.
 * ``age-share``: q01's yes-share by group for TASK-30 (decision-121), written to
   ``results/d1_pan2012_age_share.json``.
 
-Every command rebuilds the order from TASK-35's data and the expected provenance from the detector
-and the question set (``scoring_provenance``), never from the run itself, so a run on another
-configuration is refused. Only counts, rates, thresholds and fingerprints are printed or written;
+The order of the steps is kept by discipline; the script enforces only what decisions require:
+the stop, and the test-read gate in ``d1_results``. Every command rebuilds the order from TASK-35's
+data and the expected provenance from the detector and the question set (``scoring_provenance``),
+never from the run itself, so a run on another configuration is refused. Only counts, rates, thresholds and fingerprints are printed or written;
 per-conversation output stays under ``results/private/``.
 """
 
@@ -49,7 +47,6 @@ from grooming_eval.d1_results import (
     combine_pan2012,
     left_out_ids,
     open_gate,
-    read_gate_file,
     run_stopped,
     validation_records,
     write_gate_file,
@@ -103,12 +100,6 @@ def expected(data: Path) -> tuple[list[tuple[Group, str]], dict, CarveOutCounts]
     return [(Group(g), c.id) for g, c in order], expect, carve_out
 
 
-def gated_rule(rule: AlertRule, gate_file: Path) -> None:
-    """Refuse unless the committed gate file names ``rule``: the cache was opened for it."""
-    if read_gate_file(gate_file).rule_fingerprint != rule.fingerprint():
-        raise SystemExit(f"the gate file names another rule than {rule.name}: re-attest the gate")
-
-
 def check(
     out: Path,
     order: Sequence[tuple[Group, str]],
@@ -116,17 +107,13 @@ def check(
     *,
     rule: AlertRule = MAIN,
     rehearse: bool = False,
-    force: bool = False,
     output: Path = CHECK_OUT,
     now=utc_now,
 ) -> AloneCheck | None:
     """The alert-alone check. Refused before the stop unless ``rehearse``, which writes nothing
-    and prints counts only; refused if ``output`` exists unless ``force``."""
-    if not rehearse:
-        if not run_stopped(out, order, expect=expect, now=now):
-            raise SystemExit("the run has not stopped: the check must see every realized negative")
-        if output.exists() and not force:
-            raise SystemExit(f"{output.name} exists: pass --force to replace it")
+    and prints counts only."""
+    if not rehearse and not run_stopped(out, order, expect=expect, now=now):
+        raise SystemExit("the run has not stopped: the check must see every realized negative")
     records = validation_records(out, order, expect=expect)
     result = alert_alone_check(rule, records, list(expect["question_ids"]))
     if rehearse:
@@ -152,20 +139,10 @@ def gate(
     rule_commit: str,
     rule: AlertRule = MAIN,
     check_sample: Path = CHECK_SAMPLE,
-    check: Path = CHECK_OUT,
     path: Path = GATE_FILE,
     today: date | None = None,
 ) -> GateFile:
     """Write the gate file, recording ``check_sample``'s SHA-256 as it is now."""
-    if path.exists():
-        raise SystemExit(f"{path.name} exists: a gate file is attested once per frozen rule")
-    if not check_sample.is_file():
-        raise SystemExit(f"no check document at {check_sample}: TASK-39's check comes first")
-    if (
-        not check.is_file()
-        or json.loads(check.read_text())["rule_fingerprint"] != rule.fingerprint()
-    ):
-        raise SystemExit(f"{check.name} is missing or not {rule.name}'s: run the check first")
     gate_file = GateFile(
         rule_fingerprint=rule.fingerprint(),
         rule_commit=rule_commit,
@@ -215,11 +192,9 @@ def sweep(
     cache: Path = COMBINED_CACHE,
     counts: Path = COUNTS,
     rules: Sequence[AlertRule] = RULES,
-    gate_file: Path = GATE_FILE,
     output: Path = SWEEP_OUT,
 ) -> None:
     """The comparison sweep of ``rules`` over the realized subset, from the combined cache."""
-    gated_rule(rules[0], gate_file)
     question_ids = list(expect["question_ids"])
     with read_combined(cache, expect=expect) as (_, records):
         records = list(records)
@@ -262,11 +237,9 @@ def write_age_share(
     *,
     cache: Path = COMBINED_CACHE,
     rule: AlertRule = MAIN,
-    gate_file: Path = GATE_FILE,
     output: Path = AGE_SHARE_OUT,
 ) -> None:
     """q01's yes-share by group, from the combined cache (decision-121)."""
-    gated_rule(rule, gate_file)
     with read_combined(cache, expect=expect) as (_, records):
         shares = age_share(records, rule, list(expect["question_ids"]))
     document = {
@@ -293,12 +266,11 @@ def main(argv: list[str] | None = None) -> int:
         "this checkout's combined cache)",
     )
     parser.add_argument("--rehearse", action="store_true", help="check only: before the stop")
-    parser.add_argument("--force", action="store_true", help="check only: replace its output")
     parser.add_argument("--attested-by", help="gate only: the attesting team member's handle")
     parser.add_argument("--rule-commit", help="gate only: the commit that froze the rule")
     args = parser.parse_args(argv)
-    if (args.rehearse or args.force) and args.step != "check":
-        parser.error("--rehearse and --force are for check only")
+    if args.rehearse and args.step != "check":
+        parser.error("--rehearse is for check only")
     if args.step == "gate":
         if not (args.attested_by and args.rule_commit):
             parser.error("gate needs --attested-by and --rule-commit")
@@ -308,7 +280,7 @@ def main(argv: list[str] | None = None) -> int:
     out = args.out
     order, expect, carve_out = expected(args.data)
     if args.step == "check":
-        check(out, order, expect, rehearse=args.rehearse, force=args.force)
+        check(out, order, expect, rehearse=args.rehearse)
     elif args.step == "open":
         open_test_set(out, order, expect)
     elif args.step == "sweep":

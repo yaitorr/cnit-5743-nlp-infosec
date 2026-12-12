@@ -11,7 +11,7 @@ from datetime import date, timedelta
 import pytest
 from d1_world import order_of, record, row, run_dir, write_run
 
-from grooming_eval.alert_rule import MAIN, NO_BOOSTER, RULES
+from grooming_eval.alert_rule import MAIN, RULES
 from grooming_eval.d1_results import STOP_AT, GateClosed, read_gate_file
 from grooming_eval.d1_run import CALLER_KEYS, Status, read_combined
 from grooming_eval.data.base import MIN_MESSAGES
@@ -78,17 +78,6 @@ def test_a_rehearsal_writes_nothing_and_shows_no_outcome(world, tmp_path, capsys
     assert not any(word in printed for word in ("pass", "near", "miss", "threshold", "score "))
 
 
-def test_the_check_does_not_replace_its_output_without_force(world, tmp_path):
-    _, out, expect = world
-    output = tmp_path / "c.json"
-    output.write_text("{}")
-    with pytest.raises(SystemExit, match="force"):
-        results.check(out, ORDER, expect, output=output, now=clock(AFTER))
-    assert output.read_text() == "{}"
-    results.check(out, ORDER, expect, force=True, output=output, now=clock(AFTER))
-    assert json.loads(output.read_text())["rule_fingerprint"] == MAIN.fingerprint()
-
-
 def test_after_the_stop_the_check_is_written_with_no_id(world, tmp_path, capsys):
     _, out, expect = world
     output = tmp_path / "c.json"
@@ -100,39 +89,19 @@ def test_after_the_stop_the_check_is_written_with_no_id(world, tmp_path, capsys)
     assert no_id_in(output.read_text()) and no_id_in(capsys.readouterr().err)
 
 
-def gate_and_check(root, *, rule_fingerprint=None):
+def gate_and_check(root):
     check_sample = root / "results" / "check.json"
     check_sample.parent.mkdir(parents=True, exist_ok=True)
     check_sample.write_text('{"verdict": "within"}\n')
-    alone = root / "results" / "alone.json"
-    alone.write_text(json.dumps({"rule_fingerprint": rule_fingerprint or MAIN.fingerprint()}))
     path = root / "results" / "gate.json"
     results.gate(
         attested_by="yaitorr",
         rule_commit="abc1234",
         check_sample=check_sample,
-        check=alone,
         path=path,
         today=date(2026, 12, 14),
     )
     return path, check_sample
-
-
-def test_the_gate_command_refuses_a_second_gate_a_missing_document_or_another_rules_check(
-    tmp_path,
-):
-    path, check_sample = gate_and_check(tmp_path)
-    alone = tmp_path / "results" / "alone.json"
-    kwargs = {"attested_by": "yaitorr", "rule_commit": "abc", "check_sample": check_sample}
-    with pytest.raises(SystemExit, match="exists"):
-        results.gate(**kwargs, check=alone, path=path)
-    other = tmp_path / "results" / "other-gate.json"
-    with pytest.raises(SystemExit, match="check document"):
-        results.gate(**kwargs | {"check_sample": tmp_path / "none.json"}, check=alone, path=other)
-    alone.write_text(json.dumps({"rule_fingerprint": NO_BOOSTER.fingerprint()}))
-    with pytest.raises(SystemExit, match="run the check"):
-        results.gate(**kwargs, check=alone, path=other)
-    assert not other.exists()
 
 
 def test_the_gate_command_records_the_rule_and_the_check_documents_hash(tmp_path):
@@ -220,10 +189,7 @@ def test_the_sweep_covers_every_rule_on_the_comparison(world, tmp_path):
         n_validation=(300, 0),
         largest_group=(5, 2),
     )
-    gate_path = world[0] / "results" / "gate.json"
-    results.sweep(
-        world[2], carve_out, cache=cache, counts=counts_path, gate_file=gate_path, output=output
-    )
+    results.sweep(world[2], carve_out, cache=cache, counts=counts_path, output=output)
     swept = read_sweep(output)
     assert swept.schema == SWEEP_SCHEMA and swept.evaluation == COMPARISON
     assert {row.configuration.score for row in swept.rows} == {r.name for r in RULES}
@@ -244,23 +210,10 @@ def test_the_sweep_covers_every_rule_on_the_comparison(world, tmp_path):
     assert no_id_in(output.read_text())
 
 
-def test_sweep_and_age_share_refuse_a_cache_opened_for_another_rule(world, tmp_path):
-    cache, _ = opened(world)
-    gate_path = world[0] / "results" / "gate.json"
-    with pytest.raises(SystemExit, match="another rule"):
-        results.write_age_share(
-            world[2], cache=cache, rule=NO_BOOSTER, gate_file=gate_path, output=tmp_path / "a"
-        )
-    with pytest.raises(SystemExit, match="another rule"):
-        results.sweep(world[2], None, cache=cache, rules=(NO_BOOSTER,), gate_file=gate_path)
-
-
 def test_age_share_is_written_by_group(world, tmp_path):
     cache, _ = opened(world)
     output = tmp_path / "age.json"
-    results.write_age_share(
-        world[2], cache=cache, gate_file=world[0] / "results" / "gate.json", output=output
-    )
+    results.write_age_share(world[2], cache=cache, output=output)
     data = json.loads(output.read_text())
     by_group = {g["group"]: (g["n_yes"], g["n_scored"]) for g in data["groups"]}
     assert by_group == {str(POS): (2, 2), str(NEG): (0, 2), str(VAL): (0, 12)}
@@ -271,7 +224,6 @@ def test_age_share_is_written_by_group(world, tmp_path):
     "argv",
     [
         ["open", "--rehearse"],
-        ["sweep", "--force"],
         ["gate"],
         ["gate", "--attested-by", "yaitorr"],
     ],
@@ -286,8 +238,8 @@ def test_the_command_line_refuses_misused_flags(argv, monkeypatch):
 @pytest.mark.parametrize(
     ("argv", "step", "expected_kwargs"),
     [
-        (["check", "--rehearse", "--out", "RUN"], "check", {"rehearse": True, "force": False}),
-        (["check", "--force", "--out", "RUN"], "check", {"rehearse": False, "force": True}),
+        (["check", "--rehearse", "--out", "RUN"], "check", {"rehearse": True}),
+        (["check", "--out", "RUN"], "check", {"rehearse": False}),
         (["open", "--out", "RUN"], "open_test_set", {}),
     ],
 )
