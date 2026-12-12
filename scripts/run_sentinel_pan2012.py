@@ -16,6 +16,16 @@ the machine has (decision-96):
   log ratios go to the private cache under ``results/private/`` (decision-74).
 * ``sweep``: from the cache alone, the four configurations over the shared grid fixed before the
   run (decision-76), written to ``results/sentinel_pan2012_sweep.json`` (``docs/sweep-format.md``).
+* ``check-sample``: TASK-39's step 1, once d1's run has stopped and before its test-read gate
+  (decision-128): the realized subset from the d1 run folder's file names, swept uncapped at the
+  full split's thresholds, and checked against the full-split file (decision-124). Writes the
+  sweep and the check beside it, prints the verdict and exits 1 if it failed. ``--provisional``
+  rehearses it read only on a run still going (``--d1-run`` at the live folder): it prints the
+  verdict and writes nothing, so no rehearsal sweep exists to be mistaken for the real one
+  (decision-128).
+* ``subset``: TASK-39's steps 2 and 3, after the gate has opened: the left-out ids from d1's
+  combined cache (decisions 118 and 122), the ``check-cap`` and ``comparison`` sweeps, and the
+  whole check.
 
 The split lives in ``grooming_eval.data.splits``, the pins in ``grooming_eval.pins``, the sweep
 loop in ``grooming_eval.evaluation`` and the settings, the index and the configurations in
@@ -31,19 +41,33 @@ import argparse
 import json
 import sys
 import time
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
+from hashlib import sha256
 from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 
 import fetch_encoder  # the sibling script; its directory is on sys.path
 
+from grooming_eval import d1_results
 from grooming_eval.data import Conversation, Split
 from grooming_eval.data.hash_order import hash_order
 from grooming_eval.data.pan2012 import Pan2012
 from grooming_eval.data.splits import EvaluationSplit, evaluation_split
 from grooming_eval.detectors.sentinel import SentinelDetector, per_position, scores_by_text
-from grooming_eval.evaluation import FULL_SPLIT, GRID, Configuration, sweep_all, write_sweep
+from grooming_eval.evaluation import (
+    CHECK_CAP,
+    CHECK_SAMPLE,
+    COMPARISON,
+    FULL_SPLIT,
+    Configuration,
+    Evaluation,
+    SweepFile,
+    SweepMeta,
+    read_sweep,
+    subset_sampling,
+    write_sweep,
+)
 from grooming_eval.pins import environment_pins
 from grooming_eval.private_io import REPO_ROOT
 from grooming_eval.sentinel_run import (
@@ -61,9 +85,17 @@ from grooming_eval.sentinel_run import (
     load_index,
     noise_floor,
     read_cache,
-    sweep_inputs,
+    sentinel_sweep,
     sweep_meta,
     write_cache,
+)
+from grooming_eval.sentinel_subset import subset_order, subset_sweep
+from grooming_eval.subset_check import (
+    SampleCheck,
+    check_from_document,
+    sample_check,
+    subset_check,
+    write_check,
 )
 
 if TYPE_CHECKING:
@@ -73,6 +105,13 @@ DATA = REPO_ROOT / "data" / "pan2012"
 INDEX_DIR = REPO_ROOT / "artifacts" / "sentinel" / "pan2012"
 CACHE = REPO_ROOT / "results" / "private" / "sentinel_pan2012_message_scores.jsonl.gz"
 SWEEP = REPO_ROOT / "results" / "sentinel_pan2012_sweep.json"
+D1_RUN = REPO_ROOT / "results" / "private" / "d1_pan2012"  # TASK-13's run folder
+EVAL_COUNTS = REPO_ROOT / "results" / "pan2012_eval_subset_counts.json"  # TASK-35
+CHECK_SAMPLE_SWEEP = REPO_ROOT / "results" / "sentinel_pan2012_check_sample_sweep.json"
+SAMPLE_CHECK = d1_results.CHECK_SAMPLE  # one path: d1's gate checks this file (decision-130)
+CHECK_CAP_SWEEP = REPO_ROOT / "results" / "sentinel_pan2012_check_cap_sweep.json"
+COMPARISON_SWEEP = REPO_ROOT / "results" / "sentinel_pan2012_subset_sweep.json"
+SUBSET_CHECK = REPO_ROOT / "results" / "sentinel_pan2012_subset_check.json"
 NOISE_FLOOR = REPO_ROOT / "results" / "sentinel_noise_floor.json"
 
 CHUNK = 4096  # distinct texts per call to Sentinel: sets progress granularity, not the scores
@@ -225,7 +264,16 @@ def run_score(args: argparse.Namespace, root: Path) -> None:
     say(f"cached {n:,} conversations to {shown(args.cache)}")
 
 
-def run_sweep(args: argparse.Namespace, root: Path) -> None:
+class SweepInputs(NamedTuple):
+    """What every sweep reads from the cache, the same way for the full split and the subset, so
+    step 1's settings can equal the full split's (decision-124 point 3)."""
+
+    records: list[CachedConversation]
+    meta: SweepMeta
+    near_tolerance: float
+
+
+def cached_sweep_inputs(args: argparse.Namespace) -> SweepInputs:
     # No encoder is needed here, but the cache must come from this device class (decision-96).
     expected = fixed_settings(encoder_revision=fetch_encoder.REVISION, device=fastest_device())
     with read_cache(args.cache, expect=expected) as (provenance, records):
@@ -240,6 +288,10 @@ def run_sweep(args: argparse.Namespace, root: Path) -> None:
             "clip_cut_off": CLIP_CUT_OFF,
         },
     )
+    return SweepInputs(records, meta, NEAR_TOLERANCE_MULTIPLE * floor)
+
+
+def progress_reporter() -> Callable[[Configuration, int], None]:
     start = time.perf_counter()
 
     def progress(configuration: Configuration, n_rows: int) -> None:
@@ -247,18 +299,135 @@ def run_sweep(args: argparse.Namespace, root: Path) -> None:
         say(f"{configuration}: {n_rows} rows in {time.perf_counter() - start:.0f} s")
         start = time.perf_counter()
 
-    sweep_file = sweep_all(
-        sweep_inputs(records, NEAR_TOLERANCE_MULTIPLE * floor),
-        meta=meta,
-        grid=GRID,
-        evaluation=FULL_SPLIT,  # the subset's evaluations are TASK-39's separate runs
+    return progress
+
+
+def run_sweep(args: argparse.Namespace, root: Path) -> None:
+    inputs = cached_sweep_inputs(args)
+    sweep_file = sentinel_sweep(
+        inputs.records,
+        evaluation=FULL_SPLIT,  # the subset's evaluations are TASK-39's separate steps
         sampling=None,
-        on_swept=progress,
+        meta=inputs.meta,
+        near_tolerance=inputs.near_tolerance,
+        on_swept=progress_reporter(),
     )
     write_sweep(sweep_file, args.output)
     say(
         f"wrote {len(sweep_file.rows)} rows and {len(sweep_file.curves)} curves to "
         f"{shown(args.output)}"
+    )
+
+
+# --- TASK-39: the subset sweeps and the full-versus-subset check --------------------------------
+
+
+def run_check_sample(args: argparse.Namespace, root: Path) -> None:
+    """Step 1 (decisions 116, 124 and 128): ``sentinel_subset.subset_order``, then
+    ``d1_results.recorded_provenance(run, order)`` as ``expect``, ``d1_results.realized_order``
+    with it, a sampling with no exclusions, ``sentinel_subset.subset_sweep`` under
+    ``CHECK_SAMPLE``, then ``subset_check.sample_check`` against the committed full split.
+    Refuses unless d1's run has stopped (``d1_results.run_stopped``), except with
+    ``--provisional``, which writes nothing. A check that fails is still written, so the failure
+    is on record (decision-134), and the step exits 1."""
+    inputs = cached_sweep_inputs(args)
+    order = subset_order(inputs.records)
+    expect = d1_results.recorded_provenance(args.d1_run, order)
+    if not args.provisional and not d1_results.run_stopped(args.d1_run, order, expect=expect):
+        raise SystemExit(
+            "d1's run has not stopped; rehearse with --provisional, which writes nothing"
+        )
+    realized = d1_results.realized_order(args.d1_run, order, expect=expect)
+    sampling = subset_sampling(
+        json.loads(args.eval_counts.read_text(encoding="utf-8")),
+        realized,
+        unreadable=set(),  # step 1 keeps them (decision-116)
+        failed=set(),
+    )
+    sweep_file = subset_sweep(
+        inputs.records,
+        realized,
+        evaluation=CHECK_SAMPLE,
+        sampling=sampling,
+        meta=inputs.meta,
+        near_tolerance=inputs.near_tolerance,
+        on_swept=progress_reporter(),
+    )
+    check = sample_check(read_sweep(args.full), sweep_file)
+    report(check)
+    if args.provisional:
+        say("provisional: nothing written")
+    else:
+        write_sweep(sweep_file, args.check_sample_sweep)
+        write_check(check, args.check_sample)  # after the sweep, whose digest it records
+        say(f"wrote {shown(args.check_sample_sweep)} and {shown(args.check_sample)}")
+    if not check.passed:
+        raise SystemExit(1)
+
+
+def run_subset(args: argparse.Namespace, root: Path) -> None:
+    """Steps 2 and 3: the left-out ids from d1's combined cache (``d1_results.left_out_ids``,
+    which exists only once the gate has opened, decision-127), one sampling for both steps, the
+    ``CHECK_CAP`` and ``COMPARISON`` sweeps, then the whole check (``subset_check.subset_check``)
+    over the committed step-1 sweep and these two. First, before any sweep, refuses unless the
+    committed step-1 check passed and was computed from the committed full-split and step-1 sweeps
+    as they are now (their digests, decision-130), and step 1 still passes on them."""
+    full, sample = read_sweep(args.full), read_sweep(args.check_sample_sweep)
+    step_1 = sample_check(full, sample)  # before the sweeps, which take hours
+    committed = check_from_document(json.loads(args.check_sample.read_text(encoding="utf-8")))
+    digests = {
+        "the full split": (args.full, committed.inputs.full_sha256),
+        "step 1": (args.check_sample_sweep, committed.inputs.sample_sha256),
+    }
+    for name, (path, recorded) in digests.items():
+        # The file's own bytes, so a sweep that does not read back byte for byte is caught too.
+        if sha256(path.read_bytes()).hexdigest() != recorded:
+            raise SystemExit(f"{name}'s sweep is not the one the committed check saw")
+    report(step_1)
+    if not (step_1.passed and committed.passed):
+        raise SystemExit("step 1 does not pass, so nothing is written")
+    inputs = cached_sweep_inputs(args)
+    order = subset_order(inputs.records)
+    expect = d1_results.recorded_provenance(args.d1_run, order)
+    realized = d1_results.realized_order(args.d1_run, order, expect=expect)
+    left_out = d1_results.left_out_ids(args.d1_cache, expect=expect)
+    sampling = subset_sampling(
+        json.loads(args.eval_counts.read_text(encoding="utf-8")),
+        realized,
+        unreadable=set().union(*(unreadable for unreadable, _ in left_out.values())),
+        failed=set().union(*(failed for _, failed in left_out.values())),
+    )
+
+    def swept(evaluation: Evaluation) -> SweepFile:
+        return subset_sweep(
+            inputs.records,
+            realized,
+            evaluation=evaluation,
+            sampling=sampling,  # one sampling for both steps, so one left-out list
+            meta=inputs.meta,
+            near_tolerance=inputs.near_tolerance,
+            on_swept=progress_reporter(),
+        )
+
+    capped, comparison = swept(CHECK_CAP), swept(COMPARISON)
+    check = subset_check(full, sample, capped, comparison)
+    write_sweep(capped, args.check_cap_sweep)
+    write_sweep(comparison, args.comparison_sweep)
+    write_check(check, args.subset_check)
+    say(
+        f"wrote {shown(args.check_cap_sweep)}, {shown(args.comparison_sweep)} and "
+        f"{shown(args.subset_check)}"
+    )
+
+
+def report(check: SampleCheck) -> None:
+    """Step 1's verdict as counts: no id, no row."""
+    reported = [p for p in check.points if p.reported]
+    failing = sum(not p.passed for p in reported)
+    say(
+        f"sample check {'passed' if check.passed else 'FAILED'}: {failing} of {len(reported)} "
+        f"reported cells outside, {len(check.differences)} settings differ"
+        + (" (below the floor)" if check.below_floor else "")
     )
 
 
@@ -284,12 +453,32 @@ def parser() -> argparse.ArgumentParser:
         ("score", run_score, [data, cache], "score every held-out text into the private cache"),
     ):
         steps.add_parser(name, parents=parents, help=summary).set_defaults(run=run)
+    swept = argparse.ArgumentParser(add_help=False, parents=[cache])
+    swept.add_argument("--noise-floor", type=resolved, default=NOISE_FLOOR)
+    subset = argparse.ArgumentParser(add_help=False, parents=[swept])
+    subset.add_argument("--full", type=resolved, default=SWEEP)  # the committed full split
+    subset.add_argument("--d1-run", type=resolved, default=D1_RUN)
+    subset.add_argument("--eval-counts", type=resolved, default=EVAL_COUNTS)
+    subset.add_argument("--check-sample-sweep", type=resolved, default=CHECK_SAMPLE_SWEEP)
+    subset.add_argument("--check-sample", type=resolved, default=SAMPLE_CHECK)
     sweep_step = steps.add_parser(
-        "sweep", parents=[cache], help="sweep the grid from the cache into the committed file"
+        "sweep", parents=[swept], help="sweep the grid from the cache into the committed file"
     )
     sweep_step.set_defaults(run=run_sweep)
-    sweep_step.add_argument("--noise-floor", type=resolved, default=NOISE_FLOOR)
     sweep_step.add_argument("--output", type=resolved, default=SWEEP)
+    check_step = steps.add_parser(
+        "check-sample", parents=[subset], help="TASK-39 step 1, before d1's test-read gate"
+    )
+    check_step.set_defaults(run=run_check_sample)
+    check_step.add_argument("--provisional", action="store_true")
+    subset_step = steps.add_parser(
+        "subset", parents=[subset], help="TASK-39 steps 2 and 3, after the gate has opened"
+    )
+    subset_step.set_defaults(run=run_subset)
+    subset_step.add_argument("--check-cap-sweep", type=resolved, default=CHECK_CAP_SWEEP)
+    subset_step.add_argument("--comparison-sweep", type=resolved, default=COMPARISON_SWEEP)
+    subset_step.add_argument("--subset-check", type=resolved, default=SUBSET_CHECK)
+    subset_step.add_argument("--d1-cache", type=resolved, default=d1_results.COMBINED_CACHE)
     return main_parser
 
 

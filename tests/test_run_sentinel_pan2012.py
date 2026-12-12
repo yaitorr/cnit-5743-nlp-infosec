@@ -321,7 +321,7 @@ def test_each_configuration_judges_near_by_its_own_scores_jump(script):
     at_cut = replace(zeros, id="at-cut", log_ratios=(CLIP_CUT_OFF,))
     just_above_zero = math.nextafter(0.0, 1.0)
     for setting in configurations():
-        near = setting.near([zeros, at_cut]).build(1e-6)
+        near = setting.near([zeros, at_cut], cap=None).build(1e-6)
         clipped = setting.configuration.score == "clipped"
         assert near(scored(zeros, setting), just_above_zero) is not clipped, setting
         if clipped:

@@ -38,7 +38,7 @@ from functools import partial
 from importlib.metadata import distribution
 from pathlib import Path
 from types import MappingProxyType
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 
 from grooming_eval.data import Conversation, Split, only
 from grooming_eval.data.base import MIN_MESSAGES
@@ -54,16 +54,21 @@ from grooming_eval.detectors.sentinel import (
     prefix_aggregates,
 )
 from grooming_eval.evaluation import (
+    GRIDS,
     HIGHEST_SCORE,
     Configuration,
+    Evaluation,
     NearRule,
     NearTest,
     ReportedPoint,
+    Sampling,
     Setting,
+    SweepFile,
     SweepInput,
     SweepMeta,
     counts_from_json,
     near_highest_score,
+    sweep_all,
 )
 from grooming_eval.harness import ScoredConversation
 from grooming_eval.private_io import (
@@ -328,26 +333,35 @@ def _check_device(index: SentinelLocalIndex, device: str) -> None:
         raise RuntimeError(f"Sentinel's encoder is on {found}, not {(device, DTYPE)}")
 
 
-SentinelNearFactory = Callable[[Iterable["CachedConversation"]], NearRule]
-"""Builds a configuration's ``NearRule`` from the cached conversations it will be asked about."""
+class SentinelNearFactory(Protocol):
+    """Builds a configuration's ``NearRule`` from the cached conversations it will be asked about,
+    reading only messages ``1..cap`` (``None``: all), so a capped sweep's near counts look at the
+    messages it scores (decision-125). ``cap`` is required: the caller states it, as ``sweep``
+    states it for scores (decision-114)."""
+
+    def __call__(
+        self, records: Iterable[CachedConversation], /, *, cap: int | None
+    ) -> NearRule: ...
+
 
 CLIP_CUT_OFF = DEFAULT_MIN_SCORE_TO_CONSIDER
 """Where clipped scores jump from 0.0: one value for the clipped transform, its near test and the
 sweep meta (decision-97)."""
 
 
-def unclipped_near_rule(_records: Iterable[CachedConversation]) -> NearRule:
+def unclipped_near_rule(_records: Iterable[CachedConversation], *, cap: int | None) -> NearRule:
     """``evaluation.HIGHEST_SCORE``: unclipped scores have no jump, so the log ratios are not
-    needed."""
+    needed, and ``cap`` changes nothing (``sweep`` caps the scores it tests)."""
     return HIGHEST_SCORE
 
 
-def clipped_near_rule(records: Iterable[CachedConversation]) -> NearRule:
-    """``near_clipped`` over ``records`` at ``CLIP_CUT_OFF``, named with it
-    (``clipped_cut_off:0.1``)."""
+def clipped_near_rule(records: Iterable[CachedConversation], *, cap: int | None) -> NearRule:
+    """``near_clipped`` over ``records`` at ``CLIP_CUT_OFF`` and ``cap``, named with the cut-off
+    (``clipped_cut_off:0.1``). The name does not carry the cap: the rows carry it in their
+    evaluation's ``prefix_cap``."""
     return NearRule(
         name=f"clipped_cut_off:{CLIP_CUT_OFF}",
-        build=partial(near_clipped, tuple(records), cut_off=CLIP_CUT_OFF),
+        build=partial(near_clipped, tuple(records), cut_off=CLIP_CUT_OFF, cap=cap),
     )
 
 
@@ -449,6 +463,7 @@ def near_clipped(
     tolerance: float,
     *,
     cut_off: float,
+    cap: int | None,
 ) -> NearTest:
     """The near test for Sentinel's clipped scores, from ``records``' log ratios (decision-97).
 
@@ -461,10 +476,16 @@ def near_clipped(
     meets, which the highest-score test alone would count as near.
 
     Conservative for skewness, which stays 0.0 under 10 messages even above the cut-off: such a
-    conversation still counts as near. Raises ``KeyError`` for a record not in ``records``, and
+    conversation still counts as near. Only log ratios ``1..cap`` are read (``None``: all), so a
+    ratio past a capped sweep's last scored message neither makes a conversation near nor marks it
+    above the cut-off (decision-125). A ``cap`` below 1 raises ``ValueError``.
+
+    Raises ``KeyError`` for a record not in ``records``, and
     ``ValueError`` for an id twice in ``records``, a ``tolerance`` that is not finite and at least
     0, or a ``cut_off`` that is not positive (clipping at 0 has no jump).
     """
+    if cap is not None and cap < 1:
+        raise ValueError(f"cap must be at least 1, got {cap}")
     if not cut_off > 0:  # also refuses NaN
         raise ValueError(f"cut_off must be positive, got {cut_off}")
     if not (math.isfinite(tolerance) and tolerance >= 0):
@@ -482,7 +503,7 @@ def near_clipped(
     for r in records:
         if r.id in kinds:
             raise ValueError(f"conversation {r.id} is given twice")
-        kinds[r.id] = kind(r.log_ratios)
+        kinds[r.id] = kind(r.log_ratios[:cap])  # [:None] is every message
 
     def near(record: ScoredConversation, threshold: float) -> bool:
         match kinds[record.id]:
@@ -542,12 +563,40 @@ def _require(provenance: Mapping[str, object], name: str) -> None:
         raise ValueError(f"{name} lacks {missing}, which every cache records (decision-81)")
 
 
+def sentinel_sweep(
+    records: Sequence[CachedConversation],
+    *,
+    evaluation: Evaluation,
+    sampling: Sampling | None,
+    meta: SweepMeta,
+    near_tolerance: float,
+    on_swept: Callable[[Configuration, int], None] | None = None,
+) -> SweepFile:
+    """Every Sentinel configuration swept over ``records`` under ``evaluation``: the one entry
+    point for Sentinel's sweeps, full split and subset alike, so the evaluation is stated once and
+    sets the grid (``GRIDS[evaluation]``), the cap on the scores (``sweep``) and the cap on the
+    near rules (``sweep_inputs``, decision-125) together. ``records`` are the validation and test
+    records to sweep, already chosen (all of them for the full split; see
+    ``sentinel_subset.subset_sweep`` for a subset). Raises where ``sweep_all`` does."""
+    return sweep_all(
+        sweep_inputs(records, near_tolerance, evaluation=evaluation),
+        meta=meta,
+        grid=GRIDS[evaluation],
+        evaluation=evaluation,
+        sampling=sampling,
+        on_swept=on_swept,
+    )
+
+
 def sweep_inputs(
-    records: Sequence[CachedConversation], near_tolerance: float
+    records: Sequence[CachedConversation], near_tolerance: float, *, evaluation: Evaluation
 ) -> Iterator[SweepInput]:
     """One ``SweepInput`` per configuration (``configurations``), from the cached validation and
     test records, lazily: only one configuration's scored records are held at a time. Every
-    configuration takes the same tolerance, 10 x the log ratio's noise floor (decision-35)."""
+    configuration takes the same tolerance, 10 x the log ratio's noise floor (decision-35). The
+    near rules read messages up to ``evaluation.prefix_cap`` (decision-125); pass the same
+    ``evaluation`` to ``sweep_all``, which ``sentinel_sweep`` does."""
+    cap = evaluation.prefix_cap
     validation = [r for r in records if r.split is Split.VALIDATION]
     test = [r for r in records if r.split is Split.TEST]
     for setting in configurations():
@@ -556,7 +605,7 @@ def sweep_inputs(
             validation=[scored(r, setting) for r in validation],
             test=[scored(r, setting) for r in test],
             near_tolerance=near_tolerance,
-            near=setting.near(test),
+            near=setting.near(test, cap=cap),
         )
 
 

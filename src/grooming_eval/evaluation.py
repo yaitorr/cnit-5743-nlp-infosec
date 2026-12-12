@@ -46,7 +46,7 @@ from grooming_eval.metrics import (
     population_estimate,
     threshold_at_fpr,
 )
-from grooming_eval.private_io import is_private, replacing
+from grooming_eval.private_io import write_committed
 
 SWEEP_SCHEMA = 3  # 2: rows name their near rule (decision-97); 3: the evaluation set (decision-114)
 
@@ -1146,8 +1146,16 @@ def write_sweep(sweep_file: SweepFile, path: Path) -> None:
     "positives"}}, "groups": {group: {...}}}`` keyed by the enums' values; ``left_out`` is never
     written (decision-122). Everything but ``meta``'s
     dicts is frozen, so ``SweepFile``'s own checks from when it was built still hold."""
-    if any(is_private(path, root=ancestor) for ancestor in path.absolute().parents):
-        raise ValueError(f"{path} is in a private directory; the sweep is meant to be committed")
+    write_committed(
+        sweep_text(sweep_file), path, what="sweep"
+    )  # encoded before anything is written
+
+
+def sweep_text(sweep_file: SweepFile) -> str:
+    """The text ``write_sweep`` writes for ``sweep_file``: part of ``write_sweep``'s contract is
+    that a file it wrote, read back with ``read_sweep``, gives this text byte for byte, so a digest
+    of it (TASK-39's check) is the digest of the file. Re-checks ``meta`` and refuses NaN, as
+    ``write_sweep`` says."""
     check_meta(sweep_file.meta)
     sampling = sweep_file.sampling
     document = {
@@ -1156,12 +1164,12 @@ def write_sweep(sweep_file: SweepFile, path: Path) -> None:
         "evaluation": asdict(sweep_file.evaluation),
         "sampling": None if sampling is None else _sampling_json(sampling),
         "meta": asdict(sweep_file.meta),
-        "rows": [asdict(row) | {"threshold": _number(row.threshold)} for row in sweep_file.rows],
+        "rows": [
+            asdict(row) | {"threshold": json_number(row.threshold)} for row in sweep_file.rows
+        ],
         "curves": [asdict(curve) for curve in sweep_file.curves],
     }
-    text = json.dumps(document, indent=2, allow_nan=False)  # raises before anything is written
-    with replacing(path) as partial:
-        partial.write_text(text + "\n", encoding="utf-8")
+    return json.dumps(document, indent=2, allow_nan=False) + "\n"
 
 
 def read_sweep(path: Path) -> SweepFile:
@@ -1217,7 +1225,7 @@ def parse_sweep(document: Mapping[str, object], *, source: str = "sweep") -> Swe
     )
 
 
-def _number(value: float) -> float | str:
+def json_number(value: float) -> float | str:
     """A threshold can be infinite (``threshold_at_fpr``); JSON has no infinity, so it is written
     as ``"inf"`` or ``"-inf"``, which ``float`` reads back. NaN stays a float and is refused."""
     return str(value) if math.isinf(value) else value
