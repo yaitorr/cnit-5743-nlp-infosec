@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@yaitorr'
 created_date: '2026-12-09T18:29:36Z'
-updated_date: '2026-12-12T16:35:22Z'
+updated_date: '2026-12-12T16:39:26Z'
 labels:
   - sentinel
   - experiment
@@ -113,6 +113,8 @@ Corrections 2026-12-12, after the code and alignment reviews:
 DoD #5 ticked by the agent on 2026-12-12 at Yai's explicit instruction; Yai, the owner, attests that they can explain the decisions without help. Yai approved the brief edit on the pull request.
 
 2026-12-12, after the merge of PR #55: the two TASK-38 charts are now report figures (sentinel-recall-by-overlap, sentinel-false-alarms-by-author) with sections in report/README.md, so the reproduce steps' remark that they are page-only figures, not in FIGURES, and the final summary's "two page-only charts" are out of date. The figure registry now has each entry name its source (decision-144). Carried in a follow-up pull request, since PR #55 merged before the change.
+
+Brief edit published 2026-12-12 after PR #55 merged with Yai's approval on it (decision-55): the sentence in "What we'll measure > Early detection" and its footer update line, as proposed above.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
