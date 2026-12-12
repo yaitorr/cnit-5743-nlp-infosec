@@ -401,7 +401,9 @@ class Figure[R]:
     """A figure the report may cite: the committed result it is drawn from (a path relative to
     the repository root), the reader that loads that file, and the function that draws the
     loaded result at a keyword ``width``. Each figure names its own source, so a figure drawn
-    from a new result file (d1's, say) needs only a new entry."""
+    from a new result file (d1's, say) needs only a new entry. ``R`` documents that ``read`` and
+    ``draw`` agree; no type checker runs in CI, so the test that draws every figure is the
+    check."""
 
     source: str
     read: Callable[[Path], R]
@@ -412,17 +414,17 @@ class Figure[R]:
         return self.draw(self.read(root / self.source), width=width)
 
 
-SWEEP, BREAKDOWN = f"results/{SWEEP_FILE}", f"results/{BREAKDOWN_FILE}"
+_SWEEP, _BREAKDOWN = f"results/{SWEEP_FILE}", f"results/{BREAKDOWN_FILE}"
 
 FIGURES: Mapping[str, Figure[Any]] = MappingProxyType(
     {
-        "sentinel-how-early": Figure(source=SWEEP, read=read_sweep, draw=how_early),
-        "sentinel-review-cost": Figure(source=SWEEP, read=read_sweep, draw=review_cost),
+        "sentinel-how-early": Figure(source=_SWEEP, read=read_sweep, draw=how_early),
+        "sentinel-review-cost": Figure(source=_SWEEP, read=read_sweep, draw=review_cost),
         "sentinel-recall-by-overlap": Figure(
-            source=BREAKDOWN, read=read_breakdown, draw=recall_by_overlap
+            source=_BREAKDOWN, read=read_breakdown, draw=recall_by_overlap
         ),
         "sentinel-false-alarms-by-author": Figure(
-            source=BREAKDOWN, read=read_breakdown, draw=false_alarms_by_author
+            source=_BREAKDOWN, read=read_breakdown, draw=false_alarms_by_author
         ),
     }
 )

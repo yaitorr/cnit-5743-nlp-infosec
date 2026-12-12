@@ -24,6 +24,7 @@ from grooming_eval.figures import (  # noqa: E402
     recall_by_overlap,
     review_cost,
 )
+from grooming_eval.private_io import is_private  # noqa: E402
 from grooming_eval.report import Rate  # noqa: E402
 from grooming_eval.sentinel_breakdown import (  # noqa: E402
     BreakdownFile,
@@ -33,11 +34,11 @@ from grooming_eval.sentinel_breakdown import (  # noqa: E402
     LengthBand,
     RecallWithoutOverlap,
 )
-from grooming_eval.sentinel_run import CLIPPED_TOP3_MEAN  # noqa: E402
+from grooming_eval.sentinel_run import CLIPPED_TOP3_MEAN, SWEEP_FILE  # noqa: E402
 from scripts import load_script  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
-SWEEP = REPO / "results" / "sentinel_pan2012_sweep.json"
+SWEEP = REPO / "results" / SWEEP_FILE
 
 
 @pytest.fixture(scope="module")
@@ -53,8 +54,8 @@ def views(chart):
 @pytest.mark.parametrize("name", sorted(FIGURES))
 def test_every_figure_reads_a_committed_result_not_a_private_one(name):
     source = (REPO / FIGURES[name].source).resolve()  # no "..", no symlink out of results/
-    assert source.is_relative_to(REPO / "results")
-    assert not source.is_relative_to(REPO / "results" / "private")
+    assert source.is_relative_to((REPO / "results").resolve())
+    assert not is_private(source, root=REPO)
     assert source.is_file()
 
 

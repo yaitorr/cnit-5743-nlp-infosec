@@ -9,7 +9,8 @@ and method notes behind each figure. The report can point readers there for deta
 
 ## Figures
 
-Each figure below is drawn from committed results only ([decision-39]). The results page draws it from
+Each figure below is drawn from committed results only ([decision-39]), and names the result file it
+reads ([decision-144]). The results page draws it from
 the same code, at the page's width, so the page, the report and the slides show the same chart. Cite
 a figure by its file name.
 
@@ -55,12 +56,12 @@ higher, prevalence are on the results page's table, not in the figure.
 [PNG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-recall-by-overlap.png) ·
 [spec](figures/sentinel-recall-by-overlap.vl.json)
 
-`sentinel-recall-by-overlap` serves the brief's open question about Sentinel: does it miss tactics
+`sentinel-recall-by-overlap` bears on the brief's open question about Sentinel: does it miss tactics
 that look like nothing in its index? Each row is a length band skewness can flag; its two dots are
 the share of grooming conversations caught with and without a message found word for word on the
 index's harmful side and not its benign side ([decision-135]). Clipped skewness at the 5% target,
-all test chats. In both bands, chats without such a line are caught less often, so part of
-Sentinel's recall comes from lines its index already holds ([decision-139]). A verbatim line is not
+all test chats. In both bands, recall is higher where such a line is present: chats without one are caught less often
+([decision-139]). That is an association: a line can also appear after Sentinel's first flag. A verbatim line is not
 a tactic, so the figure supports "leans on repeated lines", not "misses unseen tactics". Intervals,
 the 0–9-message bands (which skewness cannot flag) and the other analysed settings are on the results
 page.
@@ -73,13 +74,15 @@ page.
 
 `sentinel-false-alarms-by-author` bears on *who is wrongly flagged* and on what a target false-positive
 rate means. Each row is a share of harmless chats flagged, with its 95% Wilson interval: validation,
-whose chats share no author with Sentinel's index ([decision-72]), then test chats split by whether
+whose chats share no author with the conversations Sentinel's index is built from ([decision-72]), then test chats split by whether
 an author also wrote a conversation on the index side ([decision-141]). Clipped skewness at the 5%
 target, chats of 6 or more messages with 2 or more authors. Test chats by new authors sit with
-validation; chats by known authors are flagged far less often, and the length mix explains almost
-none of the gap ([decision-140]). It is an association, not a cause, and "known" comes from how
-PAN-2012 was split, not from account age. The intervals treat chats as independent although an
-author's chats are flagged together, so they are somewhat too narrow ([TASK-37]).
+validation; chats by known authors are flagged far less often. This is the long-chat result: over all
+chats the two rates are close (2.8% and 2.4%). The length mix explains almost none of the gap between
+validation and test as a whole (18.0% to 10.8%, [decision-140]), but authorship is not controlled for
+length here. It is an association, not a cause, and "known" comes from how PAN-2012 was split, not
+from account age. The intervals treat chats as independent although an author's chats tend to be
+flagged or cleared together, so they are somewhat too narrow ([TASK-37]).
 
 ### Figures still to come
 
@@ -98,8 +101,9 @@ and commit after changing a figure or the results it draws from: the `figures` C
 pull request whose committed spec is out of date. Before a merge, the SVG and PNG are only on the
 machine that built them.
 
-Each figure is about 700 pixels wide with 12- to 14-pixel text: 400 high for the first two, about 200
-for the two dot plots, which leaves room for a slide title. Stretched across a 13.33-inch
+Each figure is about 700 pixels wide (the two dot plots about 770) with 12- to 14-pixel text: about
+400 high for the first two and 200 for the dot plots, which leaves room for a slide title. The dot
+plots' text, stretched across a slide, reads slightly smaller than the others'. Stretched across a 13.33-inch
 slide, text reads at about 16 to 19 points. The SVG keeps its text as text in Helvetica or Arial, so a
 machine without either substitutes a similar sans-serif.
 
@@ -120,6 +124,7 @@ paraphrased, no single conversation's scores, and no figure drawn from `results/
 [decision-139]: <../backlog/decisions/decision-139 - TASK-38-says-recall-holds-without-harmful-only-overlap-only-when-in-every-band-skewness-can-flag-with-positives-of-both-kinds-each-rate-lies-inside-the-others-Wilson-95-interval.md>
 [decision-140]: <../backlog/decisions/decision-140 - TASK-38-explains-the-validation-to-test-false-positive-gap-by-reweighting-tests-harmless-chats-to-validations-length-band-mix-and-reporting-an-unclamped-share-explained.md>
 [decision-141]: <../backlog/decisions/decision-141 - TASK-38-counts-a-test-chat-as-by-a-known-author-when-any-of-its-authors-also-wrote-any-conversation-on-Sentinels-index-side-harmful-or-benign.md>
+[decision-144]: <../backlog/decisions/decision-144 - Each-report-figure-names-the-committed-result-it-is-drawn-from-with-the-reader-that-loads-it-so-a-figure-from-a-new-result-file-needs-only-a-new-FIGURES-entry.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
 [TASK-34]: <../backlog/tasks/task-34 - Write-the-final-report-and-record-the-10-minute-video.md>

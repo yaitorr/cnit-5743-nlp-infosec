@@ -4,7 +4,7 @@ title: Write the final report and record the 10-minute video
 status: To Do
 assignee: []
 created_date: '2026-12-08T10:03:18Z'
-updated_date: '2026-12-12T14:50:37Z'
+updated_date: '2026-12-12T16:35:22Z'
 labels:
   - track-both
 milestone: m-3
@@ -53,4 +53,6 @@ From TASK-38 (2026-12-12, Yai): three points for the experiment-design and resul
 3. Precision: the 95% intervals treat conversations as independent, but an author's conversations are flagged together, so every interval is somewhat too narrow, validation's most. The size of the effect is not measured; TASK-37 owns the interval method.
 
 Correction 2026-12-12 to the TASK-38 note above: point 3 says every interval is too narrow "validation's most". Clustering by author makes every interval somewhat too narrow, on validation and on test alike; validation's interval is wider only because it has fewer chats.
+
+2026-12-12, from TASK-38: two report figures carry its points, sentinel-recall-by-overlap (recall with and without a harmful-only line, by length band) and sentinel-false-alarms-by-author (false alarms on validation and on test by new and known authors, long chats). See report/README.md for how to read each and its caveats.
 <!-- SECTION:NOTES:END -->
