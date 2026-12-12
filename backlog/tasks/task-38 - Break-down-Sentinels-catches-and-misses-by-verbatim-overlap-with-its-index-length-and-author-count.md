@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@yaitorr'
 created_date: '2026-12-09T18:29:36Z'
-updated_date: '2026-12-12T15:46:21Z'
+updated_date: '2026-12-12T16:04:49Z'
 labels:
   - sentinel
   - experiment
@@ -69,7 +69,7 @@ Inputs: TASK-11's private message-score cache (results/private/) and the committ
 - [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
 - [x] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
 - [x] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
-- [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
+- [x] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -106,6 +106,8 @@ Corrections 2026-12-12, after the code and alignment reviews:
 - Discussion point 3 above says the intervals are too narrow "validation's most of all, since it is smallest". That is wrong: the design effect 1 + (m - 1)rho does not depend on the number of chats. Validation's interval is wider because it has fewer chats, and clustering makes every interval somewhat too narrow, on validation and on test alike. The page says so.
 - The authorship note above says "Yai set every design choice (decisions 135, 137 and 138)". Read it as: Yai set decisions 135, 137 and 138 at checkpoints, and confirmed decisions 139 to 142 (the holds rule, the gap method, the known-author definition and the analysed points) as implemented on 2026-12-12; the page's presentation (headline-only charts, the "How far a 5% target carries" subsection) followed Yai's review of the rendered page.
 - Code review fixes: a typed reader (read_breakdown, BreakdownFile, HEADLINE) replaces the page's and figures' hand-written JSON lookups; facts no longer reads a variable left over from its loop; the script records the environment it ran in (rerun on 2026-12-12: only meta.environment changed, to envs/spike-b/.venv, and every count still reconciles with the sweep). The page's claims are now worded from the numbers (higher or matching only when the intervals support it).
+
+DoD #5 ticked by the agent on 2026-12-12 at Yai's explicit instruction; Yai, the owner, attests that they can explain the decisions without help. Yai approved the brief edit on the pull request.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
