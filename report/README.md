@@ -107,6 +107,57 @@ plots' text, stretched across a slide, reads slightly smaller than the others'. 
 slide, text reads at about 16 to 19 points. The SVG keeps its text as text in Helvetica or Arial, so a
 machine without either substitutes a similar sans-serif.
 
+## Diagrams
+
+Two drawn diagrams explain the method; they are not charts of results, so they are not on the
+results page. Each is plain SVG drawn by `grooming_eval.diagrams`, with every count read from
+committed results and every marked message from the code constant that defines it
+([decision-145]). Git keeps the SVG here, in [`diagrams/`](diagrams/), so it can be linked before
+a merge; the published SVG and the PNG, three times the size, appear with the results site after
+every merge to main. Cite a diagram by its file name.
+
+### Where each conversation goes
+
+[SVG](http://www.yaitorr.me/cnit-5743-nlp-infosec/diagrams/data-flow.svg) ·
+[PNG](http://www.yaitorr.me/cnit-5743-nlp-infosec/diagrams/data-flow.png) ·
+[committed SVG](diagrams/data-flow.svg)
+
+`data-flow` follows PAN-2012 from its two splits to the results. Train is split by author group
+into the index side and the validation carve-out ([decision-72]). The index side becomes
+Sentinel's index, less the chats of 6 or more messages that repeat, contain or sit inside a test
+chat ([decision-73]); shorter exact repeats are counted but kept ([decision-81]). Test is never
+used to tune: every threshold is set on validation's harmless chats and applied unchanged to test,
+on the whole split for Sentinel and on the shared subset, read to message 50, for both detectors
+([decision-77], [decision-78]). The subset's sizes are the planned ones; what a run realizes is in
+its sweep. d1 has nothing to build. Counts come from `results/pan2012_structure.json`, the carve-out
+and leakage counts in `results/sentinel_pan2012_sweep.json`, and
+`results/pan2012_eval_subset_counts.json`.
+
+### How a conversation is read
+
+[SVG](http://www.yaitorr.me/cnit-5743-nlp-infosec/diagrams/protocol.svg) ·
+[PNG](http://www.yaitorr.me/cnit-5743-nlp-infosec/diagrams/protocol.png) ·
+[committed SVG](diagrams/protocol.svg)
+
+`protocol` shows one conversation read message by message. The top panel is the credit that
+latency-weighted F1 gives one catch at each message, one half at message 15, the project's "early"
+([decision-53]); the metric's speed factor is the median of this credit over catches. An example
+first flag sits at message 12. The bottom panel shows which messages each detector scores:
+Sentinel's skewness from message 10, before which it cannot score, and d1 up to the subset's
+50-message cap.
+
+## Building the diagrams
+
+```bash
+uv run --group notebooks python scripts/build_diagrams.py
+```
+
+This writes each diagram's SVG and PNG to `report/diagrams/`; git keeps only the SVG. Rebuild and
+commit after changing a diagram or the results it reads: a test fails while a committed SVG is out
+of date. Each diagram is 1,200 pixels wide with 12- to 18-pixel text, twice as much drawing per
+pixel as a figure. Stretched across a 13.33-inch slide its text reads at about 10 to 14 points;
+across a 6.5-inch page, at about 5 to 7, so in a document it needs the full page width.
+
 ## What may go here
 
 The repository is public. Like the rest of it, this directory holds no chat text, quoted or
@@ -118,13 +169,18 @@ paraphrased, no single conversation's scores, and no figure drawn from `results/
 [decision-53]: <../backlog/decisions/decision-53 - Early-means-within-15-non-empty-messages-so-the-runs-latency-penalty-uses-p-ln3-14.md>
 [decision-57]: <../backlog/decisions/decision-57 - Plausible-review-capacity-is-10-to-50-reviews-per-1000-conversations-with-25-as-the-working-value.md>
 [decision-72]: <../backlog/decisions/decision-72 - Train-test-separation-is-structural-the-validation-carve-out-takes-20-of-trains-author-groups-stratified-by-label-and-every-detectors-threshold-comes-from-it.md>
+[decision-73]: <../backlog/decisions/decision-73 - Index-side-chats-that-equal-contain-or-are-contained-in-a-test-chat-are-dropped-verbatim-message-overlap-is-only-counted.md>
 [decision-76]: <../backlog/decisions/decision-76 - TASK-11s-sweep-grid-file-formats-environment-and-notebook-are-fixed-before-the-first-run.md>
+[decision-77]: <../backlog/decisions/decision-77 - d1-and-Sentinel-are-compared-on-every-PAN-2012-test-positive-plus-7300-test-and-7300-validation-negatives-taken-in-a-salted-hash-order-with-prefixes-capped-at-50-messages.md>
+[decision-78]: <../backlog/decisions/decision-78 - Sentinel-and-d1-comparison-rows-take-both-thresholds-from-the-same-realized-validation-negatives-capped-at-50-messages-and-d1-is-reported-on-the-subset-only.md>
+[decision-81]: <../backlog/decisions/decision-81 - Leakage-counts-short-chats-only-as-exact-repeats-the-near-threshold-tolerance-is-set-per-configuration-the-sweeps-meta-is-typed-and-a-cache-is-read-only-under-its-expected-provenance.md>
 [decision-92]: <../backlog/decisions/decision-92 - Every-flag-gets-human-review-and-a-report-to-NCMEC-needs-a-second-independent-review-first-except-where-a-child-is-in-imminent-danger.md>
 [decision-135]: <../backlog/decisions/decision-135 - TASK-38-counts-a-conversation-as-overlapping-Sentinels-index-when-one-of-its-messages-is-verbatim-on-the-harmful-side-and-not-on-the-benign-side-benign-or-both-sides-matches-are-a-separate-context-group.md>
 [decision-139]: <../backlog/decisions/decision-139 - TASK-38-says-recall-holds-without-harmful-only-overlap-only-when-in-every-band-skewness-can-flag-with-positives-of-both-kinds-each-rate-lies-inside-the-others-Wilson-95-interval.md>
 [decision-140]: <../backlog/decisions/decision-140 - TASK-38-explains-the-validation-to-test-false-positive-gap-by-reweighting-tests-harmless-chats-to-validations-length-band-mix-and-reporting-an-unclamped-share-explained.md>
 [decision-141]: <../backlog/decisions/decision-141 - TASK-38-counts-a-test-chat-as-by-a-known-author-when-any-of-its-authors-also-wrote-any-conversation-on-Sentinels-index-side-harmful-or-benign.md>
 [decision-144]: <../backlog/decisions/decision-144 - Each-report-figure-names-the-committed-result-it-is-drawn-from-with-the-reader-that-loads-it-so-a-figure-from-a-new-result-file-needs-only-a-new-FIGURES-entry.md>
+[decision-145]: <../backlog/decisions/decision-145 - The-reports-explanatory-diagrams-are-plain-SVG-drawn-in-grooming_eval.diagrams-from-committed-results-git-keeps-each-SVG-and-the-Pages-workflow-renders-a-PNG-and-publishes-both-beside-the-report-figures.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
 [TASK-34]: <../backlog/tasks/task-34 - Write-the-final-report-and-record-the-10-minute-video.md>
