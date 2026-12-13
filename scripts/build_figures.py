@@ -23,6 +23,8 @@ import json
 import sys
 from pathlib import Path
 
+from _freshness import out_of_date
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = REPO_ROOT / "report" / "figures"
 PNG_SCALE = 3
@@ -62,15 +64,7 @@ def check(root: Path, output: Path) -> list[str]:
     """What is out of date among the specs in ``output``: a figure's spec missing or stale, or a
     spec no registered figure makes. Rendered files are not looked at."""
     fresh = {f"{name}.{SPEC}": text for name, text in specs(root).items()}
-    present = {p.name for p in output.glob(f"*.{SPEC}")}
-    problems = [f"missing: {name}" for name in sorted(fresh.keys() - present)]
-    problems += [f"not a registered figure: {name}" for name in sorted(present - fresh.keys())]
-    problems += [
-        f"stale: {name}"
-        for name, text in fresh.items()
-        if name in present and (output / name).read_text("utf-8") != text
-    ]
-    return problems
+    return out_of_date(fresh, output, f"*.{SPEC}", "figure")
 
 
 def main(argv: list[str] | None = None) -> int:

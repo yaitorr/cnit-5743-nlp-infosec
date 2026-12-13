@@ -8,9 +8,8 @@ is named in ``FIGURES``, with the committed result it reads; the report cites it
 
 Text is sized in pixels for the page. Written at ``SLIDE`` size, a figure is about 700 pixels wide
 with its axes and key; stretched across a 13.33-inch slide, its 12- to 14-pixel text reads at about
-16 to 19 points. Colours are the page's validated categorical slots, in fixed order; orange and aqua
-sit under 3:1 contrast, so a figure with two or more series has a legend, and the page a table of
-the same numbers.
+16 to 19 points. Colours come from ``grooming_eval.palette``, which says why a figure with two or
+more series has a legend.
 """
 
 from collections.abc import Callable, Mapping
@@ -24,6 +23,7 @@ import altair as alt
 from grooming_eval.data import Split
 from grooming_eval.detectors.sentinel import DEFAULT_MIN_SIZE_OF_SCORES
 from grooming_eval.evaluation import EARLY_ANCHOR, Configuration, Slice, SweepFile, read_sweep
+from grooming_eval.palette import BAND, GRID, INK, MUTED, REFERENCE, SERIES
 from grooming_eval.report import (
     AGGREGATOR_NAMES,
     REVIEW_BUDGET,
@@ -46,8 +46,6 @@ from grooming_eval.sentinel_run import CLIPPED_TOP3_MEAN, SWEEP_FILE
 SLIDE = (640, 360)
 """Width and height in pixels of a figure written for the report and slides (16:9)."""
 FONT, TITLE = 13, 14
-SERIES = ("#257de0", "#f47230", "#00b894")
-INK, MUTED, GRID, REFERENCE, BAND = "#191919", "#666666", "#e7e7e7", "#b8b8b8", "#ececec"
 
 Width = int | Literal["container"]
 """A chart's width: the page's (``"container"``, the default) or a fixed number of pixels."""
