@@ -5,6 +5,7 @@ status: To Do
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-08T10:03:17Z'
+updated_date: '2026-12-12T14:31:32Z'
 labels:
   - track-policy
 milestone: m-3
@@ -39,4 +40,10 @@ The brief assigns David trustworthy computing (step 5). Assess the detectors and
 
 <!-- SECTION:NOTES:BEGIN -->
 Created 2026-12-08 by Claude Code at David's request, from TASK-30's alignment review: the brief asks for this and no task covered it. Check the course's step 5 wording before starting.
+
+From TASK-38 (2026-12-12, Yai), for the robustness and fairness properties:
+
+- Robustness, an evasion hypothesis. Harmless chats by authors already on Sentinel's index side are flagged less often than new authors' chats: with clipped skewness at the 5% target, among chats long enough to flag (6+ messages, 2+ authors), 5.6% against 17.2%. An account that builds a harmless history before grooming (aging) might therefore score lower than a new one. Yai judges aging a larger risk than hopping between fresh accounts, which would be flagged at the newcomer rate. PAN-2012 has no account histories over time, so this is a hypothesis for the threat model and the recommendations, not a finding.
+- Fairness. Who is wrongly flagged depends on whether the index already holds their history. Over all chats the gap is small (2.8% against 2.4%), because most chats are too short to flag. TASK-15 has the suggestion to report it as a grouping.
+- Transparency for reviewers. Validation holds only new authors (decision-72), so a threshold's promised false-alarm rate describes newcomers. Intervals are also somewhat too narrow, because an author's conversations are flagged together (TASK-37 owns the interval method). TASK-38's notes and the results page have the details.
 <!-- SECTION:NOTES:END -->

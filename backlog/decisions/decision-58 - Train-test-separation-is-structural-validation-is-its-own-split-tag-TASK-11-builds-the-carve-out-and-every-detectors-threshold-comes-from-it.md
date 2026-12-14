@@ -1,10 +1,12 @@
 ---
+superseded_by: decision-72
+updated_date: '2026-12-08T14:49:06Z'
 id: decision-58
 title: >-
   Train/test separation is structural; validation is its own split tag, TASK-11
   builds the carve-out, and every detector's threshold comes from it
 date: '2026-12-07T10:56:43Z'
-status: accepted
+status: superseded
 ---
 ## Context
 

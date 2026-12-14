@@ -101,14 +101,30 @@ class Pan2012:
         if split not in _FILES:
             raise ValueError(f"PAN-2012 has only train and test splits, not {split.value}")
         files = _FILES[split]
-        predators = set(_read_lines(self.root / files.predators))
-        if not predators:
-            raise ValueError(f"{files.predators}: no predator ids; check the data path")
+        predators = self._predator_ids(files.predators)
         flagged = _read_problem2(self.root / files.problem2) if files.problem2 else None
         xml = self.root / files.xml
         if not xml.is_file():
             raise FileNotFoundError(xml)
         return self._stream(split, xml, predators, flagged)
+
+    def predators(self, split: Split) -> frozenset[str]:
+        """The predator author ids of ``split``; only ``Split.TRAIN`` is served.
+
+        Used to build Sentinel's index from train predators' messages (decision-71). Test's list is
+        refused, so a test label can never reach an index or a threshold through this door. The ids
+        are opaque author handles: never print, log or write them. Not part of ``DatasetLoader``:
+        it is PAN-specific.
+        """
+        if split is not Split.TRAIN:
+            raise ValueError(f"only train's predator list is served, not {split.value}'s")
+        return frozenset(self._predator_ids(_FILES[split].predators))
+
+    def _predator_ids(self, relative: str) -> set[str]:
+        predators = set(_read_lines(self.root / relative))
+        if not predators:
+            raise ValueError(f"{relative}: no predator ids; check the data path")
+        return predators
 
     def _stream(
         self,

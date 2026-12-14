@@ -1,0 +1,449 @@
+"""The report's figures, drawn from committed results only (decision-39).
+
+Each figure is an Altair chart. The results page shows it as a cell's output, as marimo's plotting
+guide does, at the page's width (``width="container"``), so it reflows on a phone and has tooltips.
+``scripts/build_figures.py`` writes the same chart, its plot ``SLIDE`` pixels, to
+``report/figures/``, so the page, the report and the slides draw from one piece of code. A figure
+is named in ``FIGURES``, with the committed result it reads; the report cites it by that name.
+
+Text is sized in pixels for the page. Written at ``SLIDE`` size, a figure is about 700 pixels wide
+with its axes and key; stretched across a 13.33-inch slide, its 12- to 14-pixel text reads at about
+16 to 19 points. Colours come from ``grooming_eval.palette``, which says why a figure with two or
+more series has a legend.
+"""
+
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from types import MappingProxyType
+from typing import Any, Literal, Protocol
+
+import altair as alt
+
+from grooming_eval.data import Split
+from grooming_eval.detectors.sentinel import DEFAULT_MIN_SIZE_OF_SCORES
+from grooming_eval.evaluation import EARLY_ANCHOR, Configuration, Slice, SweepFile, read_sweep
+from grooming_eval.palette import BAND, GRID, INK, MUTED, REFERENCE, SERIES
+from grooming_eval.report import (
+    AGGREGATOR_NAMES,
+    REVIEW_BUDGET,
+    REVIEW_BUDGET_RANGE,
+    Rate,
+    caught,
+    false_alarms,
+    target_name,
+    targets_by_threshold,
+)
+from grooming_eval.sentinel_breakdown import (
+    BREAKDOWN_FILE,
+    HEADLINE,
+    BreakdownFile,
+    LengthBand,
+    read_breakdown,
+)
+from grooming_eval.sentinel_run import CLIPPED_TOP3_MEAN, SWEEP_FILE
+
+SLIDE = (640, 360)
+"""Width and height in pixels of a figure written for the report and slides (16:9)."""
+FONT, TITLE = 13, 14
+
+Width = int | Literal["container"]
+"""A chart's width: the page's (``"container"``, the default) or a fixed number of pixels."""
+
+Series = tuple[Configuration, float, str]
+"""A curve to draw: configuration, target false-positive rate and its legend label."""
+
+
+def how_early_series(sweep: SweepFile) -> list[Series]:
+    """The reported points, highest target first, then the top-3 mean at the main target: the
+    sensitivity run on timing beside the headline (decision-76)."""
+    reported = sorted(sweep.meta.reported, key=lambda p: -p.max_fpr)
+    points = [(p.configuration, p.max_fpr) for p in reported]
+    points.append((CLIPPED_TOP3_MEAN, reported[0].max_fpr))
+    return [
+        (c, f, f"{AGGREGATOR_NAMES[c.aggregator].capitalize()}, {target_name(f)} target")
+        for c, f in points
+    ]
+
+
+def how_early(sweep: SweepFile, *, width: Width = SLIDE[0]) -> alt.VConcatChart:
+    """Grooming caught (top) and harmless flagged (bottom) by each message, on all test chats,
+    with grey lines at Sentinel's skewness floor and at the message by which a catch is early.
+    One chart, for the report and slides; the page shows ``how_early_panels``."""
+    return _configure(alt.vconcat(*_how_early_panels(sweep, width), spacing=8))
+
+
+def how_early_panels(
+    sweep: SweepFile, *, width: Width = "container"
+) -> tuple[alt.LayerChart, alt.LayerChart]:
+    """``how_early``'s two panels as two charts, for the page: Vega-Lite does not size a stacked
+    chart to its container, so each panel fills the page's width on its own."""
+    top, bottom = _how_early_panels(sweep, width)
+    return _configure(top), _configure(bottom)
+
+
+def _how_early_panels(sweep: SweepFile, width: Width) -> tuple[alt.LayerChart, alt.LayerChart]:
+    series = how_early_series(sweep)
+    if len(series) > len(SERIES):  # a fourth series would need a fourth hue; slots never cycle
+        raise ValueError(f"{len(series)} series but {len(SERIES)} colour slots")
+    rows = []
+    for configuration, max_fpr, label in series:
+        curve = sweep.curve(configuration, max_fpr=max_fpr, slice_=Slice.FULL)
+        rows += [
+            {
+                "series": label,
+                "message": m,
+                "caught": 100 * p / curve.n_positives,
+                "flagged": 100 * n / curve.n_negatives,
+            }
+            for m, p, n in zip(
+                curve.messages_seen, curve.positives_flagged, curve.negatives_flagged, strict=True
+            )
+        ]
+    end = sweep.grid.max_messages
+    ticks = [1, DEFAULT_MIN_SIZE_OF_SCORES, EARLY_ANCHOR, 30, 50, 100, end]
+    colour = alt.Color(
+        "series:N",
+        scale=alt.Scale(domain=[label for *_, label in series], range=list(SERIES)),
+        legend=alt.Legend(title=None, orient="top", columns=1),
+    )
+    references = (
+        alt.Chart(alt.Data(values=[{"message": m} for m in ticks[1:3]]))
+        .mark_rule(color=REFERENCE)
+        .encode(x="message:Q")
+    )
+
+    def panel(field: str, title: str, height: int, *, bottom: bool) -> alt.LayerChart:
+        # The legend once, above the top panel; both y axes one width, so the panels line up.
+        x = alt.X(
+            "message:Q",
+            scale=alt.Scale(domain=[1, end], nice=False),
+            axis=alt.Axis(values=ticks, labels=bottom, title="Messages seen" if bottom else None),
+        )
+        lines = (
+            alt.Chart(alt.Data(values=rows))
+            .mark_line(strokeWidth=2)
+            .encode(
+                x=x,
+                y=alt.Y(
+                    f"{field}:Q",
+                    title=title,
+                    scale=alt.Scale(domainMin=0),
+                    axis=alt.Axis(minExtent=30),
+                ),
+                color=colour.legend(None) if bottom else colour,
+                tooltip=[
+                    alt.Tooltip("series:N", title="Line"),
+                    alt.Tooltip("message:Q", title="Messages seen"),
+                    alt.Tooltip(f"{field}:Q", title=title, format=".1f"),
+                ],
+            )
+        )
+        return alt.layer(references, lines).properties(width=width, height=height)
+
+    _, slide_height = SLIDE
+    return (
+        panel("caught", "Grooming caught (%)", round(slide_height * 0.45), bottom=False),
+        panel("flagged", "Harmless flagged (%)", round(slide_height * 0.3), bottom=True),
+    )
+
+
+def review_cost(sweep: SweepFile, *, width: Width = "container") -> alt.LayerChart:
+    """What each threshold costs in reviews against what it catches, for the first reported
+    configuration on all test chats: one dot per distinct threshold, joined in target order.
+
+    The cost is first reviews per 1,000 conversations where grooming is rare, about the
+    false-alarm rate times 1,000, which is what decision-57's budget (the shaded band and its
+    working value) assumes. The test split's own load, at its far higher prevalence, and the
+    second reviews (decision-92) stay in the results page's table."""
+    configuration = sweep.meta.reported[0].configuration
+    groups = targets_by_threshold(sweep, configuration, Slice.FULL)
+    last = len(groups) - 1
+    points = []
+    for i, (targets, row) in enumerate(groups):
+        target = f"{' = '.join(target_name(f) for f in targets)} target"
+        points.append(
+            {
+                "target": target,
+                "label": f"{target}\n{caught(row).percent(digits=0)} caught",
+                "cost": 1000 * false_alarms(row).value,
+                "caught": 100 * caught(row).value,
+                # Away from the line, which rises to the right: below-right of each dot but the
+                # last, which has nothing above it. Never to the left, where a narrow page would
+                # push a label into the y axis.
+                "place": "last" if i == last else "below",
+            }
+        )
+    low, high = REVIEW_BUDGET_RANGE
+    x = alt.X(
+        "cost:Q",
+        title=["First reviews per 1,000 conversations,", "where grooming is rare"],
+        scale=alt.Scale(domain=[0, max(high, *(p["cost"] for p in points)) * 1.2], nice=False),
+    )
+    y = alt.Y("caught:Q", title="Grooming caught (%)", scale=alt.Scale(domain=[0, 100]))
+    data = alt.Chart(alt.Data(values=points))
+
+    # The budget range is read from a key above the plot, and the working value's line is named
+    # where it ends, so the plot carries only that name and the points' labels.
+    band = (
+        alt.Chart(
+            alt.Data(values=[{"low": low, "high": high, "name": f"Review budget, {low}–{high}"}])
+        )
+        .mark_rect()
+        .encode(
+            x="low:Q",
+            x2="high:Q",
+            fill=alt.Fill(
+                "name:N",
+                scale=alt.Scale(range=[BAND]),
+                legend=alt.Legend(
+                    title=None,
+                    orient="top",
+                    labelColor=MUTED,
+                    labelFontSize=FONT - 1,
+                    labelLimit=0,
+                    symbolType="square",
+                    symbolStrokeColor=REFERENCE,
+                    symbolStrokeWidth=1,
+                ),
+            ),
+        )
+    )
+    budget_data = alt.Chart(
+        alt.Data(
+            values=[
+                {"cost": REVIEW_BUDGET, "caught": 100, "name": f"Working budget, {REVIEW_BUDGET}"}
+            ]
+        )
+    )
+    budget = budget_data.mark_rule(color=REFERENCE, strokeWidth=1.5).encode(x="cost:Q")
+    budget_label = budget_data.mark_text(
+        align="left", baseline="top", dx=4, dy=2, color=MUTED, fontSize=FONT - 1
+    ).encode(x="cost:Q", y="caught:Q", text="name:N")
+    curve = data.mark_line(
+        color=SERIES[0], strokeWidth=2, point=alt.OverlayMarkDef(size=90, color=SERIES[0])
+    ).encode(
+        x=x,
+        y=y,
+        order=alt.Order("cost:Q"),
+        tooltip=[
+            alt.Tooltip("target:N", title="Target"),
+            alt.Tooltip("cost:Q", title="First reviews per 1,000, grooming rare", format=".1f"),
+            alt.Tooltip("caught:Q", title="Grooming caught (%)", format=".1f"),
+        ],
+    )
+    placements = {
+        "below": {"align": "left", "baseline": "top", "dx": 8, "dy": 6},
+        "last": {"align": "left", "baseline": "bottom", "dx": 6, "dy": -8},
+    }
+    labels = [
+        data.transform_filter(alt.datum.place == place)
+        .mark_text(color=INK, fontSize=FONT, lineBreak="\n", **style)
+        .encode(x="cost:Q", y="caught:Q", text="label:N")
+        for place, style in placements.items()
+    ]
+    return _configure(
+        alt.layer(band, budget, budget_label, curve, *labels).properties(
+            width=width, height=SLIDE[1] - 70
+        )
+    )
+
+
+# --- TASK-38's breakdown (read through sentinel_breakdown.read_breakdown) ------------------------
+
+WITH_LINE, WITHOUT_LINE = "A harmful-only line", "No harmful-only line"
+"""The two groups of AC #2, as the page names them; benign or both-sides overlap counts as
+without (decision-135)."""
+
+
+def band_name(band: LengthBand) -> str:
+    """A length band as the page writes it: ``"10–49"``, with an en dash."""
+    return band.replace("-", "–")
+
+
+def recall_by_overlap(
+    breakdown: BreakdownFile, *, point: str = HEADLINE, width: Width = "container"
+) -> alt.LayerChart:
+    """Grooming caught with and without a verbatim harmful-only line, per length band Sentinel
+    can flag, on all test chats (AC #2).
+
+    A dumbbell: the claim is the gap within each band, so the two rates of a band share a row,
+    joined by a grey line, each labelled with its value on its outer side. The bands control for
+    length: chats without such a line are shorter. Wilson 95% intervals are in the tooltip and
+    the page's table, which also carries whether recall holds."""
+    groups = (WITH_LINE, WITHOUT_LINE)
+    points, spans = [], []
+    for band, (without, with_) in breakdown.recall_at(point, Slice.FULL).by_band.items():
+        row = f"{band_name(band)} messages"
+        pair = [_dot(row, g, r) for g, r in zip(groups, (with_, without), strict=True)]
+        low, high = sorted(pair, key=lambda d: d["value"])  # stable: equal rates keep this order
+        low["side"], high["side"] = "left", "right"
+        for d in pair:
+            d["text"] = f"{d['value']:.0f}%"
+        points += pair
+        spans.append({"row": row, "low": low["value"], "high": high["value"]})
+    y = alt.Y("row:N", title=None, sort=[s["row"] for s in spans], axis=alt.Axis(labelPadding=8))
+    x = alt.X(
+        "value:Q",
+        title="Grooming caught (%)",
+        scale=alt.Scale(domain=[0, 100]),
+        axis=alt.Axis(values=list(range(0, 101, 10))),  # every 5 crowds "95" into "100"
+    )
+    color = alt.Color(
+        "group:N",
+        scale=alt.Scale(domain=list(groups), range=list(SERIES[: len(groups)])),
+        legend=alt.Legend(title=None, orient="top", labelLimit=0),
+    )
+    tooltip = [
+        alt.Tooltip("row:N", title="Length"),
+        alt.Tooltip("group:N", title="Group"),
+        alt.Tooltip("value:Q", title="Grooming caught (%)", format=".1f"),
+        alt.Tooltip("interval:N", title="95% interval"),
+        alt.Tooltip("counts:N", title="Conversations"),
+    ]
+    connector = (
+        alt.Chart(alt.Data(values=spans))
+        .mark_rule(color=REFERENCE, strokeWidth=2)
+        .encode(x=alt.X("low:Q", scale=alt.Scale(domain=[0, 100])), x2="high:Q", y=y)
+    )
+    data = alt.Chart(alt.Data(values=points))
+    dot = data.mark_circle(size=110, opacity=1, stroke="white", strokeWidth=2).encode(
+        x=x, y=y, color=color, tooltip=tooltip
+    )
+    labels = [
+        data.transform_filter(alt.datum.side == side)
+        .mark_text(align=align, dx=dx, color=INK, fontSize=FONT - 1)
+        .encode(x="value:Q", y=y, text="text:N")
+        for side, align, dx in (("left", "right", -10), ("right", "left", 10))
+    ]
+    return _configure(
+        alt.layer(connector, dot, *labels).properties(width=width, height=50 * len(spans) + 20)
+    )
+
+
+def false_alarms_by_author(
+    breakdown: BreakdownFile,
+    *,
+    point: str = HEADLINE,
+    slice_: Slice = Slice.FLAGGED,
+    width: Width = "container",
+) -> alt.LayerChart:
+    """False alarms at one setting: on validation, and on test split by whether one of the
+    chat's authors also wrote chats on the index side ("known"). Validation holds only new
+    authors (decision-72), so its row sits beside test's two groups (AC #3).
+
+    One series, so one hue and no legend: each row is named on the axis and each dot carries its
+    rate. Other settings stay in the page's tables, where a reader can compare them row by row."""
+    rates = {
+        "Validation": breakdown.gap_at(point, slice_).validation,
+        "Test, new author": breakdown.rate(
+            point, Split.TEST, slice_, False, shares_index_author="no"
+        ),
+        "Test, known author": breakdown.rate(
+            point, Split.TEST, slice_, False, shares_index_author="yes"
+        ),
+    }
+    points = [_dot(row, row, rate) for row, rate in rates.items()]
+    for p in points:
+        p["text"] = f"{p['value']:.1f}%"
+    y = alt.Y("row:N", title=None, sort=list(rates), axis=alt.Axis(labelPadding=8))
+    # Room on the right for each dot's value, past the end of its interval.
+    x = alt.X(
+        "value:Q",
+        title="Harmless chats flagged (%)",
+        scale=alt.Scale(domain=[0, max(p["high"] for p in points) * 1.4], nice=False),
+    )
+    tooltip = [
+        alt.Tooltip("row:N", title="Group"),
+        alt.Tooltip("value:Q", title="Rate (%)", format=".1f"),
+        alt.Tooltip("interval:N", title="95% interval"),
+        alt.Tooltip("counts:N", title="Conversations"),
+    ]
+    data = alt.Chart(alt.Data(values=points))
+    interval = data.mark_rule(color=SERIES[0], strokeWidth=2, strokeCap="round").encode(
+        x="low:Q", x2="high:Q", y=y, tooltip=tooltip
+    )
+    dot = data.mark_circle(
+        color=SERIES[0], size=90, opacity=1, stroke="white", strokeWidth=2
+    ).encode(x=x, y=y, tooltip=tooltip)
+    value = data.mark_text(align="left", dx=8, color=INK, fontSize=FONT).encode(
+        x="high:Q", y=y, text="text:N"
+    )
+    return _configure(alt.layer(interval, dot, value).properties(width=width, height=150))
+
+
+def _dot(row: str, group: str, rate: Rate) -> dict:
+    """A plotted rate in percent, with its Wilson 95% interval and counts for the tooltip."""
+    if not rate.n:
+        raise ValueError(f"no conversations behind {row!r}, {group!r}: nothing to plot")
+    low, high = rate.wilson()
+    return {
+        "row": row,
+        "group": group,
+        "value": 100 * rate.value,
+        "low": 100 * low,
+        "high": 100 * high,
+        "counts": rate.counts(),
+        "interval": rate.interval(),
+    }
+
+
+class Draw[R](Protocol):
+    """How a figure is drawn: from one loaded result, at a keyword ``width``."""
+
+    def __call__(self, result: R, /, *, width: Width) -> alt.TopLevelMixin: ...
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Figure[R]:
+    """A figure the report may cite: the committed result it is drawn from (a path relative to
+    the repository root), the reader that loads that file, and the function that draws the
+    loaded result at a keyword ``width``. Each figure names its own source, so a figure drawn
+    from a new result file (d1's, say) needs only a new entry. ``R`` documents that ``read`` and
+    ``draw`` agree; no type checker runs in CI, so the test that draws every figure is the
+    check."""
+
+    source: str
+    read: Callable[[Path], R]
+    draw: Draw[R]
+
+    def chart(self, root: Path, *, width: Width) -> alt.TopLevelMixin:
+        """The figure drawn from ``root / source`` at ``width``."""
+        return self.draw(self.read(root / self.source), width=width)
+
+
+_SWEEP, _BREAKDOWN = f"results/{SWEEP_FILE}", f"results/{BREAKDOWN_FILE}"
+
+FIGURES: Mapping[str, Figure[Any]] = MappingProxyType(
+    {
+        "sentinel-how-early": Figure(source=_SWEEP, read=read_sweep, draw=how_early),
+        "sentinel-review-cost": Figure(source=_SWEEP, read=read_sweep, draw=review_cost),
+        "sentinel-recall-by-overlap": Figure(
+            source=_BREAKDOWN, read=read_breakdown, draw=recall_by_overlap
+        ),
+        "sentinel-false-alarms-by-author": Figure(
+            source=_BREAKDOWN, read=read_breakdown, draw=false_alarms_by_author
+        ),
+    }
+)
+"""Each figure the report may cite, by the file name it is written under (without extension)."""
+
+
+def _configure[C: alt.TopLevelMixin](chart: C) -> C:
+    """Recessive axes: a hairline grid behind the data, no frame, muted ticks; white ground."""
+    return (
+        chart.configure(background="white", font="Helvetica, Arial, sans-serif", padding=8)
+        .configure_view(stroke=None)
+        .configure_axis(
+            domainColor=GRID,
+            gridColor=GRID,
+            tickColor=GRID,
+            labelColor=MUTED,
+            labelFontSize=FONT - 1,
+            titleColor=INK,
+            titleFontSize=TITLE,
+            titleFontWeight="normal",
+        )
+        .configure_axisX(grid=False)
+        .configure_legend(labelColor=INK, labelFontSize=FONT, symbolStrokeWidth=3)
+    )

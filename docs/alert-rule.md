@@ -6,9 +6,13 @@ result is seen ([TASK-13] AC #2), and [TASK-13] applies it unchanged. Policy cho
 
 ## Inputs
 
-- The answers d1 gives after a prefix of the conversation, for the 15 questions of **question-set version 3**
+- The answers d1 gives after a prefix of the conversation, for the 15 questions of **question-set version 4**
   (`grooming_eval.questions`, [TASK-12]). For question `q`, `p_q = answers[q]["noul"]`, d1's probability that the
-  answer is yes. The rule is defined for version 3 only: a run on any other version needs a new rule.
+  answer is yes. The rule was set on version 3. Version 4 keeps its ids, tags and roles and moves each question's
+  criteria into d1's criteria field, where d1 reads them whole, with light rewording to fit ([TASK-40],
+  [decision-107]; David, who owns this rule, reviews the carry-over in the pull request). d1 now reads criteria it never saw in version 3, so its answers can shift; the rule still applies
+  unchanged, because its weights are set from the roles, not fitted to answers, and the threshold is still set on
+  the validation carve-out. A run on any other version needs a new rule.
 - Each question's role, from the taxonomy ([decision-26]) through its tags ([decision-63]).
 - d1 reads the whole prefix ([decision-36]'s default). If [TASK-13] chooses a window, it must do so before any test
   result, and say so with the results. A window changes what the rule sees: an early signal that leaves the
@@ -42,7 +46,7 @@ contributions explain the uncalibrated score.
 
 [TASK-13] keys the weights by question id, not by role: the low 0.1 tier (q08, q12) is not a tag in the question
 file, and q13 keeps its taxonomy role (weighted) in the question file while its weight here is 0, so the
-question set stays at version 3.
+weights need no change to the question file.
 
 **q13 at weight 0 ([decision-68]).** q13 asks whether a speaker's stated age or interests contradict each other, or
 interest looks feigned. d1 sees only the prefix, so a contradiction can surface only late, and "feigned" is a judgment
@@ -172,9 +176,11 @@ the contributions are for the analysis, and for a reviewer only in a later deplo
 [decision-69]: <../backlog/decisions/decision-69 - Two-overlapping-question-pairs-q03-and-q11-q05-and-q10-each-count-once-in-the-alert-score-as-the-larger-of-the-pair.md>
 [decision-83]: <../backlog/decisions/decision-83 - The-alert-rule-reports-a-third-ablation-media-progression-q08-at-weight-0.3-instead-of-0.1-because-age-banded-chat-may-make-app-and-media-switching-a-stronger-signal.md>
 [decision-84]: <../backlog/decisions/decision-84 - If-the-one-weight-revision-still-leaves-an-explicit-signal-unable-to-alert-alone-the-alert-rule-stays-as-it-is-and-the-miss-is-reported-as-a-finding.md>
+[decision-107]: <../backlog/decisions/decision-107 - Each-d1-questions-yes-and-no-criteria-go-in-d1s-criteria-field-so-d1-reads-every-question-whole-and-question-set-version-4-replaces-version-3-as-the-frozen-set.md>
 [TASK-12]: <../backlog/tasks/task-12 - Write-the-d1-question-set.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
 [TASK-17]: <../backlog/tasks/task-17 - Calibration-and-review-threshold-analysis.md>
 [TASK-18]: <../backlog/tasks/task-18 - Evaluate-the-Sentinel-to-d1-cascade.md>
 [TASK-25]: <../backlog/tasks/task-25 - Define-how-strategy-signals-combine-into-a-conversation-level-alert.md>
+[TASK-40]: <../backlog/tasks/task-40 - Fit-the-d1-question-set-to-d1s-question-format-so-no-question-or-criterion-is-truncated.md>

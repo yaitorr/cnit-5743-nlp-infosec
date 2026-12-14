@@ -36,8 +36,9 @@ dev = [
 # Analysis notebooks + static export. Notebooks read committed aggregate results only,
 # never data/, so the exported site can be built anywhere (including CI).
 notebooks = [
+    "altair>=6.4.0",
     "marimo",
-    "matplotlib",
+    "vl-convert-python>=1.9.0.post1",
 ]
 
 [tool.uv]

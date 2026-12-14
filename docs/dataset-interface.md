@@ -154,5 +154,5 @@ git-ignored `.hypothesis/` and replayed next time. `data/pan2012` is a symlink t
 [TASK-9]: <../backlog/tasks/task-9 - Build-the-early-detection-harness.md>
 [TASK-10]: <../backlog/tasks/task-10 - Implement-latency-weighted-F1-and-early-detection-curves.md>
 [TASK-11]: <../backlog/tasks/task-11 - Run-Sentinel-on-PAN-2012.md>
-[TASK-14]: <../backlog/tasks/task-14 - Obtain-ChatCoder2-and-build-PANC.md>
+[TASK-14]: <../backlog/archive/tasks/task-14 - Obtain-ChatCoder2-and-build-PANC.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>

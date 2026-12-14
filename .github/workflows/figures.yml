@@ -1,0 +1,52 @@
+name: figures
+
+# The report's figures (report/figures/, decision-102) and diagrams (report/diagrams/,
+# decision-145) are committed, so the report and slides can link them. This checks, on any pull
+# request that could change one, that each still draws and that the committed files match the
+# current code and results.
+#
+# Separate from ci.yml because it needs the notebooks group (Altair, vl-convert), which ci.yml does
+# not install, and because it only needs to run when one of the paths below changes.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "results/**"
+      - "src/grooming_eval/**"
+      - "scripts/build_figures.py"
+      - "scripts/build_diagrams.py"
+      - "report/**"
+      - "tests/test_figures.py"
+      - "tests/test_diagrams.py"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/figures.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: figures-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  figures:
+    runs-on: ubuntu-latest
+    steps:
+      # All actions are pinned to full commit SHAs rather than movable tags.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.11.26" # exact, same as ci.yml and pages.yml
+          python-version: "3.12"
+          enable-cache: false
+
+      - name: Install dev and notebooks dependencies
+        run: uv sync --locked --group notebooks
+
+      # Draws every figure and diagram, renders SVG and PNG on Linux, and fails if report/figures/
+      # or report/diagrams/ is out of date (rebuild with scripts/build_figures.py or
+      # scripts/build_diagrams.py, under: uv run --group notebooks python).
+      - name: Figure and diagram tests and freshness checks
+        run: uv run pytest -q tests/test_figures.py tests/test_diagrams.py

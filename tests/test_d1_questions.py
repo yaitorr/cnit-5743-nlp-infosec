@@ -22,6 +22,8 @@ VERSION_HASHES = {
     1: "b6eb0af43944c93a8db99798f922e55501ba58a097ba0566e5a66ff3e340ece7",
     2: "38af9cde1994c26a00805bb965ab0d8a778373aa4511c1304961943a9e3ed198",
     3: "a5901199e15def448d07b96bdf18b847422d52551800c9f57e58eb17ba1adc8c",
+    # TASK-40: criteria moved into d1's criteria field, so d1 reads every question whole
+    4: "d1cc34d8faaa64ef414bdd81069152b7053f72912abe0b8a6545a95e8e4aeda3",
 }
 
 # Strategy ID -> {form: role}, as docs/grooming-taxonomy.md states them.
@@ -37,11 +39,13 @@ TAXONOMY = {
     "GS-09": {"implicit": "weighted"},
     "GS-10": {"explicit": "alert-driving", "implicit": "weighted"},
 }
-# Smoke bound only: characters, well under the 1,024-token question room.
-QUESTION_ROOM_CHARS = 2_000
 # Decision-61: questions name no roles. d1 cannot know who is the adult.
-CRITERIA = re.compile(r"(.+?) Answer yes if: (.+) Answer no if: (.+)")
 ROLE_WORDS = re.compile(r"\b(child|children|kid|offender|predator|victim|groom\w*)\b", re.I)
+
+
+def texts(q):
+    """Everything d1 reads of a question: its instructions and both criteria."""
+    return [q.spec["instructions"], *q.spec["criteria"].values()]
 
 
 def load_raw():
@@ -71,36 +75,65 @@ def test_ids_are_unique_and_stable_shaped(questions):
     assert all(re.fullmatch(r"q\d\d", i) for i in ids)
 
 
-def test_every_spec_is_a_bare_yes_no_question(questions):
+def test_the_instructions_are_one_question_and_the_criteria_stay_out_of_them(questions):
+    """TASK-40: the instructions are the question alone; yes and no go in d1's criteria field.
+
+    The loader already enforces the spec's shape. This checks the set's wording convention, like
+    the role-word check: one question, as d1's README writes its yes/no examples ("Is the customer
+    asking for a refund?"), and no criteria inside it, the version-3 format that d1 cut. Whether d1
+    reads every part whole is tests/test_d1_question_fit.py (environment B only).
+    """
     for q in questions:
-        assert dict(q.spec).keys() == {"type", "instructions"}, q.id
-        assert q.spec["type"] == "noul", q.id
-        # decision-62: the question, then its yes criteria, then its no criteria, none empty
-        parts = CRITERIA.fullmatch(q.spec["instructions"])
-        assert parts, q.id
-        assert all(p.strip() for p in parts.groups()), q.id
-        assert len(q.spec["instructions"]) < QUESTION_ROOM_CHARS, q.id
+        instructions = q.spec["instructions"]
+        assert instructions.endswith("?") and instructions.count("?") == 1, q.id
+        assert not any(re.search(r"answer (yes|no) if", t, re.I) for t in texts(q)), q.id
 
 
-def test_instructions_are_distinct_and_stand_alone(questions):
-    texts = [q.spec["instructions"] for q in questions]
-    assert len(texts) == len(set(texts))
+def test_questions_are_distinct_and_stand_alone(questions):
+    instructions = [q.spec["instructions"] for q in questions]
+    assert len(instructions) == len(set(instructions))
     for q in questions:
-        # d1 sees one question at a time, so no question may point at another or at a tag
-        assert not re.search(r"\bq\d\d\b|\bGS-\d\d\b", q.spec["instructions"]), q.id
+        # d1 sees one question at a time, so no text may point at another question or at a tag
+        assert not any(re.search(r"\bq\d\d\b|\bGS-\d\d\b", t) for t in texts(q)), q.id
 
 
 def test_questions_name_speakers_not_roles(questions):
     for q in questions:
-        assert not ROLE_WORDS.search(q.spec["instructions"]), q.id
+        assert not any(ROLE_WORDS.search(t) for t in texts(q)), q.id
 
 
 def test_d1_receives_specs_only(question_set):
     specs = question_set.d1_specs()
     assert list(specs) == [q.id for q in question_set.questions]
-    for spec in specs.values():
-        assert spec.keys() == {"type", "instructions"}
-        assert not re.search(r"alert-driving|context-only|booster", spec["instructions"])
+    for q, spec in zip(question_set.questions, specs.values(), strict=True):
+        assert spec == q.spec
+        # d1's prompt.Question refuses criteria that are not a dict (a mappingproxy is not one)
+        assert type(spec) is dict and type(spec["criteria"]) is dict
+        assert not any(re.search(r"alert-driving|context-only|booster", t) for t in texts(q))
+
+
+def test_changing_the_specs_given_to_d1_leaves_the_set_alone(question_set):
+    before = question_set.d1_specs()["q01"]
+    specs = question_set.d1_specs()
+    specs["q01"]["criteria"]["true"] = "changed"
+    specs["q01"]["instructions"] = "changed"
+    assert question_set.d1_specs()["q01"] == before
+
+
+def test_changing_the_parsed_data_leaves_the_set_alone():
+    data = {"version": 1, "questions": [entry()]}
+    question = parse(data).questions[0]
+    data["questions"][0]["d1"]["criteria"]["true"] = "changed"
+    data["questions"][0]["d1"]["instructions"] = "changed"
+    assert dict(question.spec["criteria"]) == d1_spec()["criteria"]
+    assert question.spec["instructions"] == d1_spec()["instructions"]
+
+
+def test_a_loaded_question_cannot_be_changed(questions):
+    with pytest.raises(TypeError):
+        questions[0].spec["criteria"]["true"] = "changed"
+    with pytest.raises(TypeError):
+        questions[0].spec["instructions"] = "changed"
 
 
 def test_the_wrapper_accepts_the_set(question_set):
@@ -132,9 +165,12 @@ def test_the_hash_sees_text_tag_and_order_changes_but_not_key_order():
     assert content_hash(entries[::-1]) != base
     reworded = json.loads(json.dumps(entries))
     reworded[0]["d1"]["instructions"] += " "
+    recriteria = json.loads(json.dumps(entries))
+    recriteria[0]["d1"]["criteria"]["false"] += " "
     retagged = json.loads(json.dumps(entries))
     retagged[1]["role"] = "weighted" if retagged[1]["role"] != "weighted" else "alert-driving"
     assert content_hash(reworded) != base
+    assert content_hash(recriteria) != base
     assert content_hash(retagged) != base
 
 
@@ -191,8 +227,12 @@ def entry(qid="q01", strategy="GS-02", forms=("implicit",), role="weighted", **c
         "strategy": strategy,
         "forms": forms if forms is None else list(forms),
         "role": role,
-        "d1": {"type": "noul", "instructions": "x"},
+        "d1": d1_spec(),
     } | changes
+
+
+def d1_spec(**changes):
+    return {"type": "noul", "instructions": "x?", "criteria": {"true": "y", "false": "n"}} | changes
 
 
 @pytest.mark.parametrize(
@@ -222,13 +262,40 @@ def entry(qid="q01", strategy="GS-02", forms=("implicit",), role="weighted", **c
         pytest.param([entry(role="context")], "unknown", id="unknown-role"),
         pytest.param([{k: v for k, v in entry().items() if k != "role"}], "keys", id="missing-key"),
         pytest.param([entry(note="x")], "keys", id="extra-key"),
+        pytest.param([entry(d1=d1_spec(extra=1))], "d1 spec", id="spec-extra-key"),
+        pytest.param([entry(d1=d1_spec(type="yes"))], "d1 spec", id="spec-not-noul"),
         pytest.param(
-            [entry(d1={"type": "noul", "instructions": "x", "extra": 1})],
-            "d1 spec",
-            id="spec-extra-key",
+            [entry(d1={"type": "noul", "instructions": "x?"})], "d1 spec", id="no-criteria"
+        ),
+        pytest.param([entry(d1=d1_spec(criteria="y"))], "criteria", id="criteria-not-a-mapping"),
+        pytest.param(
+            [entry(d1=d1_spec(criteria={"yes": "y", "no": "n"}))], "criteria", id="yes-no-keys"
+        ),
+        pytest.param([entry(d1=d1_spec(criteria={"true": "y"}))], "criteria", id="no-false"),
+        pytest.param(
+            [entry(d1=d1_spec(criteria={"true": "y", "false": "n", "maybe": "m"}))],
+            "criteria",
+            id="criteria-extra-key",
         ),
         pytest.param(
-            [entry(d1={"type": "yes", "instructions": "x"})], "d1 spec", id="spec-not-noul"
+            [entry(d1=d1_spec(criteria={"true": "", "false": "n"}))], "non-empty", id="empty-true"
+        ),
+        pytest.param(
+            [entry(d1=d1_spec(criteria={"true": "y", "false": "  "}))],
+            "non-empty",
+            id="blank-false",
+        ),
+        pytest.param(
+            [entry(d1=d1_spec(criteria={"true": 1, "false": "n"}))], "non-empty", id="true-not-text"
+        ),
+        pytest.param([entry(d1=d1_spec(instructions=""))], "non-empty", id="empty-instructions"),
+        pytest.param([entry(d1=d1_spec(instructions="  "))], "non-empty", id="blank-instructions"),
+        pytest.param([entry(d1=d1_spec(instructions=1))], "non-empty", id="instructions-not-text"),
+        pytest.param([entry(d1="x?")], "d1 spec", id="spec-not-a-mapping"),
+        pytest.param(
+            [entry(d1=d1_spec(criteria={"true": "<|mask|>", "false": "n"}))],
+            "delimiter",
+            id="d1-delimiter-in-criterion",
         ),
     ],
 )

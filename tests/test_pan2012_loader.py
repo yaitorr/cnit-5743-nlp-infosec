@@ -292,3 +292,26 @@ class TestStreaming:
         assert open_files() == before + 1
         stream.close()
         assert open_files() == before
+
+
+class TestPredators:
+    """``predators(TRAIN)`` serves Sentinel's index (decision-71); no other split's list leaves."""
+
+    def test_train_predators_are_the_train_list(self, loader):
+        assert loader.predators(Split.TRAIN) == frozenset({"p1"})
+
+    def test_ids_are_stripped_like_the_labels(self, root):
+        path = root / TRAIN_PREDATORS
+        path.write_text(" p1 \n\n", encoding="utf-8")
+        assert Pan2012(root).predators(Split.TRAIN) == frozenset({"p1"})
+
+    @pytest.mark.parametrize("split", [Split.TEST, Split.VALIDATION])
+    def test_other_splits_are_refused_without_naming_anyone(self, loader, split):
+        with pytest.raises(ValueError) as refused:
+            loader.predators(split)
+        assert "p2" not in str(refused.value)
+
+    def test_an_empty_list_is_an_error(self, root):
+        (root / TRAIN_PREDATORS).write_text("\n", encoding="utf-8")
+        with pytest.raises(ValueError, match="no predator ids"):
+            Pan2012(root).predators(Split.TRAIN)
