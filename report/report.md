@@ -1,5 +1,4 @@
 ---
-title: "Catching Grooming Early, and What It Costs Children's Privacy"
 author: "David Baughman & Yaisiel Torres-Vazquez"
 date: |
   Department of Computer and Information Technology, Purdue University
@@ -11,6 +10,8 @@ date: |
   [due date]
 ---
 
+# Catching Grooming Early, and What It Costs Children's Privacy
+
 <!--
 Draft of the final report (TASK-34). Lead: David. Each section names its owner. APA 7, as in the
 milestones. Export to Word with the command in report/README.md ("The draft").
@@ -19,12 +20,13 @@ paraphrased, no single conversation's scores, and no figure from results/private
 Delete each italic note once its section is written.
 -->
 
-# Abstract
+
+## Abstract
 
 *Owner: both (David drafts, Yai edits). About 150 words. Cover the question, the two detectors,
 the data, the main findings and the recommendation. Write it last.*
 
-# Application
+## Application
 
 *Assignment step 1. Owner: both (David drafts, Yai edits). Condense Milestone 1.*
 
@@ -39,7 +41,7 @@ wrongly flags, and what it keeps.*
 
 *Why game chat: de Santisteban and Gámez-Guadix (2018).*
 
-# The Nature of the Data
+## The Nature of the Data
 
 *Assignment step 2. Owner: David. Condense Milestone 1. Cover:*
 
@@ -48,7 +50,7 @@ wrongly flags, and what it keeps.*
 - *McGhee et al.'s (2011) three stages as the frame for "how early".*
 - *Platform hopping, and why a platform sees only the opening (instructor's Milestone 1 feedback).*
 
-# Model Behaviors
+## Model Behaviors
 
 *Assignment step 3. Owner: Yai. Drafted by Claude at Yai's direction; markers: 🔴 a result still to come, 🟡 something to check, 🔵 a call to make.*
 
@@ -64,7 +66,7 @@ In Milestone 2 we predicted where each approach would do well and where it would
 2. **Surface cues produce false positives.** Earlier detectors flagged every grooming conversation but reached precision of only 0.035 to 0.176 (An et al., 2025 **🟡 a or b: the NAACL turn-level paper**; Bihani, 2025). Our question is which harmless conversations each detector flags, and whether game chat makes this worse.
 3. **Waiting for sustained patterns trades earliness for fewer false alarms.** Sentinel's 10-message minimum should delay its catches. d1 has no such minimum, but its answers can drift across a long conversation.
 
-# Focus Areas: Bias and Subjectivity, and Privacy
+## Focus Areas: Bias and Subjectivity, and Privacy
 
 Milestone 3 chose two focus areas, and the experiment kept them. Neither detector generates text, so the
 usual concerns about language models (fabrication, harmful output) do not apply. What both detectors do is
@@ -77,11 +79,11 @@ data exists.
 
 <!-- Sources: the focus areas follow Milestone 3 and the brief's three questions. -->
 
-## Datasets and Data Quality
+### Datasets and Data Quality
 
 *Owner: Yai.* **🟡 Add David's outline point: PAN-2012's labels came from a single expert, against CONDA's κ = .785.** *Sources: [decision-47] (PANC), [decision-72] (author split), [decision-73] and [decision-81] (leakage), [TASK-15] (encoding check).*
 
-### Datasets Used
+#### Datasets Used
 
 All detection results use the PAN-2012 Sexual Predator Identification corpus (Inches & Crestani, 2012). Its training split holds 66,927 conversations, 2,016 of them grooming (3.0%). Its test split holds 155,128 conversations, 3,737 of them grooming (2.4%). The bias analysis adds CONDA, about 45,000 utterances of Dota 2 game chat (Weld et al., 2021). CONDA contains no grooming, so it is used only to measure false alarms on gamer language.
 
@@ -89,7 +91,7 @@ PAN-2012's grooming conversations come from Perverted-Justice, whose volunteers 
 
 In Milestone 3 we planned to measure early detection on PANC, the benchmark of Vogt et al. (2021). PANC pairs ChatCoder2's full-length grooming chats with PAN-2012's harmless ones. ChatCoder2 is released only on request, and we never received access, so PANC could not be built. We therefore ran every detection experiment on PAN-2012 alone. That changes three things. First, PAN-2012's organizers cut chats wherever a gap passed 25 minutes, so "how early" is measured within these segments, not within whole grooming relationships, and our latency scores are not comparable with Vogt et al.'s. Second, we report a second slice, conversations with at least 6 messages and at least two authors, which is closer to the filtered datasets in the literature. Third, ChatCoder2's grooming-phase labels are unavailable, so the check on whether first flags land on suspicious content uses PAN-2012's own labels of suspicious lines instead.
 
-### Data Quality
+#### Data Quality
 
 Before running anything, we profiled PAN-2012 using counts only (Table 2). Five findings shape how the results should be read.
 
@@ -123,7 +125,7 @@ To keep test results honest, we set every threshold on held-out training convers
 
 *Insert [`data-flow`](diagrams/data-flow.svg) here, at full page width.* The subset's sizes in Figure 1 are the planned ones. **🔴 Update them to what [TASK-13]'s run realized.**
 
-## Experiment
+### Experiment
 
 *Owner: Yai. The d1 question set and alert rule paragraphs are David's.* *Sources: [decision-53] (early), [TASK-38] (validation holds newcomers), [TASK-35] (d1's cost), [decision-77] and [decision-78] (subset), [TASK-39] (subset check).*
 
@@ -137,11 +139,11 @@ d1 costs far more to run than Sentinel: about 1,700 machine-hours for the full t
 
 *Insert [`protocol`](diagrams/protocol.svg) here, at full page width.* The top panel is the credit latency-weighted F1 gives one catch at each message, half at message 15; the metric's speed factor is the median of this credit over all catches. The lanes show which messages each detector scores: Sentinel's skewness from message 10, and d1 up to message 50 on the shared subset.
 
-## How Early: Results
+### How Early: Results
 
 *Owner: Yai. Sources: [decision-140] (reweighting), [decision-141] (known authors), [decision-135] and [decision-139] (verbatim overlap).*
 
-### Sentinel on the Full Test Split
+#### Sentinel on the Full Test Split
 
 At the 5% target, Sentinel catches 29.2% of grooming conversations (1,093 of 3,737; 95% CI 27.8–30.7%) and flags 2.7% of harmless ones (4,101 of 151,391). Only 10.5% of grooming conversations are caught by message 15, and half of the catches come by message 22. Latency-weighted F1 is 0.079 with half credit at message 15 (0.213 at message 90). At the 1% target, recall drops to 11.4% (427 conversations) with 0.8% false alarms, but nearly all of these catches are early: 378 of the 427 come by message 15, and half by message 10. A stricter threshold keeps mostly the conversations whose opening already looks like known grooming. Figure 3 shows how the catches build up message by message.
 
@@ -163,7 +165,7 @@ Thresholds did not carry over evenly from validation to test. Most harmless vali
 
 **🔴 d1, and Sentinel against d1 on the subset ([TASK-13], [TASK-39], [TASK-37]): recall, false alarms, share caught by message 15, latency-weighted F1 at both targets; the paired test (McNemar) for the difference; one sentence on the full-versus-subset check.**
 
-### What Sentinel's Catches Rest On
+#### What Sentinel's Catches Rest On
 
 Our first prediction was that Sentinel would catch grooming that reuses familiar language and miss tactics that look like nothing in its index. To test it, we split grooming test conversations by whether any of their messages appears word for word on the index's grooming side and not on its harmless side. At the 5% target, Sentinel catches 69.8% of grooming conversations that contain such a line (796 of 1,141) and 20.8% of those whose shared lines all also appear on the harmless side (296 of 1,422). Of all its catches, 27.2% (297 of 1,093) contain no such line.
 
@@ -177,11 +179,11 @@ Length confounds this, so the comparison that counts is within the lengths Senti
 
 The finding supports "Sentinel leans on repeated lines", not "Sentinel misses unseen tactics". A verbatim line is not a tactic, it may come after Sentinel's first flag, and exact matching misses near-verbatim lines that the embeddings treat alike, so this understates how much Sentinel recalls rather than recognizes.
 
-### Do First Flags Land on Suspicious Messages?
+#### Do First Flags Land on Suspicious Messages?
 
 **🔴 [TASK-28]: of the grooming conversations each detector catches, the share first flagged at or after the first labeled suspicious line. Only the 834 test conversations with such a line count; the other 2,903 are reported separately. The first labeled line marks where content judged suspicious starts, not where grooming starts.**
 
-## What a Review Threshold Costs
+### What a Review Threshold Costs
 
 A detector decides nothing on its own. It chooses which conversations a person reads. Its threshold
 therefore sets three costs at once: how many conversations reviewers read, how many cases of grooming
@@ -278,7 +280,7 @@ the equation in docs/review-burden.md: David to confirm before submission. Pendi
 
 *Insert [`sentinel-review-cost`](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-review-cost.svg) here.* **🔴 After [TASK-13]: add d1's curve, and give d1's point on it here.**
 
-## Bias and Subjectivity: Who Is Wrongly Flagged
+### Bias and Subjectivity: Who Is Wrongly Flagged
 
 *Rates ([TASK-15]): Yai. Figure: `sentinel-false-alarms-by-author`.*
 
@@ -342,7 +344,7 @@ no 2,928/17,029 = 17.2%, yes 1,152/20,642 = 5.6%; full 2.8% vs 2.4%), validation
 known-author rule [decision-141], interval caveat [TASK-37]. Not measured: [TASK-15], [TASK-23]. Subjectivity:
 docs/trustworthy-computing.md ([TASK-32]). Song et al. (2025) is cited from the brief's list; check the entry. -->
 
-## Privacy: What Each Design Keeps
+### Privacy: What Each Design Keeps
 
 **The central risk.** Sentinel works by comparing a new conversation with stored examples of past ones.
 On a platform, the harmful examples are real conversations in which a child was groomed or exploited.
@@ -414,7 +416,7 @@ schedule with overturned cases removed, and never show reviewers other people's 
 COPPA reading from docs/policy-analysis.md section 3, legal status from the TASK-24 outline (checked 2026-12-09).
 [TASK-24] itself is To Do: this section is its draft. Pending: [TASK-13], [TASK-16]. Recommendation B (privacy first): [decision-149]. -->
 
-## The Dataset Gap and the Dataset We Would Build
+### The Dataset Gap and the Dataset We Would Build
 
 We measure on sexual grooming because labelled data exists for it. The brief also asks about extremist
 recruitment of children in game chat, where no labelled data exists. This section compares the two harms,
@@ -504,7 +506,7 @@ measure them.
 [decision-99] (supersedes part of [decision-87]), dataset details [decision-100]. Open questions carried from
 [TASK-33]. -->
 
-# Trustworthy Computing
+## Trustworthy Computing
 
 We assess both detectors, and the human review around them, against five properties. Each property is
 mapped to a characteristic of trustworthy AI in the NIST AI Risk Management Framework (National Institute
@@ -577,7 +579,7 @@ false alarm depends partly on whether the index holds the author's history, not 
 conversation says. On robustness, it suggests a hypothesis we did not test: an offender who first builds
 a harmless history might be flagged less often.
 
-## Innocent Until Proven Guilty: The Role of AI
+### Innocent Until Proven Guilty: The Role of AI
 
 Dr. Rayz asked, after Milestone 1, what AI's role is in "innocent until proven guilty", given that a
 false positive costs nearly as much as a false negative. Our answer is that the detector's role is to
@@ -612,7 +614,7 @@ cleared person [decision-93]; undo and training [decision-95]; Lawshe and NCMEC 
 section 2a ([TASK-30]); Lawshe opinion not yet read (open question 1 there). Sentinel row numbers: [TASK-11];
 new-author result: [TASK-38]. Not measured: [TASK-13], [TASK-15], [TASK-23]. -->
 
-# Policy Recommendations
+## Policy Recommendations
 
 **Where the two halves meet.** A review threshold is a policy choice disguised as a technical one. Lowering
 it does three things: it sends more conversations to reviewers, it brings more cases to the point where
@@ -690,7 +692,7 @@ Decisions [decision-90] (90 days), [decision-91] (record kept, not shared), [dec
 [decision-94] (stricter law), [decision-95] (no corpus, overturned out). Warnings: docs/threat-model.md
 ([TASK-31], [decision-88]). Weights re-check: [decision-68], [decision-83]. -->
 
-# Limitations and Future Work
+## Limitations and Future Work
 
 *Owner: both. Cover:*
 
@@ -701,7 +703,7 @@ Decisions [decision-90] (90 days), [decision-91] (record kept, not shared), [dec
 
 **🔵 Yai's point for this section, to merge in:** newcomers may bear more false alarms. Long harmless chats by authors absent from Sentinel's index side are flagged about three times as often as those by authors present there. If this carries over to a platform, newcomers, whose messages are not yet in an index, would be wrongly flagged more often than established users. We did not measure this: "known" here reflects how PAN-2012 was split, not how long anyone used a platform, and the result is not controlled for length.
 
-# References
+## References
 
 *Owner: David. APA 7. One alphabetical list; the two An et al. (2025) papers are labelled 2025a and 2025b once both are cited.*
 

@@ -183,8 +183,10 @@ across a 6.5-inch page, at about 5 to 7, so in a document it needs the full page
 Markdown in the repository, exported to Word for the final formatting. To export it:
 
 ```sh
-pandoc report/report.md --reference-doc=report/reference.docx -o report.docx
+pandoc report/report.md --reference-doc=report/reference.docx --shift-heading-level-by=-1 -o report.docx
 ```
+
+The draft has one `#` heading, the title, right after the front matter and before any other block, and its sections start at `##`; `--shift-heading-level-by=-1` turns that heading into Word's title and the sections back into Heading 1, the APA level-1 heading. Keep the title first, or the export loses it.
 
 `reference.docx` holds only styles, with no content: APA 7 (Times New Roman 12, double spacing),
 matching the milestone papers. Insert the figures in Word from their SVG links above. The PDF exported
