@@ -90,7 +90,7 @@
 **Yai:** Our first detector is Roblox Sentinel. It embeds each message with a sentence encoder and checks whether it sits closer to stored examples from grooming chats or from harmless ones, and it flags a conversation once, among at least ten messages, a few stand out on the grooming side. Our second is Liquid AI's d1-omni-600M, a small decision model: instead of generating text, it answers yes-or-no questions about a chat with calibrated probabilities. David wrote fifteen questions from ten grooming strategies in Ringenberg and colleagues, and a rule that turns the answers into one alert: explicit sexual talk, secrecy or coercion are meant to alert on their own, and the rest add weight.
 
 > [!NOTE]
-> **Be ready to answer:** why Sentinel can't score before message 10 (its default score is the skewness of the per-message scores, left at 0 until 10 messages); why age questions never alert on their own ([TASK-25]'s alert rule); why no fine-tuning (the brief's ground rules). **🟡 "Meant to alert on their own" is the design. Whether it holds is [TASK-13]'s validation check, and a miss is reported as a finding ([decision-84]).** The alert rule is David's work. **🔵 Should David say these two sentences himself?**
+> **Be ready to answer:** why Sentinel can't score before message 10 (its default score is the skewness of the per-message scores, left at 0 until 10 messages); why age questions never alert on their own ([TASK-25]'s alert rule); why no fine-tuning (the brief's ground rules). **🟡 "Meant to alert on their own" is the design. Whether it holds is [TASK-13]'s validation check, and a miss is reported as a finding ([decision-84]).** The alert rule is David's work. Yai says them, so the slide stays wholly Yai's (David's call, 2026-12-14).
 
 ## The data, and where each conversation goes
 
@@ -203,7 +203,7 @@
 **David:** Our privacy question is what each design has to keep about children's chats. A saved Sentinel index keeps the raw text of every example message in plain text, right beside the embeddings. On a platform, that's its users' messages, children's included, and whoever gets the file gets the chats, with no attack needed. By default, every score also returns up to five stored messages, so a reviewer would see messages from people unrelated to the case. d1 keeps nothing itself, but it re-reads the whole conversation every time it's asked. So we put privacy first: a platform should prefer a design that keeps no store of children's conversations, and accept any gap in detection as the price. Whether embeddings alone can be read back as text is an open question.
 
 > [!WARNING]
-> **This slide needs:** [TASK-24]'s privacy comparison, which builds the argument on these facts. The verdict is privacy first ([decision-149]); the size of the detection gap is not measured until [TASK-13] lands. **🟡 Confirm [TASK-16] (the inversion test) stays unrun.**
+> **This slide needs:** [TASK-24]'s privacy comparison, which builds the argument on these facts. The verdict is privacy first ([decision-149]); the size of the detection gap is not measured until [TASK-13] lands. [TASK-16] (the inversion test) stays unrun and is named as a limitation (David's call, 2026-12-14).
 
 > [!NOTE]
 > **Be ready to answer:**
@@ -237,7 +237,7 @@
 > - The threat model of how grooming escalates ([TASK-31]), which this slide draws on.
 > - The instructor's point that data is the major challenge: the same collection protocol, platform safety records plus consented donation, is how a representative grooming set could be built too. On the slide (David's call, 2026-12-14).
 >
-> **🟡 [TASK-33] says the comparison set for grooming is partial. Decide whether the slide says so.**
+> - [TASK-33] says the comparison set for grooming is partial. Kept as a be-ready note, not on the slide (David's call, 2026-12-14).
 
 ## What a review threshold costs
 
@@ -277,7 +277,7 @@
 **David:** Our instructor asked what role AI should have in "innocent until proven guilty", since a false positive can cost a person almost as much as a miss costs a child. Our answer: no alert is a verdict. A false alarm costs a moderator a few minutes; a false accusation is a different harm, so it sits behind two independent reviews. US platforms that learn of apparent child sexual exploitation, including online enticement, must report it to the National Center for Missing and Exploited Children, which passes reports to law enforcement. We recommend a person review every flag, and a second reviewer agree independently before any such report, unless a child is in imminent danger, because a report, once sent, can't be withdrawn. And because a score shown to a reviewer invites automation bias, the report says what a person actually read and confirmed.
 
 > [!WARNING]
-> The six safeguards are the report's "Innocent Until Proven Guilty" list; the automation-bias sentence was checked by David on 2026-12-14. The bullets above come from the merged policy analysis and [decision-92], [decision-93] and [decision-95]. The script paraphrases the instructor's milestone 1 question rather than quoting it. **🟡 Check the paraphrase before recording.**
+> The six safeguards are the report's "Innocent Until Proven Guilty" list; the automation-bias sentence was checked by David on 2026-12-14. The bullets above come from the merged policy analysis and [decision-92], [decision-93] and [decision-95]. The script paraphrases the instructor's milestone 1 question rather than quoting it. David checked the paraphrase on 2026-12-14.
 
 > [!NOTE]
 > **Be ready to answer:**
