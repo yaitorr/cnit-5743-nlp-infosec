@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-12T00:04:39Z'
+updated_date: '2026-12-14T19:51:46Z'
 due_date: '2026-12-14'
 labels:
   - d1
@@ -61,6 +61,9 @@ documentation:
   - >-
     backlog/decisions/decision-130 -
     The-test-read-gate-also-requires-the-committed-Sentinel-sample-check-file-to-match-the-SHA-256-the-gate-file-records.md
+  - >-
+    backlog/decisions/decision-150 -
+    A-scored-d1-record-with-no-non-empty-message-is-left-out-of-the-alert-alone-checks-medians-and-the-age-share-and-counted-beside-them-and-stays-in-thresholds-and-the-sweep-as-never-flagged.md
 priority: high
 type: task
 ordinal: 13000

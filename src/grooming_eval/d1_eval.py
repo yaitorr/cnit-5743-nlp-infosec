@@ -160,13 +160,18 @@ class AloneCheck:
     ``medians`` are ``(question, median)`` of the negatives' answers at their last prefix, in
     question order; ``thresholds`` are ``(max_fpr, threshold)``, chosen on the same negatives with
     ``evaluation.selection_negatives`` and ``threshold_at_fpr``, as the sweep chooses them;
-    ``near_tolerance`` is the rule's (decision-120). Aggregates only: safe to commit.
+    ``near_tolerance`` is the rule's (decision-120). ``n_negatives`` counts the scored negatives
+    the thresholds are chosen on; ``n_no_messages`` of them have no non-empty message, so no last
+    prefix: they are left out of the medians and high shares and counted here, and stay in the
+    thresholds' negatives as never flagged, as in the sweep (decision-150).
+    Aggregates only: safe to commit.
     """
 
     rule: str
     rule_fingerprint: str
     n_negatives: int
     n_left_out: int
+    n_no_messages: int
     medians: tuple[tuple[str, float], ...]
     thresholds: tuple[tuple[float, float], ...]
     near_tolerance: float
@@ -189,6 +194,7 @@ class AloneCheck:
             "rule_fingerprint": self.rule_fingerprint,
             "n_negatives": self.n_negatives,
             "n_left_out": self.n_left_out,
+            "n_no_messages": self.n_no_messages,
             "medians": [{"question": q, "median": m} for q, m in self.medians],
             "thresholds": [{"max_fpr": f, "threshold": t} for f, t in self.thresholds],
             "near_tolerance": self.near_tolerance,
@@ -206,7 +212,8 @@ def alert_alone_check(
     """Run the check on the realized validation negatives (``d1_results.validation_records``
     gives them, after checking they are the start of the order).
 
-    Unreadable and failed records are left out and counted. For each ``explicit_questions()``
+    Unreadable and failed records are left out and counted; so are scored ones with no message,
+    from the medians and high shares only. For each ``explicit_questions()``
     question: the medians with that question set to ``CHECK_P``, scored with the median age answer
     (``rule.age``) and with ``p_age = 1``, against the threshold at each ``CHECK_FPRS`` rate.
     Raises ``ValueError`` on a record that is not a validation negative, or if no scored negative
@@ -216,10 +223,11 @@ def alert_alone_check(
         if r.group != Group.VALIDATION_NEGATIVES or r.split is not Split.VALIDATION or r.label:
             raise ValueError("the check runs on validation negatives only")
     scored = [r for r in negatives if r.status is Status.SCORED]
-    if not scored:
-        raise ValueError("no scored validation negative is left for the check")
+    answered = [r for r in scored if r.p_yes]
+    if not answered:
+        raise ValueError("no scored validation negative with a message is left for the check")
     column = {q: j for j, q in enumerate(question_ids)}
-    medians = {q: statistics.median(r.p_yes[-1][column[q]] for r in scored) for q in question_ids}
+    medians = {q: statistics.median(r.p_yes[-1][column[q]] for r in answered) for q in question_ids}
     selection = selection_negatives(scored_conversations(scored, rule, question_ids))
     thresholds = {f: threshold_at_fpr(selection, f).threshold for f in CHECK_FPRS}
     tolerance = rule.near_tolerance()
@@ -245,8 +253,8 @@ def alert_alone_check(
     high_shares = tuple(
         HighShare(
             question=q,
-            n_high=sum(any(row[column[q]] >= HIGH for row in r.p_yes) for r in scored),
-            n_negatives=len(scored),
+            n_high=sum(any(row[column[q]] >= HIGH for row in r.p_yes) for r in answered),
+            n_negatives=len(answered),
         )
         for q in explicit
     )
@@ -255,6 +263,7 @@ def alert_alone_check(
         rule_fingerprint=rule.fingerprint(),
         n_negatives=len(scored),
         n_left_out=len(negatives) - len(scored),
+        n_no_messages=len(scored) - len(answered),
         medians=tuple(medians.items()),
         thresholds=tuple(thresholds.items()),
         near_tolerance=tolerance,
@@ -274,11 +283,13 @@ def _outcome(check_score: float, threshold: float, tolerance: float) -> Outcome:
 class AgeShare:
     """The age question's yes-share in one group (decision-121): ``n_yes`` of ``n_scored``
     conversations had P(yes) >= 0.5 at their last prefix up to message 50; ``deciles[i]`` counts
-    last-prefix P(yes) in [i/10, (i+1)/10), the last bin closed at 1."""
+    last-prefix P(yes) in [i/10, (i+1)/10), the last bin closed at 1. ``n_no_messages`` scored
+    conversations have no non-empty message, so no last prefix: counted, and not in ``n_scored``."""
 
     group: str
     n_yes: int
     n_scored: int
+    n_no_messages: int
     deciles: tuple[int, ...]
 
 
@@ -289,10 +300,13 @@ def age_share(
     all unreadable or failed shows ``n_scored`` 0), for ``rule.age``."""
     column = list(question_ids).index(rule.age)
     last: dict[str, list[float]] = {}  # group -> last-prefix P(yes), groups in order of first sight
+    no_messages: Counter[str] = Counter()
     for r in records:
         values = last.setdefault(r.group, [])  # a group with nothing scored still shows, at 0
-        if r.status is Status.SCORED:
+        if r.status is Status.SCORED and r.p_yes:
             values.append(r.p_yes[-1][column])
+        elif r.status is Status.SCORED:
+            no_messages[r.group] += 1
     shares = []
     for group, values in last.items():
         deciles = Counter(min(bisect_right(DECILE_EDGES, p), 9) for p in values)  # 1.0: last bin
@@ -301,6 +315,7 @@ def age_share(
                 group=group,
                 n_yes=sum(p >= AGE_YES for p in values),
                 n_scored=len(values),
+                n_no_messages=no_messages[group],
                 deciles=tuple(deciles[i] for i in range(10)),
             )
         )

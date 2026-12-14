@@ -6,6 +6,7 @@ Every record and id is synthetic; the real run's folder, data and results are ne
 import hashlib
 import json
 import re
+from dataclasses import replace
 from datetime import date, timedelta
 
 import pytest
@@ -32,6 +33,7 @@ RECORDS = [
     record("n2", NEG, status=Status.UNREADABLE),
     record("n3", NEG, [row(q09=0.6)]),
     record("v12", VAL, status=Status.FAILED, attempts=4),
+    replace(record("n4", NEG), p_yes=(), state_tokens=(), input_tokens=()),  # no message
 ]
 ORDER = [*order_of(RECORDS), (VAL, "v13")]  # v13 not yet saved: before the clock, not stopped
 IDS = {r.id for r in RECORDS}
@@ -74,7 +76,7 @@ def test_a_rehearsal_writes_nothing_and_shows_no_outcome(world, tmp_path, capsys
     )
     printed = capsys.readouterr().err
     assert not output.exists()
-    assert "12 scored validation negatives (1 left out)" in printed
+    assert "12 scored validation negatives (1 left out, 0 with no message)" in printed
     assert not any(word in printed for word in ("pass", "near", "miss", "threshold", "score "))
 
 
@@ -206,7 +208,7 @@ def test_the_sweep_covers_every_rule_on_the_comparison(world, tmp_path):
     groups = swept.sampling.groups
     assert (groups[NEG].unreadable, groups[NEG].failed) == (1, 0)
     assert (groups[VAL].unreadable, groups[VAL].failed) == (0, 1)
-    assert (groups[POS].realized, groups[NEG].realized, groups[VAL].realized) == (2, 3, 13)
+    assert (groups[POS].realized, groups[NEG].realized, groups[VAL].realized) == (2, 4, 13)
     assert no_id_in(output.read_text())
 
 
@@ -215,8 +217,8 @@ def test_age_share_is_written_by_group(world, tmp_path):
     output = tmp_path / "age.json"
     results.write_age_share(world[2], cache=cache, output=output)
     data = json.loads(output.read_text())
-    by_group = {g["group"]: (g["n_yes"], g["n_scored"]) for g in data["groups"]}
-    assert by_group == {str(POS): (2, 2), str(NEG): (0, 2), str(VAL): (0, 12)}
+    by_group = {g["group"]: (g["n_yes"], g["n_scored"], g["n_no_messages"]) for g in data["groups"]}
+    assert by_group == {str(POS): (2, 2, 0), str(NEG): (0, 2, 1), str(VAL): (0, 12, 0)}
     assert data["rule_fingerprint"] == MAIN.fingerprint()
 
 

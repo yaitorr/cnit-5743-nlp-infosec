@@ -120,11 +120,15 @@ def check(
     if rehearse:
         say(
             f"rehearsal: the check ran on {result.n_negatives} scored validation negatives "
-            f"({result.n_left_out} left out); nothing written, no outcome shown"
+            f"({result.n_left_out} left out, {result.n_no_messages} with no message); nothing "
+            "written, no outcome shown"
         )
         return None
     output.write_text(json.dumps(result.to_json(), indent=2, allow_nan=False) + "\n")
-    say(f"{rule.name} ({result.rule_fingerprint[:12]}): {result.n_negatives} negatives")
+    say(
+        f"{rule.name} ({result.rule_fingerprint[:12]}): {result.n_negatives} negatives, "
+        f"{result.n_no_messages} with no message (left out of the medians)"
+    )
     for cell in result.cells:
         say(
             f"  {cell.question} at {cell.max_fpr:.1%}, {cell.age} age: {cell.outcome} "
@@ -251,7 +255,7 @@ def write_age_share(
     }
     output.write_text(json.dumps(document, indent=2, allow_nan=False) + "\n")
     for s in shares:
-        say(f"  {s.group}: {s.n_yes} of {s.n_scored}")
+        say(f"  {s.group}: {s.n_yes} of {s.n_scored} ({s.n_no_messages} with no message)")
     say(f"written to {output.name}")
 
 
