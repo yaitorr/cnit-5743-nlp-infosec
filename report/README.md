@@ -170,10 +170,9 @@ uv run --no-project scripts/build_report.py --to docx    # Word
 ```
 
 Each writes `dist/<today>_ytorresv_CNIT-57400_final-report.pdf` (or `.docx`), named as `AGENTS.md`
-sets out; `--output` writes elsewhere. The script is standard library only, like `doctor.py`, so
-it needs no project environment, only the tools below. Rebuilding the same commit gives the same
-file. Open the result and look at it before you share it: a build that succeeds can still be laid
-out wrong.
+sets out. The script is standard library only, like `doctor.py`, so it needs no project
+environment, only the tools below. A build that fails writes nothing. Open the result and look at
+it before you share it: a build that succeeds can still be laid out wrong.
 
 - **PDF:** pandoc and LuaLaTeX lay it out like the milestone papers: APA 7, a Times face at 12
   points, double spacing, 1-inch margins.
@@ -181,7 +180,9 @@ out wrong.
   spacing), for final formatting by hand. Keep the `.docx` out of the repository.
 
 Both share their settings in [`pandoc/`](pandoc/): `common.yaml` for both formats, stacked with
-`pdf.yaml` or `docx.yaml`.
+`pdf.yaml` or `docx.yaml`. `apa.csl` is the Citation Style Language project's APA 7 style
+([`apa.csl`](https://github.com/citation-style-language/styles/blob/master/apa.csl)), the revision
+dated 2026-02-07 in its `<updated>` field; replace the whole file to update it.
 
 ### Tools
 

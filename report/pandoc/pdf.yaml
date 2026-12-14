@@ -1,5 +1,6 @@
 # PDF through LuaLaTeX, laid out like the milestone papers: APA 7, a Times face at 12 pt, double
 # spacing, 1-inch margins and indented paragraphs. Stacked after common.yaml.
+# LuaLaTeX rather than XeLaTeX: it handles the same OpenType fonts and is TinyTeX's default.
 pdf-engine: lualatex
 include-in-header:
   - ${.}/header.tex

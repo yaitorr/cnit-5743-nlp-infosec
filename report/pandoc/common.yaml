@@ -12,7 +12,6 @@ csl: ${.}/apa.csl
 citeproc: true
 metadata:
   link-citations: true
-# Any warning stops the build, so a mistyped @key cannot slip into the Word file as "(key?)". In the
-# PDF it stops LaTeX instead ("Undefined control sequence \citeproc"): the citeproc warning just
-# above that error names the key.
+# Any warning stops the build, in both formats: a mistyped @key fails after the citeproc warning
+# that names it, instead of printing "(key?)" in the export. build_report.py then removes the file.
 fail-if-warnings: true

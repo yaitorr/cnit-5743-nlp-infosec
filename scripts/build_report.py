@@ -4,84 +4,50 @@
     uv run --no-project scripts/build_report.py              # PDF, through LuaLaTeX
     uv run --no-project scripts/build_report.py --to docx    # Word, styled by reference.docx
 
-Writes dist/<today>_ytorresv_CNIT-57400_final-report.<pdf|docx>, as AGENTS.md names deliverables,
-unless --output says otherwise. Standard library only, like doctor.py, so it needs no project
-environment: only pandoc, and for the PDF a TeX distribution with lualatex.
+Writes dist/<today>_ytorresv_CNIT-57400_final-report.<pdf|docx>, as AGENTS.md names deliverables.
+Standard library only, like doctor.py, so it needs no project environment: only pandoc, and for
+the PDF a TeX distribution with lualatex (and rsvg-convert once the draft places an SVG figure).
 
-Both formats share report/pandoc/common.yaml (citations from report/references.bib in APA 7);
-pdf.yaml or docx.yaml is stacked on top of it. pandoc picks the writer from the output's extension.
-
-The build is reproducible: SOURCE_DATE_EPOCH, which pandoc and LuaTeX read for the timestamps they
-would otherwise take from the clock, defaults to the last commit's time, so rebuilding the same
-commit gives the same file. (The engine is LuaLaTeX, not XeLaTeX, because xdvipdfmx gives embedded
-font subsets random name prefixes on every run.)
+Both formats share report/pandoc/common.yaml (citations from docs/references/references.bib in
+APA 7); pdf.yaml or docx.yaml is stacked on top of it. pandoc picks the writer from the output's
+extension.
 """
 
 from __future__ import annotations
 
 import argparse
 import datetime
-import os
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-REPORT = ROOT / "report"
-SOURCE = REPORT / "report.md"
-DEFAULTS = REPORT / "pandoc"
+SOURCE = ROOT / "report" / "report.md"
+DEFAULTS = ROOT / "report" / "pandoc"
 
-# What each format needs besides pandoc. rsvg-convert is how pandoc places an SVG in a PDF; it is
-# required only once the draft embeds one.
-TOOLS = {"pdf": ["lualatex"], "docx": []}
-INSTALL_HINT = (
-    "Install pandoc (brew install pandoc, or winget install JohnMacFarlane.Pandoc) and, for the "
-    "PDF, TinyTeX; see report/README.md."
-)
+# The formats --to offers, and the tools each needs besides pandoc.
+TOOLS_BY_FORMAT = {"pdf": ["lualatex"], "docx": []}
+INSTALL_HINT = "Install them as report/README.md shows under 'Tools'."
 
 
-def default_output(fmt: str) -> Path:
+def output_path(fmt: str) -> Path:
     today = datetime.date.today().isoformat()
     return ROOT / "dist" / f"{today}_ytorresv_CNIT-57400_final-report.{fmt}"
 
 
-def source_date_epoch() -> str:
-    """An already-set SOURCE_DATE_EPOCH wins; otherwise the last commit's time, else now."""
-    if epoch := os.environ.get("SOURCE_DATE_EPOCH"):
-        return epoch
-    result = subprocess.run(
-        ["git", "log", "-1", "--format=%ct"], cwd=ROOT, capture_output=True, text=True
-    )
-    if result.returncode == 0 and result.stdout.strip():
-        return result.stdout.strip()
-    return str(int(datetime.datetime.now().timestamp()))
-
-
-def missing_tools(fmt: str) -> list[str]:
-    needed = ["pandoc", *TOOLS[fmt]]
-    if fmt == "pdf" and ".svg" in SOURCE.read_text(encoding="utf-8"):
-        needed.append("rsvg-convert")
-    return [tool for tool in needed if shutil.which(tool) is None]
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--to", choices=sorted(TOOLS), default="pdf", help="default: pdf")
-    parser.add_argument(
-        "--output", type=Path, help="default: dist/<today>_ytorresv_CNIT-57400_final-report.<to>"
-    )
+    parser.add_argument("--to", choices=sorted(TOOLS_BY_FORMAT), default="pdf", help="default: pdf")
     args = parser.parse_args(argv)
 
-    if missing := missing_tools(args.to):
+    needed = ["pandoc", *TOOLS_BY_FORMAT[args.to]]
+    if missing := [tool for tool in needed if shutil.which(tool) is None]:
         print(f"build_report: {', '.join(missing)} not found. {INSTALL_HINT}", file=sys.stderr)
         return 1
 
-    output = (args.output or default_output(args.to)).resolve()
-    if output.suffix != f".{args.to}":
-        parser.error(f"--output must end in .{args.to}, since pandoc picks the writer from it")
-    output.parent.mkdir(parents=True, exist_ok=True)
-
+    output = output_path(args.to)
+    output.parent.mkdir(exist_ok=True)
     command = [
         "pandoc",
         "--defaults", DEFAULTS / "common.yaml",
@@ -89,11 +55,19 @@ def main(argv: list[str] | None = None) -> int:
         SOURCE,
         "--output", output,
     ]  # fmt: skip
-    env = os.environ | {"SOURCE_DATE_EPOCH": source_date_epoch()}
-    result = subprocess.run(command, cwd=ROOT, env=env)
-    if result.returncode == 0:
-        print(f"build_report: wrote {output.relative_to(ROOT, walk_up=True)}")
-    return result.returncode
+    result = subprocess.run(command, cwd=ROOT)
+    shown = output.relative_to(ROOT)
+    if result.returncode != 0:
+        # pandoc writes the file before it fails on a warning (fail-if-warnings in common.yaml),
+        # so remove it rather than leave a broken export where a good one is expected.
+        output.unlink(missing_ok=True)
+        print(
+            f"build_report: failed; {shown} not written. See pandoc's output above.",
+            file=sys.stderr,
+        )
+        return result.returncode
+    print(f"build_report: wrote {shown}")
+    return 0
 
 
 if __name__ == "__main__":
