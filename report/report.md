@@ -518,7 +518,13 @@ measure them.
 We assess both detectors, and the human review around them, against five properties. Each property is
 mapped to a characteristic of trustworthy AI in the NIST AI Risk Management Framework (National Institute
 of Standards and Technology [NIST], 2023). Table 2 summarises the findings. A cell that waited on a result
-that did not arrive by the deadline reads "not measured".
+that did not arrive by the deadline reads "not measured". Taxonomies written for language models divide
+the same ground more finely. Liu et al. (2024) list seven categories, among them reliability, fairness,
+explainability and robustness. Two of their subcategories match our results directly. *Disparate
+performance* across groups of users is what the new-author result shows (see "Bias and Subjectivity").
+*Distribution shift* is the gap between PAN-2012's chats from around 2012 and today's age-gated platforms.
+d1 is itself a small language model, so their reliability concerns, miscalibrated confidence among
+them, apply to its answers.
 
 *Table 2. Five properties across the two detectors and the review process.*
 
@@ -529,6 +535,23 @@ that did not arrive by the deadline reads "not measured".
 | Fairness (fair, with harmful bias managed) | Harmless chats by authors new to the index are flagged far more often (see "Bias and Subjectivity"). Game chat: not measured. | Not measured. | Reviewers carry the false-alarm cost. Reviewer bias: not measured. |
 | Privacy (privacy-enhanced) | A saved index keeps every stored message in plaintext, and by default exposes it to reviewers (see "Privacy: What Each Design Keeps"). | Keeps nothing, but needs the conversation's text so far on every call. | Deletion dates on every stored chat (see "Policy Recommendations"). |
 | Robustness (valid and reliable; secure and resilient) | Catches 29.2% of grooming at the preferred target, about one in ten by message 15 (see "What a Review Threshold Costs"). Evasion not tested. | Not measured. Runs its own code when loaded; we read it before use and pinned it. | A second review guards against one reviewer's mistake. Agreement between reviewers: not measured. |
+
+**Explanations a reviewer can trust.** An explanation is *faithful* when it reflects how the model
+actually reached its output, and *plausible* when it merely convinces a person. The two often come
+apart, and an explanation that is plausible but unfaithful leads users to trust a model more than they
+should (Lyu et al., 2024).
+
+- *Sentinel.* Its nearest stored examples are a similarity-based explanation. Such explanations show
+  which examples lie close to the case, but not how the model reasons. They also depend on what the
+  stored data happens to contain (Lyu et al., 2024).
+- *d1.* d1 is closer to a self-explanatory model: the alert score is computed from its answers by our
+  own published rule, so that step is faithful by construction. Whether each answer reflects what is in
+  the conversation is a question of accuracy, which the d1 run would have measured.
+- *Neither meets the higher bar.* Lenat and Marcus (2023) set that bar for trustworthy AI: it can
+  recount its line of reasoning, with the source of each step known. They note that language models are
+  trained to be plausible, not necessarily correct. Our design therefore puts that bar on the people.
+  The reviewer records the decision and its reason, and a report says which messages the reviewer
+  relied on (see "Innocent Until Proven Guilty").
 
 **Sources of bias.** We distinguish four:
 
@@ -721,7 +744,18 @@ Koneru, N., & Vonck, E. (2025, August 7). *Open sourcing Roblox Sentinel: Our ap
 *Lawshe v. Verizon Communications, Inc.*, No. 24-cv-137 (M.D. Fla. Feb. 28, 2025). **[Check the citation
 against the opinion.]**
 
+Lenat, D., & Marcus, G. (2023). *Getting from generative AI to trustworthy AI: What LLMs might learn
+from Cyc* (arXiv:2308.04445). arXiv. https://doi.org/10.48550/arXiv.2308.04445
+
 Liquid AI. (2026). *d1-omni-600M* [Model card]. Hugging Face. https://huggingface.co/LiquidAI/d1-omni-600M
+
+Liu, Y., Yao, Y., Ton, J.-F., Zhang, X., Guo, R., Cheng, H., Klochkov, Y., Taufiq, M. F., & Li, H. (2024).
+Trustworthy LLMs: A survey and guideline for evaluating large language models' alignment. In *Proceedings
+of the Twelfth International Conference on Learning Representations (ICLR 2024)*.
+https://arxiv.org/abs/2308.05374
+
+Lyu, Q., Apidianaki, M., & Callison-Burch, C. (2024). Towards faithful model explanation in NLP: A
+survey. *Computational Linguistics, 50*(2), 657–723. https://doi.org/10.1162/coli_a_00511
 
 National Institute of Standards and Technology. (2023). *Artificial intelligence risk management framework
 (AI RMF 1.0)* (NIST AI 100-1). https://doi.org/10.6028/NIST.AI.100-1
