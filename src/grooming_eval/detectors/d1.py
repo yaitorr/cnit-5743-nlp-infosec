@@ -28,6 +28,7 @@ This module does not import torch or transformers: the caller loads the model.
 
 import json
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from itertools import batched
 from typing import Any
 
@@ -41,6 +42,35 @@ CONTEXT_POSITIONS = 16_384  # d1's max_length (config.json at the pinned revisio
 # and a 10-level score under 600; 1,024 leaves room for that and for d1's escaping of the state.
 QUESTION_ROOM = 1_024
 DEFAULT_MAX_STATE_TOKENS = CONTEXT_POSITIONS - QUESTION_ROOM
+
+
+@dataclass(frozen=True, slots=True)
+class PrefixResult:
+    """d1's result for one state.
+
+    ``state_tokens`` is the state's length as ``D1Detector.state_tokens`` counts it, before any
+    call, so it shows whether d1 could have cut the state. ``input_tokens`` is d1's own
+    ``usage.input_tokens``: summed over the questions, each with its question text, and counted
+    after d1's own cut, so it measures cost but cannot show a cut (decision-109).
+    """
+
+    answers: Answers
+    state_tokens: int | None  # None when the length check is off
+    input_tokens: int
+
+
+class StateTooLong(ValueError):
+    """A state longer than ``max_state_tokens``, which d1 would cut silently on the right.
+
+    Holds counts and a position only, never the state (it is chat)."""
+
+    def __init__(self, name: str, position: int, tokens: int, limit: int) -> None:
+        self.position, self.tokens, self.limit = position, tokens, limit
+        super().__init__(
+            f"{name}: the state after message {position} is {tokens} tokens, over "
+            f"max_state_tokens={limit}; d1 would cut its newest messages. "
+            "Set a window, or raise the limit if the questions are short."
+        )
 
 
 class D1Detector:
@@ -92,15 +122,39 @@ class D1Detector:
         This is what a run can save (TASK-13 keeps the per-question probabilities): a different
         ``combine`` can then be applied without running d1 again.
         """
+        return [result.answers for result in self.prefix_results(messages)]
+
+    def prefix_results(self, messages: Sequence[Message]) -> list[PrefixResult]:
+        """``prefix_answers`` with each state's two token counts (``PrefixResult``).
+
+        Same states, same batching and the same length check as ``prefix_answers``: a state over
+        ``max_state_tokens`` raises ``StateTooLong`` before any model call.
+        """
         # The state after message n is rendered from messages before n+1 only: no look-ahead.
         states = [self.render(messages[self._start(n) : n]) for n in range(1, len(messages) + 1)]
-        if self.max_state_tokens is not None:
-            self._check_lengths(states)
-        answers = []
-        for chunk in batched(states, self.batch_size):
-            results = self.model.system_one_batch([(state, self.questions) for state in chunk])
-            answers.extend(result["answers"] for result in results)
-        return answers
+        if self.max_state_tokens is None:  # the check is off, and nothing is counted
+            lengths: list[int | None] = [None] * len(states)
+        else:
+            lengths = [self.state_tokens(state) for state in states]
+            for n, tokens in enumerate(lengths, start=1):
+                if tokens > self.max_state_tokens:
+                    raise StateTooLong(self.name, n, tokens, self.max_state_tokens)
+        out = []
+        for chunk in batched(zip(states, lengths, strict=True), self.batch_size):
+            results = self.model.system_one_batch([(state, self.questions) for state, _ in chunk])
+            if len(results) != len(chunk):
+                raise ValueError(
+                    f"{self.name}: d1 returned {len(results)} results for {len(chunk)}"
+                )
+            out.extend(
+                PrefixResult(
+                    answers=r["answers"],
+                    state_tokens=tokens,
+                    input_tokens=r["usage"]["input_tokens"],
+                )
+                for r, (_, tokens) in zip(results, chunk, strict=True)
+            )
+        return out
 
     def _start(self, n: int) -> int:
         """Where the state after message n begins: 0, or n - window."""
@@ -117,18 +171,6 @@ class D1Detector:
         """
         text = state if isinstance(state, str) else json.dumps(state, ensure_ascii=False)
         return len(self.model.tokenizer(text, add_special_tokens=False)["input_ids"])
-
-    def _check_lengths(self, states: Sequence[Any]) -> None:
-        """Raise if any state is longer than ``max_state_tokens``, before any model call."""
-        for n, state in enumerate(states, start=1):
-            tokens = self.state_tokens(state)
-            if tokens > self.max_state_tokens:
-                # Counts and positions only: the state is chat.
-                raise ValueError(
-                    f"{self.name}: the state after message {n} is {tokens} tokens, over "
-                    f"max_state_tokens={self.max_state_tokens}; d1 would cut its newest messages. "
-                    "Set a window, or raise the limit if the questions are short."
-                )
 
 
 def transcript(messages: Sequence[Message]) -> str:
