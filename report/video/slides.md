@@ -8,6 +8,8 @@
 > **Legend.** **🔴 Red: a result or section that does not exist yet (the task that delivers it is named)** · **🟡 Yellow: check before recording (a number, a source, a wording)** · **🔵 Blue: a call for the two of us to make**. Warning callouts list what a slide still needs; note callouts list what we should be ready to answer.
 >
 > **Moving into PowerPoint:** leave out everything between the title and the first slide, every callout and every marker. Figures and diagrams come as SVG or PNG from the results site ([`report/README.md`](../README.md)). No chat text, quoted or paraphrased, goes on any slide.
+>
+> **The deck.** A deck in Purdue's black and gold was built from this copy on 2026-12-14, with each slide's script in its speaker notes and a red "Will change" tag on every part still waiting on a result. Slides 8–12 here follow David's decisions of that day. Keep this copy and the deck in step until the deck moves to PowerPoint.
 
 | Part | Presenter | Slides | Time | Clock |
 |---|---|---|---|---|
@@ -139,7 +141,7 @@
 > - Why message 15 ([decision-53]), and why F1 at two penalty settings (0.08 at ours; 0.21 at Vogt et al.'s, which lines up with prior work).
 > - On chats of 6 or more messages with at least two speakers, Sentinel catches 63%.
 > - If moving apps is a clue, why does d1's rule weight it low? Requests to move apps or meet weigh 0.1 (q08, q12) because peers plan meet-ups too, and on PAN-2012 that is a cost. Ablation 3 scores q08 at 0.3 instead ([decision-83]), because Roblox's age bands may make an app move a stronger signal. **🔴 Its result needs [TASK-13].** Tracing a chat across platforms is outside what any text detector on one platform sees.
-> - **🟡 "In our instructor's experience" credits the milestone 1 feedback. Check the instructor is happy to be credited, or cite the published triage-tool work instead (Seigfried-Spellar et al., 2019, Chat Analysis Triage Tool) once read.**
+> - "In our instructor's experience" credits the milestone 1 feedback as expert feedback on the topic: Dr. Rayz has published on grooming detection (David's call, 2026-12-14).
 > - Sentinel's catches lean on repeated lines: grooming chats that share a message word for word with its grooming examples are caught more often. This is an association, and a repeated line is not a tactic (`sentinel-recall-by-overlap`, [decision-139]).
 
 ## Sentinel against d1
@@ -194,13 +196,14 @@
 | Shows reviewers | Up to 5 stored messages per score | Probabilities only |
 
 - Reading a saved Sentinel index takes no attack
+- **Privacy first:** prefer a design that keeps no store of children's conversations, and accept the detection gap as the price ([decision-149])
 
 ### Script
 
-**David:** Our privacy question is what each design has to keep about children's chats. A saved Sentinel index keeps the raw text of every example message in plain text, right beside the embeddings. On a platform, that's its users' messages, children's included, and whoever gets the file gets the chats, with no attack needed. By default, every score also returns up to five stored messages, so a reviewer would see messages from people unrelated to the case. d1 keeps nothing itself, but it re-reads the whole conversation every time it's asked. Whether embeddings alone can be read back as text is an open question.
+**David:** Our privacy question is what each design has to keep about children's chats. A saved Sentinel index keeps the raw text of every example message in plain text, right beside the embeddings. On a platform, that's its users' messages, children's included, and whoever gets the file gets the chats, with no attack needed. By default, every score also returns up to five stored messages, so a reviewer would see messages from people unrelated to the case. d1 keeps nothing itself, but it re-reads the whole conversation every time it's asked. So we put privacy first: a platform should prefer a design that keeps no store of children's conversations, and accept any gap in detection as the price. Whether embeddings alone can be read back as text is an open question.
 
 > [!WARNING]
-> **This slide needs:** [TASK-24]'s privacy comparison, which builds the argument on these facts. **🔵 Pick the slide's one-line verdict: is d1 re-reading the conversation worse or better than Sentinel keeping example text?** **🟡 Confirm [TASK-16] (the inversion test) stays unrun.**
+> **This slide needs:** [TASK-24]'s privacy comparison, which builds the argument on these facts. The verdict is privacy first ([decision-149]); the size of the detection gap is not measured until [TASK-13] lands. **🟡 Confirm [TASK-16] (the inversion test) stays unrun.**
 
 > [!NOTE]
 > **Be ready to answer:**
@@ -212,14 +215,17 @@
 
 *Privacy and dataset gap (David) · 6:05–6:45 · ~95 words*
 
+- Grooming stays our focus; the workflow extends to extremism and other illegal activity
 - Same funnel: trust-building, then a move to less-moderated apps
 - Different signals: rarely the ones that alert alone, except coercion
 - We designed the dataset that would test it, at protocol level only
 - A new harm: Sentinel needs new confirmed cases; d1 needs new questions, and labeled cases to check them
+- Extremism: we lean toward an alert of its own, left as an open question
+- Data is the challenge: the same protocol could build a representative grooming set
 
 ### Script
 
-**David:** Grooming isn't only sexual. Extremist recruiters use the same game-chat funnel: they build trust and move kids to less-moderated apps. Secrecy often comes from the private server, not a request. Recruitment rarely shows the signals that alert on their own, except coercion, though in networks like 764, known for sextortion of minors, the two harms merge. No labeled dataset exists, so we designed how one would be collected. Any case involving abuse material or enticement is reported and excluded. Sentinel would need new confirmed cases; d1 needs new questions, and labeled cases to check them.
+**David:** Grooming is our focus, but the same workflow reaches other harms, such as extremism and other illegal activity. Extremist recruiters use the same game-chat funnel: they build trust and move kids to less-moderated apps. Secrecy often comes from the private server, not a request. Recruitment rarely shows the signals that alert on their own, except coercion, though in networks like 764, known for sextortion of minors, the two harms merge. We lean toward giving extremism an alert of its own, but leave it open. No labeled dataset exists, so we designed how one would be collected. That's also our answer to the data problem: the same protocol could build a representative grooming set. Any case involving abuse material or enticement is reported and excluded. Sentinel would need new confirmed cases; d1 needs new questions, and labeled cases to check them.
 
 > [!NOTE]
 > **Be ready to answer:**
@@ -229,7 +235,7 @@
 > - The design's details: our strategy taxonomy plus four extremism codes, two annotators and a third for ties, a secure enclave, and retention for the life of the IRB approval ([decision-86], [decision-99], [decision-100]).
 > - The US and EU reporting routes ([TASK-33]).
 > - The threat model of how grooming escalates ([TASK-31]), which this slide draws on.
-> - The instructor's point that data is the major challenge: the same collection protocol, platform safety records plus consented donation, is how a representative grooming set could be built too. **🔵 Say so on the slide?**
+> - The instructor's point that data is the major challenge: the same collection protocol, platform safety records plus consented donation, is how a representative grooming set could be built too. On the slide (David's call, 2026-12-14).
 >
 > **🟡 [TASK-33] says the comparison set for grooming is partial. Decide whether the slide says so.**
 
@@ -253,6 +259,8 @@
 > - What the long-chat rate is: 10.8% of harmless test chats of 6 or more messages, and 18.0% on validation.
 > - What second reviews add: before a report to NCMEC ([decision-92]), 7 per 1,000 at the test split's prevalence. That assumes the first reviewer confirms every catch and clears every false alarm.
 >
+> - The 1-in-400 crossover: from the 2.5% to the 5% target costs about 5 unnecessary reviews per extra catch, so with k = 50 the trade pays off down to a prevalence of about 1 conversation in 400. Provisional by design: the report notes the prevalence and reasoning, to adjust as the data is better understood.
+>
 > Yai supplies these counts; the section is David's ([TASK-34]'s split).
 
 ## Innocent until proven guilty
@@ -261,14 +269,15 @@
 
 - No alert is a verdict: a person reviews every flag
 - Before a report to NCMEC, a second, independent review, except when a child is in imminent danger
-- **🔴 [TASK-32]: where each detector and the review process stand on its five properties**
+- The report says what a person confirmed, and a report can't be withdrawn
+- What can be undone is undone; a cleared person is told if they ask
 
 ### Script
 
-**David:** Our instructor asked what role AI should have in "innocent until proven guilty", since a false positive can cost a person almost as much as a miss costs a child. Our answer: no alert is a verdict. A false alarm costs a moderator a few minutes; a false accusation is a different harm, so it sits behind two independent reviews. US platforms that learn of apparent child sexual exploitation, including online enticement, must report it to the National Center for Missing and Exploited Children, which passes reports to law enforcement. We recommend a person review every flag, and a second reviewer agree independently before any such report, unless a child is in imminent danger, because a report, once sent, can't be withdrawn. **🔴 One sentence from [TASK-32] on automation bias.**
+**David:** Our instructor asked what role AI should have in "innocent until proven guilty", since a false positive can cost a person almost as much as a miss costs a child. Our answer: no alert is a verdict. A false alarm costs a moderator a few minutes; a false accusation is a different harm, so it sits behind two independent reviews. US platforms that learn of apparent child sexual exploitation, including online enticement, must report it to the National Center for Missing and Exploited Children, which passes reports to law enforcement. We recommend a person review every flag, and a second reviewer agree independently before any such report, unless a child is in imminent danger, because a report, once sent, can't be withdrawn. And because a score shown to a reviewer invites automation bias, the report says what a person actually read and confirmed.
 
 > [!WARNING]
-> **This slide needs:** [TASK-32]'s analysis brought up to date (a December 8 draft on its branch, written before any results), and the five properties defined by a decision that exists only on that branch. The bullets above come from the merged policy analysis and [decision-92], [decision-93] and [decision-95]. The script paraphrases the instructor's milestone 1 question rather than quoting it. **🟡 Check the paraphrase before recording.**
+> The six safeguards are the report's "Innocent Until Proven Guilty" list; the automation-bias sentence was checked by David on 2026-12-14. The bullets above come from the merged policy analysis and [decision-92], [decision-93] and [decision-95]. The script paraphrases the instructor's milestone 1 question rather than quoting it. **🟡 Check the paraphrase before recording.**
 
 > [!NOTE]
 > **Be ready to answer:**
@@ -285,11 +294,11 @@
 - Every stored chat has a deletion date: 90 days for chats not flagged or cleared at review
 - Keep only the moderation record, and don't share it
 - Follow the stricter of the two users' state privacy laws
-- Store no example text
+- Prefer detectors that keep no store of children's conversations
 
 ### Script
 
-**David:** Our recommendations: every stored chat gets a deletion date. If it isn't flagged, or a reviewer clears it, its text is gone ninety days later. Only the moderation record stays: the flag, the score and the reviewer's decision, without the text, so repeated reviews can still show a pattern. Where the two users live in different states, the stricter privacy law applies. And a detector should store no example text, which Sentinel's library does by default. Stripping it leaves the inversion question open.
+**David:** Our recommendations: every stored chat gets a deletion date. If it isn't flagged, or a reviewer clears it, its text is gone ninety days later. Only the moderation record stays: the flag, the score and the reviewer's decision, without the text, so repeated reviews can still show a pattern. Where the two users live in different states, the stricter privacy law applies. And platforms should prefer detectors that keep no store of children's conversations; where one keeps an example library, as Sentinel does by default, strip the text from it. Stripping it leaves the inversion question open.
 
 > [!NOTE]
 > **Be ready to answer:**
@@ -362,6 +371,7 @@ Weld, H., Huang, G., Lee, J., Zhang, T., Wang, K., Guo, X., Long, S., Poon, J., 
 [decision-131]: <../../backlog/decisions/decision-131 - Sentinels-default-scoring-explanations-are-a-privacy-finding-a-reviewer-sees-only-the-assigned-case-so-a-platform-turns-explanations-off-or-limits-them-to-the-case.md>
 [decision-139]: <../../backlog/decisions/decision-139 - TASK-38-says-recall-holds-without-harmful-only-overlap-only-when-in-every-band-skewness-can-flag-with-positives-of-both-kinds-each-rate-lies-inside-the-others-Wilson-95-interval.md>
 [decision-141]: <../../backlog/decisions/decision-141 - TASK-38-counts-a-test-chat-as-by-a-known-author-when-any-of-its-authors-also-wrote-any-conversation-on-Sentinels-index-side-harmful-or-benign.md>
+[decision-149]: <../../backlog/decisions/decision-149 - The-report-recommends-privacy-first-a-platform-should-prefer-a-detector-that-keeps-no-store-of-childrens-abuse-conversations-which-today-means-d1-and-accept-any-detection-gap.md>
 [TASK-13]: <../../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
 [TASK-16]: <../../backlog/tasks/task-16 - Embedding-inversion-test-on-Sentinels-index.md>
