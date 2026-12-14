@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-08T10:03:18Z'
-updated_date: '2026-12-14T15:27:35Z'
+updated_date: '2026-12-14T15:33:54Z'
 labels:
   - track-both
 milestone: m-3
@@ -77,4 +77,8 @@ Correction 2026-12-12 to the TASK-38 note above: point 3 says every interval is 
 2026-12-14 (Claude Code at Yai's direction, proposed for David): scripts/build_report.py builds report.md to PDF (LuaLaTeX, APA layout like the milestones) or Word (reference.docx) with one uv command, citing from report/references.bib in APA 7; see decision-147, status proposed until David accepts it. Which export is the submission stays David's call. Agent-written; the owners attest DoD #5 for it.
 
 Correction 2026-12-14 to the note above: the bibliography is the project's single docs/references/references.bib (beside the notes on each source), not report/references.bib; tests/test_references.py keeps the bib, those notes and the report's citations in step (decision-147).
+
+2026-12-14, after review (Claude Code at Yai's direction): docs/references/references.bib is a seed list, the six sources docs/references/ already listed, taken from publisher BibTeX (DataCite for Bihani, CEUR-WS's index for the two CLEF 2012 papers); add each further source as the report cites it, by key, since hand-typed citations such as those in the outline's notes are caught by neither the tests nor the build. Rendered and inspected: the PDF (APA 7 student-paper style as far as pandoc's template goes; pandoc's title block, not an APA title page) and the Word export, which reference.docx styles. Accepting decision-147 (setting it to accepted in this PR) is David's call and a condition of merging.
+
+Precision on the note above: the PDF was rendered and looked at page by page; the Word export was only read back through pandoc (structure and text), not opened in Word, so its look is unverified until someone opens it.
 <!-- SECTION:NOTES:END -->

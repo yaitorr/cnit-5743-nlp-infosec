@@ -150,6 +150,9 @@ uv sync --locked && uv run ruff check . && uv run ruff format --check . && uv ru
 - Model behavior and experiment results are not checked, only the code around them.
 - `scripts/doctor.py` is covered by its unit tests, not by running its real tool checks on the runner.
 - The results-site export is built by the Pages workflow on pushes to `main`, not on pull requests.
+- The report is never built: CI has no pandoc or TeX, so `scripts/build_report.py` runs only when a person
+  runs it. `tests/test_references.py` checks only that the report's citation keys, `references.bib` and
+  `docs/references/README.md` agree.
 
 ## Layout
 
@@ -163,7 +166,9 @@ uv sync --locked && uv run ruff check . && uv run ruff format --check . && uv ru
 | `artifacts/` | Indexes, embeddings, scores. **Git-ignored** |
 | `results/` | Aggregate results only (per-conversation output goes in `results/private/`) |
 | `notebooks/` | Analysis notebooks |
-| `dist/` | Exported deliverables, named `YYYY-MM-DD_ytorresv_CNIT-57400_<work>.pdf` |
+| `report/` | The final report's draft, figures and export settings (`report/README.md`) |
+| `docs/references/` | The project's bibliography, `references.bib`, and notes on each source |
+| `dist/` | Exported deliverables, named `YYYY-MM-DD_ytorresv_CNIT-57400_<work>.<ext>` |
 
 ## Data handling
 
@@ -192,7 +197,8 @@ uv run --group notebooks marimo export html notebooks/overview.py -o site/index.
 ## License
 
 Code is MIT-licensed (see `LICENSE`). The license covers this repository's code only, not the datasets
-or the third-party models and libraries it uses (Sentinel is Apache-2.0; d1 is under the LFM Open License v1.0).
+or the third-party models and libraries it uses (Sentinel is Apache-2.0; d1 is under the LFM Open License v1.0),
+nor `report/pandoc/apa.csl`, the CSL project's APA style, which is CC BY-SA 3.0.
 
 ## Pinned third-party artifacts
 
@@ -200,6 +206,7 @@ or the third-party models and libraries it uses (Sentinel is Apache-2.0; d1 is u
 |---|---|
 | Roblox Sentinel | `66c69854e806bd9f5c866379b6c75f3fcb4d2e6c` (Apache-2.0) |
 | `LiquidAI/d1-omni-600M` | `02b55d7076f15129e59ab3f94783f32c4b088674` (LFM1.0 license; runs its own code via `trust_remote_code`; fetched into `artifacts/models/` by `scripts/fetch_d1.py`) |
+| CSL APA 7 style (`report/pandoc/apa.csl`) | `citation-style-language/styles` at `3c6698d791a83016d699f50cbbea857f6ee3d2f8` (CC BY-SA 3.0; the report's citation style) |
 | `sentence-transformers/all-MiniLM-L6-v2` | `1110a243fdf4706b3f48f1d95db1a4f5529b4d41` (Apache-2.0; Sentinel's encoder; fetched into `artifacts/models/` by `scripts/fetch_encoder.py`) |
 
 **Why this encoder.** Sentinel's README, tests and `from_texts` default all use `all-MiniLM-L6-v2`

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.12,<3.13"
+# ///
 """Export the final report's draft, report/report.md, to PDF or Word.
 
     uv run --no-project scripts/build_report.py              # PDF, through LuaLaTeX

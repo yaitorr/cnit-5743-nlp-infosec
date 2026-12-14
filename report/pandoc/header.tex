@@ -1,2 +1,18 @@
 % Included in the PDF's preamble by pdf.yaml.
 \definecolor{linkblue}{HTML}{1F4E79}
+
+% APA 7 student paper: page number top right on every page, no running head.
+\usepackage{fancyhdr}
+\fancypagestyle{plain}{\fancyhf{}\fancyhead[R]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+\pagestyle{plain}
+
+% APA 7 headings, at text size: first level centred and bold, second flush left and bold, third
+% bold italic. LaTeX's own \@startsection, so no package beyond a base TinyTeX is needed.
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{0pt}{\baselineskip}{1sp}%
+  {\centering\normalfont\normalsize\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{0pt}{\baselineskip}{1sp}%
+  {\normalfont\normalsize\bfseries}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{0pt}{\baselineskip}{1sp}%
+  {\normalfont\normalsize\bfseries\itshape}}
+\makeatother

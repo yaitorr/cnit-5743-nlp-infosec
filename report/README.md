@@ -161,8 +161,8 @@ across a 6.5-inch page, at about 5 to 7, so in a document it needs the full page
 ## The draft
 
 `report.md` is the report's draft, in Markdown. Each section names its owner. [TASK-34] chose
-Markdown in the repository; [decision-147] adds a PDF export beside the Word one. Build either
-with one command:
+Markdown in the repository; [decision-147], proposed for David's acceptance, adds a PDF export
+beside the Word one. Build either with one command:
 
 ```bash
 uv run --no-project scripts/build_report.py              # PDF
@@ -174,15 +174,17 @@ sets out. The script is standard library only, like `doctor.py`, so it needs no 
 environment, only the tools below. A build that fails writes nothing. Open the result and look at
 it before you share it: a build that succeeds can still be laid out wrong.
 
-- **PDF:** pandoc and LuaLaTeX lay it out like the milestone papers: APA 7, a Times face at 12
-  points, double spacing, 1-inch margins.
+- **PDF:** pandoc and LuaLaTeX, in APA 7's student-paper style as far as a pandoc template goes:
+  a Times face at 12 points, double spacing, 1-inch margins, the page number top right, and
+  centred bold first-level headings. The title block is pandoc's, not an APA title page.
 - **Word:** styled by `reference.docx`, which holds only styles (APA 7, Times New Roman 12, double
-  spacing), for final formatting by hand. Keep the `.docx` out of the repository.
+  spacing), for final formatting by hand. It lands in the git-ignored `dist/`, so it cannot be
+  committed by accident.
 
 Both share their settings in [`pandoc/`](pandoc/): `common.yaml` for both formats, stacked with
-`pdf.yaml` or `docx.yaml`. `apa.csl` is the Citation Style Language project's APA 7 style
-([`apa.csl`](https://github.com/citation-style-language/styles/blob/master/apa.csl)), the revision
-dated 2026-02-07 in its `<updated>` field; replace the whole file to update it.
+`pdf.yaml` or `docx.yaml`. `apa.csl` is the Citation Style Language project's APA 7 style, pinned
+at [`3c6698d`](https://github.com/citation-style-language/styles/blob/3c6698d791a83016d699f50cbbea857f6ee3d2f8/apa.csl)
+(CC BY-SA 3.0); replace the whole file to update it, and the pin in the top-level README.
 
 ### Tools
 
@@ -194,9 +196,10 @@ curl -sL "https://yihui.org/tinytex/install-bin-unix.sh" | sh   # TinyTeX, for t
 ```
 
 On Windows, `winget install JohnMacFarlane.Pandoc`, and TinyTeX from its
-[installation page](https://yihui.org/tinytex/). The Word export needs only pandoc.
+[installation page](https://yihui.org/tinytex/). The Word export needs only pandoc. Tested with
+pandoc 3.10 and TinyTeX 2026; the defaults files need pandoc 3.0 or newer.
 
-### Figures
+### Placing figures
 
 Place a figure with an image link relative to this directory, for example
 `![Caption](diagrams/data-flow.svg){width=100%}`. Diagrams are committed; a figure's SVG exists
@@ -207,17 +210,19 @@ A diagram needs the full page width to stay readable.
 
 References follow **APA 7** and live in one place, the project's
 [`references.bib`](../docs/references/references.bib), beside the notes on each source in
-[`docs/references/`](../docs/references/README.md). Never type a reference into `report.md`. pandoc's citeproc formats the in-text citations and the reference
-list, placed where `::: {#refs}` sits, with the official APA 7 style in
-[`pandoc/apa.csl`](pandoc/apa.csl).
+[`docs/references/`](../docs/references/README.md). Never type a reference into `report.md`. pandoc's
+citeproc formats the in-text citations and the reference list, placed where `::: {#refs}` sits,
+with the APA 7 style in [`pandoc/apa.csl`](pandoc/apa.csl). The bibliography starts with the
+sources `docs/references/` already listed; add the rest as the report cites them.
 
-- **Cite** with `@key` for a narrative citation ("Hovy & Yang (2021)") or `[@key]` for a
-  parenthetical one ("(Hovy & Yang, 2021)"). A bare `@` in prose starts a
-  citation, so write `\@` for a literal at sign.
+- **Cite** with `@key` for a narrative citation (`@vogt2021early` gives "Vogt et al. (2021)") or
+  `[@key]` for a parenthetical one ("(Vogt et al., 2021)"). A bare `@` in prose starts a citation,
+  so write `\@` for a literal at sign.
 - **Add a source** from the publisher's own BibTeX, adapted as the comment at the top of
   `references.bib` says, with its notes in `docs/references/README.md`.
 - A mistyped key stops the build, and the warning names it; `tests/test_references.py` catches
-  it in CI too, where nothing builds the report.
+  it in CI too, where nothing builds the report. A citation typed by hand, "(Song et al., 2025)",
+  is caught by neither, so cite every source by key.
 - **Check the result** in the reference list against the
   [APA 7 reference examples](https://apastyle.apa.org/style-grammar-guidelines/references/examples).
 
