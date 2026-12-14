@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-14T16:30:25Z'
+updated_date: '2026-12-14T19:44:03Z'
 id: decision-59
 title: >-
   Open tasks carry a priority for the final week, and a task never ranks above a
@@ -62,7 +62,7 @@ Further proposed brief edit, from TASK-34 (carried in the pull request for TASK-
 
 5. Section "What we'll measure", bridge box. Now: "Calibration results tell a platform what a review threshold costs." Contradiction: this decision made calibration optional. New wording: "Results at the operating points we ran tell a platform what a review threshold costs: how many conversations humans must review and how many cases slip through; calibration sharpens this if time allows."
 
-Edit 5 was approved by David in the review of pull request #42 on 2026-12-14.
+Edit 5 was approved by David in the review of pull request #42 and published in the brief on 2026-12-14.
 <!-- SECTION:CONSEQUENCES:END -->
 
 ## Alternatives
