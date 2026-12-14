@@ -28,27 +28,91 @@ the data, the main findings and the recommendation. Write it last.*
 
 ## Application
 
-*Assignment step 1. Owner: both (David drafts, Yai edits). Condense Milestone 1.*
+We study AI-assisted detection of child grooming in online game chat. The system flags conversations
+that may be grooming so that a person can review them. It never accuses anyone on its own. Text is
+central to the application: grooming happens in conversation, and detecting it means reading how a
+conversation develops over time. The work is built around three questions:
 
-*The brief's three questions are the spine: how early each detector catches grooming, who it
-wrongly flags, and what it keeps.*
+- **How early** does each detector catch grooming?
+- **Who** does it wrongly flag?
+- **What** does it have to keep about children's conversations to work?
 
-*Why now:*
+**Why now.** Three developments make these questions urgent:
 
-- *Sentinel was open-sourced (August 2025).*
-- *MDL 3166 and the state suits.*
-- *Roblox age checks (January 2026).*
+- *Sentinel is public.* Roblox open-sourced Sentinel, its system for flagging conversations for human
+  review, in August 2025 (Koneru & Vonck, 2025).
+- *Litigation.* About 200 suits against Roblox are centralised in a federal multidistrict litigation,
+  and several states have sued separately.
+- *Age checks.* Since January 2026, Roblox has required an age check to use chat (TechCrunch, 2026).
 
-*Why game chat: de Santisteban and Gámez-Guadix (2018).*
+So detection is in demand, a real system can be studied, and the rules about who may talk to children
+are changing.
+
+**What we compare.** We compare two approaches:
+
+- *Sentinel* matches new messages against stored examples of past conversations.
+- *d1-omni-600M* is a small decision model that answers fixed yes/no questions about a conversation,
+  without generating text (Liquid AI, 2026).
+
+We ask how early each catches grooming, who each wrongly flags, and whether what each must collect and
+keep is proportionate to the protection it gives.
+
+We have a personal stake, as parents of young children. That makes us want detection to work, and also
+makes us wary of what it costs other children's privacy. This report tries to keep both in view.
+
+<!-- Sources: Milestone 1 ("Choosing the Application"), condensed; why-now facts from docs/policy-analysis.md
+section 1 ([TASK-30]). The outline's "why game chat" source (de Santisteban & Gamez-Guadix, 2018) is left out
+until its reference is checked against the brief's list. -->
 
 ## The Nature of the Data
 
-*Assignment step 2. Owner: David. Condense Milestone 1. Cover:*
+**Intent is inferred, not stated.** In grooming, harmful intent is rarely said outright. Hovy and Yang
+(2021) distinguish what is said from what is meant. Early in a grooming conversation, the two are far
+apart: a single question about age or where someone lives means little alone, and intent has to be
+inferred across many messages. As the conversation goes on, requests become explicit, for example to
+keep a secret or to meet.
 
-- *Stated versus inferred (Hovy & Yang, 2021).*
-- *The ten strategies and their explicit and implicit forms (Ringenberg et al., 2022).*
-- *McGhee et al.'s (2011) three stages as the frame for "how early".*
-- *Platform hopping, and why a platform sees only the opening (instructor's Milestone 1 feedback).*
+**Strategies, explicit and implicit.** We code grooming with the ten strategies of Ringenberg et al.'s
+(2022) scoping review:
+
+- risk assessment (gathering information about the child and their surroundings);
+- trust;
+- enticements;
+- sexualization;
+- media progression (moving to another app, voice or camera);
+- secrecy;
+- isolation;
+- meeting;
+- deception;
+- coercion.
+
+Each strategy can appear in an explicit form, a direct request, or an implicit one that only builds up
+over messages. The explicit forms are easier to detect but come late. The implicit forms come early but
+are harder to tell from ordinary friendly chat. These are the hard middle cases Dr. Rayz pointed to
+after Milestone 1.
+
+**Stages, and how early is early.** McGhee et al. (2011) describe three stages:
+
+1. exchange of personal information;
+2. grooming proper;
+3. approach.
+
+A warning during the first two stages is worth more than one at the third. We count a catch as early if
+it comes within the first 15 messages.
+
+**Why early matters, and why it is hard.** Offenders move children to other platforms quickly, and a
+platform's detector sees nothing after the move. Dr. Rayz noted this after Milestone 1, and it is what
+makes tracing an offender hard. A platform therefore often sees only the opening of a grooming
+conversation, which is where intent is least stated.
+
+Early detection is more valuable, but it needs the very signals that are hardest to read. It also needs
+more context, which means keeping or re-reading more of a conversation. That raises the privacy cost
+this report sets out under "Privacy: What Each Design Keeps". Because this processing goes beyond
+delivering messages, users, and for children their parents, should be told about it.
+
+<!-- Sources: Milestone 1 ("Analyzing the Nature of the Data"), condensed, without its example messages
+(TASK-34 AC #4); taxonomy docs/grooming-taxonomy.md ([TASK-21]); stages docs/threat-model.md ([TASK-31]);
+early = message 15 [decision-53]; instructor's Milestone 1 feedback. -->
 
 ## Model Behaviors
 
@@ -56,9 +120,43 @@ wrongly flags, and what it keeps.*
 
 We compare two detectors that share a goal but take very different approaches. Roblox's Sentinel works by similarity. It embeds each new message and compares it with two indexes: one of messages from known grooming conversations and one of ordinary chat. It turns the comparison into a per-message log ratio, which it clips so that weak evidence counts as zero, and then scores the conversation by how skewed those message scores are (Koneru & Vonck, 2025). Skewness needs at least 10 messages, so Sentinel cannot flag anything earlier. We built Sentinel's index from PAN-2012's training split, keeping out a validation set and any training conversation of 6 or more messages that repeats, contains or sits inside a test conversation.
 
-d1-omni-600M is a 600-million-parameter decision model. It answers fixed yes/no questions with calibrated probabilities instead of generating text (Liquid AI, 2026). David wrote 15 questions covering the ten grooming strategies in Ringenberg et al.'s (2022) taxonomy, some in both an explicit and an implicit form, plus one question on evidence of the child's age, and a rule that combines the answers into a single alert score. d1 reads the whole conversation so far at every message.
+d1-omni-600M is a 600-million-parameter decision model. It answers fixed yes/no questions with calibrated probabilities instead of generating text (Liquid AI, 2026). d1 reads the whole conversation so far at every message.
 
-**🔵 Hand-off to David: the question set and alert-rule paragraphs are his. Keep the paragraph above to one sentence that points to them, or merge it into his.**
+**The question set.** d1 answers fifteen yes/no questions, which we wrote from the grooming taxonomy:
+
+- *Coverage.* There is one question per strategy, and two where the explicit and implicit forms of a
+  strategy play different roles in the alert: risk assessment, sexualization, secrecy and coercion.
+  A further question asks whether there is evidence that a participant is a minor.
+- *Wording.* Each question asks about "a speaker", not about the offender or the child, so it works
+  whichever side acts.
+- *Criteria.* Each question comes with criteria for answering yes and for answering no. The no
+  criteria exclude common innocent cases such as game trash talk.
+- *Frozen before testing.* The set was fixed before any test result (version 4).
+
+**The alert rule.** The rule combines the answers into one score per point in the conversation. Each
+answer is d1's probability of "yes", weighted by the role its strategy form plays:
+
+| Signals | Weight |
+|---|---|
+| Explicit sexualization, secrecy and coercion, the forms that should be able to raise an alert alone | 1.0 |
+| Trust, enticements, isolation, and the implicit forms of risk assessment, sexualization, secrecy and coercion | 0.3 |
+| Media progression and meeting, which are common in harmless chat between players | 0.1 |
+| Direct questions about age or location; deception | 0 |
+
+Deception carries no weight because a small model is unlikely to judge it reliably, but its answer is
+shown to the reviewer. Without evidence that a participant is a minor, every term counts at 60% of its
+weight. A conversation is flagged when the score crosses a threshold set on validation data, at the
+same false-alarm targets as Sentinel.
+
+We set the weights by hand from the taxonomy before seeing any result. PAN-2012's victims are adult
+decoys, so weights fitted to it would learn how decoys behave, not how children do. Three ablations test
+the hand-set choices: giving direct age and location questions some weight, dropping the age discount,
+and raising media progression to 0.3 for age-banded platforms. d1 was not run on PAN-2012 by the report
+deadline, so the rule's results are not measured.
+
+<!-- Sources: question set [TASK-12] (decisions [decision-60], [decision-61], [decision-62], [decision-63],
+[decision-107] version 4); alert rule docs/alert-rule.md ([TASK-25]; [decision-26], [decision-27], [decision-65],
+[decision-66], [decision-68], [decision-69], [decision-83]); not run: [TASK-13]. -->
 
 In Milestone 2 we predicted where each approach would do well and where it would fall short. The experiment tests three of those predictions:
 
@@ -734,6 +832,11 @@ Global Network on Extremism and Technology. (2025, September 22). *Virtual world
 extremist exploitation of Roblox and wider gaming ecosystems*.
 https://gnet-research.org/2025/09/22/virtual-worlds-real-threats-violent-extremist-exploitation-of-roblox-and-wider-gaming-ecosystems/
 
+Hovy, D., & Yang, D. (2021). The importance of modeling social factors of language: Theory and practice. In
+*Proceedings of the 2021 Conference of the North American Chapter of the Association for Computational
+Linguistics: Human Language Technologies* (pp. 588–602). Association for Computational Linguistics.
+https://doi.org/10.18653/v1/2021.naacl-main.49
+
 Inches, G., & Crestani, F. (2012). Overview of the international sexual predator identification competition at PAN-2012. In P. Forner, J. Karlgren, & C. Womser-Hacker (Eds.), *CLEF 2012 evaluation labs and workshop – working notes papers, 17–20 September 2012, Rome, Italy* (Vol. 30). https://ceur-ws.org/Vol-1178/CLEF2012wn-PAN-InchesEt2012.pdf
 
 Koehler, D., Fiebig, V., & Jugl, I. (2023). From gaming to hating: Extreme-right ideological indoctrination
@@ -756,6 +859,10 @@ https://arxiv.org/abs/2308.05374
 
 Lyu, Q., Apidianaki, M., & Callison-Burch, C. (2024). Towards faithful model explanation in NLP: A
 survey. *Computational Linguistics, 50*(2), 657–723. https://doi.org/10.1162/coli_a_00511
+
+McGhee, I., Bayzick, J., Kontostathis, A., Edwards, L., McBride, A., & Jakubowski, E. (2011). Learning to
+identify Internet sexual predation. *International Journal of Electronic Commerce, 15*(3), 103–122.
+https://doi.org/10.2753/JEC1086-4415150305
 
 National Institute of Standards and Technology. (2023). *Artificial intelligence risk management framework
 (AI RMF 1.0)* (NIST AI 100-1). https://doi.org/10.6028/NIST.AI.100-1
