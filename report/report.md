@@ -2,12 +2,12 @@
 title: "Catching Grooming Early, and What It Costs Children's Privacy"
 subtitle: "[working title]"
 author: "David Baughman & Yaisiel Torres-Vazquez"
-date: "Purdue University · CNIT 574: Dr. Julia Rayz"
+date: "Purdue University · CNIT 57400: Dr. Julia Rayz"
 ---
 
 <!--
 Draft of the final report (TASK-34). Lead: David. Each section names its owner. APA 7, as in the
-milestones. Export to Word with the command in report/README.md ("Exporting the draft").
+milestones. Export to Word with the command in report/README.md ("The draft").
 Rules for this file are in report/README.md, "What may go here". It holds no chat text, quoted or
 paraphrased, no single conversation's scores, and no figure from results/private/.
 Delete each italic note once its section is written.

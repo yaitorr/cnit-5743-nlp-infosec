@@ -169,7 +169,8 @@ pandoc report/report.md --reference-doc=report/reference.docx -o report.docx
 
 `reference.docx` holds only styles, with no content: APA 7 (Times New Roman 12, double spacing),
 matching the milestone papers. Insert the figures in Word from their SVG links above. The PDF exported
-from Word goes to `dist/`, named as `AGENTS.md` sets out. Keep the `.docx` out of the repository.
+from Word goes to `dist/`, named as `AGENTS.md` sets out. The exported `report.docx` is ignored; never
+commit it.
 
 ## What may go here
 
