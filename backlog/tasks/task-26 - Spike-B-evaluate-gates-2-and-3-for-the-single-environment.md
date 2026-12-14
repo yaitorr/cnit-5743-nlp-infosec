@@ -4,11 +4,12 @@ title: 'Spike B: evaluate gates 2 and 3 for the single environment'
 status: To Do
 assignee: []
 created_date: '2026-12-05T12:42:14Z'
-updated_date: '2026-12-07T11:06:38Z'
+updated_date: '2026-12-11T23:46:38Z'
 labels:
   - sentinel
   - d1
   - track-tech
+  - pickup-ready
 milestone: m-1
 dependencies:
   - TASK-8

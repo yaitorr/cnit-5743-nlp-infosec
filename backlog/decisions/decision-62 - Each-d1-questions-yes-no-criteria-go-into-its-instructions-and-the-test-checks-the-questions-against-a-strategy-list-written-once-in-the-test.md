@@ -1,10 +1,12 @@
 ---
+superseded_by: decision-107
+updated_date: '2026-12-09T20:03:45Z'
 id: decision-62
 title: >-
   Each d1 question's yes/no criteria go into its instructions, and the test
   checks the questions against a strategy list written once in the test
 date: '2026-12-07T11:27:58Z'
-status: accepted
+status: superseded
 ---
 ## Context
 

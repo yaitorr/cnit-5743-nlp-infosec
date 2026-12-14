@@ -1,0 +1,152 @@
+{
+  "subset_version": "pan2012-eval-subset-v1",
+  "prefix_cap": 50,
+  "floor": 3650,
+  "order_length": {
+    "target": 18337,
+    "floor": 9168
+  },
+  "groups": {
+    "test-positives": {
+      "population": {
+        "full": {
+          "conversations": 3737,
+          "messages": 125259,
+          "prefixes_under_cap": 74827,
+          "conversations_over_cap": 1081
+        },
+        "flagged": {
+          "conversations": 1727,
+          "messages": 121198,
+          "prefixes_under_cap": 70766,
+          "conversations_over_cap": 1081
+        },
+        "flagged_with_one_author_under_cap": 0
+      },
+      "target": {
+        "full": {
+          "conversations": 3737,
+          "messages": 125259,
+          "prefixes_under_cap": 74827,
+          "conversations_over_cap": 1081
+        },
+        "flagged": {
+          "conversations": 1727,
+          "messages": 121198,
+          "prefixes_under_cap": 70766,
+          "conversations_over_cap": 1081
+        },
+        "flagged_with_one_author_under_cap": 0
+      },
+      "floor": {
+        "full": {
+          "conversations": 1868,
+          "messages": 62046,
+          "prefixes_under_cap": 37071,
+          "conversations_over_cap": 536
+        },
+        "flagged": {
+          "conversations": 861,
+          "messages": 60008,
+          "prefixes_under_cap": 35033,
+          "conversations_over_cap": 536
+        },
+        "flagged_with_one_author_under_cap": 0
+      }
+    },
+    "test-negatives": {
+      "population": {
+        "full": {
+          "conversations": 151391,
+          "messages": 1927069,
+          "prefixes_under_cap": 1566743,
+          "conversations_over_cap": 9983
+        },
+        "flagged": {
+          "conversations": 37671,
+          "messages": 1529485,
+          "prefixes_under_cap": 1171043,
+          "conversations_over_cap": 9922
+        },
+        "flagged_with_one_author_under_cap": 18
+      },
+      "target": {
+        "full": {
+          "conversations": 7300,
+          "messages": 94633,
+          "prefixes_under_cap": 76892,
+          "conversations_over_cap": 487
+        },
+        "flagged": {
+          "conversations": 1841,
+          "messages": 75034,
+          "prefixes_under_cap": 57561,
+          "conversations_over_cap": 482
+        },
+        "flagged_with_one_author_under_cap": 0
+      },
+      "floor": {
+        "full": {
+          "conversations": 3650,
+          "messages": 46212,
+          "prefixes_under_cap": 38143,
+          "conversations_over_cap": 228
+        },
+        "flagged": {
+          "conversations": 917,
+          "messages": 36649,
+          "prefixes_under_cap": 28709,
+          "conversations_over_cap": 226
+        },
+        "flagged_with_one_author_under_cap": 0
+      }
+    },
+    "validation-negatives": {
+      "population": {
+        "full": {
+          "conversations": 8995,
+          "messages": 88808,
+          "prefixes_under_cap": 79954,
+          "conversations_over_cap": 304
+        },
+        "flagged": {
+          "conversations": 1516,
+          "messages": 59662,
+          "prefixes_under_cap": 50866,
+          "conversations_over_cap": 302
+        },
+        "flagged_with_one_author_under_cap": 1
+      },
+      "target": {
+        "full": {
+          "conversations": 7300,
+          "messages": 72040,
+          "prefixes_under_cap": 64711,
+          "conversations_over_cap": 250
+        },
+        "flagged": {
+          "conversations": 1224,
+          "messages": 48306,
+          "prefixes_under_cap": 41035,
+          "conversations_over_cap": 248
+        },
+        "flagged_with_one_author_under_cap": 0
+      },
+      "floor": {
+        "full": {
+          "conversations": 3650,
+          "messages": 36677,
+          "prefixes_under_cap": 32515,
+          "conversations_over_cap": 136
+        },
+        "flagged": {
+          "conversations": 612,
+          "messages": 24714,
+          "prefixes_under_cap": 20564,
+          "conversations_over_cap": 135
+        },
+        "flagged_with_one_author_under_cap": 0
+      }
+    }
+  }
+}

@@ -30,6 +30,8 @@ from pathlib import Path
 
 import numpy as np
 
+from grooming_eval.detectors.sentinel import log_ratio
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 RESULT = REPO_ROOT / "results" / "sentinel_noise_floor.json"
 
@@ -99,18 +101,6 @@ def max_abs_difference(a, b) -> float:
     if a.shape != b.shape:
         raise ValueError(f"shapes differ: {a.shape} vs {b.shape}")
     return float(np.max(np.abs(a - b)))
-
-
-def log_ratio(similarities_topk_pos, similarities_topk_neg) -> float:
-    """Sentinel's contrastive score for one text before it is clipped at zero.
-
-    Passed to ``calculate_rare_class_affinity`` as its ``similarity_formula`` (which calls it with
-    these keyword names), so the scorer's own top-k search produces the inputs. It is the third
-    value of Sentinel's ``contrastive_components``, the one its explanations report.
-    """
-    from sentinel.score_formulae import contrastive_components
-
-    return contrastive_components(similarities_topk_pos, similarities_topk_neg)[2]
 
 
 def build_index(index_class, encoder: str, device: str, dtype: str):

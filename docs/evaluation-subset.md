@@ -1,0 +1,153 @@
+# The shared PAN-2012 evaluation subset
+
+Design record for [TASK-35]. Aggregate figures only: no message text, author id or conversation id from a
+dataset appears here. Code: `src/grooming_eval/data/eval_subset.py` and `src/grooming_eval/data/hash_order.py`.
+Tests: `tests/test_eval_subset.py` and `tests/test_hash_order.py`. Decisions: [decision-77] (the subset) and
+[decision-78] (thresholds and reporting).
+
+## Why a subset
+
+The brief compares two detectors on how early each flags grooming at a fixed low false-positive rate. Sentinel
+is fast enough to score every PAN-2012 test conversation. d1 is not: measured on MPS float16 with the 15
+questions of question-set version 2, every test conversation would take about 829 machine-hours even with
+prefixes capped at 50 messages, against about 111 hours available before report writing starts on
+2026-12-14 ([TASK-36]). So d1 scores a sample, and Sentinel is reported on that same sample as well, which makes
+the comparison paired.
+
+## What the subset is
+
+| Group | Conversations | Salt |
+|---|---|---|
+| Test positives | all 3,737 | `pan2012-eval-subset-v1/test-positives` |
+| Test negatives | 7,300 of 151,391 (floor 3,650) | `pan2012-eval-subset-v1/test-negatives` |
+| Validation negatives | 7,300 of the carve-out's 8,995 (floor 3,650) | `pan2012-eval-subset-v1/validation-negatives` |
+
+Validation positives are not scored: thresholds are chosen on negatives only ([decision-72] and [decision-75]).
+
+- **Order within a group.** Each conversation id is ranked by the first 8 bytes, read big-endian, of
+  SHA-256 over the salt, a NUL byte and the id; ties, which need a 64-bit collision, go by id
+  (`hash_order`). Any first part of that order is a uniform random sample of the group. The order of two
+  conversations depends only on their own ids, so adding or removing others never reorders them.
+- **Merging the groups.** The next conversation comes from the group with the smallest share of its target
+  done, ties in the order above (`interleave`). Wherever a run stops, no group is more than one conversation
+  ahead of another in share of its target, so an early stop cannot leave, say, only positives scored.
+- **Stopping.** A run stops by the clock or a budget, never by looking at scores ([decision-77], item 4). The
+  subset that is reported is what finished: `realized` checks that the finished ids are exactly the start of
+  the merged order and refuses a gap, since a run that skipped conversations no longer holds a random sample.
+- **The cap.** Only prefixes 1 to 50 are scored in the comparison, for both detectors, on test and on
+  validation (`PREFIX_CAP`). A conversation first flagged after message 50 counts as not flagged in the
+  comparison rows.
+
+Counts by group and slice, for each group's population, the subset at its target and the subset where both
+negative groups reach the floor, are in `results/pan2012_eval_subset_counts.json`
+(`scripts/count_eval_subset.py`). At the target the subset holds 18,337 conversations and 216,430 prefixes
+under the cap; at the floor, 9,168 conversations, of which 1,868 are positives, since the groups advance
+together. The flagged slice is judged on the whole conversation, as for the full split; no conversation in the
+subset would change slice if it were judged on its first 50 messages instead.
+
+The salts were written into [decision-77] before any run and are never redrawn; a different sample needs a new
+version string and a new decision. `hash_order` lives in `grooming_eval.data.hash_order`; the validation
+carve-out ranks its author groups with the same function and its own salt ([decision-80]).
+
+## The evaluation-set dimension of the sweep
+
+Every row says which evaluation set it was computed on, so rows with different thresholds are never
+compared without the reader seeing it ([decision-78]). [TASK-39] added the dimension, the threshold source and
+the prefix cap to the sweep format ([decision-79], [decision-114]); `docs/sweep-format.md` gives the fields.
+
+| | `full-split` | `subset` |
+|---|---|---|
+| Detectors | Sentinel only | Sentinel and d1 |
+| Test conversations | the whole test split | the realized subset |
+| Prefixes | all | 1 to 50 |
+| Threshold chosen on | all validation negatives, uncapped | the realized validation negatives, capped at 50 |
+| Same negatives for both detectors | n/a | yes |
+
+In both, one threshold per detector configuration and target false-positive rate is used unchanged for the
+full and flagged-slice rows, with the slice's own validation false-positive rate reported next to the target
+([decision-56] and [decision-75]). d1 has no `full-split` rows.
+
+A `subset` row also carries its slice's population of each label, so the prevalence correction below can be
+recomputed from the row alone; the file carries each group's realized, unreadable and failed counts.
+
+## The prevalence correction
+
+The subset over-represents positives: about a third of it is positive, against 2.4% of the test split. Rates
+computed within one label are unaffected, because each group is a uniform sample of its label:
+
+- **Recall** (and the detection-rate curve) uses positives only.
+- **False-positive rate** uses negatives only.
+
+Anything that mixes the two labels must weight each conversation by the inverse of its label's sampling
+fraction, `f = scored / population` in the row's slice ([decision-115]). Scored is realized less the
+conversations the d1 run records as unreadable or failed, which both detectors' rows leave out. With this `f`,
+corrected precision is `R·N_pos / (R·N_pos + FPR·N_neg)`, the row's own recall `R` and false-positive rate
+`FPR` at the population counts `N_pos` and `N_neg`: the estimate assumes an excluded conversation would be
+flagged at the rate of scored ones of its label. That is not random for the unreadable ones, which are long,
+but they are at most a handful per group.
+
+| Measure | On the subset |
+|---|---|
+| Precision | `TP / f_pos` against `TP / f_pos + FP / f_neg` |
+| F1 and latency-weighted F1 | from the corrected precision and the unweighted recall; speed uses true positives only, so it needs no weight |
+| First reviews per 1,000 conversations | `1000 · (TP / f_pos + FP / f_neg) / (N_pos + N_neg)` |
+| Second reviews per 1,000 ([decision-92]) | `1000 · (TP / f_pos) / (N_pos + N_neg)` |
+
+`f_pos` is 1 when the run scored every positive, and less if it stopped earlier or failed on some. For flagged-slice rows, `f`
+and the population counts are those of the slice. Raw subset precision is never shown without a label saying
+it is uncorrected. The arithmetic is `grooming_eval.metrics.population_estimate`, beside the other metrics;
+`grooming_eval.evaluation` applies it to rows (`first_reviews_per_thousand`, `second_reviews_per_thousand`).
+
+## The Sentinel full-versus-subset check
+
+Sentinel's `full-split` and `subset` numbers differ for three reasons at once: the sample, the 50-message cap and
+the threshold. Because Sentinel's scores are cached per conversation, the three can be separated without
+running it again, one change at a time ([TASK-39]):
+
+1. **Sample.** Score the subset uncapped, at the `full-split` threshold, keeping the conversations d1 could
+   not read or failed on ([decision-116]). When the run reached every positive, true positives and recall
+   must equal the `full-split` rows exactly; the false-positive rate must agree within its Wilson interval,
+   and corrected precision is reported beside the full split's. A larger gap means the sampling or the
+   correction is wrong, and is investigated before any d1 result is read.
+2. **Cap.** The same rows, capped at 50 messages, still at the `full-split` threshold, now leaving out the
+   conversations d1 could not read or failed on, as the comparison rows do. The change is what capping
+   costs Sentinel (positives first flagged after message 50, and negatives that would have been flagged
+   later), plus that exclusion, whose size is reported with it.
+3. **Threshold.** The capped rows at the `subset` threshold: what choosing the threshold on 7,300 capped
+   validation negatives instead of all uncapped ones changes. This is the `subset` row d1 is compared with.
+
+Only step 3 is a comparison row; steps 1 and 2 are reported as a check, so a reader can see how far
+Sentinel's comparison numbers sit from its headline ones and why.
+
+## Expected precision
+
+Half-widths of 95% intervals at the target (normal approximation), in percentage points:
+
+| Negatives | FPR 1% | 2.5% | 5% | 10% |
+|---|---:|---:|---:|---:|
+| 7,300, full split | 0.23 | 0.36 | 0.50 | 0.69 |
+| 1,841, flagged slice | 0.45 | 0.71 | 1.00 | 1.37 |
+| 3,650 (floor), full split | 0.32 | 0.51 | 0.71 | 0.97 |
+
+Recall is known to within 1.6 points on the full split (3,737 positives) and 2.4 on the slice (1,727) at the
+target. A run stopped at the floor has scored only the positives the order reached with the negatives, 1,868
+(861 in the slice), so recall there is known to within 2.3 and 3.3 points. Small cells, such as the slice at
+1%, need Wilson intervals ([TASK-37]).
+
+<!-- Backlog links, generated by scripts/link_backlog_refs.py: rerun it, do not edit. -->
+
+[decision-56]: <../backlog/decisions/decision-56 - Results-are-reported-on-the-full-splits-single-author-conversations-included-and-on-the-flagged-slice.md>
+[decision-72]: <../backlog/decisions/decision-72 - Train-test-separation-is-structural-the-validation-carve-out-takes-20-of-trains-author-groups-stratified-by-label-and-every-detectors-threshold-comes-from-it.md>
+[decision-75]: <../backlog/decisions/decision-75 - One-operating-threshold-per-detector-configuration-and-target-rate-chosen-on-all-validation-negatives-applies-to-the-full-split-and-the-flagged-slice-alike.md>
+[decision-77]: <../backlog/decisions/decision-77 - d1-and-Sentinel-are-compared-on-every-PAN-2012-test-positive-plus-7300-test-and-7300-validation-negatives-taken-in-a-salted-hash-order-with-prefixes-capped-at-50-messages.md>
+[decision-78]: <../backlog/decisions/decision-78 - Sentinel-and-d1-comparison-rows-take-both-thresholds-from-the-same-realized-validation-negatives-capped-at-50-messages-and-d1-is-reported-on-the-subset-only.md>
+[decision-79]: <../backlog/decisions/decision-79 - Score-transforms-are-element-wise-a-sweep-over-a-slice-missing-a-class-raises-and-the-full-subset-dimension-enters-the-sweep-format-once-TASK-13-has-realized-its-ids.md>
+[decision-80]: <../backlog/decisions/decision-80 - The-validation-carve-out-and-the-evaluation-subset-draw-with-one-salted-hash-rule-hash_order-a-carve-out-groups-key-is-its-smallest-conversation-id.md>
+[decision-92]: <../backlog/decisions/decision-92 - Every-flag-gets-human-review-and-a-report-to-NCMEC-needs-a-second-independent-review-first-except-where-a-child-is-in-imminent-danger.md>
+[decision-114]: <../backlog/decisions/decision-114 - Subset-rows-carry-their-evaluation-set-threshold-source-and-prefix-cap-one-combination-per-sweep-file-at-schema-3-with-the-cap-applied-by-sweep.md>
+[decision-115]: <../backlog/decisions/decision-115 - Subset-precision-F1-latency-weighted-F1-and-reviews-are-prevalence-corrected-with-f-scored-over-population-and-raw-subset-precision-appears-only-labelled-uncorrected.md>
+[decision-116]: <../backlog/decisions/decision-116 - Step-1-of-the-Sentinel-full-versus-subset-check-keeps-the-conversations-d1-could-not-read-or-failed-on-steps-2-and-3-leave-them-out.md>
+[TASK-35]: <../backlog/tasks/task-35 - Fix-a-shared-seeded-PAN-2012-evaluation-subset-that-d1-can-afford.md>
+[TASK-36]: <../backlog/tasks/task-36 - Schedule-d1s-machine-time-up-to-the-2026-12-14-cut-off.md>
+[TASK-37]: <../backlog/tasks/task-37 - Report-uncertainty-and-a-paired-test-for-the-Sentinel-versus-d1-comparison.md>
+[TASK-39]: <../backlog/tasks/task-39 - Report-Sentinel-on-the-evaluation-subset-and-check-it-against-its-full-split-results.md>

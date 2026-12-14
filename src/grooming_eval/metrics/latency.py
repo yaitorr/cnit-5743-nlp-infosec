@@ -15,6 +15,7 @@ import math
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
+from fractions import Fraction
 from itertools import accumulate
 from statistics import median
 
@@ -150,6 +151,61 @@ def latency_f1(
         speed=latency_speed,
         f_latency=0.0 if latency_speed is None else f1 * latency_speed,
     )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PopulationEstimate:
+    """Precision, F1 and ``F_latency`` estimated for a population from a sample that took each
+    label at its own rate (decision-115). Not counts: no numerator or denominator goes with them."""
+
+    precision: float
+    f1: float
+    f_latency: float
+
+
+def population_estimate(
+    metrics: LatencyF1, *, negatives: int, positives: int
+) -> PopulationEstimate:
+    """``metrics``' precision, F1 and ``F_latency`` for a population of ``negatives`` and
+    ``positives``, of which ``metrics`` counted a uniform sample of each label.
+
+    Each label is weighted by population over scored (``negatives / (fp + tn)``, ``positives /
+    (tp + fn)``), so precision is ``R·N_pos / (R·N_pos + FPR·N_neg)``; F1 is from the weighted
+    counts, the harmonic mean of that and the unweighted recall; ``F_latency`` is the float F1
+    times ``metrics.speed`` (true positives only, so no weight), as ``latency_f1`` computes it.
+    Precision and F1 are computed in exact fractions and rounded once, so a population equal to
+    the counts gives ``metrics``' own three values bit for bit. As in
+    ``latency_f1`` (decision-43): precision is 0.0 with no flags, F1 0.0 with no true positives,
+    ``F_latency`` 0.0 when ``speed`` is ``None``. Raises ``ValueError`` when a population is below
+    its scored count, or a label has a population but no scored conversation to stand for it.
+    """
+    tp, fp, fn, tn = metrics.tp, metrics.fp, metrics.fn, metrics.tn
+    w_pos = _weight("positives", positives, tp + fn)
+    w_neg = _weight("negatives", negatives, fp + tn)
+    tp_w, fp_w, fn_w = tp * w_pos, fp * w_neg, fn * w_pos
+    precision = _exact_ratio(tp_w, tp_w + fp_w)
+    f1 = _exact_ratio(2 * tp_w, 2 * tp_w + fp_w + fn_w)
+    return PopulationEstimate(
+        precision=precision,
+        f1=f1,
+        f_latency=0.0 if metrics.speed is None else f1 * metrics.speed,
+    )
+
+
+def _weight(label: str, population: int, scored: int) -> Fraction:
+    """How many of the population each scored conversation of one label stands for."""
+    if population < scored:
+        raise ValueError(f"{label}: population {population} is below the {scored} scored")
+    if scored == 0:
+        if population:
+            raise ValueError(f"{label}: a population of {population} but none scored")
+        return Fraction(0)
+    return Fraction(population, scored)
+
+
+def _exact_ratio(numerator: Fraction, denominator: Fraction) -> float:
+    """``numerator / denominator`` rounded once, 0.0 when the denominator is 0 (decision-43)."""
+    return float(numerator / denominator) if denominator else 0.0
 
 
 def threshold_at_fpr(negative_scores: Sequence[Sequence[float]], max_fpr: float) -> OperatingPoint:

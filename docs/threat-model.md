@@ -2,7 +2,7 @@
 
 This page describes how online grooming escalates, and what a detector can see at each stage. It frames the
 report's first question, how early. It is built on the [grooming taxonomy](grooming-taxonomy.md), the d1
-question set (`grooming_eval.questions`, version 3) and the [policy analysis](policy-analysis.md). The
+question set (`grooming_eval.questions`, version 4) and the [policy analysis](policy-analysis.md). The
 choices here are recorded in [decision-88]. Claude Code wrote this page at the assignee's direction.
 
 It measures nothing. The model comes from the literature and our own design documents, not from PAN-2012.

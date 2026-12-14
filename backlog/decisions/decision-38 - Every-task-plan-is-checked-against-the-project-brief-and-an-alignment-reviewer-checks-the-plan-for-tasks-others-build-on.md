@@ -1,11 +1,12 @@
 ---
-updated_date: '2026-12-07T10:22:09Z'
+superseded_by: decision-143
+updated_date: '2026-12-12T15:54:48Z'
 title: >-
   Every task plan is checked against the project brief, and an alignment
   reviewer checks the plan for tasks others build on
 id: decision-38
 date: '2026-12-06T21:25:37Z'
-status: accepted
+status: superseded
 ---
 ## Context
 

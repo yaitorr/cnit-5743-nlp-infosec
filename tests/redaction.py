@@ -15,7 +15,12 @@ Coding agents must not set it.
 """
 
 from grooming_eval.data import Conversation, Message
+from grooming_eval.data.validation import CarveOut
+from grooming_eval.sentinel_run import IndexTexts
 from grooming_eval.show_chat import show_chat
+
+CHAT_TYPES = (Message, Conversation, CarveOut, IndexTexts)
+"""Record types that hold chat text or authors, directly or through the records they contain."""
 
 REDACTED = "<chat content redacted; GROOMING_SHOW_CHAT=1 shows it, for people at a terminal only>"
 
@@ -23,6 +28,6 @@ REDACTED = "<chat content redacted; GROOMING_SHOW_CHAT=1 shows it, for people at
 def explain(op: str, left: object, right: object) -> list[str] | None:
     if show_chat():
         return None
-    if op == "==" and isinstance(left, (Message, Conversation)) and type(left) is type(right):
+    if op == "==" and isinstance(left, CHAT_TYPES) and type(left) is type(right):
         return [f"{type(left).__name__} == {type(right).__name__}: records differ", REDACTED]
     return None

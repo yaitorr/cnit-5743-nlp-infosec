@@ -30,8 +30,8 @@ class Split(StrEnum):
     """Which part of a corpus a conversation belongs to.
 
     Loaders emit only ``TRAIN`` and ``TEST``, the corpus's own division. ``VALIDATION`` is
-    never emitted by a loader: a helper (TASK-11, decision-58) carves it out of train by
-    conversation id and re-tags those conversations, so ``only(Split.TRAIN, ...)`` rejects
+    never emitted by a loader: ``validation.carve_out`` (TASK-11, decision-72) carves it out of
+    train by author group and re-tags those conversations, so ``only(Split.TRAIN, ...)`` rejects
     them when an index is built and a threshold fixed on them cannot be scored on data the
     index holds.
     Detectors never see this tag; it is for the harness and the guard.
@@ -125,8 +125,17 @@ class DatasetLoader(Protocol):
         ...
 
 
-def only(split: Split, conversations: Iterable[Conversation]) -> Iterator[Conversation]:
-    """Pass conversations through, raising the moment one belongs to another split.
+class HasSplit(Protocol):
+    """Anything tagged with a split: a ``Conversation``, or a scored record built from one."""
+
+    @property
+    def split(self) -> Split: ...
+
+
+def only[T: HasSplit](split: Split, conversations: Iterable[T]) -> Iterator[T]:
+    """Pass records through, raising the moment one belongs to another split.
+
+    Works on any ``HasSplit`` record, so choosing a threshold on scored records uses the same guard.
 
     Wrap the input of anything that learns from data (building an index, choosing a
     threshold) in ``only(Split.TRAIN, ...)``. It checks as the stream is consumed, so
