@@ -1,0 +1,27 @@
+# PDF through LuaLaTeX, laid out like the milestone papers: APA 7, a Times face at 12 pt, double
+# spacing, 1-inch margins and indented paragraphs. Stacked after common.yaml.
+pdf-engine: lualatex
+include-in-header:
+  - ${.}/header.tex
+variables:
+  documentclass: article
+  fontsize: 12pt
+  linestretch: 2
+  indent: true
+  geometry: margin=1in
+  # Fonts by file name, so lualatex finds them in the TeX tree on any machine. TeX Gyre Termes is
+  # the TeX distribution's Times; Heros is its Helvetica.
+  mainfont: texgyretermes
+  mainfontoptions: &gyre
+    - Extension=.otf
+    - UprightFont=*-regular
+    - BoldFont=*-bold
+    - ItalicFont=*-italic
+    - BoldItalicFont=*-bolditalic
+  sansfont: texgyreheros
+  sansfontoptions: *gyre
+  monofont: lmmono10-regular.otf
+  colorlinks: true
+  linkcolor: linkblue
+  urlcolor: linkblue
+  citecolor: linkblue

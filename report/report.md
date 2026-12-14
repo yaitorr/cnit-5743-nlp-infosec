@@ -7,7 +7,7 @@ date: "Purdue University · CNIT 57400: Dr. Julia Rayz"
 
 <!--
 Draft of the final report (TASK-34). Lead: David. Each section names its owner. APA 7, as in the
-milestones. Export to Word with the command in report/README.md ("The draft").
+milestones. Build the PDF or Word export as report/README.md ("The draft") shows.
 Rules for this file are in report/README.md, "What may go here". It holds no chat text, quoted or
 paraphrased, no single conversation's scores, and no figure from results/private/.
 Delete each italic note once its section is written.
@@ -175,7 +175,11 @@ and people decide. Cover:*
 
 # References
 
-*Owner: David. APA 7.*
+*Owner: David. APA 7, generated from docs/references/references.bib: cite with `@key`, never type a reference
+here.*
 
 - *Start from the project brief's annotated list, then add the sources only the milestones cite.*
-- *Label the two An et al. (2025) papers 2025a and 2025b.*
+- *The two An et al. (2025) papers become 2025a and 2025b on their own.*
+
+::: {#refs}
+:::

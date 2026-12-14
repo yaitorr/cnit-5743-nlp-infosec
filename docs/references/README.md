@@ -1,16 +1,20 @@
 # References
 
-Papers and repositories behind the PAN-2012 data decisions. This directory holds citations and notes
-only: no PDFs, no data. Add a paper here by giving its full citation, where to obtain it, and what we
-used it for, so each decision can be traced to a source.
+Papers and repositories behind the project's decisions. This directory holds citations and notes
+only: no PDFs, no data. The citations live in one place, [`references.bib`](references.bib), which
+the final report also cites from ([decision-147]); this file holds what each source is for, under
+its key.
+
+To add a paper, add its BibTeX entry to `references.bib`, adapted as the comment at its top says,
+then add a section here with its key, where to obtain it if that is not its DOI, and what we used it
+for, so each decision can be traced to a source. A test fails while a key is in one file and not the
+other, or while the report cites a key that `references.bib` lacks.
 
 ## Datasets and competitions
 
 ### Inches and Crestani (2012)
 
-- **Citation:** Giacomo Inches and Fabio Crestani. 2012. Overview of the International Sexual Predator
-  Identification Competition at PAN-2012. In *CLEF 2012 Evaluation Labs and Workshop, Online Working
-  Notes*, vol. 30.
+- **Key:** `inches2012overview`
 - **Data:** PAN-2012 on Zenodo, DOI 10.5281/zenodo.3713280 (provenance and checksums in `data/README.md`).
 - **Used for:** how the corpus was built (Perverted-Justice positives, Omegle and IRC negatives, 25-minute
   segmentation, 150-message cap); problem 1 (predator authors) as the label and problem 2 (suspicious
@@ -18,9 +22,7 @@ used it for, so each decision can be traced to a source.
 
 ### Villatoro-Tello et al. (2012)
 
-- **Citation:** Esaú Villatoro-Tello, Antonio Juárez-González, Hugo Jair Escalante, Manuel Montes-y-Gómez,
-  and Luis Villaseñor-Pineda. 2012. A Two-step Approach for Effective Detection of Misbehaving Users in
-  Chats. Notebook for PAN at CLEF 2012, *CLEF Online Working Notes*, vol. 1178.
+- **Key:** `villatorotello2012twostep`
 - **Used for:** origin of VTPAN (the pre-filtering in section 3.2, Tables 1 and 5); an independent use of
   "conversation is suspicious if at least one predator appears in it"; the count cross-check in
   `docs/pan2012-structure.md`.
@@ -29,9 +31,7 @@ used it for, so each decision can be traced to a source.
 
 ### Vogt, Leser and Akbik (2021)
 
-- **Citation:** Matthias Vogt, Ulf Leser, and Alan Akbik. 2021. Early Detection of Sexual Predators in
-  Chats. In *Proceedings of the 59th Annual Meeting of the ACL and the 11th IJCNLP (Volume 1: Long
-  Papers)*, pp. 4985-4999.
+- **Key:** `vogt2021early`
 - **Code:** `https://gitlab.com/early-sexual-predator-detection/eSPD-datasets` (MIT-licensed processing
   code; PAN-2012 and ChatCoder2 data are not included).
 - **Used for:** defining early detection and latency-weighted F1 (section 3.2); why PAN-2012 segments are
@@ -40,9 +40,7 @@ used it for, so each decision can be traced to a source.
 
 ### An et al. (2025)
 
-- **Citation:** Jinmyeong An, Sangwon Ryu, Heejin Do, Yunsu Kim, Jungseul Ok, and Gary Geunbae Lee. 2025.
-  Revisiting Early Detection of Sexual Predators via Turn-level Optimization. In *Proceedings of NAACL 2025
-  (Volume 1: Long Papers)*, pp. 4713-4724.
+- **Key:** `an2025revisiting`
 - **Code:** `https://github.com/jinmyeongAN/SCoRL` (from the paper's footnote).
 - **Used for:** the latency-weighted F1 equations (1)-(3) as applied to turns; the PANC statistics and the
   10:1 downsampled test set; hard negatives (cybersex between adults) as the main false-positive risk.
@@ -58,10 +56,7 @@ used it for, so each decision can be traced to a source.
 
 ### Ringenberg et al. (2022)
 
-- **Citation:** Tatiana R. Ringenberg, Kathryn C. Seigfried-Spellar, Julia M. Rayz, and Marcus K. Rogers.
-  2022. A scoping review of child grooming strategies: pre- and post-internet. *Child Abuse & Neglect*,
-  123:105392.
-- **DOI:** `https://doi.org/10.1016/j.chiabu.2021.105392`
+- **Key:** `ringenberg2022scoping`
 - **Where to obtain:** the first author's publications page, `https://tringenb.me/publications/`, or through a
   university library. The PDF is not committed.
 - **Used for:** the primary source for the grooming-strategy taxonomy (`docs/grooming-taxonomy.md`, [TASK-21])
@@ -85,10 +80,9 @@ used it for, so each decision can be traced to a source.
 
 ### Bihani (2025)
 
-- **Citation:** Geetanjali Bihani. 2025. On the Reasoning Capabilities of Language Models for Detecting
-  Grooming and Coercive Discourse. PhD dissertation, Purdue University, Department of Computer and
-  Information Technology.
-- **Where to obtain:** not recorded; the team holds a local copy, and it is not committed here.
+- **Key:** `bihani2025reasoning`
+- **Where to obtain:** Purdue's thesis repository, through the DOI in its entry. The team's local copy is
+  not committed here.
 - **Used for:** a secondary source that regroups the strategy literature into six categories (section 2.1.3,
   pp. 29-33): rapport building and deceptive trust development, compliance testing, sexual desensitization,
   secrecy and isolation, coercion and pressure, and meeting initiation. It files exchange of personal
@@ -105,5 +99,6 @@ used it for, so each decision can be traced to a source.
 
 <!-- Backlog links, generated by scripts/link_backlog_refs.py: rerun it, do not edit. -->
 
+[decision-147]: <../../backlog/decisions/decision-147 - The-report-builds-to-PDF-through-LuaLaTeX-or-to-Word-through-reference.docx-with-one-uv-script-citing-from-the-projects-single-APA-7-bibliography-in-docs-references.md>
 [TASK-12]: <../../backlog/tasks/task-12 - Write-the-d1-question-set.md>
 [TASK-21]: <../../backlog/tasks/task-21 - Define-the-grooming-strategy-taxonomy.md>

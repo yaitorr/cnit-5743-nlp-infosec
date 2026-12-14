@@ -161,16 +161,64 @@ across a 6.5-inch page, at about 5 to 7, so in a document it needs the full page
 ## The draft
 
 `report.md` is the report's draft, in Markdown. Each section names its owner. [TASK-34] chose
-Markdown in the repository, exported to Word for the final formatting. To export it:
+Markdown in the repository; [decision-147] adds a PDF export beside the Word one. Build either
+with one command:
 
-```sh
-pandoc report/report.md --reference-doc=report/reference.docx -o report.docx
+```bash
+uv run --no-project scripts/build_report.py              # PDF
+uv run --no-project scripts/build_report.py --to docx    # Word
 ```
 
-`reference.docx` holds only styles, with no content: APA 7 (Times New Roman 12, double spacing),
-matching the milestone papers. Insert the figures in Word from their SVG links above. The PDF exported
-from Word goes to `dist/`, named as `AGENTS.md` sets out. The exported `report.docx` is ignored; never
-commit it.
+Each writes `dist/<today>_ytorresv_CNIT-57400_final-report.pdf` (or `.docx`), named as `AGENTS.md`
+sets out; `--output` writes elsewhere. The script is standard library only, like `doctor.py`, so
+it needs no project environment, only the tools below. Rebuilding the same commit gives the same
+file. Open the result and look at it before you share it: a build that succeeds can still be laid
+out wrong.
+
+- **PDF:** pandoc and LuaLaTeX lay it out like the milestone papers: APA 7, a Times face at 12
+  points, double spacing, 1-inch margins.
+- **Word:** styled by `reference.docx`, which holds only styles (APA 7, Times New Roman 12, double
+  spacing), for final formatting by hand. Keep the `.docx` out of the repository.
+
+Both share their settings in [`pandoc/`](pandoc/): `common.yaml` for both formats, stacked with
+`pdf.yaml` or `docx.yaml`.
+
+### Tools
+
+Install once:
+
+```bash
+brew install pandoc librsvg   # librsvg gives rsvg-convert, which places SVG figures in the PDF
+curl -sL "https://yihui.org/tinytex/install-bin-unix.sh" | sh   # TinyTeX, for the PDF only
+```
+
+On Windows, `winget install JohnMacFarlane.Pandoc`, and TinyTeX from its
+[installation page](https://yihui.org/tinytex/). The Word export needs only pandoc.
+
+### Figures
+
+Place a figure with an image link relative to this directory, for example
+`![Caption](diagrams/data-flow.svg){width=100%}`. Diagrams are committed; a figure's SVG exists
+only after `build_figures.py` has run on your machine (see [Building the figures](#building-the-figures)).
+A diagram needs the full page width to stay readable.
+
+### References
+
+References follow **APA 7** and live in one place, the project's
+[`references.bib`](../docs/references/references.bib), beside the notes on each source in
+[`docs/references/`](../docs/references/README.md). Never type a reference into `report.md`. pandoc's citeproc formats the in-text citations and the reference
+list, placed where `::: {#refs}` sits, with the official APA 7 style in
+[`pandoc/apa.csl`](pandoc/apa.csl).
+
+- **Cite** with `@key` for a narrative citation ("Hovy & Yang (2021)") or `[@key]` for a
+  parenthetical one ("(Hovy & Yang, 2021)"). A bare `@` in prose starts a
+  citation, so write `\@` for a literal at sign.
+- **Add a source** from the publisher's own BibTeX, adapted as the comment at the top of
+  `references.bib` says, with its notes in `docs/references/README.md`.
+- A mistyped key stops the build, and the warning names it; `tests/test_references.py` catches
+  it in CI too, where nothing builds the report.
+- **Check the result** in the reference list against the
+  [APA 7 reference examples](https://apastyle.apa.org/style-grammar-guidelines/references/examples).
 
 ## What may go here
 
@@ -195,6 +243,7 @@ paraphrased, no single conversation's scores, and no figure drawn from `results/
 [decision-141]: <../backlog/decisions/decision-141 - TASK-38-counts-a-test-chat-as-by-a-known-author-when-any-of-its-authors-also-wrote-any-conversation-on-Sentinels-index-side-harmful-or-benign.md>
 [decision-144]: <../backlog/decisions/decision-144 - Each-report-figure-names-the-committed-result-it-is-drawn-from-with-the-reader-that-loads-it-so-a-figure-from-a-new-result-file-needs-only-a-new-FIGURES-entry.md>
 [decision-145]: <../backlog/decisions/decision-145 - The-reports-explanatory-diagrams-are-plain-SVG-drawn-in-grooming_eval.diagrams-from-committed-results-git-keeps-each-SVG-and-the-Pages-workflow-renders-a-PNG-and-publishes-both-beside-the-report-figures.md>
+[decision-147]: <../backlog/decisions/decision-147 - The-report-builds-to-PDF-through-LuaLaTeX-or-to-Word-through-reference.docx-with-one-uv-script-citing-from-the-projects-single-APA-7-bibliography-in-docs-references.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
 [TASK-34]: <../backlog/tasks/task-34 - Write-the-final-report-and-record-the-10-minute-video.md>

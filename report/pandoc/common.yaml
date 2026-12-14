@@ -1,0 +1,18 @@
+# Settings both exports share. scripts/build_report.py stacks this file with pdf.yaml or docx.yaml:
+#   pandoc --defaults common.yaml --defaults <format>.yaml report.md -o <output>
+# ${.} is this file's directory, so the paths hold wherever pandoc is run from.
+from: markdown
+# Images in report.md are written relative to report/, as on GitHub.
+resource-path:
+  - ${.}/..
+# Citations: every source lives in references.bib and is cited with @key; citeproc formats the
+# in-text citations and the reference list with the official APA 7 style (see report/README.md).
+bibliography: ${.}/../../docs/references/references.bib
+csl: ${.}/apa.csl
+citeproc: true
+metadata:
+  link-citations: true
+# Any warning stops the build, so a mistyped @key cannot slip into the Word file as "(key?)". In the
+# PDF it stops LaTeX instead ("Undefined control sequence \citeproc"): the citeproc warning just
+# above that error names the key.
+fail-if-warnings: true

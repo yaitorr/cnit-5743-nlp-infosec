@@ -1,0 +1,95 @@
+% Every source the project cites: the report draws its reference list from here, and README.md
+% beside this file holds the notes on each entry, by key (a test keeps the two in step). Cite with
+% @key (narrative) or [@key] (parenthetical); citeproc formats both, and the report's reference
+% list, in APA 7, and lists only the entries the report cites (report/README.md).
+%
+% Start each entry from the publisher's own BibTeX (e.g. the ACL Anthology's "Cite" button), then
+% adapt it for APA 7:
+% - APA 7 prints every title in sentence case, and the style lowercases words on its own. Wrap
+%   proper nouns and acronyms in braces so they keep their capitals: {PAN}, {Roblox}.
+% - Keep `editor` on proceedings: without it the APA style formats the paper like a journal
+%   article instead of a chapter in an edited book.
+% - Prefer `doi` over `url`.
+% - Two works by the same authors in the same year (the two An et al., 2025, papers) get 2025a
+%   and 2025b from citeproc on its own; do not add the letters by hand.
+
+% Datasets and competitions. CEUR-WS gives no BibTeX and dblp refuses automated requests; built
+% from the volume's index page, https://ceur-ws.org/Vol-1178/.
+
+@inproceedings{inches2012overview,
+  author    = {Inches, Giacomo and Crestani, Fabio},
+  editor    = {Forner, Pamela and Karlgren, Jussi and Womser-Hacker, Christa},
+  title     = {Overview of the {International Sexual Predator Identification Competition} at {PAN}-2012},
+  booktitle = {Working Notes for {CLEF} 2012 Conference},
+  series    = {{CEUR} Workshop Proceedings},
+  volume    = {1178},
+  year      = {2012},
+  publisher = {CEUR-WS.org},
+  url       = {https://ceur-ws.org/Vol-1178/CLEF2012wn-PAN-InchesEt2012.pdf},
+}
+
+@inproceedings{villatorotello2012twostep,
+  author    = {Villatoro-Tello, Esa{\'u} and Ju{\'a}rez-Gonz{\'a}lez, Antonio and Escalante, Hugo Jair
+               and Montes-y-G{\'o}mez, Manuel and Villase{\~n}or-Pineda, Luis},
+  editor    = {Forner, Pamela and Karlgren, Jussi and Womser-Hacker, Christa},
+  title     = {A two-step approach for effective detection of misbehaving users in chats},
+  booktitle = {Working Notes for {CLEF} 2012 Conference},
+  series    = {{CEUR} Workshop Proceedings},
+  volume    = {1178},
+  year      = {2012},
+  publisher = {CEUR-WS.org},
+  url       = {https://ceur-ws.org/Vol-1178/CLEF2012wn-PAN-VillatoroTelloEt2012b.pdf},
+}
+
+% Early detection. From the ACL Anthology's BibTeX.
+
+@inproceedings{vogt2021early,
+  author    = {Vogt, Matthias and Leser, Ulf and Akbik, Alan},
+  editor    = {Zong, Chengqing and Xia, Fei and Li, Wenjie and Navigli, Roberto},
+  title     = {Early detection of sexual predators in chats},
+  booktitle = {Proceedings of the 59th Annual Meeting of the {Association for Computational Linguistics}
+               and the 11th {International Joint Conference on Natural Language Processing}
+               ({Volume} 1: {Long Papers})},
+  year      = {2021},
+  pages     = {4985--4999},
+  publisher = {Association for Computational Linguistics},
+  doi       = {10.18653/v1/2021.acl-long.386},
+}
+
+@inproceedings{an2025revisiting,
+  author    = {An, JinMyeong and Ryu, Sangwon and Do, Heejin and Kim, Yunsu and Ok, Jungseul
+               and Lee, Gary},
+  editor    = {Chiruzzo, Luis and Ritter, Alan and Wang, Lu},
+  title     = {Revisiting early detection of sexual predators via turn-level optimization},
+  booktitle = {Proceedings of the 2025 Conference of the {Nations of the Americas Chapter of the
+               Association for Computational Linguistics}: {Human Language Technologies}
+               ({Volume} 1: {Long Papers})},
+  year      = {2025},
+  pages     = {4713--4724},
+  publisher = {Association for Computational Linguistics},
+  doi       = {10.18653/v1/2025.naacl-long.241},
+}
+
+% Grooming strategies. Ringenberg et al. from Crossref (doi.org content negotiation).
+
+@article{ringenberg2022scoping,
+  author  = {Ringenberg, Tatiana R. and Seigfried-Spellar, Kathryn C. and Rayz, Julia M.
+             and Rogers, Marcus K.},
+  title   = {A scoping review of child grooming strategies: Pre- and post-internet},
+  journal = {Child Abuse \& Neglect},
+  volume  = {123},
+  pages   = {105392},
+  year    = {2022},
+  doi     = {10.1016/j.chiabu.2021.105392},
+}
+
+% From DataCite (doi.org content negotiation), Purdue's thesis repository.
+@phdthesis{bihani2025reasoning,
+  author = {Bihani, Geetanjali},
+  title  = {On the reasoning capabilities of language models for detecting grooming and coercive
+            discourse},
+  school = {Purdue University},
+  type   = {Doctoral dissertation},
+  year   = {2025},
+  doi    = {10.25394/pgs.29670539},
+}
