@@ -1,8 +1,14 @@
 ---
 title: "Catching Grooming Early, and What It Costs Children's Privacy"
-subtitle: "[working title]"
 author: "David Baughman & Yaisiel Torres-Vazquez"
-date: "Purdue University · CNIT 57400: Dr. Julia Rayz"
+date: |
+  Department of Computer and Information Technology, Purdue University
+
+  CNIT 57400: Information Security and Privacy in the Age of AI
+
+  Dr. Julia Rayz
+
+  [due date]
 ---
 
 <!--
@@ -107,6 +113,12 @@ go unseen, and how many people's private chats are read for nothing.
 - **Cost of a miss.** One missed grooming conversation costs about as much as 50 unnecessary reviews. We
   first set this at 100. We lowered it because each unnecessary review is a stranger reading a harmless,
   often a child's, conversation.
+
+  Dr. Rayz noted after Milestone 1 that a false positive is almost as costly as a false negative. This
+  weight does not contradict that, because it prices something smaller: one moderator's review of a
+  harmless chat, not an accusation. The cost of a false accusation is guarded against separately, by a
+  second, independent review before any report (see "Innocent Until Proven Guilty"). Our operating
+  points also come from the false-alarm targets and the review budget, not from this weight.
 - **Thresholds.** Each threshold was set on validation data, at a target false-alarm rate of 1%, 2.5%,
   5% (preferred) or 10%. It was then applied unchanged to the test split.
 
@@ -342,6 +354,11 @@ For the 764 overlap, a grooming detector is already the right tool. Outside it, 
 no sexual content and may need no request for secrecy. A grooming detector would then flag it only
 through a threat or an accumulation of weaker signals, so it should not be expected to catch recruitment
 early.
+
+**Why this also answers the data problem.** Dr. Rayz's Milestone 3 feedback named data as the main
+challenge, and our results bear that out: PAN-2012's victims are adult decoys, whose writing never
+represented children's (Ringenberg et al., 2021). The same protocol would also yield grooming
+conversations with real children, though only those stopped before enticement (below).
 
 **The dataset.** It would hold three kinds of conversation:
 
@@ -612,6 +629,8 @@ REPORT Act, Pub. L. No. 118-59 (2024).
 Ringenberg, T. R., Seigfried-Spellar, K. C., Rayz, J. M., & Rogers, M. K. (2022). A scoping review of child
 grooming strategies: Pre- and post-internet. *Child Abuse & Neglect, 123*, Article 105392.
 https://doi.org/10.1016/j.chiabu.2021.105392
+
+Ringenberg, T., Seigfried-Spellar, K., & Rayz, J. (2021). Implications of using internet sting corpora to approximate underage victims. In C. Zong, F. Xia, W. Li, & R. Navigli (Eds.), *Findings of the Association for Computational Linguistics: ACL-IJCNLP 2021* (pp. 3645–3656). Association for Computational Linguistics. https://doi.org/10.18653/v1/2021.findings-acl.319
 
 Roblox. (2025a, July 9). *How Roblox uses AI to moderate content on a massive scale*.
 https://about.roblox.com/newsroom/2025/07/roblox-ai-moderation-massive-scale
