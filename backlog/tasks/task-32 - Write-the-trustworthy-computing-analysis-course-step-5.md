@@ -5,12 +5,12 @@ status: To Do
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-08T10:03:17Z'
-updated_date: '2026-12-12T14:31:32Z'
+updated_date: '2026-12-14T14:45:25Z'
 labels:
   - track-policy
 milestone: m-3
 dependencies: []
-priority: medium
+priority: high
 type: docs
 ordinal: 31000
 ---
@@ -25,6 +25,7 @@ The brief assigns David trustworthy computing (step 5). Assess the detectors and
 <!-- AC:BEGIN -->
 - [ ] #1 Each property assessed for Sentinel, d1 and the review process, citing the task that supplies the evidence
 - [ ] #2 Gaps and recommendations stated plainly, without overclaiming
+- [ ] #3 Answers the instructor's 'innocent until proven guilty' question
 <!-- AC:END -->
 
 ## Definition of Done
