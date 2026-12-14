@@ -10,6 +10,10 @@ then add a section here with its key, where to obtain it if that is not its DOI,
 for, so each decision can be traced to a source. A test fails while a key is in one file and not the
 other, or while the report cites a key that `references.bib` lacks.
 
+Other documents in `docs/` keep their citations readable as written, "Vogt et al. (2021)", since
+GitHub does not render `@key`. Each source they cite still gets an entry here and in
+`references.bib`, so every source can be found in one place.
+
 ## Datasets and competitions
 
 ### Inches and Crestani (2012)

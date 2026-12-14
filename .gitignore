@@ -54,8 +54,6 @@ __pycache__/
 # unless deliberately added with `git add -f`.
 dist/*
 !dist/.gitkeep
-# The Word export of report/report.md (report/README.md, "The draft")
-/report.docx
 
 # VS Code files omitted (for now)
 *.code-workspace

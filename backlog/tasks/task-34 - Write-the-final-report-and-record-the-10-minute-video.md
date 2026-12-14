@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-08T10:03:18Z'
-updated_date: '2026-12-14T15:42:34Z'
+updated_date: '2026-12-14T15:45:03Z'
 labels:
   - track-both
 milestone: m-3
@@ -83,4 +83,6 @@ Correction 2026-12-14 to the note above: the bibliography is the project's singl
 Precision on the note above: the PDF was rendered and looked at page by page; the Word export was only read back through pandoc (structure and text), not opened in Word, so its look is unverified until someone opens it.
 
 2026-12-14: Yai accepted decision-147 (one script that builds the report to PDF or to Word, one format per run, citing from docs/references/references.bib). Which export is the submission is still open.
+
+2026-12-14 (Yai): every export goes under dist/, so the /report.docx ignore rule from the old hand-typed command is dropped. Sources the outline names are added to the bibliography as each section is written, by its owner. Other docs/ files keep readable citations; each source they cite gets a references.bib entry and notes in docs/references/README.md. Yai opened the Word export in Word and it looks right, which completes the check the note above left open. The informational tool check for doctor.py and ONBOARDING.md is TASK-46.
 <!-- SECTION:NOTES:END -->
