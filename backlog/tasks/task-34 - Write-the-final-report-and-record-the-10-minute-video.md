@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-08T10:03:18Z'
-updated_date: '2026-12-14T14:55:04Z'
+updated_date: '2026-12-14T16:25:46Z'
 labels:
   - track-both
 milestone: m-3
@@ -23,6 +23,9 @@ documentation:
   - >-
     backlog/decisions/decision-146 -
     The-editorial-reviewer-keeps-the-reports-working-drafts-in-report-current-until-each-is-moved-into-Office-after-which-the-Office-file-is-the-working-copy.md
+  - >-
+    backlog/decisions/decision-149 -
+    The-report-recommends-privacy-first-a-platform-should-prefer-a-detector-that-keeps-no-store-of-childrens-abuse-conversations-which-today-means-d1-and-accept-any-detection-gap.md
 priority: high
 type: docs
 ordinal: 33000

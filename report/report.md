@@ -400,28 +400,19 @@ example an index saved without its corpus, or the embeddings file leaked on its 
 whether stored embeddings can be turned back into text. The test did not run by the deadline,
 so this remains an open question.
 
-**Recommendation.** **[David: choose A or B, then delete the other. d1's detection results did not land,
-so A cannot yet say which detector to prefer.]**
-
-- *Version A, depending on the results.*
-  - If d1 detects about as well as Sentinel, a platform should prefer d1.
-  - If Sentinel is clearly better, it should be used only:
-    - with an index saved without its text;
-    - rebuilt on the 90-day schedule, with overturned cases removed;
-    - with reviewers never shown other people's conversations.
-  - The platform should state how large a detection gap would justify that cost, and who decides.
-- *Version B, privacy first.*
-  - A platform should prefer a design that keeps no store of children's abuse conversations, which today
-    means d1, and accept any detection gap as the price.
-  - Sentinel-style matching belongs in research, on decoy or consented data such as PAN-2012, not in a
-    production index of real victims' conversations.
+**Recommendation: privacy first.** A platform should prefer a design that keeps no store of children's
+abuse conversations, which today means d1, and accept any gap in detection as the price of not keeping
+one. We make this recommendation without d1's detection results, which did not arrive by the deadline,
+so the size of that gap is not measured. Sentinel-style matching still has a place in research, on decoy
+or consented data such as PAN-2012, but not as a production index of real victims' conversations. A
+platform that uses it anyway should at least save its index without text, rebuild it on the 90-day
+schedule with overturned cases removed, and never show reviewers other people's conversations.
 
 <!-- Sources: [TASK-29] (docs/index-retention.md: corpus.json, neighbours' text, ~530,000 messages, d1 inputs),
 [decision-131] (neighbour text is a privacy finding), [decision-133] (inputs differ in kind), [decision-90]
 (90-day deletion incl. indexes), [decision-95] (prefer no example corpus; overturned cases out of training),
 COPPA reading from docs/policy-analysis.md section 3, legal status from the TASK-24 outline (checked 2026-12-09).
-[TASK-24] itself is To Do: this section is its draft. Pending: [TASK-13], [TASK-16]. A or B: decided 2026-12-09
-to choose after results. -->
+[TASK-24] itself is To Do: this section is its draft. Pending: [TASK-13], [TASK-16]. Recommendation B (privacy first): [decision-149]. -->
 
 ## The Dataset Gap and the Dataset We Would Build
 
