@@ -5,12 +5,20 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-08T10:03:18Z'
-updated_date: '2026-12-12T16:35:22Z'
+updated_date: '2026-12-14T14:45:25Z'
 labels:
   - track-both
 milestone: m-3
 dependencies:
   - TASK-33
+  - TASK-11
+  - TASK-13
+  - TASK-15
+  - TASK-23
+  - TASK-24
+  - TASK-28
+  - TASK-29
+  - TASK-32
 priority: high
 type: docs
 ordinal: 33000
@@ -27,6 +35,7 @@ Final deliverables (week 8): written report (50%) and 10-minute video (30%), don
 - [ ] #1 Report covers how early, who is wrongly flagged, what is retained, policy recommendations and the dataset-gap design
 - [ ] #2 Video is 10 minutes or less and covers the same questions
 - [ ] #3 Exports in dist/ with the naming convention; no chat text in either
+- [ ] #4 Report and video show counts and strategy labels only: no quoted or paraphrased messages, no single-conversation trajectories, figures only from committed results/ (never results/private/), and no screens showing data paths or text
 <!-- AC:END -->
 
 ## Definition of Done
@@ -58,4 +67,6 @@ From TASK-38 (2026-12-12, Yai): three points for the experiment-design and resul
 Correction 2026-12-12 to the TASK-38 note above: point 3 says every interval is too narrow "validation's most". Clustering by author makes every interval somewhat too narrow, on validation and on test alike; validation's interval is wider only because it has fewer chats.
 
 2026-12-12, from TASK-38: two report figures carry its points, sentinel-recall-by-overlap (recall with and without a harmful-only line, by length band) and sentinel-false-alarms-by-author (false alarms on validation and on test by new and known authors, long chats). See report/README.md for how to read each and its caveats.
+
+2026-12-09 (recorded 2026-12-14 by Claude Code at David's direction, who accepted all of Yai's PR 42 review changes): Yai confirmed the split, with changes. (1) Added: the review threshold and what it costs at the operating points we ran (David leads; Yai supplies the review counts). (2) TASK-28 moves under how early; 'adapting to new harms' goes under the dataset gap; limitations name TASK-16, TASK-17 and TASK-18 as open questions if they don't run. (3) Hand-offs: Yai delivers TASK-29's finding for David's privacy section (TASK-24); Yai writes the false-positive rates (TASK-15), David what they mean for the people flagged (TASK-23). (4) The draft lives in the repo: David chose Markdown in report/report.md, exported to Word with report/reference.docx (APA styles); the final PDF goes to dist/. (5) DoD #5: each author attests for their own sections; no agent ticks it. (6) Video: aim for about 9:30, with a slot for recommendations and limitations; David presents what the false-positive rates mean for the people flagged (TASK-23). (7) Proposed brief edit (decision-55), section 'What we'll measure', bridge box. Now: 'Calibration results tell a platform what a review threshold costs'. Contradiction: decision-59 made calibration optional. New wording: 'Results at the operating points we ran tell a platform what a review threshold costs: how many conversations humans must review and how many cases slip through; calibration sharpens this if time allows.'
 <!-- SECTION:NOTES:END -->
