@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-09T18:51:50Z'
-updated_date: '2026-12-14T21:28:22Z'
+updated_date: '2026-12-14T21:38:45Z'
 due_date: '2026-12-14'
 labels:
   - experiment
@@ -120,4 +120,6 @@ Proposed brief edit (decision-55), approved by Yai on 2026-12-10, to be recorded
 2026-12-10: the brief edit above was approved by Yai on this branch's pull request and published to the brief the same day (Early detection wording and an update line).
 
 2026-12-10, checkpoint 2 (contract): Yai approved the three contract choices. decision-128 supersedes decision-123 (the step-1 rehearsal reads the live run folder read-only and writes nothing). decision-129: one left_out_ids reader for both detectors. The gate recomputing the step-1 check document's hash amends decision-118 in TASK-13 Track B, which records it.
+
+2026-12-14 (Claude Code, at Yai's direction): step 1 ran on d1's stopped run (3,220 of 3,737 test positives and 6,289 of 7,300 test negatives realized). At decision-124's per-cell 95% it failed one reported cell (clipped skewness, 1%, full slice: false-positive rate 65/6,289 against 1,200/151,391), so per decision-134 nothing was committed. A read-only check found no length bias in the realized sample (hypergeometric p = 0.02 for the draw). Yai chose a Bonferroni correction over the gating interval tests (decision-151, recorded as post hoc). Rerun under it: passed, 0 of 4 reported cells outside at z = 2.734 (family 8), 0 settings differ. The committed check report and sweep are that rerun's. Open for TASK-37: author clustering (TASK-38's note there) also narrows these intervals; decision-151 does not correct for it.
 <!-- SECTION:NOTES:END -->
