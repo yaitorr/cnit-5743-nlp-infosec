@@ -421,7 +421,9 @@ COPPA reading from docs/policy-analysis.md section 3, legal status from the TASK
 We measure on sexual grooming because labelled data exists for it. The brief also asks about extremist
 recruitment of children in game chat, where no labelled data exists. This section compares the two harms,
 designs the dataset that would make testing possible, and says what each detector would need. We built
-none of it.
+none of it. Our focus remains identifying grooming risk. Extremism is one example of a harm the same workflow
+could reach (a detector that flags, a person who reviews, and rules for what is kept); other illegal
+activity aimed at children is another.
 
 **Where the two harms meet.** Three signals are shared, and each maps to a strategy in our taxonomy
 (Ringenberg et al., 2022):
@@ -498,9 +500,12 @@ measure them.
   element. In the EU, the Digital Services Act requires a hosting provider to inform the police of
   suspected offences that threaten life or safety (Regulation (EU) 2022/2065, Art. 18). Which route
   applies when a case spans both is open.
-- *Alerting on extremism alone.* Until an extremism detector has measured false-alarm rates of its own,
-  should its signal raise an alert only together with a grooming signal? **[David: answer, or keep as an
-  open question.]**
+- *Alerting on extremism alone.* Should an extremism signal raise an alert on its own, or only together
+  with a grooming signal? We leave this open, but lean toward an alert of its own. Recruitment outside
+  the 764 overlap may show no grooming signal at all, so requiring one would miss it. Every alert still
+  goes to a human reviewer, so a false extremism flag costs a review, not a sanction. The cost is
+  higher, though: the reviewer reads a child's religious or political talk. A platform should measure
+  the extremism detector's false-alarm rates on the hard negatives above before relying on it.
 
 <!-- Sources: docs/extremism-and-dataset-gap.md ([TASK-33]); scope [decision-85], design [decision-86], exclusion
 [decision-99] (supersedes part of [decision-87]), dataset details [decision-100]. Open questions carried from
