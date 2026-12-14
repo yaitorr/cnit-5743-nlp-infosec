@@ -1,12 +1,12 @@
 ---
-updated_date: '2026-12-14T15:31:40Z'
+updated_date: '2026-12-14T15:42:34Z'
 title: >-
   The report builds to PDF through LuaLaTeX or to Word through reference.docx
   with one uv script, citing from the project's single APA 7 bibliography in
   docs/references
 id: decision-147
 date: '2026-12-14T15:21:57Z'
-status: proposed
+status: accepted
 ---
 ## Context
 

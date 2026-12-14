@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-08T10:03:18Z'
-updated_date: '2026-12-14T15:33:54Z'
+updated_date: '2026-12-14T15:42:34Z'
 labels:
   - track-both
 milestone: m-3
@@ -81,4 +81,6 @@ Correction 2026-12-14 to the note above: the bibliography is the project's singl
 2026-12-14, after review (Claude Code at Yai's direction): docs/references/references.bib is a seed list, the six sources docs/references/ already listed, taken from publisher BibTeX (DataCite for Bihani, CEUR-WS's index for the two CLEF 2012 papers); add each further source as the report cites it, by key, since hand-typed citations such as those in the outline's notes are caught by neither the tests nor the build. Rendered and inspected: the PDF (APA 7 student-paper style as far as pandoc's template goes; pandoc's title block, not an APA title page) and the Word export, which reference.docx styles. Accepting decision-147 (setting it to accepted in this PR) is David's call and a condition of merging.
 
 Precision on the note above: the PDF was rendered and looked at page by page; the Word export was only read back through pandoc (structure and text), not opened in Word, so its look is unverified until someone opens it.
+
+2026-12-14: Yai accepted decision-147 (one script that builds the report to PDF or to Word, one format per run, citing from docs/references/references.bib). Which export is the submission is still open.
 <!-- SECTION:NOTES:END -->

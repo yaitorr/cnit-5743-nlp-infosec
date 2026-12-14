@@ -161,8 +161,8 @@ across a 6.5-inch page, at about 5 to 7, so in a document it needs the full page
 ## The draft
 
 `report.md` is the report's draft, in Markdown. Each section names its owner. [TASK-34] chose
-Markdown in the repository; [decision-147], proposed for David's acceptance, adds a PDF export
-beside the Word one. Build either with one command:
+Markdown in the repository; [decision-147] builds it to PDF or to Word with the same script, one
+format per run:
 
 ```bash
 uv run --no-project scripts/build_report.py              # PDF
