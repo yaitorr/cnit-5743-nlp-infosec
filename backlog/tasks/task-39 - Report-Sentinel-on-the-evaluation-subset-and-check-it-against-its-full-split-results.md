@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-09T18:51:50Z'
-updated_date: '2026-12-11T10:50:46Z'
+updated_date: '2026-12-14T21:28:22Z'
 due_date: '2026-12-14'
 labels:
   - experiment
@@ -48,6 +48,9 @@ documentation:
   - >-
     backlog/decisions/decision-134 -
     check-sample-writes-its-sweep-and-report-even-when-step-1-fails-and-exits-1-a-failing-check-is-never-committed.md
+  - >-
+    backlog/decisions/decision-151 -
+    Step-1-of-the-Sentinel-full-versus-subset-check-bounds-its-family-wise-error-with-a-Bonferroni-correction-over-the-interval-tests-that-gate-adopted-after-a-chance-failure.md
 priority: high
 ordinal: 35000
 ---

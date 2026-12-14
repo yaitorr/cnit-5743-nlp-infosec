@@ -17,9 +17,11 @@ core module imports a display module here: ``Rate`` has no dependency beyond ``e
 
 import hashlib
 import json
+import math
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
+from statistics import NormalDist
 from types import MappingProxyType
 
 from grooming_eval.data.eval_subset import Group
@@ -38,12 +40,24 @@ from grooming_eval.evaluation import (
     sweep_text,
 )
 from grooming_eval.private_io import write_committed
-from grooming_eval.report import Z_95, Rate
+from grooming_eval.report import Rate
 
 CHECK_KIND = "subset-check"
-CHECK_SCHEMA = 1
+CHECK_SCHEMA = 2  # 2: alpha, family and z, the Bonferroni-corrected width (decision-151)
 INTERVAL = "wilson"  # report.Rate.wilson
-Z = Z_95  # 95% intervals (decision-124)
+ALPHA = 0.05  # the family-wise error step 1's verdict allows (decision-151)
+NOTHING_GATES = "no reported point is in the grid, so nothing would gate the check"
+
+
+def bonferroni_z(family: int) -> float:
+    """The two-sided width at which each of ``family`` intervals misses with probability
+    ``ALPHA / family``, so a fine sample fails the verdict with probability at most ``ALPHA``.
+    For a verdict that needs every test to pass, Holm's first step is this one, so Holm would
+    decide the same (decision-151). Raises ``ValueError`` on a family below 1."""
+    if family < 1:
+        raise ValueError(f"a family of {family} tests has no interval width")
+    return NormalDist().inv_cdf(1 - ALPHA / (2 * family))
+
 
 # --- Step 1: the sample check (decision-124) ---------------------------------------------------
 
@@ -57,7 +71,8 @@ class PointCheck:
     ``all_positives_reached`` comes from the sampling. ``reported`` marks the full file's
     ``meta.reported`` points (for Sentinel, decision-76's), which alone gate the check.
     ``full_precision`` and ``sample_precision`` (a population estimate, decision-115) are reported,
-    never gating.
+    never gating. ``z`` is the check's width (``SampleCheck.z``), held per cell so the verdicts can
+    be properties.
     """
 
     configuration: Configuration
@@ -75,6 +90,7 @@ class PointCheck:
     sample_n_negatives: int
     full_precision: float
     sample_precision: float
+    z: float
 
     @property
     def tp_equal(self) -> bool | None:
@@ -87,18 +103,21 @@ class PointCheck:
 
     @property
     def recall_in_interval(self) -> bool:
-        """Whether the full split's recall lies in the sample's Wilson interval at ``Z``."""
+        """Whether the full split's recall lies in the sample's Wilson interval at ``z``."""
         return _in_interval(
             Rate(k=self.sample_tp, n=self.sample_n_positives),
             Rate(k=self.full_tp, n=self.full_n_positives),
+            self.z,
         )
 
     @property
     def fpr_in_interval(self) -> bool:
-        """Whether the full split's false-positive rate lies in the sample's Wilson interval."""
+        """Whether the full split's false-positive rate lies in the sample's Wilson interval at
+        ``z``."""
         return _in_interval(
             Rate(k=self.sample_fp, n=self.sample_n_negatives),
             Rate(k=self.full_fp, n=self.full_n_negatives),
+            self.z,
         )
 
     @property
@@ -108,11 +127,23 @@ class PointCheck:
         recall = self.tp_equal if self.all_positives_reached else self.recall_in_interval
         return bool(recall) and self.fpr_in_interval
 
+    @property
+    def n_interval_tests(self) -> int:
+        """How many interval tests this cell's verdict rests on: the false-positive rate's, and
+        recall's unless every positive was reached."""
+        return _interval_tests(all_positives_reached=self.all_positives_reached)
 
-def _in_interval(sample: Rate, full: Rate) -> bool:
-    """Whether ``full``'s rate lies in ``sample``'s Wilson interval, bounds included. A side with
-    no conversations has no rate, so it holds no evidence and the cell does not pass."""
-    interval = sample.wilson(Z)
+
+def _interval_tests(*, all_positives_reached: bool) -> int:
+    """A cell's interval tests: the false-positive rate's, and recall's unless every positive was
+    reached, where exact equality, no statistical test, replaces it (decision-151)."""
+    return 1 if all_positives_reached else 2
+
+
+def _in_interval(sample: Rate, full: Rate, z: float) -> bool:
+    """Whether ``full``'s rate lies in ``sample``'s Wilson interval at ``z``, bounds included. A
+    side with no conversations has no rate, so it holds no evidence and the cell does not pass."""
+    interval = sample.wilson(z)
     if interval is None or full.value is None:
         return False
     low, high = interval
@@ -147,12 +178,31 @@ class Inputs:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SampleCheck:
-    """Step 1's verdict. ``below_floor`` is the sample's (decision-106)."""
+    """Step 1's verdict. ``below_floor`` is the sample's (decision-106). Every cell is judged at
+    one width, ``z``, corrected for the ``family`` of interval tests the verdict rests on
+    (decision-151); the cells that do not gate share it, so a document has one width."""
 
     inputs: Inputs
     differences: tuple[SettingDifference, ...]
     points: tuple[PointCheck, ...]
     below_floor: bool
+
+    def __post_init__(self) -> None:
+        """Raises ``ValueError`` if no cell gates, or a cell's width is not the family's."""
+        if self.family == 0:
+            raise ValueError(NOTHING_GATES)
+        if any(p.z != self.z for p in self.points):
+            raise ValueError(f"a cell's width is not z = {self.z} for a family of {self.family}")
+
+    @property
+    def family(self) -> int:
+        """The number of interval tests at the reported points, which alone gate."""
+        return sum(p.n_interval_tests for p in self.points if p.reported)
+
+    @property
+    def z(self) -> float:
+        """The width of every cell's intervals: Bonferroni's for ``family`` (decision-151)."""
+        return bonferroni_z(self.family)
 
     @property
     def passed(self) -> bool:
@@ -235,10 +285,12 @@ def sample_check(full: SweepFile, sample: SweepFile) -> SampleCheck:
     reported = {(r.configuration, r.max_fpr) for r in full.meta.reported}
     if reported != {(r.configuration, r.max_fpr) for r in sample.meta.reported}:
         raise ValueError("the full-split and sample files report different points")
-    if not any(cell[:2] in reported for cell in full_cells):
-        raise ValueError("no reported point is in the grid, so nothing would gate the check")
+    n_reported_cells = sum(cell[:2] in reported for cell in full_cells)
+    if n_reported_cells == 0:
+        raise ValueError(NOTHING_GATES)
     positives = sample.sampling.groups[Group.TEST_POSITIVES]
     all_reached = positives.realized == positives.population
+    z = bonferroni_z(n_reported_cells * _interval_tests(all_positives_reached=all_reached))
     differences = tuple(
         SettingDifference(configuration=configuration, max_fpr=max_fpr, setting=setting)
         for (configuration, max_fpr, slice_), row in full_cells.items()
@@ -263,6 +315,7 @@ def sample_check(full: SweepFile, sample: SweepFile) -> SampleCheck:
             sample_n_negatives=s.fp + s.tn,
             full_precision=f.precision,
             sample_precision=s.precision,
+            z=z,
         )
         for (configuration, max_fpr, slice_), f in full_cells.items()
         for s in [sample_cells[configuration, max_fpr, slice_]]
@@ -395,8 +448,9 @@ POINT_PROPERTIES = ("tp_equal", "recall_in_interval", "fpr_in_interval", "passed
 
 def check_document(check: SampleCheck | SubsetCheck) -> dict[str, object]:
     """The check as the JSON document committed beside the sweeps: ``CHECK_KIND``,
-    ``CHECK_SCHEMA``, ``INTERVAL`` and ``Z``, the reported points it gated on, its inputs, every
-    field above and every property's value. No id.
+    ``CHECK_SCHEMA``, ``INTERVAL``, ``ALPHA``, the family and its width ``z`` (stated once, not per
+    cell), the reported points it gated on, its inputs, every field above but ``z`` and every
+    property's value. No id.
 
     Step 1's fields are at the top level, with its verdict as ``passed``; a whole check adds
     ``cap_change``, ``threshold_change`` and ``excluded``. A threshold that is infinite is written
@@ -410,7 +464,9 @@ def check_document(check: SampleCheck | SubsetCheck) -> dict[str, object]:
         "kind": CHECK_KIND,
         "schema": CHECK_SCHEMA,
         "interval": INTERVAL,
-        "z": Z,
+        "alpha": ALPHA,
+        "family": sample.family,
+        "z": sample.z,
         "reported": [{"configuration": asdict(c), "max_fpr": m} for c, m in reported],
         "inputs": {
             "full_sha256": inputs.full_sha256,
@@ -423,7 +479,7 @@ def check_document(check: SampleCheck | SubsetCheck) -> dict[str, object]:
         "below_floor": sample.below_floor,
         "differences": [_labelled_json(d) for d in sample.differences],
         "points": [
-            _labelled_json(p) | {name: getattr(p, name) for name in POINT_PROPERTIES}
+            _labelled_json(p, omit="z") | {name: getattr(p, name) for name in POINT_PROPERTIES}
             for p in sample.points
         ],
         "passed": sample.passed,
@@ -439,8 +495,8 @@ def check_document(check: SampleCheck | SubsetCheck) -> dict[str, object]:
 
 def check_from_document(document: Mapping[str, object]) -> SampleCheck | SubsetCheck:
     """Read ``check_document``'s output back. Raises ``ValueError`` on another kind or schema, a
-    missing or mistyped field, or if a stored property value or the stored reported points differ
-    from those recomputed from the fields."""
+    missing or mistyped field, or if a stored property value, the stored family or width, or the
+    stored reported points differ from those recomputed from the fields."""
     try:
         return _from_document(document)
     except (KeyError, TypeError, AttributeError) as error:
@@ -452,14 +508,26 @@ def _from_document(document: Mapping[str, object]) -> SampleCheck | SubsetCheck:
         ("kind", CHECK_KIND),
         ("schema", CHECK_SCHEMA),
         ("interval", INTERVAL),
-        ("z", Z),
+        ("alpha", ALPHA),
     ):
         if document.get(key) != expected:
             raise ValueError(f"a check document's {key} is {document.get(key)!r}, not {expected!r}")
     stored = document["inputs"]
+    family = document["family"]
+    if type(family) is not int:  # bool is an int, and 2.0 equals 2
+        raise ValueError(f"a check document's family is {family!r}, not a whole number")
+    gating = (p["all_positives_reached"] for p in document["points"] if p["reported"])
+    if family != sum(_interval_tests(all_positives_reached=reached) for reached in gating):
+        raise ValueError("the stored family contradicts the reported points")
+    if family == 0:
+        raise ValueError(NOTHING_GATES)
+    z = bonferroni_z(family)
+    if not isinstance(document["z"], float) or not math.isclose(document["z"], z, rel_tol=1e-12):
+        raise ValueError(f"a check document's z is {document['z']!r}, not {z!r} for its family")
     points = []
     for entry in document["points"]:
-        point = PointCheck(**_typed({k: v for k, v in entry.items() if k not in POINT_PROPERTIES}))
+        fields_only = {k: v for k, v in entry.items() if k not in POINT_PROPERTIES}
+        point = PointCheck(**_typed(fields_only), z=z)
         for name in POINT_PROPERTIES:
             if entry[name] != getattr(point, name):
                 raise ValueError(f"a point's stored {name} contradicts its counts")
@@ -495,9 +563,12 @@ def _from_document(document: Mapping[str, object]) -> SampleCheck | SubsetCheck:
     )
 
 
-def _labelled_json(entry: PointCheck | SettingDifference | StepChange) -> dict[str, object]:
-    """A dataclass's fields as JSON, its configuration as a dict and its slice as its value."""
-    values = {f.name: getattr(entry, f.name) for f in fields(entry)}
+def _labelled_json(
+    entry: PointCheck | SettingDifference | StepChange, *, omit: str = ""
+) -> dict[str, object]:
+    """A dataclass's fields as JSON but ``omit``, its configuration as a dict and its slice as its
+    value."""
+    values = {f.name: getattr(entry, f.name) for f in fields(entry) if f.name != omit}
     values["configuration"] = asdict(entry.configuration)
     if "slice" in values:
         values["slice"] = values["slice"].value

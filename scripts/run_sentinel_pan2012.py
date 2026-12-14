@@ -427,7 +427,8 @@ def report(check: SampleCheck) -> None:
     failing = sum(not p.passed for p in reported)
     say(
         f"sample check {'passed' if check.passed else 'FAILED'}: {failing} of {len(reported)} "
-        f"reported cells outside, {len(check.differences)} settings differ"
+        f"reported cells outside at z = {check.z:.3f} (family {check.family}), "
+        f"{len(check.differences)} settings differ"
         + (" (below the floor)" if check.below_floor else "")
     )
 
