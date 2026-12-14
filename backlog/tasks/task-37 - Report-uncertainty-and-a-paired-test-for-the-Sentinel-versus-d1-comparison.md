@@ -4,7 +4,7 @@ title: Report uncertainty and a paired test for the Sentinel versus d1 compariso
 status: To Do
 assignee: []
 created_date: '2026-12-08T15:09:29Z'
-updated_date: '2026-12-12T16:07:46Z'
+updated_date: '2026-12-14T22:34:20Z'
 labels:
   - experiment
   - track-tech
@@ -12,6 +12,10 @@ labels:
 milestone: m-3
 dependencies:
   - TASK-35
+documentation:
+  - >-
+    backlog/decisions/decision-152 -
+    TASK-37-uses-Wilson-intervals-on-every-row-an-author-group-bootstrap-that-re-chooses-thresholds-at-the-reported-points-and-six-Bonferroni-corrected-paired-tests-at-the-5-percent-target.md
 priority: medium
 ordinal: 31000
 ---
@@ -24,9 +28,9 @@ The report's headline compares Sentinel and d1 on the same conversations (TASK-3
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Rates reported in the sweep (recall, false-positive rate, flag rates) carry a confidence interval whose method is stated and justified (for example Wilson)
-- [ ] #2 Latency-weighted F1 carries an interval from a resampling method that respects the subset design (all positives, sampled negatives, prevalence correction from TASK-35)
-- [ ] #3 A paired test (for example McNemar) on the shared subset says, for each reported operating point, whether Sentinel and d1 differ beyond chance in detecting positives and in flagging negatives
+- [ ] #1 Every rate in both detectors' comparison sweeps (recall, false-positive rate, flag rates) has a 95% Wilson interval computed from the row's counts when read, labelled as assuming independent conversations and a fixed threshold
+- [ ] #2 At the reported points (5% and 1% targets, both slices), recall, false-positive rate, latency-weighted F1, corrected precision and reviews per 1,000 carry intervals from a bootstrap that resamples author groups within each sampling group and re-chooses both detectors' thresholds on the same resampled validation negatives in each round; a run with thresholds held fixed reports the measured design effect
+- [ ] #3 At the 5% target on both slices, a paired test says whether Sentinel and d1 differ beyond chance in catching positives within 50 messages, in flagging negatives, and in the message at which each first flags the positives both catch; the family of 6 and its correction are fixed in a decision committed before d1's test results are read, and McNemar's counts and p-value are reported beside the bootstrap verdicts
 - [ ] #4 Tested on synthetic data with known answers; intervals and tests computed only from committed aggregates or private per-conversation results, never shown per conversation
 <!-- AC:END -->
 
@@ -45,4 +49,8 @@ The report's headline compares Sentinel and d1 on the same conversations (TASK-3
 2026-12-09 (Claude Code, at Yai's direction, from TASK-35's second alignment review; left to this task's owner): decision-78 gives this task the uncertainty of the threshold itself (at 1% on 7,300 validation negatives only about 73 sit above it), which AC #1 to #4 do not mention. The paired test also needs Sentinel's subset rows, which TASK-39 produces.
 
 Proposal from TASK-38 (2026-12-12), for the assignee to accept or decline; the acceptance criteria are not changed. Conversations by the same author are flagged together, so treating conversations as independent draws makes every Wilson interval somewhat too narrow, on validation and on test alike. The design effect 1 + (m - 1)rho depends on how many conversations each author has (m) and how alike their flags are (rho), not on the number of conversations. Proposed addition: an interval that resamples by author (a cluster bootstrap), or a stated reason why per-conversation intervals suffice, for the rates the report quotes. The results page's "How far a 5% target carries" section already says intervals are too narrow and points here. Priority, if accepted: medium-high, since every interval the report quotes depends on it.
+
+2026-12-14 (Claude Code, at Yai's direction; plan stage, task not claimed): acceptance criteria rewritten with Yai. Changes: AC #1 computes Wilson intervals from each row's counts when read, so the sweep format does not change (schema 3 stays); bootstrap and paired results go in a separate committed results file with its own typed reader and writer, since a paired result spans two detectors' sweeps. AC #2 adds author-group resampling (TASK-38's proposal, accepted), threshold re-selection in each round (decision-78 assigns that uncertainty here), corrected precision and reviews per 1,000 (decision-115: no task gave them an interval, and the report states its trade-offs in reviews per 1,000), and resamples by realized sampling group instead of 'all positives', since d1 reached 3,220 of 3,737. AC #3 adds the brief's how-early question as a paired outcome (first-flag message among positives both detectors catch) and limits the tested family to the 5% target (decisions 54 and 76 make 1% comparison only; 1% keeps its intervals and is labelled not tested). Yai agreed to hold d1's test-read gate until this task's method decision is committed. An alignment review of the plan ran before these choices; its corrections (realized sizes, design effect as a squared width ratio from a fixed-threshold run, cluster-count stop rule) are in the decision.
+
+2026-12-14: Yai clarified that the only thing holding d1's test results is TASK-13 Track B, which reads them after decision-152 is committed; there is nothing to wait on from David. decision-152 drafted as proposed for Yai's review.
 <!-- SECTION:NOTES:END -->
