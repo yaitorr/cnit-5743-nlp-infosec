@@ -2,6 +2,10 @@
 #   pandoc --defaults common.yaml --defaults <format>.yaml report.md -o <output>
 # ${.} is this file's directory, so the paths hold wherever pandoc is run from.
 from: markdown
+# report.md has one `#` heading, the title, first after the front matter, and its sections start at
+# `##`. Shifting by -1 makes that heading the document's title and the sections first-level (APA
+# Level 1) headings again. Keep the title first, or the export loses it.
+shift-heading-level-by: -1
 # Images in report.md are written relative to report/, as on GitHub.
 resource-path:
   - ${.}/..

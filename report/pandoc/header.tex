@@ -16,3 +16,24 @@
 \renewcommand\subsubsection{\@startsection{subsubsection}{3}{0pt}{\baselineskip}{1sp}%
   {\normalfont\normalsize\bfseries\itshape}}
 \makeatother
+
+% APA 7 title page, on a page of its own and numbered 1: the title bold and centred in the upper
+% half, then the authors and the lines report.md's front matter puts in `date` as paragraphs
+% (department, course, instructor, due date). LaTeX's \date takes no paragraph break, so it is
+% redefined as \long.
+\makeatletter
+\long\def\date#1{\gdef\@date{#1}}
+\renewcommand\maketitle{%
+  \begin{titlepage}\thispagestyle{plain}%
+    \null\vskip 1.5in
+    \begin{center}
+      {\bfseries\@title\par}\vskip\baselineskip
+      {\@author\par}\vskip\baselineskip
+      {\@date\par}
+    \end{center}
+  \end{titlepage}%
+  \setcounter{page}{2}}
+\makeatother
+
+% The yellow of the drafts' review markers (filters/markers.lua); xcolor's yellow is unreadable.
+\definecolor{markeryellow}{HTML}{E0A800}

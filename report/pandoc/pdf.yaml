@@ -3,6 +3,8 @@
 # and headings. The title block stays pandoc's. Stacked after common.yaml.
 # LuaLaTeX rather than XeLaTeX: it handles the same OpenType fonts and is TinyTeX's default.
 pdf-engine: lualatex
+filters:
+  - ${.}/filters/markers.lua
 include-in-header:
   - ${.}/header.tex
 variables:

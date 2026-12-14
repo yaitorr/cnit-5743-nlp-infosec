@@ -4,6 +4,25 @@ The final report and the 10-minute video's slides ([TASK-34]) are drafted here, 
 in pull requests like the code. The draft's format is [TASK-34]'s choice. The exported PDF goes to
 `dist/`, not here.
 
+## The video
+
+[`video/slides.md`](video/slides.md) is the working copy of the video's slides and script, one `##`
+heading per slide, reviewed here and moved into PowerPoint when the deck is built.
+
+## Markers in the drafts
+
+Bold markers in `report.md` and `video/slides.md` flag what is missing: 🔴 a result that does not exist
+yet, 🟡 something to check, 🔵 a call for the authors to make. They come out before export.
+
+## Keeping the drafts current
+
+Until a draft moves into Office, a task that lands or changes a result it cites, or a decision that
+changes something it claims, updates the draft or flags it; the editorial reviewer checks this. When a
+draft moves into PowerPoint or Word for good, add a line at its top, "Moved into PowerPoint (or Word) on
+YYYY-MM-DD; the Office file is now the working copy", and stop updating it ([decision-146]).
+
+## Results page
+
 The [results page](http://www.yaitorr.me/cnit-5743-nlp-infosec/) carries the full tables, intervals
 and method notes behind each figure. The report can point readers there for detail it has no room for.
 
@@ -181,6 +200,12 @@ it before you share it: a build that succeeds can still be laid out wrong.
   spacing), for final formatting by hand. It lands in the git-ignored `dist/`, so it cannot be
   committed by accident.
 
+The draft has one `#` heading, the title, right after the front matter and before any other block,
+and its sections start at `##`. Both exports shift headings up one level, so the title becomes the
+document's title and the sections APA level-1 headings. Keep the title first, or the export loses
+it. Once a draft moves into Word ([decision-146]), the Word file is the working copy: build the
+`.docx` once to start it.
+
 Both share their settings in [`pandoc/`](pandoc/): `common.yaml` for both formats, stacked with
 `pdf.yaml` or `docx.yaml`. `apa.csl` is the Citation Style Language project's APA 7 style, pinned
 at [`3c6698d`](https://github.com/citation-style-language/styles/blob/3c6698d791a83016d699f50cbbea857f6ee3d2f8/apa.csl)
@@ -249,6 +274,7 @@ paraphrased, no single conversation's scores, and no figure drawn from `results/
 [decision-141]: <../backlog/decisions/decision-141 - TASK-38-counts-a-test-chat-as-by-a-known-author-when-any-of-its-authors-also-wrote-any-conversation-on-Sentinels-index-side-harmful-or-benign.md>
 [decision-144]: <../backlog/decisions/decision-144 - Each-report-figure-names-the-committed-result-it-is-drawn-from-with-the-reader-that-loads-it-so-a-figure-from-a-new-result-file-needs-only-a-new-FIGURES-entry.md>
 [decision-145]: <../backlog/decisions/decision-145 - The-reports-explanatory-diagrams-are-plain-SVG-drawn-in-grooming_eval.diagrams-from-committed-results-git-keeps-each-SVG-and-the-Pages-workflow-renders-a-PNG-and-publishes-both-beside-the-report-figures.md>
+[decision-146]: <../backlog/decisions/decision-146 - The-editorial-reviewer-keeps-the-reports-working-drafts-in-report-current-until-each-is-moved-into-Office-after-which-the-Office-file-is-the-working-copy.md>
 [decision-147]: <../backlog/decisions/decision-147 - The-report-builds-to-PDF-through-LuaLaTeX-or-to-Word-through-reference.docx-with-one-uv-script-citing-from-the-projects-single-APA-7-bibliography-in-docs-references.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>

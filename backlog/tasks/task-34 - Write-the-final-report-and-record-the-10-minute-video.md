@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-08T10:03:18Z'
-updated_date: '2026-12-14T15:49:54Z'
+updated_date: '2026-12-14T16:25:46Z'
 labels:
   - track-both
 milestone: m-3
@@ -26,6 +26,12 @@ documentation:
   - >-
     backlog/decisions/decision-148 -
     Joint-deliverables-are-named-with-both-authors-Purdue-IDs-baughm16-ytorresv-single-author-work-keeps-ytorresv.md
+  - >-
+    backlog/decisions/decision-146 -
+    The-editorial-reviewer-keeps-the-reports-working-drafts-in-report-current-until-each-is-moved-into-Office-after-which-the-Office-file-is-the-working-copy.md
+  - >-
+    backlog/decisions/decision-149 -
+    The-report-recommends-privacy-first-a-platform-should-prefer-a-detector-that-keeps-no-store-of-childrens-abuse-conversations-which-today-means-d1-and-accept-any-detection-gap.md
 priority: high
 type: docs
 ordinal: 33000
@@ -76,6 +82,18 @@ Correction 2026-12-12 to the TASK-38 note above: point 3 says every interval is 
 2026-12-12, from TASK-38: two report figures carry its points, sentinel-recall-by-overlap (recall with and without a harmful-only line, by length band) and sentinel-false-alarms-by-author (false alarms on validation and on test by new and known authors, long chats). See report/README.md for how to read each and its caveats.
 
 2026-12-09 (recorded 2026-12-14 by Claude Code at David's direction, who accepted all of Yai's PR 42 review changes): Yai confirmed the split, with changes. (1) Added: the review threshold and what it costs at the operating points we ran (David leads; Yai supplies the review counts). (2) TASK-28 moves under how early; 'adapting to new harms' goes under the dataset gap; limitations name TASK-16, TASK-17 and TASK-18 as open questions if they don't run. (3) Hand-offs: Yai delivers TASK-29's finding for David's privacy section (TASK-24); Yai writes the false-positive rates (TASK-15), David what they mean for the people flagged (TASK-23). (4) The draft lives in the repo: David chose Markdown in report/report.md, exported to Word with report/reference.docx (APA styles); the final PDF goes to dist/. (5) DoD #5: each author attests for their own sections; no agent ticks it. (6) Video: aim for about 9:30, with a slot for recommendations and limitations; David presents what the false-positive rates mean for the people flagged (TASK-23). (7) Proposed brief edit (decision-55), section 'What we'll measure', bridge box. Now: 'Calibration results tell a platform what a review threshold costs'. Contradiction: decision-59 made calibration optional. New wording: 'Results at the operating points we ran tell a platform what a review threshold costs: how many conversations humans must review and how many cases slip through; calibration sharpens this if time allows.'
+
+2026-12-14 (Yai): the instructor's feedback on milestones 1-3, paraphrased. TASK-34's plan says the outline answers each point; report/video/slides.md maps each one to the slide that answers it.
+
+1. Milestone 1: recognising intent is the hard part. Classifiers handle clear-cut cases; the ambiguous ones in between are where they struggle, as the instructor's team found when building a conversation-triage tool.
+2. Milestone 1: wrongly flagging someone can harm them about as seriously as a miss harms a child. What role should AI have in "innocent until proven guilty"?
+3. Milestone 1: offenders rarely stay on one platform for many turns; after a few they ask to move to another medium. That is a clue, but hard to trace.
+4. Milestone 2: no points raised.
+5. Milestone 3: Perverted-Justice decoys are adults and do not converse the way minors do (see Ringenberg's work, e.g. Ringenberg, Seigfried-Spellar & Rayz, 2021, Findings of ACL, doi 10.18653/v1/2021.findings-acl.319). Data is likely the project's biggest obstacle: chats representative enough to test on are scarce.
+
+Point 2 sits beside decision-52's k = 50. k prices a moderator's review, not an accusation; the harm of a false accusation is what decision-92, decision-93 and decision-95 guard against.
+
+2026-12-14 (Yai): Claude Code, at Yai's direction, drafted Yai's sections of report/report.md (Model Behaviors; Datasets and Data Quality; Experiment; How Early: Results; Yai's counts under What a Review Threshold Costs; Yai's rates under Bias and Subjectivity; one Limitations point; Yai's references) and the video's slides and script in report/video/slides.md, both from the milestone papers, the committed results and Backlog. Yai still owns those sections and attests to the Definition of Done items about explaining them; no agent ticks those. The slides' per-slide clock (about 9:35 at 140 words a minute) awaits David's confirmation. The editorial reviewer keeps both drafts current until they move into Office (decision-146).
 
 2026-12-14 (Claude Code at Yai's direction, proposed for David): scripts/build_report.py builds report.md to PDF (LuaLaTeX, APA layout like the milestones) or Word (reference.docx) with one uv command, citing from report/references.bib in APA 7; see decision-147, status proposed until David accepts it. Which export is the submission stays David's call. Agent-written; the owners attest DoD #5 for it.
 
