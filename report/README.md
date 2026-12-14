@@ -237,12 +237,17 @@ References follow **APA 7** and live in one place, the project's
 [`references.bib`](../docs/references/references.bib), beside the notes on each source in
 [`docs/references/`](../docs/references/README.md). Never type a reference into `report.md`. pandoc's
 citeproc formats the in-text citations and the reference list, placed where `::: {#refs}` sits,
-with the APA 7 style in [`pandoc/apa.csl`](pandoc/apa.csl). The bibliography starts with the
-sources `docs/references/` already listed; add the rest as the report cites them.
+with the APA 7 style in [`pandoc/apa.csl`](pandoc/apa.csl). Every source the draft cites is
+in it; add new ones as the report cites them.
 
 - **Cite** with `@key` for a narrative citation (`@vogt2021early` gives "Vogt et al. (2021)") or
   `[@key]` for a parenthetical one ("(Vogt et al., 2021)"). A bare `@` in prose starts a citation,
   so write `\@` for a literal at sign.
+- **Two authors in running text** take "and", which the style does not produce: write
+  `Hovy and Yang [-@hovy2021importance]`, where `-@` prints the year alone. The same form gives a
+  possessive, `Ringenberg et al.'s [-@ringenberg2022scoping]`.
+- **Laws and cases** are cited in running text, with their pinpoints ("18 U.S.C. § 2256(8)"), and
+  listed through `nocite` in the front matter of `report.md`; add a new one there too.
 - **Add a source** from the publisher's own BibTeX, adapted as the comment at the top of
   `references.bib` says, with its notes in `docs/references/README.md`.
 - A mistyped key stops the build, and the warning names it; `tests/test_references.py` catches

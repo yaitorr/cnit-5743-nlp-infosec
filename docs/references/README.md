@@ -1,7 +1,7 @@
 # References
 
-Papers and repositories behind the project's decisions. This directory holds citations and notes
-only: no PDFs, no data. The citations live in one place, [`references.bib`](references.bib), which
+Papers, reports, web pages and laws behind the project's decisions and its final report. This
+directory holds citations and notes only: no PDFs, no data. The citations live in one place, [`references.bib`](references.bib), which
 the final report also cites from ([decision-147]); this file holds what each source is for, under
 its key.
 
@@ -93,6 +93,149 @@ GitHub does not render `@key`. Each source they cite still gets an entry here an
   information (age, sex, location) under rapport building, and its PAN-2012 annotation protocol labels
   grooming only when an age discrepancy is stated or can be inferred (annotators diverged most on age
   disclosures; dynamic labeling on p. 67).
+
+## Language and annotation
+
+### Hovy and Yang (2021)
+
+- **Key:** `hovy2021importance`
+- **Used for:** the report's nature of the data: what is said versus what is meant (stated and inferred meaning).
+
+### Song et al. (2025)
+
+- **Key:** `song2025subjective`
+- **Used for:** the report's bias section: subjectivity of ground-truth labels.
+
+### Weld et al. (2021)
+
+- **Key:** `weld2021conda`
+- **Used for:** CONDA, the harmless game chat in the bias analysis. Its inter-annotator agreement is planned for the report's data-quality discussion (a marker under Datasets and Data Quality).
+
+### Ringenberg, Seigfried-Spellar and Rayz (2021)
+
+- **Key:** `ringenberg2021implications`
+- **Used for:** the report's data section: sting conversations as a stand-in for real victims. Only the abstract has been read so far (a marker in the report says so).
+
+### McGhee et al. (2011)
+
+- **Key:** `mcghee2011learning`
+- **Used for:** the stages of a grooming conversation behind the report's "how early".
+
+## Trustworthy AI
+
+### National Institute of Standards and Technology (2023)
+
+- **Key:** `nist2023airmf`
+- **Used for:** the trustworthy-computing section's properties (AI RMF 1.0).
+
+### Liu et al. (2023)
+
+- **Key:** `liu2023trustworthy`
+- **Used for:** the trustworthy-computing section. The report's draft listed it as ICLR 2024; only the arXiv preprint was found.
+
+### Lyu, Apidianaki and Callison-Burch (2024)
+
+- **Key:** `lyu2024faithful`
+- **Used for:** the trustworthy-computing section: faithful explanation.
+
+### Lenat and Marcus (2023)
+
+- **Key:** `lenat2023generative`
+- **Used for:** the trustworthy-computing section.
+
+## Platforms, moderation and extremism
+
+### Koneru and Vonck (2025)
+
+- **Key:** `koneru2025sentinel`
+- **Used for:** Sentinel's open-sourcing and how it works (the report's application and model behaviors). Cited in [`review-burden.md`](../review-burden.md) as Roblox (2025b).
+
+### Koneru (2025)
+
+- **Key:** `koneru2025moderation`
+- **Used for:** Roblox's AI moderation at scale (the report's review-cost section). Cited in the draft as Roblox Corporation (2025a), and in [`review-burden.md`](../review-burden.md) as Roblox (2025a); the post is signed by Naren Koneru.
+
+### Roblox Corporation (2025)
+
+- **Key:** `roblox2025warning`
+- **Used for:** Roblox's announcement of its early-warning system. Cited by the video's slide 2. David's typed list had it as Roblox Corporation (2025b); the report's text does not cite it, so the generated list leaves it out. Not checked against the page, which refuses automated requests.
+
+### TechCrunch (2026)
+
+- **Key:** `techcrunch2026age`
+- **Used for:** Roblox's global age checks for chat (January 2026). The byline is not checked: the page refuses automated requests.
+
+### Liquid AI (2026)
+
+- **Key:** `liquidai2026d1`
+- **Used for:** d1-omni-600M's model card. The pinned revision is in the [top-level README](../../README.md).
+
+### Barrett (2020)
+
+- **Key:** `barrett2020moderates`
+- **Used for:** outsourced content moderation and the cost of human review.
+
+### Hamming (2025)
+
+- **Key:** `hamming2025virtual`
+- **Used for:** extremist use of Roblox and platform hopping (the dataset-gap section). Cited in the draft and in [`extremism-and-dataset-gap.md`](../extremism-and-dataset-gap.md) as GNET (2025); the post is signed by Tore Hamming.
+
+### Koehler, Fiebig and Jugl (2023)
+
+- **Key:** `koehler2023gaming`
+- **Used for:** extreme-right recruitment of children on gaming platforms (the dataset-gap section). The article itself has not been read: only the metadata is checked, and the report's points come from the authors' GNET summary (2022).
+
+### Schlegel (2021)
+
+- **Key:** `schlegel2021extremists`
+- **Used for:** extremists' use of gaming and gaming-adjacent platforms (the dataset-gap section).
+
+### Argentino and Lindsay (2026)
+
+- **Key:** `argentino2026remotely`
+- **Used for:** 764 and the Com network (the dataset-gap section).
+
+## Law
+
+### 18 U.S.C. § 2256
+
+- **Key:** `usc2256`
+- **Used for:** the statutory definition of child sexual abuse material (the privacy section).
+
+### 18 U.S.C. § 2258A
+
+- **Key:** `usc2258a`
+- **Used for:** providers' duty to report to NCMEC and to preserve reports (privacy, trustworthy computing, policy).
+
+### Cal. Civ. Code § 1798.100
+
+- **Key:** `calciv1798100`
+- **Used for:** California's retention limit (policy recommendations).
+
+### Children's Online Privacy Protection Rule (16 C.F.R. pt. 312)
+
+- **Key:** `coppa2025rule`
+- **Used for:** COPPA: chat text as personal information, consent and retention (privacy, policy).
+
+### REPORT Act (2024)
+
+- **Key:** `reportact2024`
+- **Used for:** the extended reporting and preservation duties (policy recommendations).
+
+### Lawshe v. Verizon Communications, Inc. (2025)
+
+- **Key:** `lawshe2025verizon`
+- **Used for:** liability for automated reports to NCMEC (the report's "Innocent until proven guilty"). Checked against the opinion (Doc. 45); the details are in [`policy-analysis.md`](../policy-analysis.md).
+
+### In re Roblox Corp. Child Sexual Exploitation and Assault Litigation
+
+- **Key:** `roblox2025mdl`
+- **Used for:** the federal multidistrict litigation against Roblox, centralised in the Northern District of California in December 2025 (policy recommendations). Docket 3:25-md-03166-RS.
+
+### Regulation (EU) 2022/2065 (Digital Services Act)
+
+- **Key:** `dsa2022`
+- **Used for:** the EU reporting route, Art. 18 (the dataset-gap section).
 
 ## Notes on use
 

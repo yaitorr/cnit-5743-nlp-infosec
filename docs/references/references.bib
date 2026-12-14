@@ -10,8 +10,10 @@
 % - Keep `editor` on proceedings: without it the APA style formats the paper like a journal
 %   article instead of a chapter in an edited book.
 % - Prefer `doi` over `url`.
-% - Two works by the same authors in the same year (the two An et al., 2025, papers) get 2025a
-%   and 2025b from citeproc on its own; do not add the letters by hand.
+% - Two works by the same authors in the same year get 2025a and 2025b from citeproc on its own;
+%   do not add the letters by hand.
+% - Spell an author's name the same way in every entry: citeproc reads "Tatiana" and "Tatiana R."
+%   as two people and adds initials to tell them apart in the text.
 
 % Datasets and competitions. CEUR-WS gives no BibTeX and dblp refuses automated requests; built
 % from the volume's index page, https://ceur-ws.org/Vol-1178/.
@@ -72,13 +74,15 @@
 
 % Grooming strategies. Ringenberg et al. from Crossref (doi.org content negotiation).
 
+% APA 7 prints an article number as "Article 105392"; pandoc maps no BibTeX field to it, so it
+% sits in `pages`.
 @article{ringenberg2022scoping,
   author  = {Ringenberg, Tatiana R. and Seigfried-Spellar, Kathryn C. and Rayz, Julia M.
              and Rogers, Marcus K.},
   title   = {A scoping review of child grooming strategies: Pre- and post-internet},
   journal = {Child Abuse \& Neglect},
   volume  = {123},
-  pages   = {105392},
+  pages   = {Article 105392},
   year    = {2022},
   doi     = {10.1016/j.chiabu.2021.105392},
 }
@@ -92,4 +96,252 @@
   type   = {Doctoral dissertation},
   year   = {2025},
   doi    = {10.25394/pgs.29670539},
+}
+
+% Sources the final report cites (report/report.md). From the ACL Anthology, Crossref and arXiv
+% (doi.org content negotiation) where there is a DOI; otherwise from the publisher's page, as each
+% entry's comment says.
+
+@inproceedings{hovy2021importance,
+  author    = {Hovy, Dirk and Yang, Diyi},
+  editor    = {Toutanova, Kristina and Rumshisky, Anna and Zettlemoyer, Luke and Hakkani-Tur, Dilek
+               and Beltagy, Iz and Bethard, Steven and Cotterell, Ryan and Chakraborty, Tanmoy
+               and Zhou, Yichao},
+  title     = {The importance of modeling social factors of language: Theory and practice},
+  booktitle = {Proceedings of the 2021 Conference of the {North American Chapter of the Association
+               for Computational Linguistics}: {Human Language Technologies}},
+  year      = {2021},
+  pages     = {588--602},
+  publisher = {Association for Computational Linguistics},
+  doi       = {10.18653/v1/2021.naacl-main.49},
+}
+
+% The ACL record leaves out the middle initials; they are added to match ringenberg2022scoping.
+@inproceedings{ringenberg2021implications,
+  author    = {Ringenberg, Tatiana R. and Seigfried-Spellar, Kathryn C. and Rayz, Julia M.},
+  editor    = {Zong, Chengqing and Xia, Fei and Li, Wenjie and Navigli, Roberto},
+  title     = {Implications of using internet sting corpora to approximate underage victims},
+  booktitle = {Findings of the {Association for Computational Linguistics}: {ACL-IJCNLP} 2021},
+  year      = {2021},
+  pages     = {3645--3656},
+  publisher = {Association for Computational Linguistics},
+  doi       = {10.18653/v1/2021.findings-acl.319},
+}
+
+@inproceedings{weld2021conda,
+  author    = {Weld, Henry and Huang, Guanghao and Lee, Jean and Zhang, Tongshu and Wang, Kunze
+               and Guo, Xinghong and Long, Siqu and Poon, Josiah and Han, Caren},
+  editor    = {Zong, Chengqing and Xia, Fei and Li, Wenjie and Navigli, Roberto},
+  title     = {{CONDA}: A contextual dual-annotated dataset for in-game toxicity understanding and
+               detection},
+  booktitle = {Findings of the {Association for Computational Linguistics}: {ACL-IJCNLP} 2021},
+  year      = {2021},
+  pages     = {2406--2416},
+  publisher = {Association for Computational Linguistics},
+  doi       = {10.18653/v1/2021.findings-acl.213},
+}
+
+% Crossref gives 2022, the online-first year; APA 7 uses the year of the issue, 44(2), 2023.
+@article{koehler2023gaming,
+  author  = {Koehler, Daniel and Fiebig, Verena and Jugl, Irina},
+  title   = {From gaming to hating: Extreme-right ideological indoctrination and mobilization for
+             violence of children on online gaming platforms},
+  journal = {Political Psychology},
+  volume  = {44},
+  number  = {2},
+  pages   = {419--434},
+  year    = {2023},
+  doi     = {10.1111/pops.12855},
+}
+
+@article{lyu2024faithful,
+  author  = {Lyu, Qing and Apidianaki, Marianna and Callison-Burch, Chris},
+  title   = {Towards faithful model explanation in {NLP}: A survey},
+  journal = {Computational Linguistics},
+  volume  = {50},
+  number  = {2},
+  pages   = {657--723},
+  year    = {2024},
+  doi     = {10.1162/coli_a_00511},
+}
+
+@article{mcghee2011learning,
+  author  = {McGhee, India and Bayzick, Jennifer and Kontostathis, April and Edwards, Lynne
+             and McBride, Alexandra and Jakubowski, Emma},
+  title   = {Learning to identify internet sexual predation},
+  journal = {International Journal of Electronic Commerce},
+  volume  = {15},
+  number  = {3},
+  pages   = {103--122},
+  year    = {2011},
+  doi     = {10.2753/JEC1086-4415150305},
+}
+
+% Crossref names Elham Tabassi as author; NIST's own citation of the framework, and the report,
+% use the institute as group author.
+@techreport{nist2023airmf,
+  author      = {{National Institute of Standards and Technology}},
+  title       = {Artificial intelligence risk management framework ({AI RMF} 1.0)},
+  number      = {NIST AI 100-1},
+  year        = {2023},
+  doi         = {10.6028/NIST.AI.100-1},
+}
+
+@misc{lenat2023generative,
+  author    = {Lenat, Doug and Marcus, Gary},
+  title     = {Getting from generative {AI} to trustworthy {AI}: What {LLMs} might learn from {Cyc}},
+  number    = {arXiv:2308.04445},
+  publisher = {arXiv},
+  year      = {2023},
+  doi       = {10.48550/arXiv.2308.04445},
+}
+
+% arXiv preprint (2023, last revised 2024). No ICLR 2024 publication was found.
+@misc{liu2023trustworthy,
+  author    = {Liu, Yang and Yao, Yuanshun and Ton, Jean-Francois and Zhang, Xiaoying and Guo, Ruocheng
+               and Cheng, Hao and Klochkov, Yegor and Taufiq, Muhammad Faaiz and Li, Hang},
+  title     = {Trustworthy {LLMs}: A survey and guideline for evaluating large language models'
+               alignment},
+  number    = {arXiv:2308.05374},
+  publisher = {arXiv},
+  year      = {2023},
+  doi       = {10.48550/arXiv.2308.05374},
+}
+
+@misc{song2025subjective,
+  author    = {Song, Changhao and Zhang, Yazhou and Gao, Hui and Yao, Ben and Zhang, Peng},
+  title     = {Large language models for subjective language understanding: A survey},
+  number    = {arXiv:2508.07959},
+  publisher = {arXiv},
+  year      = {2025},
+  doi       = {10.48550/arXiv.2508.07959},
+}
+
+% From the article page: "June 2026, Volume 19, Issue 6".
+@article{argentino2026remotely,
+  author  = {Argentino, Marc-Andr{\'e} and Lindsay, Angus},
+  title   = {Remotely coerced violence: 764, the {Com} network, and the hybridization of threats},
+  journal = {CTC Sentinel},
+  volume  = {19},
+  number  = {6},
+  year    = {2026},
+  url     = {https://ctc.westpoint.edu/remotely-coerced-violence-764-the-com-network-and-the-hybridization-of-threats/},
+}
+
+% From the Center's publication page.
+@techreport{barrett2020moderates,
+  author      = {Barrett, Paul M.},
+  title       = {Who moderates the social media giants? {A} call to end outsourcing},
+  institution = {{NYU Stern Center for Business and Human Rights}},
+  year        = {2020},
+  url         = {https://bhr.stern.nyu.edu/publication/who-moderates-the-social-media-giants-a-call-to-end-outsourcing/},
+}
+
+% From the European Commission's RAN publication page.
+@techreport{schlegel2021extremists,
+  author      = {Schlegel, Linda},
+  title       = {Extremists' use of gaming (adjacent) platforms: Insights regarding primary and
+                 secondary prevention measures},
+  institution = {Radicalisation Awareness Network, European Commission},
+  year        = {2021},
+  url         = {https://home-affairs.ec.europa.eu/system/files/2021-08/ran_extremists_use_gaming_platforms_082021_en.pdf},
+}
+
+% Web pages, from each page's byline and date.
+@online{hamming2025virtual,
+  author       = {Hamming, Tore},
+  title        = {Virtual worlds, real threats: Violent extremist exploitation of {Roblox} and wider
+                  gaming ecosystems},
+  organization = {{Global Network on Extremism and Technology}},
+  date         = {2025-09-22},
+  url          = {https://gnet-research.org/2025/09/22/virtual-worlds-real-threats-violent-extremist-exploitation-of-roblox-and-wider-gaming-ecosystems/},
+}
+
+@online{koneru2025sentinel,
+  author       = {Koneru, Naren and Vonck, Eleonore},
+  title        = {Open sourcing {Roblox Sentinel}: Our approach to preemptive risk detection},
+  organization = {Roblox},
+  date         = {2025-08-07},
+  url          = {https://about.roblox.com/newsroom/2025/08/open-sourcing-roblox-sentinel-preemptive-risk-detection},
+}
+
+@online{koneru2025moderation,
+  author       = {Koneru, Naren},
+  title        = {How {Roblox} uses {AI} to moderate content on a massive scale},
+  organization = {Roblox},
+  date         = {2025-07-09},
+  url          = {https://about.roblox.com/newsroom/2025/07/roblox-ai-moderation-massive-scale},
+}
+
+% The investor-relations page refuses automated requests; not checked against the page.
+@online{roblox2025warning,
+  author = {{Roblox Corporation}},
+  title  = {Roblox releases early warning system to help keep children safer online},
+  date   = {2025-08-07},
+  url    = {https://ir.roblox.com/news/news-details/2025/Roblox-Releases-Early-Warning-System-to-Help-Keep-Children-Safer-Online/default.aspx},
+}
+
+% The page refuses automated requests, so its byline is not checked; listed under the outlet.
+@online{techcrunch2026age,
+  author = {{TechCrunch}},
+  title  = {Roblox now requires all users globally to complete age checks to access chat},
+  date   = {2026-01-07},
+  url    = {https://techcrunch.com/2026/01/07/roblox-now-requires-all-users-globally-to-complete-age-checks-to-access-chat/},
+}
+
+@software{liquidai2026d1,
+  author    = {{Liquid AI}},
+  title     = {d1-omni-600M},
+  type      = {Model card},
+  publisher = {Hugging Face},
+  year      = {2026},
+  url       = {https://huggingface.co/LiquidAI/d1-omni-600M},
+}
+
+% Legal sources, in the form APA 7 takes from the Bluebook. pandoc passes no court ("authority")
+% to the style, so a case's court and date sit in its number. The report cites these in running
+% text, with pinpoints, and lists them through `nocite` in its front matter.
+
+@legislation{usc2256,
+  title = {{18 U.S.C. {\S} 2256}},
+  year  = {2024},
+}
+
+@legislation{usc2258a,
+  title = {{18 U.S.C. {\S} 2258A}},
+  year  = {2024},
+}
+
+@legislation{calciv1798100,
+  title = {{Cal. Civ. Code {\S} 1798.100}},
+  year  = {2024},
+}
+
+@legislation{coppa2025rule,
+  title = {{Children's Online Privacy Protection Rule, 16 C.F.R. pt. 312}},
+  year  = {2025},
+}
+
+@legislation{reportact2024,
+  title = {{REPORT Act, Pub. L. No. 118-59}},
+  year  = {2024},
+}
+
+@jurisdiction{lawshe2025verizon,
+  title  = {{\emph{Lawshe v. Verizon Communications, Inc.}}},
+  number = {No. 3:24-cv-137 (M.D. Fla. Feb. 28, 2025)},
+}
+
+@jurisdiction{roblox2025mdl,
+  title  = {{\emph{In {re} Roblox Corp. Child Sexual Exploitation and Assault Litigation}}},
+  number = {MDL No. 3166 (N.D. Cal. 2025)},
+}
+
+@article{dsa2022,
+  author  = {{Regulation (EU) 2022/2065 of the European Parliament and of the Council of 19 October
+             2022 on a Single Market for Digital Services (Digital Services Act)}},
+  journal = {Official Journal of the European Union},
+  volume  = {L 277},
+  pages   = {1--102},
+  year    = {2022},
 }

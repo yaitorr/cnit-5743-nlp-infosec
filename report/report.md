@@ -1,4 +1,6 @@
 ---
+nocite: |
+  @usc2256, @usc2258a, @calciv1798100, @coppa2025rule, @reportact2024, @lawshe2025verizon, @roblox2025mdl, @dsa2022
 author: "David Baughman & Yaisiel Torres-Vazquez"
 date: |
   Department of Computer and Information Technology, Purdue University
@@ -40,10 +42,10 @@ conversation develops over time. The work is built around three questions:
 **Why now.** Three developments make these questions urgent:
 
 - *Sentinel is public.* Roblox open-sourced Sentinel, its system for flagging conversations for human
-  review, in August 2025 (Koneru & Vonck, 2025).
+  review, in August 2025 [@koneru2025sentinel].
 - *Litigation.* About 200 suits against Roblox are centralised in a federal multidistrict litigation,
   and several states have sued separately.
-- *Age checks.* Since January 2026, Roblox has required an age check to use chat (TechCrunch, 2026).
+- *Age checks.* Since January 2026, Roblox has required an age check to use chat [@techcrunch2026age].
 
 So detection is in demand, a real system can be studied, and the rules about who may talk to children
 are changing.
@@ -52,7 +54,7 @@ are changing.
 
 - *Sentinel* matches new messages against stored examples of past conversations.
 - *d1-omni-600M* is a small decision model that answers fixed yes/no questions about a conversation,
-  without generating text (Liquid AI, 2026).
+  without generating text [@liquidai2026d1].
 
 We ask how early each catches grooming, who each wrongly flags, and whether what each must collect and
 keep is proportionate to the protection it gives.
@@ -67,13 +69,13 @@ until its reference is checked against the brief's list. -->
 ## The Nature of the Data
 
 **Intent is inferred, not stated.** In grooming, harmful intent is rarely said outright. Hovy and Yang
-(2021) distinguish what is said from what is meant. Early in a grooming conversation, the two are far
-apart: a single question about age or where someone lives means little alone, and intent has to be
+[-@hovy2021importance] distinguish what is said from what is meant. Early in a grooming conversation, the two
+are far apart: a single question about age or where someone lives means little alone, and intent has to be
 inferred across many messages. As the conversation goes on, requests become explicit, for example to
 keep a secret or to meet.
 
 **Strategies, explicit and implicit.** We code grooming with the ten strategies of Ringenberg et al.'s
-(2022) scoping review:
+[-@ringenberg2022scoping] scoping review:
 
 - risk assessment (gathering information about the child and their surroundings);
 - trust;
@@ -91,7 +93,7 @@ over messages. The explicit forms are easier to detect but come late. The implic
 are harder to tell from ordinary friendly chat. These are the hard middle cases Dr. Rayz pointed to
 after Milestone 1.
 
-**Stages, and how early is early.** McGhee et al. (2011) describe three stages:
+**Stages, and how early is early.** @mcghee2011learning describe three stages:
 
 1. exchange of personal information;
 2. grooming proper;
@@ -118,9 +120,9 @@ early = message 15 [decision-53]; instructor's Milestone 1 feedback. -->
 
 *Assignment step 3. Owner: Yai. Drafted by Claude at Yai's direction; markers: 🔴 a result still to come, 🟡 something to check, 🔵 a call to make.*
 
-We compare two detectors that share a goal but take very different approaches. Roblox's Sentinel works by similarity. It embeds each new message and compares it with two indexes: one of messages from known grooming conversations and one of ordinary chat. It turns the comparison into a per-message log ratio, which it clips so that weak evidence counts as zero, and then scores the conversation by how skewed those message scores are (Koneru & Vonck, 2025). Skewness needs at least 10 messages, so Sentinel cannot flag anything earlier. We built Sentinel's index from PAN-2012's training split, keeping out a validation set and any training conversation of 6 or more messages that repeats, contains or sits inside a test conversation.
+We compare two detectors that share a goal but take very different approaches. Roblox's Sentinel works by similarity. It embeds each new message and compares it with two indexes: one of messages from known grooming conversations and one of ordinary chat. It turns the comparison into a per-message log ratio, which it clips so that weak evidence counts as zero, and then scores the conversation by how skewed those message scores are [@koneru2025sentinel]. Skewness needs at least 10 messages, so Sentinel cannot flag anything earlier. We built Sentinel's index from PAN-2012's training split, keeping out a validation set and any training conversation of 6 or more messages that repeats, contains or sits inside a test conversation.
 
-d1-omni-600M is a 600-million-parameter decision model. It answers fixed yes/no questions with calibrated probabilities instead of generating text (Liquid AI, 2026). d1 reads the whole conversation so far at every message.
+d1-omni-600M is a 600-million-parameter decision model. It answers fixed yes/no questions with calibrated probabilities instead of generating text [@liquidai2026d1]. d1 reads the whole conversation so far at every message.
 
 **The question set.** d1 answers fifteen yes/no questions, which we wrote from the grooming taxonomy:
 
@@ -161,7 +163,7 @@ deadline, so the rule's results are not measured.
 In Milestone 2 we predicted where each approach would do well and where it would fall short. The experiment tests three of those predictions:
 
 1. **Resemblance is not intent.** Sentinel measures how much a conversation looks like past cases, not what the speaker is trying to do. So it should catch grooming that reuses familiar language and miss tactics that look like nothing in its index.
-2. **Surface cues produce false positives.** Earlier detectors flagged every grooming conversation but reached precision of only 0.035 to 0.176 (An et al., 2025 **🟡 a or b: the NAACL turn-level paper**; Bihani, 2025). Our question is which harmless conversations each detector flags, and whether game chat makes this worse.
+2. **Surface cues produce false positives.** Earlier detectors flagged every grooming conversation but reached precision of only 0.035 to 0.176 [@an2025revisiting; @bihani2025reasoning]. Our question is which harmless conversations each detector flags, and whether game chat makes this worse.
 3. **Waiting for sustained patterns trades earliness for fewer false alarms.** Sentinel's 10-message minimum should delay its catches. d1 has no such minimum, but its answers can drift across a long conversation.
 
 ## Focus Areas: Bias and Subjectivity, and Privacy
@@ -183,11 +185,11 @@ data exists.
 
 #### Datasets Used
 
-All detection results use the PAN-2012 Sexual Predator Identification corpus (Inches & Crestani, 2012). Its training split holds 66,927 conversations, 2,016 of them grooming (3.0%). Its test split holds 155,128 conversations, 3,737 of them grooming (2.4%). The bias analysis adds CONDA, about 45,000 utterances of Dota 2 game chat (Weld et al., 2021). CONDA contains no grooming, so it is used only to measure false alarms on gamer language.
+All detection results use the PAN-2012 Sexual Predator Identification corpus [@inches2012overview]. Its training split holds 66,927 conversations, 2,016 of them grooming (3.0%). Its test split holds 155,128 conversations, 3,737 of them grooming (2.4%). The bias analysis adds CONDA, about 45,000 utterances of Dota 2 game chat [@weld2021conda]. CONDA contains no grooming, so it is used only to measure false alarms on gamer language.
 
-PAN-2012's grooming conversations come from Perverted-Justice, whose volunteers posed as children online, so every "victim" is an adult decoy. Sting conversations are a poor stand-in for real victims': Ringenberg et al. (2021) compared the two and found significant differences. **🟡 Only the abstract of Ringenberg et al. (2021) has been read; read the paper before saying more.**
+PAN-2012's grooming conversations come from Perverted-Justice, whose volunteers posed as children online, so every "victim" is an adult decoy. Sting conversations are a poor stand-in for real victims': @ringenberg2021implications compared the two and found significant differences. **🟡 Only the abstract of @ringenberg2021implications has been read; read the paper before saying more.**
 
-In Milestone 3 we planned to measure early detection on PANC, the benchmark of Vogt et al. (2021). PANC pairs ChatCoder2's full-length grooming chats with PAN-2012's harmless ones. ChatCoder2 is released only on request, and we never received access, so PANC could not be built. We therefore ran every detection experiment on PAN-2012 alone. That changes three things. First, PAN-2012's organizers cut chats wherever a gap passed 25 minutes, so "how early" is measured within these segments, not within whole grooming relationships, and our latency scores are not comparable with Vogt et al.'s. Second, we report a second slice, conversations with at least 6 messages and at least two authors, which is closer to the filtered datasets in the literature. Third, ChatCoder2's grooming-phase labels are unavailable, so the check on whether first flags land on suspicious content uses PAN-2012's own labels of suspicious lines instead.
+In Milestone 3 we planned to measure early detection on PANC, the benchmark of @vogt2021early. PANC pairs ChatCoder2's full-length grooming chats with PAN-2012's harmless ones. ChatCoder2 is released only on request, and we never received access, so PANC could not be built. We therefore ran every detection experiment on PAN-2012 alone. That changes three things. First, PAN-2012's organizers cut chats wherever a gap passed 25 minutes, so "how early" is measured within these segments, not within whole grooming relationships, and our latency scores are not comparable with Vogt et al.'s. Second, we report a second slice, conversations with at least 6 messages and at least two authors, which is closer to the filtered datasets in the literature. Third, ChatCoder2's grooming-phase labels are unavailable, so the check on whether first flags land on suspicious content uses PAN-2012's own labels of suspicious lines instead.
 
 #### Data Quality
 
@@ -213,7 +215,7 @@ Before running anything, we profiled PAN-2012 using counts only (Table 2). Five 
 - **Length and author count are shortcuts.** Grooming conversations are longer and less often two-person than harmless ones, so a detector could tell the classes apart by shape rather than content.
 - **Encoding damage appears only in harmless chats.** We record it as a possible source shortcut rather than repairing it.
 - **Repeated stock lines.** Up to 42,880 distinct texts on Sentinel's index side also appear word for word in the test split. That is an upper bound: it is counted before decoy lines, which the index leaves out, are dropped. Lines recur across PAN-2012, so a similarity detector can catch a conversation by recalling a line rather than recognizing a tactic. We measure how much of Sentinel's recall rests on this below (*What Sentinel's Catches Rest On*).
-- **Labels.** A single expert labeled the suspicious lines, and only 834 of the 3,737 test grooming conversations have one. The decoys were adult volunteers, not police officers (Inches & Crestani, 2012). Two of the 254 test predators also appear in training.
+- **Labels.** A single expert labeled the suspicious lines, and only 834 of the 3,737 test grooming conversations have one. The decoys were adult volunteers, not police officers [@inches2012overview]. Two of the 254 test predators also appear in training.
 
 To keep test results honest, we set every threshold on held-out training conversations. 20% of training's author groups (8,995 harmless and 535 grooming conversations) form a validation set, so no author appears on both sides. Index conversations of 6 or more messages that duplicate, contain or sit inside a test conversation are dropped: 64 harmless and 1 grooming. Shorter ones that exactly repeat a test conversation are counted but kept (2,858), since a short exchange such as a greeting recurs by chance. Test is used only for this drop, never to tune ([carve-out and leakage counts](../results/sentinel_pan2012_sweep.json); [subset counts](../results/pan2012_eval_subset_counts.json)). Figure 1 shows where each conversation goes.
 
@@ -227,7 +229,7 @@ To keep test results honest, we set every threshold on held-out training convers
 
 *Owner: Yai. The d1 question set and alert rule paragraphs are David's.* *Sources: [decision-53] (early), [TASK-38] (validation holds newcomers), [TASK-35] (d1's cost), [decision-77] and [decision-78] (subset), [TASK-39] (subset check).*
 
-For each conversation we feed a detector one message at a time and record the first message at which its score crosses a threshold. Each threshold is fixed on the validation set's harmless conversations for a target false-positive rate (5% preferred, 1% alongside). It is chosen before test results are seen and then applied unchanged to test. Because no validation author has a conversation on the index side, a target met on validation is a target for newcomers. We call a catch "early" if it comes within 15 messages, and we report latency-weighted F1 (Vogt et al., 2021), which discounts a catch the later it comes, with half credit at message 15 (and at message 90, Vogt et al.'s anchor, for comparison). Rates carry 95% Wilson intervals.
+For each conversation we feed a detector one message at a time and record the first message at which its score crosses a threshold. Each threshold is fixed on the validation set's harmless conversations for a target false-positive rate (5% preferred, 1% alongside). It is chosen before test results are seen and then applied unchanged to test. Because no validation author has a conversation on the index side, a target met on validation is a target for newcomers. We call a catch "early" if it comes within 15 messages, and we report latency-weighted F1 [@vogt2021early], which discounts a catch the later it comes, with half credit at message 15 (and at message 90, Vogt et al.'s anchor, for comparison). Rates carry 95% Wilson intervals.
 
 d1 costs far more to run than Sentinel: about 1,700 machine-hours for the full test split. We therefore compare the two detectors on a fixed random subset: every test grooming conversation plus up to 7,300 harmless test and 7,300 harmless validation conversations, each read up to its 50th message, with both thresholds set on the same harmless validation conversations. Sentinel is also reported on the whole test split, and a three-step check shows how representative the subset is.
 
@@ -291,7 +293,7 @@ go unseen, and how many people's private chats are read for nothing.
 
 - **Review budget.** A platform can plausibly absorb 10 to 50 first reviews per 1,000 conversations. We
   use 25 as the working value. The range rests on published accounts of moderator workload and of
-  Roblox's moderation scale (Barrett, 2020; Roblox Corporation, 2025a), and on an assumed 5 to 7 minutes per review.
+  Roblox's moderation scale [@barrett2020moderates; @koneru2025moderation], and on an assumed 5 to 7 minutes per review.
   It is a working figure, not a measured one.
 - **Cost of a miss.** One missed grooming conversation costs about as much as 50 unnecessary reviews. We
   first set this at 100. We lowered it because each unnecessary review is a stranger reading a harmless,
@@ -437,13 +439,14 @@ not measured:
   agreement rate between reviewers.
 
 Where teen flirting ends and grooming begins also differs by culture and by age gap, and our criteria
-encode one view of that line (Bihani, 2025; Song et al., 2025). So a detector that matched our labels
+encode one view of that line [@bihani2025reasoning; @song2025subjective]. So a detector that matched our labels
 perfectly would match these judgments, not the truth.
 
 <!-- Sources: [TASK-38] (results/sentinel_pan2012_breakdown.json: test flaggable negatives, shares_index_author
 no 2,928/17,029 = 17.2%, yes 1,152/20,642 = 5.6%; full 2.8% vs 2.4%), validation = new authors [decision-72],
 known-author rule [decision-141], interval caveat [TASK-37]. Not measured: [TASK-15], [TASK-23]. Subjectivity:
-docs/trustworthy-computing.md ([TASK-32]). Song et al. (2025) is cited from the brief's list; check the entry. -->
+docs/trustworthy-computing.md ([TASK-32]). Song et al. (2025) is cited from the brief's list; its entry is checked against arXiv (2026-12-14),
+but not whether it supports the culture and age-gap point. -->
 
 ### Privacy: What Each Design Keeps
 
@@ -527,22 +530,22 @@ could reach (a detector that flags, a person who reviews, and rules for what is 
 activity aimed at children is another.
 
 **Where the two harms meet.** Three signals are shared, and each maps to a strategy in our taxonomy
-(Ringenberg et al., 2022):
+[@ringenberg2022scoping]:
 
 - *Building trust.* Recruiters build bonds through playing together, and the children in Koehler et
-  al.'s (2023) cases described them as friendships.
+  al.'s [-@koehler2023gaming] cases described them as friendships.
 - *Secrecy.* This differs between the two harms. A groomer asks the child to keep a secret. A recruiter
   may not need to, because the private, invite-only server keeps the group out of view.
 - *Moving to another platform.* This is the best-documented step. It typically runs from Roblox or
-  Minecraft to Discord, Telegram or Snapchat (GNET, 2025).
+  Minecraft to Discord, Telegram or Snapchat [@hamming2025virtual].
 
 **Where they part.** Four signals have no counterpart in the grooming taxonomy:
 
 - grievance and us-versus-them framing;
-- ironic memes and edgy humour as the way in (Schlegel, 2021);
+- ironic memes and edgy humour as the way in [@schlegel2021extremists];
 - gamified violence, such as recreations of real attacks;
 - the 764 and "Com" networks, which combine sextortion, coerced self-harm and abuse material with
-  terrorist-style violence (Argentino & Lindsay, 2026).
+  terrorist-style violence [@argentino2026remotely].
 
 For the 764 overlap, a grooming detector is already the right tool. Outside it, recruitment usually has
 no sexual content and may need no request for secrecy. A grooming detector would then flag it only
@@ -551,7 +554,7 @@ early.
 
 **Why this also answers the data problem.** Dr. Rayz's Milestone 3 feedback named data as the main
 challenge, and our results bear that out: PAN-2012's victims are adult decoys, whose writing never
-represented children's (Ringenberg et al., 2021). The same protocol would also yield grooming
+represented children's [@ringenberg2021implications]. The same protocol would also yield grooming
 conversations with real children, though only those stopped before enticement (below).
 
 **The dataset.** It would hold three kinds of conversation:
@@ -615,10 +618,10 @@ measure them.
 ## Trustworthy Computing
 
 We assess both detectors, and the human review around them, against five properties. Each property is
-mapped to a characteristic of trustworthy AI in the NIST AI Risk Management Framework (National Institute
-of Standards and Technology [NIST], 2023). Table 2 summarises the findings. A cell that waited on a result
-that did not arrive by the deadline reads "not measured". Taxonomies written for language models divide
-the same ground more finely. Liu et al. (2024) list seven categories, among them reliability, fairness,
+mapped to a characteristic of trustworthy AI in the NIST AI Risk Management Framework
+[@nist2023airmf]. Table 2 summarises the findings. A cell that waited on a result that did not arrive by the deadline
+reads "not measured". Taxonomies written for language models divide
+the same ground more finely. @liu2023trustworthy list seven categories, among them reliability, fairness,
 explainability and robustness. Two of their subcategories match our results directly. *Disparate
 performance* across groups of users is what the new-author result shows (see "Bias and Subjectivity").
 *Distribution shift* is the gap between PAN-2012's chats from around 2012 and today's age-gated platforms.
@@ -638,16 +641,16 @@ them, apply to its answers.
 **Explanations a reviewer can trust.** An explanation is *faithful* when it reflects how the model
 actually reached its output, and *plausible* when it merely convinces a person. The two often come
 apart, and an explanation that is plausible but unfaithful leads users to trust a model more than they
-should (Lyu et al., 2024).
+should [@lyu2024faithful].
 
 - *Sentinel.* Its nearest stored examples are a similarity-based explanation. Such explanations show
   which examples lie close to the case, but not how the model reasons. They also depend on what the
-  stored data happens to contain (Lyu et al., 2024).
+  stored data happens to contain [@lyu2024faithful].
 - *d1.* d1 is closer to a self-explanatory model: the alert score is computed from its answers by our
   own published rule, so that step is faithful by construction. Whether each answer reflects what is in
   the conversation is a question of accuracy, which the d1 run would have measured.
-- *Neither meets the higher bar.* Lenat and Marcus (2023) set that bar for trustworthy AI: it can
-  recount its line of reasoning, with the source of each step known. They note that language models are
+- *Neither meets the higher bar.* Lenat and Marcus [-@lenat2023generative] set that bar for trustworthy AI:
+  it can recount its line of reasoning, with the source of each step known. They note that language models are
   trained to be plausible, not necessarily correct. Our design therefore puts that bar on the people.
   The reviewer records the decision and its reason, and a report says which messages the reviewer
   relied on (see "Innocent Until Proven Guilty").
@@ -655,7 +658,7 @@ should (Lyu et al., 2024).
 **Sources of bias.** We distinguish four:
 
 - *Data bias.* PAN-2012's grooming chats are stings with adult decoys, from one group, around 2012, in
-  English. Decoys are more compliant than real children, and coercion is under-represented (Bihani, 2025).
+  English. Decoys are more compliant than real children, and coercion is under-represented [@bihani2025reasoning].
   Sentinel inherits these limits directly. d1 is not trained on the data, but its thresholds are set on it.
 - *Algorithmic bias.*
   - Sentinel flags whatever resembles its index, whatever the intent.
@@ -739,8 +742,8 @@ say how a platform should make it, and what should surround it.
   several have settled.
 - *Reporting duties.* Since the REPORT Act (2024), online enticement of a minor must be reported to NCMEC,
   and failing to report carries fines of up to $1,000,000.
-- *The platform's response.* Roblox open-sourced Sentinel in August 2025 (Koneru & Vonck, 2025). Since January
-  2026 it has required an age check to use chat (TechCrunch, 2026).
+- *The platform's response.* Roblox open-sourced Sentinel in August 2025 [@koneru2025sentinel]. Since January
+  2026 it has required an age check to use chat [@techcrunch2026age].
 
 Legal pressure is one reason platforms deploy detectors. It is not the measure of a good one, and it can
 push toward more flags and more stored evidence as a liability defence. A detector's own aim is different:
@@ -814,93 +817,12 @@ Decisions [decision-90] (90 days), [decision-91] (record kept, not shared), [dec
 
 ## References
 
-*Owner: David. APA 7. One alphabetical list; the two An et al. (2025) papers are labelled 2025a and 2025b once both are cited.*
+*Owner: David. APA 7, generated from docs/references/references.bib (report/README.md, "References"):
+cite with `[@key]` or `@key`, never type a reference here. Legal sources are cited in running text,
+with pinpoints, and listed through `nocite` in the front matter.*
 
-An, J., Ryu, S., Do, H., Kim, Y., Ok, J., & Lee, G. (2025). Revisiting early detection of sexual predators via turn-level optimization. In *Proceedings of the 2025 Conference of the Nations of the Americas Chapter of the Association for Computational Linguistics: Human Language Technologies (Volume 1: Long Papers)* (pp. 4713–4724). Association for Computational Linguistics. https://doi.org/10.18653/v1/2025.naacl-long.241
-
-Argentino, M.-A., & Lindsay, A. (2026). Remotely coerced violence: 764, the Com network and the
-hybridization of threats. *CTC Sentinel, 19*(6).
-https://ctc.westpoint.edu/remotely-coerced-violence-764-the-com-network-and-the-hybridization-of-threats/
-
-Barrett, P. M. (2020). *Who moderates the social media giants? A call to end outsourcing*. NYU Stern Center
-for Business and Human Rights.
-
-Bihani, G. (2025). *On the reasoning capabilities of language models for detecting grooming and coercive discourse* [Doctoral dissertation, Purdue University]. ProQuest Dissertations and Theses Global. https://www.proquest.com/dissertations-theses/on-reasoning-capabilities-language-models/docview/3259819389/se-2
-
-Cal. Civ. Code § 1798.100 (2024).
-
-Children's Online Privacy Protection Rule, 16 C.F.R. pt. 312 (2025).
-
-Global Network on Extremism and Technology. (2025, September 22). *Virtual worlds, real threats: Violent
-extremist exploitation of Roblox and wider gaming ecosystems*.
-https://gnet-research.org/2025/09/22/virtual-worlds-real-threats-violent-extremist-exploitation-of-roblox-and-wider-gaming-ecosystems/
-
-Hovy, D., & Yang, D. (2021). The importance of modeling social factors of language: Theory and practice. In
-*Proceedings of the 2021 Conference of the North American Chapter of the Association for Computational
-Linguistics: Human Language Technologies* (pp. 588–602). Association for Computational Linguistics.
-https://doi.org/10.18653/v1/2021.naacl-main.49
-
-Inches, G., & Crestani, F. (2012). Overview of the international sexual predator identification competition at PAN-2012. In P. Forner, J. Karlgren, & C. Womser-Hacker (Eds.), *CLEF 2012 evaluation labs and workshop – working notes papers, 17–20 September 2012, Rome, Italy* (Vol. 30). https://ceur-ws.org/Vol-1178/CLEF2012wn-PAN-InchesEt2012.pdf
-
-Koehler, D., Fiebig, V., & Jugl, I. (2023). From gaming to hating: Extreme-right ideological indoctrination
-and mobilization for violence of children on online gaming platforms. *Political Psychology, 44*(2),
-419–434. https://doi.org/10.1111/pops.12855
-
-Koneru, N., & Vonck, E. (2025, August 7). *Open sourcing Roblox Sentinel: Our approach to preemptive risk detection*. Roblox. https://about.roblox.com/newsroom/2025/08/open-sourcing-roblox-sentinel-preemptive-risk-detection
-
-*Lawshe v. Verizon Communications, Inc.*, No. 3:24-cv-137 (M.D. Fla. Feb. 28, 2025).
-
-Lenat, D., & Marcus, G. (2023). *Getting from generative AI to trustworthy AI: What LLMs might learn
-from Cyc* (arXiv:2308.04445). arXiv. https://doi.org/10.48550/arXiv.2308.04445
-
-Liquid AI. (2026). *d1-omni-600M* [Model card]. Hugging Face. https://huggingface.co/LiquidAI/d1-omni-600M
-
-Liu, Y., Yao, Y., Ton, J.-F., Zhang, X., Guo, R., Cheng, H., Klochkov, Y., Taufiq, M. F., & Li, H. (2024).
-Trustworthy LLMs: A survey and guideline for evaluating large language models' alignment. In *Proceedings
-of the Twelfth International Conference on Learning Representations (ICLR 2024)*.
-https://arxiv.org/abs/2308.05374
-
-Lyu, Q., Apidianaki, M., & Callison-Burch, C. (2024). Towards faithful model explanation in NLP: A
-survey. *Computational Linguistics, 50*(2), 657–723. https://doi.org/10.1162/coli_a_00511
-
-McGhee, I., Bayzick, J., Kontostathis, A., Edwards, L., McBride, A., & Jakubowski, E. (2011). Learning to
-identify Internet sexual predation. *International Journal of Electronic Commerce, 15*(3), 103–122.
-https://doi.org/10.2753/JEC1086-4415150305
-
-National Institute of Standards and Technology. (2023). *Artificial intelligence risk management framework
-(AI RMF 1.0)* (NIST AI 100-1). https://doi.org/10.6028/NIST.AI.100-1
-
-Regulation (EU) 2022/2065 of the European Parliament and of the Council of 19 October 2022 on a Single
-Market for Digital Services (Digital Services Act). (2022). *Official Journal of the European Union,
-L 277*, 1–102.
-
-REPORT Act, Pub. L. No. 118-59 (2024).
-
-Ringenberg, T. R., Seigfried-Spellar, K. C., Rayz, J. M., & Rogers, M. K. (2022). A scoping review of child grooming strategies: Pre- and post-internet. *Child Abuse & Neglect*, *123*, Article 105392. https://doi.org/10.1016/j.chiabu.2021.105392
-
-Ringenberg, T., Seigfried-Spellar, K., & Rayz, J. (2021). Implications of using internet sting corpora to approximate underage victims. In C. Zong, F. Xia, W. Li, & R. Navigli (Eds.), *Findings of the Association for Computational Linguistics: ACL-IJCNLP 2021* (pp. 3645–3656). Association for Computational Linguistics. https://doi.org/10.18653/v1/2021.findings-acl.319
-
-Roblox Corporation. (2025a, July 9). *How Roblox uses AI to moderate content on a massive scale*.
-https://about.roblox.com/newsroom/2025/07/roblox-ai-moderation-massive-scale
-
-Roblox Corporation. (2025b, August 7). *Roblox releases early warning system to help keep children safer online*. https://ir.roblox.com/news/news-details/2025/Roblox-Releases-Early-Warning-System-to-Help-Keep-Children-Safer-Online/default.aspx
-
-Schlegel, L. (2021). *Extremists' use of gaming (adjacent) platforms: Insights regarding primary and
-secondary prevention measures*. Radicalisation Awareness Network, European Commission.
-
-Song, C., Zhang, Y., Gao, H., Yao, B., & Zhang, P. (2025). *Large language models for subjective language
-understanding: A survey* (arXiv:2508.07959). arXiv. https://doi.org/10.48550/arXiv.2508.07959
-
-TechCrunch. (2026, January 7). *Roblox now requires all users globally to complete age checks to access
-chat*.
-
-Vogt, M., Leser, U., & Akbik, A. (2021). Early detection of sexual predators in chats. In *Proceedings of the 59th Annual Meeting of the Association for Computational Linguistics and the 11th International Joint Conference on Natural Language Processing (Volume 1: Long Papers)* (pp. 4985–4999). Association for Computational Linguistics. https://doi.org/10.18653/v1/2021.acl-long.386
-
-Weld, H., Huang, G., Lee, J., Zhang, T., Wang, K., Guo, X., Long, S., Poon, J., & Han, C. (2021). CONDA: A contextual dual-annotated dataset for in-game toxicity understanding and detection. In C. Zong, F. Xia, W. Li, & R. Navigli (Eds.), *Findings of the Association for Computational Linguistics: ACL-IJCNLP 2021* (pp. 2406–2416). Association for Computational Linguistics. https://doi.org/10.18653/v1/2021.findings-acl.213
-
-18 U.S.C. § 2256 (2024).
-
-18 U.S.C. § 2258A (2024).
+::: {#refs}
+:::
 
 <!-- Backlog links, generated by scripts/link_backlog_refs.py: rerun it, do not edit. -->
 
