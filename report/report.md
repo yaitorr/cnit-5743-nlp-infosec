@@ -701,8 +701,11 @@ one. We recommend six safeguards:
    second review follows.
 3. **The report says what a person confirmed.** A report states that an automated score raised the flag
    and a person then read the conversation, and which messages the reviewer relied on. In *Lawshe v.
-   Verizon* (2025), a provider's reports said that matches had been reviewed when they had not. The court
-   let the suit go ahead on that claim.
+   Verizon* (2025), a cloud provider sent two automated image matches to NCMEC. The second report said
+   the provider had viewed the image, and the complaint alleges it had not and that the report led to an
+   arrest. On a motion to dismiss, the court let the claims over that report go ahead: the alleged false
+   "viewed" statement plausibly showed reckless disregard, which removes the reporting immunity of
+   18 U.S.C. § 2258B. Claims over the first report, which made no such statement, were dismissed.
 4. **A report cannot be withdrawn.** As far as we can find, a report to NCMEC cannot be cancelled or
    corrected once it is finished. The statute has no provision for withdrawing one (18 U.S.C. § 2258A).
    This is why accuracy before sending is the main protection.
@@ -717,7 +720,7 @@ guilt.
 
 <!-- Sources: docs/trustworthy-computing.md ([TASK-32], [decision-89]); review rules [decision-28], [decision-92];
 cleared person [decision-93]; undo and training [decision-95]; Lawshe and NCMEC API from docs/policy-analysis.md
-section 2a ([TASK-30]); Lawshe opinion not yet read (open question 1 there). Sentinel row numbers: [TASK-11];
+section 2a ([TASK-30]); Lawshe checked against the opinion (Doc. 45, 2025-02-28) on 2026-12-14: the facts are the complaint's allegations, accepted at the pleading stage. Sentinel row numbers: [TASK-11];
 new-author result: [TASK-38]. Not measured: [TASK-13], [TASK-15], [TASK-23]. -->
 
 ## Policy Recommendations
