@@ -7,7 +7,8 @@
     uv run --no-project scripts/build_report.py              # PDF, through LuaLaTeX
     uv run --no-project scripts/build_report.py --to docx    # Word, styled by reference.docx
 
-Writes dist/<today>_ytorresv_CNIT-57400_final-report.<pdf|docx>, as AGENTS.md names deliverables.
+Writes dist/<today>_baughm16-ytorresv_CNIT-57400_final-report.<pdf|docx>, as AGENTS.md names
+joint deliverables.
 Standard library only, like doctor.py, so it needs no project environment: only pandoc, and for
 the PDF a TeX distribution with lualatex (and rsvg-convert once the draft places an SVG figure).
 
@@ -36,7 +37,7 @@ INSTALL_HINT = "Install them as report/README.md shows under 'Tools'."
 
 def output_path(fmt: str) -> Path:
     today = datetime.date.today().isoformat()
-    return ROOT / "dist" / f"{today}_ytorresv_CNIT-57400_final-report.{fmt}"
+    return ROOT / "dist" / f"{today}_baughm16-ytorresv_CNIT-57400_final-report.{fmt}"
 
 
 def main(argv: list[str] | None = None) -> int:

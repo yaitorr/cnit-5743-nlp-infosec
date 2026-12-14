@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-08T10:03:18Z'
-updated_date: '2026-12-14T15:45:03Z'
+updated_date: '2026-12-14T15:49:54Z'
 labels:
   - track-both
 milestone: m-3
@@ -23,6 +23,9 @@ documentation:
   - >-
     backlog/decisions/decision-147 -
     The-report-builds-to-PDF-through-LuaLaTeX-or-to-Word-through-reference.docx-with-one-uv-script-citing-from-the-projects-single-APA-7-bibliography-in-docs-references.md
+  - >-
+    backlog/decisions/decision-148 -
+    Joint-deliverables-are-named-with-both-authors-Purdue-IDs-baughm16-ytorresv-single-author-work-keeps-ytorresv.md
 priority: high
 type: docs
 ordinal: 33000
@@ -31,7 +34,7 @@ ordinal: 33000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Final deliverables (week 8): written report (50%) and 10-minute video (30%), done together. Draws on every results task and the policy analysis (TASK-30). Exports go in dist/ named YYYY-MM-DD_ytorresv_CNIT-57400_<work>.<ext>.
+Final deliverables (week 8): written report (50%) and 10-minute video (30%), done together. Draws on every results task and the policy analysis (TASK-30). Exports go in dist/ named YYYY-MM-DD_baughm16-ytorresv_CNIT-57400_<work>.<ext>, both authors' IDs (decision-148).
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

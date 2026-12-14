@@ -174,7 +174,9 @@ If `backlog` is not found or is too old, follow Step 1 of `ONBOARDING.md` to ins
 ## Conventions
 
 - Python 3.12, `uv` for everything, `ruff` for lint/format, `pytest` for tests.
-- Deliverable exports go in `dist/` named `YYYY-MM-DD_ytorresv_CNIT-57400_<work>.<ext>`.
+- Deliverable exports go in `dist/` named `YYYY-MM-DD_<ids>_CNIT-57400_<work>.<ext>`, where `<ids>` is
+  `baughm16-ytorresv` for work by both authors (the final report and video) and `ytorresv` otherwise
+  ([decision-148]).
 - **Link every decision or task you mention** in markdown outside `backlog/`, so a reader can open it in one
   click. Write it as a reference link, `[decision-54]` or `[TASK-13]`, then run
   `uv run --no-project scripts/link_backlog_refs.py`, which rebuilds the generated block of definitions at
@@ -217,5 +219,6 @@ Do not edit Backlog task, draft, document, decision, or milestone markdown files
 [decision-55]: <backlog/decisions/decision-55 - Brief-drift-is-a-reviewer-finding-and-a-brief-change-needs-a-team-members-approval-in-the-pull-request-that-carries-it.md>
 [decision-104]: <backlog/decisions/decision-104 - The-results-page-uses-marimo-components-that-work-without-a-kernel-such-as-tabs-and-tables-and-still-no-control-whose-value-recomputes-other-cells.md>
 [decision-143]: <backlog/decisions/decision-143 - The-alignment-reviewer-runs-once-at-plan-time-an-editorial-reviewer-checks-the-pull-request-the-reviewers-that-weigh-a-change-against-the-whole-project-run-at-high-effort-and-agents-disclose-raw-data-access.md>
+[decision-148]: <backlog/decisions/decision-148 - Joint-deliverables-are-named-with-both-authors-Purdue-IDs-baughm16-ytorresv-single-author-work-keeps-ytorresv.md>
 [TASK-26]: <backlog/tasks/task-26 - Spike-B-evaluate-gates-2-and-3-for-the-single-environment.md>
 [TASK-27]: <backlog/tasks/task-27 - Consolidate-into-the-single-environment.md>

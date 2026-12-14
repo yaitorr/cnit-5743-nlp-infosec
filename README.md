@@ -168,7 +168,7 @@ uv sync --locked && uv run ruff check . && uv run ruff format --check . && uv ru
 | `notebooks/` | Analysis notebooks |
 | `report/` | The final report's draft, figures and export settings (`report/README.md`) |
 | `docs/references/` | The project's bibliography, `references.bib`, and notes on each source |
-| `dist/` | Exported deliverables, named `YYYY-MM-DD_ytorresv_CNIT-57400_<work>.<ext>` |
+| `dist/` | Exported deliverables, named `YYYY-MM-DD_<ids>_CNIT-57400_<work>.<ext>` (`<ids>` as in `AGENTS.md`) |
 
 ## Data handling
 

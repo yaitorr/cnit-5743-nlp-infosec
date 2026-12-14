@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-14T15:42:34Z'
+updated_date: '2026-12-14T15:50:06Z'
 title: >-
   The report builds to PDF through LuaLaTeX or to Word through reference.docx
   with one uv script, citing from the project's single APA 7 bibliography in
@@ -17,7 +17,7 @@ TASK-34 chose Markdown in report/report.md, exported to Word with report/referen
 ## Decision
 
 <!-- SECTION:DECISION:BEGIN -->
-scripts/build_report.py exports report/report.md to dist/<date>_ytorresv_CNIT-57400_final-report.<pdf|docx>: `uv run --no-project scripts/build_report.py [--to docx]`. Standard library only, like doctor.py. Settings live in pandoc defaults files in report/pandoc/: common.yaml (citeproc with the CSL project's APA 7 style, warnings fatal, and a failed build leaves no file) stacked with pdf.yaml (LuaLaTeX, APA layout like the milestones: Times face at 12 pt, double spacing, 1-inch margins) or docx.yaml (reference.docx). No hook or CI job builds it: dist/ is git-ignored and CI has no TeX. Which of the two exports is the submission stays TASK-34's call.
+scripts/build_report.py exports report/report.md to dist/<date>_baughm16-ytorresv_CNIT-57400_final-report.<pdf|docx>: `uv run --no-project scripts/build_report.py [--to docx]`. Standard library only, like doctor.py. Settings live in pandoc defaults files in report/pandoc/: common.yaml (citeproc with the CSL project's APA 7 style, warnings fatal, and a failed build leaves no file) stacked with pdf.yaml (LuaLaTeX, APA layout like the milestones: Times face at 12 pt, double spacing, 1-inch margins) or docx.yaml (reference.docx). No hook or CI job builds it: dist/ is git-ignored and CI has no TeX. Which of the two exports is the submission stays TASK-34's call.
 
 The project has one bibliography, docs/references/references.bib, seeded from the publisher's BibTeX where one exists. docs/references/README.md keeps the notes on each source under its key instead of a hand-typed citation, so a citation exists once. tests/test_references.py (no pandoc needed, so it runs in CI) checks that the bib and the README hold the same keys, each once, and that every key report.md cites is in the bib; where pandoc is installed, its citation parser's known answers are also checked against pandoc.
 <!-- SECTION:DECISION:END -->

@@ -169,9 +169,9 @@ uv run --no-project scripts/build_report.py              # PDF
 uv run --no-project scripts/build_report.py --to docx    # Word
 ```
 
-Each writes `dist/<today>_ytorresv_CNIT-57400_final-report.pdf` (or `.docx`), named as `AGENTS.md`
-sets out. The script is standard library only, like `doctor.py`, so it needs no project
-environment, only the tools below. A build that fails writes nothing. Open the result and look at
+Each writes `dist/<today>_baughm16-ytorresv_CNIT-57400_final-report.pdf` (or `.docx`), named as
+`AGENTS.md` sets out for work by both authors. The script is standard library only, like
+`doctor.py`, so it needs no project environment, only the tools below. A build that fails writes nothing. Open the result and look at
 it before you share it: a build that succeeds can still be laid out wrong.
 
 - **PDF:** pandoc and LuaLaTeX, in APA 7's student-paper style as far as a pandoc template goes:
