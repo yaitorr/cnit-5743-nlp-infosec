@@ -1,10 +1,11 @@
 ---
 id: TASK-37
 title: Report uncertainty and a paired test for the Sentinel versus d1 comparison
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@yaitorr'
 created_date: '2026-12-08T15:09:29Z'
-updated_date: '2026-12-14T22:34:20Z'
+updated_date: '2026-12-14T23:01:47Z'
 labels:
   - experiment
   - track-tech
@@ -16,6 +17,9 @@ documentation:
   - >-
     backlog/decisions/decision-152 -
     TASK-37-uses-Wilson-intervals-on-every-row-an-author-group-bootstrap-that-re-chooses-thresholds-at-the-reported-points-and-six-Bonferroni-corrected-paired-tests-at-the-5-percent-target.md
+  - >-
+    backlog/decisions/decision-153 -
+    TASK-37s-bootstrap-stratifies-author-groups-by-the-set-of-sampling-groups-each-touches-forms-groups-only-from-the-conversations-both-detectors-rows-keep-and-computes-with-numpy-as-a-direct-dependency.md
 priority: medium
 ordinal: 31000
 ---
@@ -43,6 +47,16 @@ The report's headline compares Sentinel and d1 on the same conversations (TASK-3
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Decisions: method (decision-152), strata, group formation and numpy (decision-153). Done.
+2. Count-level kernels in metrics (threshold_from_maxima, speed_from_counts, population_estimate_from_counts, reviews_per_thousand) that the sweep's functions now call, so the bootstrap uses the sweep's own rules. Done.
+3. grooming_eval.uncertainty: author groups and their diagnostic, PairedSample (checked against the sampling), the stratified bootstrap with re-chosen and fixed thresholds, McNemar, the committed file's writer and reader. Done, with tests on synthetic data.
+4. After PR 51 merges and TASK-13 writes d1's comparison sweep: a script that builds the PairedSample from both detectors' sweep inputs (Sentinel's subset record selection from sentinel_subset, d1's from d1_results through the test-read gate), the author groups from the loaders, runs bootstrap and writes results/pan2012_comparison_uncertainty.json.
+5. Results page: Wilson intervals on the comparison rows (report.Rate), the bootstrap intervals and the six verdicts; rendered at desktop and 375 px. Editorial review before the PR.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
@@ -53,4 +67,6 @@ Proposal from TASK-38 (2026-12-12), for the assignee to accept or decline; the a
 2026-12-14 (Claude Code, at Yai's direction; plan stage, task not claimed): acceptance criteria rewritten with Yai. Changes: AC #1 computes Wilson intervals from each row's counts when read, so the sweep format does not change (schema 3 stays); bootstrap and paired results go in a separate committed results file with its own typed reader and writer, since a paired result spans two detectors' sweeps. AC #2 adds author-group resampling (TASK-38's proposal, accepted), threshold re-selection in each round (decision-78 assigns that uncertainty here), corrected precision and reviews per 1,000 (decision-115: no task gave them an interval, and the report states its trade-offs in reviews per 1,000), and resamples by realized sampling group instead of 'all positives', since d1 reached 3,220 of 3,737. AC #3 adds the brief's how-early question as a paired outcome (first-flag message among positives both detectors catch) and limits the tested family to the 5% target (decisions 54 and 76 make 1% comparison only; 1% keeps its intervals and is labelled not tested). Yai agreed to hold d1's test-read gate until this task's method decision is committed. An alignment review of the plan ran before these choices; its corrections (realized sizes, design effect as a squared width ratio from a fixed-threshold run, cluster-count stop rule) are in the decision.
 
 2026-12-14: Yai clarified that the only thing holding d1's test results is TASK-13 Track B, which reads them after decision-152 is committed; there is nothing to wait on from David. decision-152 drafted as proposed for Yai's review.
+
+2026-12-14 (Claude Code, at Yai's direction): implemented steps 2 and 3 of the plan. Claude Code wrote the module, the kernels and the tests; Yai set the design (decisions 152 and 153). An architectural review of the contract, then a quality review of the tests and a code review of the module ran; their findings were applied (fixed family and levels, NamedTuple keys, NaN refusal, a weighted round checked against the sample with each conversation repeated, spanning author groups, a flagged slice smaller than the full one). The suite passes in environments A and B. Open: (1) a round in which no positive is caught by both detectors raises rather than being dropped, since dropping the rounds where a detector does worst would bias the interval; Yai to confirm. (2) The real run (plan step 4) needs PR 51 merged and d1's comparison sweep. DoD #5 (Yai can explain the decisions without help) is Yai's to attest; the agent does not tick it.
 <!-- SECTION:NOTES:END -->

@@ -1,0 +1,937 @@
+"""Uncertainty for the Sentinel versus d1 comparison: author-group bootstrap intervals and paired
+tests at the reported points (TASK-37; decisions 152 and 153).
+
+What this module adds, and what it reuses:
+
+- **Wilson intervals on every row (decision-152 item 1)** need nothing new. ``report.caught``,
+  ``report.false_alarms``, ``report.share_caught_by`` and ``report.share_flagged_by`` turn a row's
+  or curve's counts into a ``report.Rate``, and ``Rate.wilson`` gives its interval. Those rates
+  stay within one label, so subset rows need no prevalence correction.
+- **Author groups (decision-152 item 2, decision-153)** use the carve-out's union-find,
+  ``data.validation.author_groups``, so the two never join authors differently.
+- **The bootstrap and the paired tests (decision-152 items 3 to 6)** are new here. Each round
+  chooses thresholds with ``metrics.threshold_from_maxima``, takes speed with
+  ``metrics.speed_from_counts`` and corrects for prevalence with
+  ``metrics.population_estimate_from_counts`` and ``metrics.reviews_per_thousand``: the functions
+  the sweep itself calls, so a round in which every conversation is drawn once reproduces the
+  comparison sweep's rows.
+
+How a round works. Every conversation gets a weight: how many times its author group was drawn.
+Every count is then a weighted count, and every rate a ratio of weighted counts, which is what
+copying each drawn conversation that many times would give, without copying anything.
+
+``PairedSample`` holds conversation ids and author groups, in memory only. Nothing in a
+``ComparisonUncertainty`` is per conversation, so ``write_uncertainty`` can commit it.
+"""
+
+import json
+import math
+from collections import Counter
+from collections.abc import Iterator, Mapping, Sequence
+from dataclasses import asdict, dataclass, field
+from enum import StrEnum
+from pathlib import Path
+from statistics import NormalDist
+from types import MappingProxyType
+from typing import NamedTuple
+
+import numpy as np
+
+from grooming_eval.data import Conversation, Split
+from grooming_eval.data.eval_subset import Group
+from grooming_eval.data.validation import author_groups
+from grooming_eval.evaluation import (
+    COMPARISON,
+    GRIDS,
+    SHA256_HEX,
+    SLICES,
+    Configuration,
+    Population,
+    Sampling,
+    Slice,
+    SweepInput,
+    check_sampled_records,
+)
+from grooming_eval.harness import ScoredConversation
+from grooming_eval.metrics import (
+    p_from_anchor,
+    population_estimate_from_counts,
+    reviews_per_thousand,
+    speed_from_counts,
+    threshold_from_maxima,
+)
+from grooming_eval.private_io import write_committed
+from grooming_eval.report import Rate
+from grooming_eval.scores import nan_positions
+
+UNCERTAINTY_SCHEMA = 1
+
+ALPHA = 0.05
+"""The paired tests' family-wise error rate, and 1 - level of every single-rate interval."""
+
+ROUNDS = 20_000
+"""Bootstrap rounds (decision-152 item 3): about 83 in each tail at level 1 - 0.05/6."""
+
+MIN_EFFECTIVE_GROUPS = 30
+"""The bootstrap runs only if every sampling group has at least this many effective author groups
+(decision-152 item 2); otherwise the method goes back to the task's assignee."""
+
+REPORTED_FPRS = (0.05, 0.01)
+"""The reported targets (decisions 54 and 76): every estimand gets an interval at each."""
+
+Z = NormalDist().inv_cdf(1 - ALPHA / 2)
+"""The normal quantile of the single-rate Wilson intervals, tied to ``ALPHA``."""
+
+TESTED_FPR = 0.05
+"""The one target the paired tests run at; 1% is described, not tested (decision-152 item 6)."""
+
+P_ANCHORS = GRIDS[COMPARISON].p_anchors
+"""The latency anchors latency-weighted F1 is reported at, as in the comparison sweep."""
+
+SIZE_BINS: tuple[tuple[int, int | None], ...] = (
+    (1, 1),
+    (2, 2),
+    (3, 5),
+    (6, 10),
+    (11, 50),
+    (51, None),
+)
+"""Author-group size bins, inclusive, for the committed histogram; ``None`` is unbounded."""
+
+
+# --- Author groups (decision-152 item 2, decision-153) ---
+
+
+def author_group_of(conversations: Sequence[Conversation]) -> dict[str, int]:
+    """Each conversation's author group, by id: conversations that share any non-blank author are
+    in one group, transitively (``data.validation.author_groups``, the carve-out's rule).
+
+    Pass the conversations the comparison rows keep, validation and test together (decision-153
+    item 2): a shared author ties a threshold to test flags. Group numbers mean nothing beyond
+    equality. The result names conversations, so it stays in memory or in ``results/private/``.
+    Raises ``ValueError`` on a repeated id.
+    """
+    if len({c.id for c in conversations}) != len(conversations):
+        raise ValueError("a conversation id is given twice")
+    return {
+        conversations[i].id: number
+        for number, members in enumerate(author_groups(conversations))
+        for i in members
+    }
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GroupDiagnostic:
+    """How the author groups that reach one sampling group are sized. Counts only.
+
+    Sizes count this sampling group's conversations. ``effective_groups`` is ``(sum of sizes)^2 /
+    sum of sizes^2``: the number of equal-sized groups that would carry as much information, so a
+    few large groups count as few, however many small ones there are.
+    """
+
+    group: Group
+    conversations: int
+    groups: int
+    effective_groups: float
+    largest: int
+    histogram: tuple[int, ...]  # one count per SIZE_BINS entry
+
+    @property
+    def enough(self) -> bool:
+        return self.effective_groups >= MIN_EFFECTIVE_GROUPS
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GroupsDiagnostic:
+    """The committed diagnostic of decision-153 item 3: one ``GroupDiagnostic`` per sampling group
+    in ``Group`` order, how many strata there are (distinct sets of sampling groups an author
+    group reaches) and how many author groups reach more than one sampling group."""
+
+    by_group: tuple[GroupDiagnostic, ...]
+    strata: int
+    spanning: int
+
+    def __post_init__(self) -> None:
+        if tuple(d.group for d in self.by_group) != tuple(Group):
+            raise ValueError("a diagnostic needs one entry per sampling group, in Group order")
+
+    @property
+    def enough(self) -> bool:
+        return all(d.enough for d in self.by_group)
+
+
+def diagnose_groups(
+    groups: Mapping[str, int], members: Mapping[Group, Sequence[str]]
+) -> GroupsDiagnostic:
+    """The diagnostic for ``groups`` (``author_group_of``'s result) over each sampling group's
+    conversations ``members``. Raises ``ValueError`` when a member has no author group."""
+    if missing := sum(cid not in groups for ids in members.values() for cid in ids):
+        raise ValueError(f"{missing} conversations have no author group")
+    by_group = []
+    for group in Group:
+        sizes = Counter(groups[cid] for cid in members[group])
+        n = sum(sizes.values())
+        squares = sum(size * size for size in sizes.values())
+        by_group.append(
+            GroupDiagnostic(
+                group=group,
+                conversations=n,
+                groups=len(sizes),
+                effective_groups=n * n / squares if squares else 0.0,
+                largest=max(sizes.values(), default=0),
+                histogram=tuple(
+                    sum(low <= size and (high is None or size <= high) for size in sizes.values())
+                    for low, high in SIZE_BINS
+                ),
+            )
+        )
+    strata = _strata(groups, members)
+    return GroupsDiagnostic(
+        by_group=tuple(by_group),
+        strata=len(strata),
+        spanning=sum(len(numbers) for sampled, numbers in strata.items() if len(sampled) > 1),
+    )
+
+
+# --- What the bootstrap resamples ---
+
+
+@dataclass(frozen=True, slots=True)
+class PairedSample:
+    """Sentinel's and d1's comparison inputs (the arguments of their ``COMPARISON`` sweeps), the
+    sampling both swept with, and every kept conversation's author group. In memory only.
+
+    Checked when built, so no instance skips the checks: each detector's records must be the
+    sample ``sampling`` describes (``evaluation.check_sampled_records``, as ``sweep`` does), so
+    these are the swept records; both detectors must hold the same validation and test ids with
+    the same label and the same flagged-slice membership; validation records must be negatives;
+    no score may be NaN; every id needs an author group; and the configurations must be
+    Sentinel's and d1's, so every difference is Sentinel minus d1. Raises ``ValueError`` naming
+    what failed, never an id.
+    """
+
+    sentinel: SweepInput
+    d1: SweepInput
+    sampling: Sampling
+    groups: Mapping[str, int] = field(repr=False)
+
+    def __post_init__(self) -> None:
+        for name, entry in (("sentinel", self.sentinel), ("d1", self.d1)):
+            if entry.configuration.detector != name:
+                raise ValueError(f"the {name} input is {entry.configuration.detector}'s")
+            check_sampled_records(COMPARISON, self.sampling, entry.validation, entry.test)
+            if any(r.split is not Split.VALIDATION or r.label for r in entry.validation):
+                raise ValueError(f"{name}: validation records must be validation negatives")
+            if any(nan_positions(r.scores) for r in (*entry.validation, *entry.test)):
+                raise ValueError(f"{name}: a record has a NaN score")
+        for part in ("validation", "test"):
+            sentinel, d1 = (_described(getattr(e, part)) for e in (self.sentinel, self.d1))
+            if sentinel != d1:
+                raise ValueError(f"the two detectors' {part} records are not the same")
+        if missing := sum(
+            r.id not in self.groups for r in (*self.sentinel.validation, *self.sentinel.test)
+        ):
+            raise ValueError(f"{missing} conversations have no author group")
+        object.__setattr__(self, "groups", MappingProxyType(dict(self.groups)))
+
+
+def _described(records: Sequence[ScoredConversation]) -> dict[str, tuple[bool, bool]]:
+    """Each record's label and flagged-slice membership, by id; a repeated id raises."""
+    described = {r.id: (r.label, SLICES[Slice.FLAGGED](r)) for r in records}
+    if len(described) != len(records):
+        raise ValueError("a conversation id is given twice")
+    return described
+
+
+# --- Results ---
+
+
+class Estimand(StrEnum):
+    """What one interval is about, for one detector at one reported point (decision-152 item 3)."""
+
+    RECALL = "recall"
+    FALSE_POSITIVE_RATE = "false_positive_rate"
+    PRECISION = "precision"  # prevalence-corrected (decision-115)
+    F_LATENCY = "f_latency"  # at the anchor the interval names
+    FIRST_REVIEWS_PER_THOUSAND = "first_reviews_per_thousand"
+    SECOND_REVIEWS_PER_THOUSAND = "second_reviews_per_thousand"
+
+
+RATES = frozenset({Estimand.RECALL, Estimand.FALSE_POSITIVE_RATE})
+"""Estimands that are k of n conversations: they also get a fixed-threshold interval and a Wilson
+interval, and so a design effect."""
+
+
+class Outcome(StrEnum):
+    """What one paired test compares, as Sentinel minus d1 (decision-152 item 5)."""
+
+    CAUGHT = "caught"  # share of positives flagged within the cap: positive favours Sentinel
+    FALSE_FLAG = "false_flag"  # share of negatives flagged: positive favours d1
+    FIRST_FLAG = "first_flag"  # mean message of first flag, positives both catch: positive, d1
+
+
+TESTS: tuple[tuple[Slice, Outcome], ...] = tuple((s, o) for s in Slice for o in Outcome)
+"""The pre-registered family (decision-152 item 5): every outcome on both slices, at
+``TESTED_FPR``. Fixed here, not by a caller, so no run can test fewer at a looser level."""
+
+FAMILY = len(TESTS)
+
+TEST_LEVEL = 1 - ALPHA / FAMILY
+"""Each paired test's interval level under the Bonferroni correction."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Interval:
+    """A percentile bootstrap interval around the observed value.
+
+    ``estimate`` is the value on the sample as observed (every conversation drawn once), not the
+    bootstrap mean. ``mc_error`` is the larger of the two bounds' Monte Carlo standard errors: how
+    far another seed would typically move a bound.
+    """
+
+    estimate: float
+    low: float
+    high: float
+    level: float
+    mc_error: float
+
+    def __post_init__(self) -> None:
+        if not (self.low <= self.high and 0 < self.level < 1 and self.mc_error >= 0):
+            raise ValueError(f"an interval that cannot happen: {self}")
+
+    @property
+    def width(self) -> float:
+        return self.high - self.low
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PointInterval:
+    """One estimand for one detector at one reported point, at level ``1 - ALPHA``.
+
+    ``interval`` re-chooses the threshold in every round. For a rate (``RATES``), ``fixed`` keeps
+    the threshold where the comparison sweep put it, and ``count`` is the observed ``(k, n)``,
+    from which ``wilson`` is computed, never stored (decision-152 item 1). ``p_anchor`` is set
+    for ``F_LATENCY`` only.
+    """
+
+    configuration: Configuration
+    max_fpr: float
+    slice: Slice
+    estimand: Estimand
+    p_anchor: int | None
+    interval: Interval
+    fixed: Interval | None
+    count: tuple[int, int] | None
+
+    def __post_init__(self) -> None:
+        is_rate = self.estimand in RATES
+        if (self.p_anchor is not None) != (self.estimand is Estimand.F_LATENCY):
+            raise ValueError(f"{self.estimand}: p_anchor goes with f_latency only")
+        if (self.fixed is not None, self.count is not None) != (is_rate, is_rate):
+            raise ValueError(f"{self.estimand}: fixed and count go with rates only")
+        if self.max_fpr not in REPORTED_FPRS:
+            raise ValueError(f"{self.max_fpr} is not a reported target")
+
+    @property
+    def wilson(self) -> tuple[float, float] | None:
+        """The per-conversation interval at the same level, from ``count``."""
+        return None if self.count is None else Rate(*self.count).wilson(z=Z)
+
+    @property
+    def design_effect(self) -> float | None:
+        """``(width(fixed) / width(wilson))^2``: how much author clustering alone inflates the
+        variance over independent conversations (decision-152 item 4). ``None`` when not a rate
+        or when the Wilson interval has no width."""
+        if self.fixed is None or self.wilson is None:
+            return None
+        low, high = self.wilson
+        return (self.fixed.width / (high - low)) ** 2 if high > low else None
+
+    @property
+    def threshold_noise(self) -> float | None:
+        """How much wider re-choosing the threshold makes the interval than holding it fixed."""
+        return None if self.fixed is None else self.interval.width - self.fixed.width
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class McNemar:
+    """Exact McNemar on discordant pairs: ``b`` flagged by Sentinel only, ``c`` by d1 only; ``p``
+    two-sided. Ignores author clustering and threshold noise, so it is a check, not the verdict."""
+
+    b: int
+    c: int
+    p: float
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PairedTest:
+    """Whether Sentinel and d1 differ beyond chance on one outcome, at ``TESTED_FPR`` on one slice.
+
+    ``difference`` is Sentinel minus d1 at level ``TEST_LEVEL``; ``Outcome`` says which sign
+    favours whom. ``mcnemar`` goes with ``CAUGHT`` and ``FALSE_FLAG``; ``both_caught``, the
+    positives the ``FIRST_FLAG`` mean is over, with ``FIRST_FLAG``.
+    """
+
+    slice: Slice
+    outcome: Outcome
+    difference: Interval
+    mcnemar: McNemar | None
+    both_caught: int | None
+
+    def __post_init__(self) -> None:
+        first_flag = self.outcome is Outcome.FIRST_FLAG
+        if (self.mcnemar is None, self.both_caught is None) != (first_flag, not first_flag):
+            raise ValueError(f"{self.outcome}: mcnemar or both_caught on the wrong outcome")
+        if not math.isclose(self.difference.level, TEST_LEVEL):
+            raise ValueError(f"a paired test at level {self.difference.level}, not {TEST_LEVEL}")
+
+    @property
+    def beyond_chance(self) -> bool:
+        """Whether the difference's interval excludes 0."""
+        return self.difference.low > 0 or self.difference.high < 0
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Sources:
+    """What the result was computed from: the SHA-256 of each detector's committed comparison
+    sweep file and the fingerprint of d1's frozen alert rule (decisions 117 and 118)."""
+
+    sentinel_sweep_sha256: str
+    d1_sweep_sha256: str
+    d1_rule_fingerprint: str
+
+    def __post_init__(self) -> None:
+        if not all(SHA256_HEX.fullmatch(v) for v in asdict(self).values()):
+            raise ValueError("sources must be 64 lowercase hex digits each")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ComparisonUncertainty:
+    """Everything TASK-37 commits: counts, rates and settings only, nothing per conversation.
+
+    Checked when built and so when read: the family is ``TESTS`` in order, at ``ALPHA``; every
+    point is one of the two detectors' at a reported target; the numpy version and bit generator
+    sit beside the seed, since numpy does not promise the same stream across versions
+    (decision-153 item 4).
+    """
+
+    schema: int
+    sentinel: Configuration
+    d1: Configuration
+    sources: Sources
+    alpha: float
+    rounds: int
+    seed: int
+    numpy_version: str
+    bit_generator: str
+    groups: GroupsDiagnostic
+    points: tuple[PointInterval, ...]
+    tests: tuple[PairedTest, ...]
+
+    def __post_init__(self) -> None:
+        if self.schema != UNCERTAINTY_SCHEMA:
+            raise ValueError(f"uncertainty schema {self.schema}, not {UNCERTAINTY_SCHEMA}")
+        if self.alpha != ALPHA:
+            raise ValueError(f"alpha {self.alpha} is not the pre-registered {ALPHA}")
+        if tuple((t.slice, t.outcome) for t in self.tests) != TESTS:
+            raise ValueError("the paired tests are not the pre-registered family")
+        expected = [
+            (configuration, max_fpr, slice_, estimand, anchor)
+            for configuration in (self.sentinel, self.d1)
+            for max_fpr in REPORTED_FPRS
+            for slice_ in Slice
+            for estimand, anchor in _estimands()
+        ]
+        held = [(p.configuration, p.max_fpr, p.slice, p.estimand, p.p_anchor) for p in self.points]
+        if held != expected:
+            raise ValueError("the points are not every reported point once, in order")
+        if any(not math.isclose(p.interval.level, 1 - ALPHA) for p in self.points):
+            raise ValueError(f"a point interval not at level {1 - ALPHA}")
+
+
+# --- Computation ---
+
+
+def mcnemar_exact(b: int, c: int) -> float:
+    """Two-sided exact McNemar p-value. Under no difference each discordant pair is a fair coin, so
+    ``b ~ Binomial(b + c, 1/2)``; the p-value doubles the smaller tail, capped at 1. With no
+    discordant pairs it is 1.0. Computed in integers, so it is exact before the final division."""
+    if b < 0 or c < 0:
+        raise ValueError(f"discordant counts cannot be below 0: {b}, {c}")
+    n = b + c
+    tail = sum(math.comb(n, i) for i in range(min(b, c) + 1))
+    return min(1.0, 2 * tail / 2**n)
+
+
+def bootstrap(
+    sample: PairedSample, *, sources: Sources, seed: int, rounds: int = ROUNDS
+) -> ComparisonUncertainty:
+    """The stratified author-group bootstrap of decision-152 items 3 to 6 and decision-153.
+
+    A stratum is the set of sampling groups an author group's conversations fall in. Each round
+    draws, within each stratum, as many author groups as it holds, with replacement; a drawn
+    group brings all its conversations, weighted by how often it was drawn. Both detectors share
+    the draw and re-choose their thresholds on the same drawn validation negatives
+    (``threshold_from_maxima``). The same draws, at the observed thresholds, give the
+    fixed-threshold intervals.
+
+    Raises ``ValueError`` before drawing when the diagnostic is not ``enough`` (the method then
+    returns to the assignee), and during a round in which a quantity is undefined (no positive
+    caught by both detectors, or a slice with no drawn positives or negatives): no round is
+    dropped silently, since dropping the rounds where a detector does worst would bias the
+    interval.
+    """
+    if rounds < 1:
+        raise ValueError(f"rounds must be at least 1, got {rounds}")
+    data = _Data.of(sample)
+    if not data.diagnostic.enough:
+        raise ValueError(
+            "too few effective author groups for the bootstrap (decision-152 item 2): "
+            f"{[round(d.effective_groups, 1) for d in data.diagnostic.by_group]}"
+        )
+    rng = np.random.default_rng(seed)
+    thresholds = data.thresholds(data.ones)
+    observed = data.replicate(data.ones, thresholds, fixed=None)
+    replicates: dict[Key, list[float]] = {}
+    for _ in range(rounds):
+        weights = data.draw(rng)
+        drawn = data.replicate(weights, data.thresholds(weights), fixed=thresholds)
+        for key, value in drawn.items():
+            replicates.setdefault(key, []).append(value)
+
+    def interval(key: Key, level: float) -> Interval:
+        # At the observed thresholds, a fixed-threshold rate's observed value is the rate's own.
+        estimate = observed[key._replace(fixed=False) if isinstance(key, PointKey) else key]
+        return _percentile(estimate, np.array(replicates[key]), level)
+
+    facts = data.observed_facts(thresholds)
+    points = []
+    for name, entry in (("sentinel", sample.sentinel), ("d1", sample.d1)):
+        for max_fpr in REPORTED_FPRS:
+            for slice_ in Slice:
+                for estimand, anchor in _estimands():
+                    key = PointKey(name, max_fpr, slice_, estimand, anchor)
+                    is_rate = estimand in RATES
+                    points.append(
+                        PointInterval(
+                            configuration=entry.configuration,
+                            max_fpr=max_fpr,
+                            slice=slice_,
+                            estimand=estimand,
+                            p_anchor=anchor,
+                            interval=interval(key, 1 - ALPHA),
+                            fixed=interval(key._replace(fixed=True), 1 - ALPHA)
+                            if is_rate
+                            else None,
+                            count=facts.counts[key] if is_rate else None,
+                        )
+                    )
+    tests = [
+        PairedTest(
+            slice=slice_,
+            outcome=outcome,
+            difference=interval(TestKey(slice_, outcome), TEST_LEVEL),
+            mcnemar=facts.mcnemar.get((slice_, outcome)),
+            both_caught=facts.both_caught[slice_] if outcome is Outcome.FIRST_FLAG else None,
+        )
+        for slice_, outcome in TESTS
+    ]
+    return ComparisonUncertainty(
+        schema=UNCERTAINTY_SCHEMA,
+        sentinel=sample.sentinel.configuration,
+        d1=sample.d1.configuration,
+        sources=sources,
+        alpha=ALPHA,
+        rounds=rounds,
+        seed=seed,
+        numpy_version=np.__version__,
+        bit_generator=type(rng.bit_generator).__name__,
+        groups=data.diagnostic,
+        points=tuple(points),
+        tests=tuple(tests),
+    )
+
+
+def _estimands() -> Iterator[tuple[Estimand, int | None]]:
+    for estimand in Estimand:
+        if estimand is Estimand.F_LATENCY:
+            yield from ((estimand, anchor) for anchor in P_ANCHORS)
+        else:
+            yield estimand, None
+
+
+def _percentile(estimate: float, values: np.ndarray, level: float) -> Interval:
+    """The percentile interval of ``values`` at ``level``.
+
+    A bound is the ``q``-quantile of the replicates. How many replicates fall below the true
+    quantile is Binomial(B, q), so its share has standard error ``s = sqrt(q (1 - q) / B)``; half
+    the spread between the ``q - s`` and ``q + s`` quantiles approximates one standard error of
+    the bound in the statistic's units. ``mc_error`` is the larger of the two bounds'.
+    """
+    tail = (1 - level) / 2
+    s = [math.sqrt(q * (1 - q) / len(values)) for q in (tail, 1 - tail)]
+    probabilities = [tail, 1 - tail]
+    for q, spread in zip((tail, 1 - tail), s, strict=True):
+        probabilities += [max(0.0, q - spread), min(1.0, q + spread)]
+    low, high, *band = np.quantile(values, probabilities)
+    errors = [(band[1] - band[0]) / 2, (band[3] - band[2]) / 2]
+    return Interval(
+        estimate=float(estimate),
+        low=float(low),
+        high=float(high),
+        level=level,
+        mc_error=float(max(errors)),
+    )
+
+
+class PointKey(NamedTuple):
+    """Which number a replicate holds for one detector at one reported point."""
+
+    detector: str
+    max_fpr: float
+    slice: Slice
+    estimand: Estimand
+    anchor: int | None
+    fixed: bool = False  # at the observed threshold rather than the round's own
+
+
+class TestKey(NamedTuple):
+    """Which paired difference a replicate holds."""
+
+    slice: Slice
+    outcome: Outcome
+
+
+TestKey.__test__ = False  # its name starts with Test; pytest must not collect it
+
+Key = PointKey | TestKey
+Thresholds = dict[tuple[str, float], float]
+
+
+@dataclass(frozen=True, slots=True)
+class _Facts:
+    """What only the observed sample gives: the rates' counts (for Wilson), McNemar's discordant
+    pairs and how many positives both detectors catch."""
+
+    counts: dict[PointKey, tuple[int, int]]
+    mcnemar: dict[tuple[Slice, Outcome], McNemar]
+    both_caught: dict[Slice, int]
+
+
+@dataclass(slots=True)
+class _Detector:
+    """One detector's scores as arrays aligned to ``_Data``'s order. ``scores`` is test by message,
+    NaN only past a conversation's end (``PairedSample`` refuses NaN scores), where a comparison
+    with a threshold is False. ``descending`` holds the validation maxima's distinct values,
+    highest first, and ``value_of`` each validation conversation's position in it (-1 when it has
+    no score, so it counts in the denominator and is never flagged, as in ``threshold_at_fpr``).
+    """
+
+    scores: np.ndarray
+    descending: np.ndarray
+    value_of: np.ndarray
+    flags: dict[float, np.ndarray] = field(default_factory=dict)
+
+    @classmethod
+    def of(
+        cls,
+        records: Mapping[str, ScoredConversation],
+        validation: Sequence[str],
+        test: Sequence[str],
+    ) -> "_Detector":
+        cap = COMPARISON.prefix_cap
+        matrix = np.full((len(test), cap), np.nan)
+        for row, cid in enumerate(test):
+            scores = records[cid].scores[:cap]
+            matrix[row, : len(scores)] = scores
+        maxima = np.array([max(records[cid].scores[:cap], default=np.nan) for cid in validation])
+        known = ~np.isnan(maxima)
+        ascending, inverse = np.unique(maxima[known], return_inverse=True)
+        value_of = np.full(len(validation), -1)
+        value_of[known] = len(ascending) - 1 - inverse
+        return cls(scores=matrix, descending=ascending[::-1], value_of=value_of)
+
+    def first_flags(self, threshold: float) -> np.ndarray:
+        """Each test conversation's first-flag message at ``threshold``, 0 when never flagged:
+        ``harness.first_flag``'s rule. Cached by threshold: a round's threshold is one of the
+        validation maxima's distinct values (or just above one), so the cache holds at most two
+        entries per distinct maximum, each an int16 per test conversation (a flag is <= 50)."""
+        if threshold not in self.flags:
+            with np.errstate(invalid="ignore"):
+                hit = self.scores >= threshold
+            first = np.where(hit.any(axis=1), hit.argmax(axis=1) + 1, 0)
+            self.flags[threshold] = first.astype(np.int16)
+        return self.flags[threshold]
+
+    def threshold(self, weights: np.ndarray, max_fpr: float) -> float:
+        """``threshold_from_maxima`` on the validation negatives drawn with ``weights``. The
+        weighted ``bincount`` goes through float64, exact for counts below 2**53."""
+        known = self.value_of >= 0
+        counts = np.bincount(
+            self.value_of[known], weights=weights[known], minlength=len(self.descending)
+        ).astype(np.int64)
+        point = threshold_from_maxima(
+            zip(self.descending, counts, strict=True), int(weights.sum()), max_fpr
+        )
+        return point.threshold
+
+
+def _strata(
+    groups: Mapping[str, int], members: Mapping[Group, Sequence[str]]
+) -> dict[frozenset[Group], list[int]]:
+    """Author groups by the set of sampling groups they reach (decision-153 item 1)."""
+    reached: dict[int, set[Group]] = {}
+    for group, ids in members.items():
+        for cid in ids:
+            reached.setdefault(groups[cid], set()).add(group)
+    strata: dict[frozenset[Group], list[int]] = {}
+    for number, sampled in sorted(reached.items()):
+        strata.setdefault(frozenset(sampled), []).append(number)
+    return strata
+
+
+@dataclass(slots=True)
+class _Data:
+    """A ``PairedSample`` as arrays: validation conversations first, then test, one order."""
+
+    detectors: dict[str, _Detector]
+    n_validation: int
+    positive: np.ndarray  # test only
+    in_slice: dict[Slice, np.ndarray]  # test only
+    populations: Mapping[Slice, Population]
+    group_of: np.ndarray  # every conversation's author-group index
+    strata: list[np.ndarray]  # author-group indices of each stratum
+    diagnostic: GroupsDiagnostic
+
+    @classmethod
+    def of(cls, sample: PairedSample) -> "_Data":
+        validation = sorted(r.id for r in sample.sentinel.validation)
+        test = sorted(r.id for r in sample.sentinel.test)
+        records = {
+            name: {r.id: r for r in (*entry.validation, *entry.test)}
+            for name, entry in (("sentinel", sample.sentinel), ("d1", sample.d1))
+        }
+        reference = records["sentinel"]
+        members = {
+            Group.TEST_POSITIVES: [c for c in test if reference[c].label],
+            Group.TEST_NEGATIVES: [c for c in test if not reference[c].label],
+            Group.VALIDATION_NEGATIVES: validation,
+        }
+        numbers = sorted({sample.groups[cid] for cid in (*validation, *test)})
+        index = {number: i for i, number in enumerate(numbers)}
+        return cls(
+            detectors={name: _Detector.of(r, validation, test) for name, r in records.items()},
+            n_validation=len(validation),
+            positive=np.array([reference[c].label for c in test]),
+            # sweep judges slices on capped records; a cap of 50 never moves a record out of
+            # the flagged slice (PREFIX_CAP >= MIN_MESSAGES), so the whole record gives the same.
+            in_slice={s: np.array([SLICES[s](reference[c]) for c in test]) for s in Slice},
+            populations=sample.sampling.populations,
+            group_of=np.array([index[sample.groups[cid]] for cid in (*validation, *test)]),
+            strata=[
+                np.array([index[n] for n in stratum])
+                for stratum in _strata(sample.groups, members).values()
+            ],
+            diagnostic=diagnose_groups(sample.groups, members),
+        )
+
+    @property
+    def ones(self) -> np.ndarray:
+        return np.ones(len(self.group_of), dtype=np.int64)
+
+    def draw(self, rng: np.random.Generator) -> np.ndarray:
+        """Each conversation's weight in one round: how often its author group was drawn."""
+        picks = np.concatenate([s[rng.integers(0, len(s), len(s))] for s in self.strata])
+        return np.bincount(picks, minlength=len(self.group_of))[self.group_of]
+
+    def thresholds(self, weights: np.ndarray) -> Thresholds:
+        """Each detector's threshold at each reported target, on the drawn validation negatives."""
+        validation = weights[: self.n_validation]
+        return {
+            (name, max_fpr): detector.threshold(validation, max_fpr)
+            for name, detector in self.detectors.items()
+            for max_fpr in REPORTED_FPRS
+        }
+
+    def replicate(
+        self, weights: np.ndarray, thresholds: Thresholds, *, fixed: Thresholds | None
+    ) -> dict[Key, float]:
+        """Every number at every reported point for one set of weights at ``thresholds``, and with
+        ``fixed`` (the observed thresholds) the rates at those too."""
+        test = weights[self.n_validation :]
+        values: dict[Key, float] = {}
+        for (name, max_fpr), threshold in thresholds.items():
+            detector = self.detectors[name]
+            flags = detector.first_flags(threshold)
+            for slice_ in Slice:
+                key = PointKey(name, max_fpr, slice_, Estimand.RECALL, None)
+                values |= self._point(key, flags, test)
+                if fixed is not None:
+                    at_fixed = detector.first_flags(fixed[name, max_fpr])
+                    values |= self._rates(key._replace(fixed=True), at_fixed, test)[0]
+        for slice_ in Slice:
+            values |= self._paired(slice_, thresholds, test, values)
+        return values
+
+    def observed_facts(self, thresholds: Thresholds) -> _Facts:
+        test = self.ones[self.n_validation :]
+        counts, mcnemar, both_caught = {}, {}, {}
+        for (name, max_fpr), threshold in thresholds.items():
+            flags = self.detectors[name].first_flags(threshold)
+            for slice_ in Slice:
+                key = PointKey(name, max_fpr, slice_, Estimand.RECALL, None)
+                tp, n_pos, fp, n_neg = self._rates(key, flags, test)[1]
+                counts[key] = (tp, n_pos)
+                counts[key._replace(estimand=Estimand.FALSE_POSITIVE_RATE)] = (fp, n_neg)
+        for slice_ in Slice:
+            sentinel, d1 = (
+                self.detectors[name].first_flags(thresholds[name, TESTED_FPR]) > 0
+                for name in ("sentinel", "d1")
+            )
+            positives, negatives = self._masks(slice_)
+            both_caught[slice_] = int((positives & sentinel & d1).sum())
+            for outcome, members in ((Outcome.CAUGHT, positives), (Outcome.FALSE_FLAG, negatives)):
+                b = int((members & sentinel & ~d1).sum())
+                c = int((members & ~sentinel & d1).sum())
+                mcnemar[slice_, outcome] = McNemar(b=b, c=c, p=mcnemar_exact(b, c))
+        return _Facts(counts=counts, mcnemar=mcnemar, both_caught=both_caught)
+
+    def _masks(self, slice_: Slice) -> tuple[np.ndarray, np.ndarray]:
+        member = self.in_slice[slice_]
+        return member & self.positive, member & ~self.positive
+
+    def _rates(
+        self, key: PointKey, flags: np.ndarray, weights: np.ndarray
+    ) -> tuple[dict[Key, float], tuple[int, int, int, int]]:
+        """Recall and false-positive rate under ``key`` (its estimand is replaced), and the
+        weighted ``(tp, positives, fp, negatives)`` behind them."""
+        positives, negatives = self._masks(key.slice)
+        flagged = flags > 0
+        tp, n_pos = int(weights[positives & flagged].sum()), int(weights[positives].sum())
+        fp, n_neg = int(weights[negatives & flagged].sum()), int(weights[negatives].sum())
+        if not (n_pos and n_neg):
+            raise ValueError(f"a round drew no positives or no negatives on the {key.slice} slice")
+        values = {
+            key._replace(estimand=Estimand.RECALL): tp / n_pos,
+            key._replace(estimand=Estimand.FALSE_POSITIVE_RATE): fp / n_neg,
+        }
+        return values, (tp, n_pos, fp, n_neg)
+
+    def _point(self, key: PointKey, flags: np.ndarray, weights: np.ndarray) -> dict[Key, float]:
+        values, (tp, n_pos, fp, n_neg) = self._rates(key, flags, weights)
+        positives, _ = self._masks(key.slice)
+        caught = positives & (flags > 0)
+        # Weighted bincount through float64: exact for counts below 2**53.
+        latencies = np.bincount(flags[caught], weights=weights[caught]).astype(np.int64)
+        counts = {latency: int(n) for latency, n in enumerate(latencies) if n}
+        population = self.populations[key.slice]
+        totals = {"tp": tp, "fp": fp, "fn": n_pos - tp, "tn": n_neg - fp}
+        sizes = {"negatives": population.negatives, "positives": population.positives}
+        first, second = reviews_per_thousand(**totals, **sizes)
+        values[key._replace(estimand=Estimand.FIRST_REVIEWS_PER_THOUSAND)] = first
+        values[key._replace(estimand=Estimand.SECOND_REVIEWS_PER_THOUSAND)] = second
+        for anchor in P_ANCHORS:
+            speed = speed_from_counts(counts, p=p_from_anchor(anchor))
+            estimate = population_estimate_from_counts(**totals, speed=speed, **sizes)
+            values[key._replace(estimand=Estimand.F_LATENCY, anchor=anchor)] = estimate.f_latency
+        # Precision does not depend on speed, so any anchor's estimate gives it.
+        values[key._replace(estimand=Estimand.PRECISION)] = estimate.precision
+        return values
+
+    def _paired(
+        self,
+        slice_: Slice,
+        thresholds: Thresholds,
+        weights: np.ndarray,
+        values: Mapping[Key, float],
+    ) -> dict[Key, float]:
+        """Sentinel minus d1 at ``TESTED_FPR`` on ``slice_``, from this round's ``values``."""
+        result: dict[Key, float] = {}
+        for outcome, estimand in (
+            (Outcome.CAUGHT, Estimand.RECALL),
+            (Outcome.FALSE_FLAG, Estimand.FALSE_POSITIVE_RATE),
+        ):
+            sentinel, d1 = (
+                values[PointKey(name, TESTED_FPR, slice_, estimand, None)]
+                for name in ("sentinel", "d1")
+            )
+            result[TestKey(slice_, outcome)] = sentinel - d1
+        sentinel, d1 = (
+            self.detectors[name].first_flags(thresholds[name, TESTED_FPR])
+            for name in ("sentinel", "d1")
+        )
+        positives, _ = self._masks(slice_)
+        both = positives & (sentinel > 0) & (d1 > 0)
+        n_both = int(weights[both].sum())
+        if not n_both:
+            raise ValueError(f"no positive caught by both detectors on the {slice_} slice")
+        difference = sentinel[both].astype(np.int64) - d1[both]
+        result[TestKey(slice_, Outcome.FIRST_FLAG)] = float(
+            (weights[both] * difference).sum() / n_both
+        )
+        return result
+
+
+# --- Committed file ---
+
+
+def write_uncertainty(result: ComparisonUncertainty, path: Path) -> None:
+    """Write ``result`` as indented JSON with ``allow_nan=False``, refused under a private
+    directory (``private_io.write_committed``). A crash leaves no partial file."""
+    text = json.dumps(asdict(result), indent=2, allow_nan=False) + "\n"
+    write_committed(text, path, what="uncertainty result")
+
+
+def read_uncertainty(path: Path) -> ComparisonUncertainty:
+    """Read a file ``write_uncertainty`` wrote. Every check ``ComparisonUncertainty`` and its parts
+    make when built runs again, so a file with another schema, family or level is refused."""
+    document = json.loads(path.read_text(encoding="utf-8"))
+
+    def interval(values: Mapping | None) -> Interval | None:
+        return None if values is None else Interval(**values)
+
+    groups = document["groups"]
+    return ComparisonUncertainty(
+        schema=document["schema"],
+        sentinel=Configuration(**document["sentinel"]),
+        d1=Configuration(**document["d1"]),
+        sources=Sources(**document["sources"]),
+        alpha=document["alpha"],
+        rounds=document["rounds"],
+        seed=document["seed"],
+        numpy_version=document["numpy_version"],
+        bit_generator=document["bit_generator"],
+        groups=GroupsDiagnostic(
+            by_group=tuple(
+                GroupDiagnostic(
+                    **(d | {"group": Group(d["group"]), "histogram": tuple(d["histogram"])})
+                )
+                for d in groups["by_group"]
+            ),
+            strata=groups["strata"],
+            spanning=groups["spanning"],
+        ),
+        points=tuple(
+            PointInterval(
+                configuration=Configuration(**p["configuration"]),
+                max_fpr=p["max_fpr"],
+                slice=Slice(p["slice"]),
+                estimand=Estimand(p["estimand"]),
+                p_anchor=p["p_anchor"],
+                interval=interval(p["interval"]),
+                fixed=interval(p["fixed"]),
+                count=None if p["count"] is None else tuple(p["count"]),
+            )
+            for p in document["points"]
+        ),
+        tests=tuple(
+            PairedTest(
+                slice=Slice(t["slice"]),
+                outcome=Outcome(t["outcome"]),
+                difference=interval(t["difference"]),
+                mcnemar=None if t["mcnemar"] is None else McNemar(**t["mcnemar"]),
+                both_caught=t["both_caught"],
+            )
+            for t in document["tests"]
+        ),
+    )
