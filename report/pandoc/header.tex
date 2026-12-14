@@ -1,0 +1,39 @@
+% Included in the PDF's preamble by pdf.yaml.
+\definecolor{linkblue}{HTML}{1F4E79}
+
+% APA 7 student paper: page number top right on every page, no running head.
+\usepackage{fancyhdr}
+\fancypagestyle{plain}{\fancyhf{}\fancyhead[R]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+\pagestyle{plain}
+
+% APA 7 headings, at text size: first level centred and bold, second flush left and bold, third
+% bold italic. LaTeX's own \@startsection, so no package beyond a base TinyTeX is needed.
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{0pt}{\baselineskip}{1sp}%
+  {\centering\normalfont\normalsize\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{0pt}{\baselineskip}{1sp}%
+  {\normalfont\normalsize\bfseries}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{0pt}{\baselineskip}{1sp}%
+  {\normalfont\normalsize\bfseries\itshape}}
+\makeatother
+
+% APA 7 title page, on a page of its own and numbered 1: the title bold and centred in the upper
+% half, then the authors and the lines report.md's front matter puts in `date` as paragraphs
+% (department, course, instructor, due date). LaTeX's \date takes no paragraph break, so it is
+% redefined as \long.
+\makeatletter
+\long\def\date#1{\gdef\@date{#1}}
+\renewcommand\maketitle{%
+  \begin{titlepage}\thispagestyle{plain}%
+    \null\vskip 1.5in
+    \begin{center}
+      {\bfseries\@title\par}\vskip\baselineskip
+      {\@author\par}\vskip\baselineskip
+      {\@date\par}
+    \end{center}
+  \end{titlepage}%
+  \setcounter{page}{2}}
+\makeatother
+
+% The yellow of the drafts' review markers (filters/markers.lua); xcolor's yellow is unreadable.
+\definecolor{markeryellow}{HTML}{E0A800}

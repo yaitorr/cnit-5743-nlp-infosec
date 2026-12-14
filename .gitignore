@@ -34,6 +34,8 @@ site/
 # and PNG after merge and publishes them with the site (decision-102).
 report/figures/*.svg
 report/figures/*.png
+# Report diagrams: the SVG is the drawing and is committed; the PNG is rendered (decision-145).
+report/diagrams/*.png
 __marimo__/
 
 # --- Python / tooling ------------------------------------------------------------
