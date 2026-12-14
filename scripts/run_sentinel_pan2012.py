@@ -74,6 +74,7 @@ from grooming_eval.sentinel_run import (
     CLIP_CUT_OFF,
     NEAR_TOLERANCE_MULTIPLE,
     SCORER_OPTIONS,
+    SWEEP_FILE,
     CachedConversation,
     IndexInputs,
     build_index,
@@ -104,7 +105,7 @@ if TYPE_CHECKING:
 DATA = REPO_ROOT / "data" / "pan2012"
 INDEX_DIR = REPO_ROOT / "artifacts" / "sentinel" / "pan2012"
 CACHE = REPO_ROOT / "results" / "private" / "sentinel_pan2012_message_scores.jsonl.gz"
-SWEEP = REPO_ROOT / "results" / "sentinel_pan2012_sweep.json"
+SWEEP = REPO_ROOT / "results" / SWEEP_FILE
 D1_RUN = REPO_ROOT / "results" / "private" / "d1_pan2012"  # TASK-13's run folder
 EVAL_COUNTS = REPO_ROOT / "results" / "pan2012_eval_subset_counts.json"  # TASK-35
 CHECK_SAMPLE_SWEEP = REPO_ROOT / "results" / "sentinel_pan2012_check_sample_sweep.json"

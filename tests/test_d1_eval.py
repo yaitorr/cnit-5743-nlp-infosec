@@ -8,6 +8,7 @@ medians with one explicit question at 0.9) scores (0.47 + 0.8) x g: 0.762 at the
 
 import json
 import math
+from dataclasses import replace
 
 import pytest
 from d1_world import QIDS, record, row
@@ -190,6 +191,34 @@ def test_unreadable_and_failed_negatives_are_left_out_and_counted():
     assert (check.n_negatives, check.n_left_out) == (5, 2)
 
 
+def no_messages(cid, group=None):
+    """A scored record of a conversation with no non-empty message: no prefix, so no rows."""
+    return replace(record(cid, group or VAL), p_yes=(), state_tokens=(), input_tokens=())
+
+
+def test_negatives_with_no_message_are_left_out_of_the_medians_and_counted():
+    # Three loud negatives would lift q04's median to 1.0 if the empty ones counted as P(yes) 0
+    # pulled it down: with them left out, the median is over the answered negatives only.
+    answered = [record(f"a{i}", VAL, [row(q04=1.0)]) for i in range(3)]
+    empty = [no_messages(f"e{i}") for i in range(4)]
+    check = alert_alone_check(MAIN, answered + empty, QIDS)
+    assert dict(check.medians)["q04"] == 1.0
+    assert (check.n_negatives, check.n_left_out, check.n_no_messages) == (7, 0, 4)
+    assert {s.n_negatives for s in check.high_shares} == {3}
+    assert check.to_json()["n_no_messages"] == 4
+
+
+def test_the_thresholds_keep_negatives_with_no_message_as_never_flagged():
+    records = [*negatives(5), no_messages("e")]
+    check = alert_alone_check(MAIN, records, QIDS)
+    assert dict(check.thresholds) == expected_thresholds(MAIN, records)
+
+
+def test_the_check_needs_a_negative_with_a_message():
+    with pytest.raises(ValueError, match="with a message"):
+        alert_alone_check(MAIN, [no_messages("e")], QIDS)
+
+
 def test_the_high_share_counts_any_prefix_reaching_09():
     records = [
         record("a", VAL, [row(), row(q14=0.95), row()]),  # high in the middle only
@@ -262,6 +291,12 @@ def test_a_value_just_below_a_decile_edge_stays_below_it():
 def test_a_group_with_nothing_scored_shows_zero():
     shares = age_share([record("n1", NEG, status=Status.UNREADABLE)], MAIN, QIDS)
     assert [(s.group, s.n_yes, s.n_scored, sum(s.deciles)) for s in shares] == [(str(NEG), 0, 0, 0)]
+
+
+def test_age_share_counts_conversations_with_no_message_apart():
+    records = [record("n1", NEG, [row(q01=0.7)]), no_messages("n2", NEG), no_messages("n3", NEG)]
+    (share,) = age_share(records, MAIN, QIDS)
+    assert (share.n_yes, share.n_scored, share.n_no_messages, sum(share.deciles)) == (1, 1, 2, 1)
 
 
 def test_age_share_lists_only_the_groups_present():

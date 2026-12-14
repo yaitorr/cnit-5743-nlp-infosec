@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-11T23:52:52Z'
+updated_date: '2026-12-14T21:27:38Z'
 due_date: '2026-12-14'
 labels:
   - d1
@@ -61,6 +61,9 @@ documentation:
   - >-
     backlog/decisions/decision-130 -
     The-test-read-gate-also-requires-the-committed-Sentinel-sample-check-file-to-match-the-SHA-256-the-gate-file-records.md
+  - >-
+    backlog/decisions/decision-150 -
+    A-scored-d1-record-with-no-non-empty-message-is-left-out-of-the-alert-alone-checks-medians-and-the-age-share-and-counted-beside-them-and-stays-in-thresholds-and-the-sweep-as-never-flagged.md
 priority: high
 type: task
 ordinal: 13000
@@ -181,4 +184,8 @@ Layers: contract, tests (quality reviewer), implementation (code reviewer), each
 2026-12-11 Checkpoint 4: Yai approved the Track B implementation ("all looks good") and chose to keep integrity errors as they are, naming a conversation id but never an answer or a score ("no need" to change them to counts only).
 
 2026-12-11 Pre-stop preparation (Claude Code, at @yaitorr's direction): main merged into Track B (sweep schema 3). scripts/d1_pan2012_results.py runs each post-stop step as one command (check, gate, open, sweep, age-share), rebuilding the order and expected provenance from the data and code; its review's findings are fixed (see the commit). Safety choices made in it, for Yai to confirm: check refuses before the stop and will not replace its output without --force; gate refuses a second gate file, a missing check document, or an alert-alone check for another rule; sweep and age-share refuse a cache whose gate file names another rule. The sweep reports MAIN at 5% and 1%, as Sentinel's does. Read-only rehearsal on the live run's folder (Yai's permission, 2026-12-11): expected provenance and order match; 2,405 scored validation negatives, none left out; nothing written, no outcome shown. Suite passes in environments A and B.
+
+2026-12-11 Yai chose to keep the post-stop steps' order by discipline: scripts/d1_pan2012_results.py enforces only the stop (decision-106) and the test-read gate (decisions 118, 127, 130). The script's own extra refusals were removed. Reported points stay MAIN at 5% and 1%.
+
+2026-12-14 (agent, at @yaitorr's direction): the real PAN-2012 d1 run is done. It started 2026-12-10 02:37Z and stopped on the clock at 17:00Z on 2026-12-14 (noon EST, decision-106), with 15,798 of the 18,337 conversations in TASK-35's order saved (86%) and 2,539 not reached: 15,794 scored, 4 unreadable (decision-110), 0 failed. The first process leaked MPS memory and 85 conversations failed all three attempts; under decision-126 (from 12:01Z on 2026-12-10, scripts/supervise_d1_pan2012.sh with 2-hour sessions) each was retried once in a fresh process and all 85 scored, and no attempt failed afterwards. The memory stayed at about 3 to 6 GB per session after the fix. The rate settled at about 155 to 165 conversations per hour, against about 174 needed to finish the order by the stop, so the run ended on the clock as decision-106 allows; what finished is a prefix of the salted-hash order. Sessions recorded commit c88fdfe, then 2d57ea7 after main was merged on 2026-12-11; the commit is a recorded-only key and neither change touched the order, d1 or the script. Two short lid closures (about 1 and 3 seconds) paused nothing measurable. The records were copied to the main checkout's results/private/d1_pan2012/ (git-ignored), with the log beside them; per-file SHA-256 and the record count match the worktree original, and Track B's post-stop steps read that copy with --out. A gap found after the stop: a conversation with no non-empty messages gives no prefixes, and the runner saves it as scored with zero rows (3 validation negatives); the runner has no status for nothing to score, so the post-stop steps must handle it, and the CONDA run will meet the same case. Remaining from the run: TASK-41 (the leak's cause).
 <!-- SECTION:NOTES:END -->

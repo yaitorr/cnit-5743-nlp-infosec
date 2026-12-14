@@ -1,4 +1,4 @@
-"""The report's figures: drawn from the committed sweep, sized for slides, written repeatably.
+"""The report's figures: drawn from committed results, sized for slides, written repeatably.
 
 Needs Altair and vl-convert, from the ``notebooks`` group: skipped without them.
 """
@@ -8,22 +8,37 @@ from pathlib import Path
 
 import pytest
 
-pytest.importorskip("altair")
+alt = pytest.importorskip("altair")
 pytest.importorskip("vl_convert")
 
+from grooming_eval.data import Split  # noqa: E402
 from grooming_eval.evaluation import ReportedPoint, Slice, read_sweep  # noqa: E402
 from grooming_eval.figures import (  # noqa: E402
     FIGURES,
+    REFERENCE,
     SERIES,
+    Figure,
+    false_alarms_by_author,
     how_early,
     how_early_panels,
+    recall_by_overlap,
     review_cost,
 )
-from grooming_eval.sentinel_run import CLIPPED_TOP3_MEAN  # noqa: E402
+from grooming_eval.private_io import is_private  # noqa: E402
+from grooming_eval.report import Rate  # noqa: E402
+from grooming_eval.sentinel_breakdown import (  # noqa: E402
+    BreakdownFile,
+    Cell,
+    Dimension,
+    GapByMix,
+    LengthBand,
+    RecallWithoutOverlap,
+)
+from grooming_eval.sentinel_run import CLIPPED_TOP3_MEAN, SWEEP_FILE  # noqa: E402
 from scripts import load_script  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
-SWEEP = REPO / "results" / "sentinel_pan2012_sweep.json"
+SWEEP = REPO / "results" / SWEEP_FILE
 
 
 @pytest.fixture(scope="module")
@@ -37,8 +52,16 @@ def views(chart):
 
 
 @pytest.mark.parametrize("name", sorted(FIGURES))
-def test_every_figure_draws_at_the_width_asked_with_the_recessive_theme(sweep, name):
-    chart = FIGURES[name](sweep, width=500)  # not the default, so a width ignored would fail
+def test_every_figure_reads_a_committed_result_not_a_private_one(name):
+    source = (REPO / FIGURES[name].source).resolve()  # no "..", no symlink out of results/
+    assert source.is_relative_to((REPO / "results").resolve())
+    assert not is_private(source, root=REPO)
+    assert source.is_file()
+
+
+@pytest.mark.parametrize("name", sorted(FIGURES))
+def test_every_figure_draws_at_the_width_asked_with_the_recessive_theme(name):
+    chart = FIGURES[name].chart(REPO, width=500)  # not the default: a width ignored would fail
     assert [view.width for view in views(chart)] == [500] * len(views(chart))
     spec = chart.to_dict()  # a valid Vega-Lite spec, or Altair raises
     assert spec["config"]["view"]["stroke"] is None
@@ -138,14 +161,245 @@ def test_review_cost_draws_the_budget_band_and_working_value_from_decision_57(sw
     assert budget_label.to_dict()["encoding"]["text"]["field"] == "name"
 
 
+# --- TASK-38's breakdown charts, drawn from a hand-built breakdown with known counts -----------
+
+HEADLINE, OTHER = "clipped-skewness@0.05", "clipped-skewness@0.01"
+
+
+def rate(k, n):
+    return Rate(k=k, n=n)
+
+
+def by_author(point, slice_, shares, flagged, n, *, split=Split.TEST, label=False):
+    return Cell(
+        point=point,
+        split=split,
+        slice=slice_,
+        label=label,
+        group={Dimension.SHARES_INDEX_AUTHOR: shares},
+        n=n,
+        flagged=flagged,
+    )
+
+
+def a_breakdown(*, long_band=(90, 60), cells=()):
+    """The headline point on both slices, and decoys a chart must not read: another point,
+    another slice, grooming cells and validation cells with the same group. ``long_band`` is
+    the 50+ band's (without, with) caught out of 100; by default without is the higher."""
+    without_long, with_long = long_band
+
+    def recall(point, slice_, k):
+        return RecallWithoutOverlap(
+            point=point,
+            slice=slice_,
+            caught_without=rate(1, 2),
+            by_band={
+                LengthBand.MEDIUM: (rate(k, 100), rate(50, 100)),
+                LengthBand.LONG: (rate(without_long, 100), rate(with_long, 100)),
+            },
+            holds=False,
+        )
+
+    def gap(point, slice_, k):
+        return GapByMix(
+            point=point,
+            slice=slice_,
+            validation=rate(k, 200),
+            test=rate(1, 1),
+            test_at_validation_mix=0.0,
+            explained=None,
+            share_flaggable={},
+        )
+
+    return BreakdownFile(
+        meta={},
+        points={},
+        cells=cells
+        or (
+            by_author(HEADLINE, Slice.FLAGGED, "no", 170, 1000),
+            by_author(HEADLINE, Slice.FLAGGED, "yes", 50, 1000),
+            by_author(HEADLINE, Slice.FLAGGED, "no", 999, 1000, label=True),
+            by_author(HEADLINE, Slice.FLAGGED, "yes", 998, 1000, label=True),
+            by_author(HEADLINE, Slice.FLAGGED, "no", 997, 1000, split=Split.VALIDATION),
+            by_author(HEADLINE, Slice.FULL, "no", 1, 1000),
+            by_author(HEADLINE, Slice.FULL, "yes", 2, 1000),
+            by_author(OTHER, Slice.FLAGGED, "no", 3, 1000),
+            by_author(OTHER, Slice.FLAGGED, "yes", 4, 1000),
+        ),
+        recall=(
+            recall(HEADLINE, Slice.FULL, 20),
+            recall(HEADLINE, Slice.FLAGGED, 1),
+            recall(OTHER, Slice.FULL, 2),
+        ),
+        gaps=(
+            gap(HEADLINE, Slice.FLAGGED, 36),
+            gap(HEADLINE, Slice.FULL, 1),
+            gap(OTHER, Slice.FLAGGED, 2),
+        ),
+    )
+
+
+def layer_of(chart, mark, *, side=None):
+    """The chart's one layer with this mark (and, for text, this side), with its rows: Altair
+    moves data every layer shares up to the layer chart, so a layer may hold none of its own."""
+    found = []
+    for layer in chart.layer:
+        spec = layer.to_dict()
+        if spec["mark"]["type"] != mark:
+            continue
+        filters = [t["filter"] for t in spec.get("transform", [])]
+        if side is not None and filters != [(alt.datum.side == side).to_dict()]:
+            continue
+        data = layer.data if layer.data is not alt.Undefined else chart.data
+        found.append((spec, data.values))
+    assert len(found) == 1, f"{len(found)} {mark} layers"
+    return found[0]
+
+
+def tooltip_fields(spec):
+    return [t["field"] for t in spec["encoding"]["tooltip"]]
+
+
+def test_recall_by_overlap_draws_one_row_per_band_with_both_rates_on_it():
+    chart = recall_by_overlap(a_breakdown())
+    _, points = layer_of(chart, "circle")
+    assert [(p["row"], p["group"], p["value"]) for p in points] == [
+        ("10–49 messages", "A harmful-only line", 50.0),
+        ("10–49 messages", "No harmful-only line", 20.0),
+        ("50+ messages", "A harmful-only line", 60.0),
+        ("50+ messages", "No harmful-only line", 90.0),
+    ]
+    connector, spans = layer_of(chart, "rule")
+    assert [(s["row"], s["low"], s["high"]) for s in spans] == [
+        ("10–49 messages", 20.0, 50.0),
+        ("50+ messages", 60.0, 90.0),
+    ]
+    assert connector["mark"]["color"] == REFERENCE  # grey: the gap, not a series
+
+
+def test_recall_by_overlap_reads_the_point_asked_for_on_all_test_chats():
+    _, points = layer_of(recall_by_overlap(a_breakdown(), point=OTHER), "circle")
+    assert points[1]["value"] == 2.0  # OTHER's own count; the flagged slice's 1 is a decoy
+
+
+def test_recall_by_overlap_labels_the_lower_rate_on_its_left_and_the_higher_on_its_right():
+    chart = recall_by_overlap(a_breakdown())
+    _, points = layer_of(chart, "circle")
+    # Whichever group is higher: with is higher in 10-49, without in 50+.
+    assert [p["side"] for p in points] == ["right", "left", "left", "right"]
+    assert [p["text"] for p in points] == ["50%", "20%", "60%", "90%"]
+    left, _ = layer_of(chart, "text", side="left")
+    right, _ = layer_of(chart, "text", side="right")
+    assert (left["mark"]["align"], left["mark"]["dx"] < 0) == ("right", True)
+    assert (right["mark"]["align"], right["mark"]["dx"] > 0) == ("left", True)
+    for spec in (left, right):
+        assert spec["encoding"]["x"]["field"] == "value"
+
+
+def test_recall_by_overlap_keeps_a_tie_in_group_order():
+    _, points = layer_of(recall_by_overlap(a_breakdown(long_band=(60, 60))), "circle")
+    assert [p["side"] for p in points[2:]] == ["left", "right"]  # with left, without right
+
+
+def test_recall_by_overlap_carries_each_rates_interval_and_counts_in_its_tooltip():
+    spec, (point, *_) = layer_of(recall_by_overlap(a_breakdown()), "circle")
+    assert tooltip_fields(spec) == ["row", "group", "value", "interval", "counts"]
+    low, high = rate(50, 100).wilson()
+    assert (point["low"], point["high"]) == pytest.approx((100 * low, 100 * high))
+    assert (point["interval"], point["counts"]) == (rate(50, 100).interval(), "50 / 100")
+
+
+def test_recall_by_overlap_colours_groups_in_fixed_slot_order_with_a_legend():
+    spec, _ = layer_of(recall_by_overlap(a_breakdown()), "circle")
+    colour = spec["encoding"]["color"]
+    assert colour["scale"] == {
+        "domain": ["A harmful-only line", "No harmful-only line"],
+        "range": list(SERIES[:2]),
+    }
+    assert colour["legend"]["orient"] == "top"
+
+
+def test_false_alarms_by_author_draws_validation_then_harmless_test_chats_by_author():
+    chart = false_alarms_by_author(a_breakdown())
+    dot, points = layer_of(chart, "circle")
+    # Not the grooming (label True) or validation cells of the same group: those are decoys.
+    assert [(p["row"], p["value"]) for p in points] == [
+        ("Validation", 18.0),
+        ("Test, new author", 17.0),
+        ("Test, known author", 5.0),
+    ]
+    assert [p["text"] for p in points] == ["18.0%", "17.0%", "5.0%"]
+    assert dot["encoding"]["y"]["sort"] == [p["row"] for p in points]
+
+
+def test_false_alarms_by_author_reads_the_point_and_slice_asked_for():
+    _, points = layer_of(false_alarms_by_author(a_breakdown(), point=OTHER), "circle")
+    assert [p["value"] for p in points] == [1.0, 0.3, 0.4]
+    _, points = layer_of(false_alarms_by_author(a_breakdown(), slice_=Slice.FULL), "circle")
+    assert [p["value"] for p in points] == [0.5, 0.1, 0.2]
+
+
+def test_false_alarms_by_author_is_one_series_so_it_has_one_hue_and_no_legend():
+    chart = false_alarms_by_author(a_breakdown())
+    for mark in ("rule", "circle"):
+        spec, _ = layer_of(chart, mark)
+        assert spec["mark"]["color"] == SERIES[0]
+        assert "color" not in spec["encoding"]
+
+
+def test_false_alarms_by_author_puts_each_value_past_its_interval_inside_the_plot():
+    chart = false_alarms_by_author(a_breakdown())
+    value, points = layer_of(chart, "text")
+    assert value["encoding"]["x"]["field"] == "high"
+    dot, _ = layer_of(chart, "circle")
+    domain = dot["encoding"]["x"]["scale"]["domain"]
+    assert domain[0] == 0 and domain[1] >= 1.2 * max(p["high"] for p in points)
+
+
+def test_false_alarms_by_author_carries_interval_and_counts_on_both_marks():
+    chart = false_alarms_by_author(a_breakdown())
+    for mark in ("rule", "circle"):
+        spec, _ = layer_of(chart, mark)
+        assert tooltip_fields(spec) == ["row", "value", "interval", "counts"]
+
+
+@pytest.mark.parametrize("draw", [recall_by_overlap, false_alarms_by_author])
+def test_each_breakdown_chart_fills_the_page_width_unless_told_otherwise(draw):
+    assert draw(a_breakdown()).width == "container"
+    chart = draw(a_breakdown(), width=420)
+    assert chart.width == 420
+    chart.to_dict()  # a valid Vega-Lite spec, or Altair raises
+
+
+@pytest.mark.parametrize("draw", [recall_by_overlap, false_alarms_by_author])
+def test_each_breakdown_chart_refuses_a_point_the_breakdown_does_not_hold(draw):
+    with pytest.raises(LookupError, match="unclipped-skewness@0.05"):
+        draw(a_breakdown(), point="unclipped-skewness@0.05")
+
+
+def test_false_alarms_by_author_refuses_a_missing_author_group():
+    cells = (by_author(HEADLINE, Slice.FLAGGED, "no", 170, 1000),)
+    with pytest.raises(LookupError, match="shares_index_author"):
+        false_alarms_by_author(a_breakdown(cells=cells))
+
+
+def test_a_group_with_no_conversations_is_refused_not_plotted_as_nothing():
+    cells = (
+        by_author(HEADLINE, Slice.FLAGGED, "no", 170, 1000),
+        by_author(HEADLINE, Slice.FLAGGED, "yes", 0, 0),
+    )
+    with pytest.raises(ValueError, match="no conversations behind 'Test, known author'"):
+        false_alarms_by_author(a_breakdown(cells=cells))
+
+
 @pytest.fixture(scope="module")
 def build_script():
     return load_script("build_figures")
 
 
 def test_the_build_writes_svg_png_and_spec_for_each_figure_repeatably(tmp_path, build_script):
-    first = build_script.build(SWEEP, tmp_path / "a")
-    second = build_script.build(SWEEP, tmp_path / "b")
+    first = build_script.build(REPO, tmp_path / "a")
+    second = build_script.build(REPO, tmp_path / "b")
     assert [p.name for p in first] == [
         f"{name}.{kind}" for name in sorted(FIGURES) for kind in ("svg", "png", "vl.json")
     ]
@@ -160,23 +414,36 @@ def test_the_build_writes_svg_png_and_spec_for_each_figure_repeatably(tmp_path, 
 
 def test_the_committed_figures_are_up_to_date_with_the_code_and_results(build_script):
     """CI's freshness check: rebuild and commit report/figures/ when this fails."""
-    assert build_script.check(SWEEP, REPO / "report" / "figures") == []
+    assert build_script.check(REPO, REPO / "report" / "figures") == []
 
 
 def test_the_check_names_a_missing_a_stale_and_an_unregistered_spec(tmp_path, build_script):
     out = tmp_path / "figures"
-    build_script.build(SWEEP, out)
-    assert build_script.check(SWEEP, out) == []
-    first, second = sorted(FIGURES)
+    build_script.build(REPO, out)
+    assert build_script.check(REPO, out) == []
+    first, second, *_ = sorted(FIGURES)
     (out / f"{first}.vl.json").unlink()
     (out / f"{second}.vl.json").write_text("{}\n", "utf-8")
     (out / "old-figure.vl.json").write_text("{}\n", "utf-8")
     (out / f"{second}.png").unlink()  # renders are not committed, so not checked
-    assert build_script.check(SWEEP, out) == [
+    assert build_script.check(REPO, out) == [
         f"missing: {first}.vl.json",
         "not a registered figure: old-figure.vl.json",
         f"stale: {second}.vl.json",
     ]
+
+
+def test_a_figure_is_drawn_from_its_own_source_under_the_root(tmp_path):
+    """The root is where results are read from, so a figure follows its source, not the repo."""
+    calls = []
+
+    def read(path):
+        calls.append(path)
+        return "result"
+
+    figure = Figure(source="results/x.json", read=read, draw=lambda r, *, width: (r, width))
+    assert figure.chart(tmp_path, width=300) == ("result", 300)
+    assert calls == [tmp_path / "results" / "x.json"]
 
 
 def test_the_report_readme_links_every_figure():
