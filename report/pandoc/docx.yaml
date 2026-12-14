@@ -1,0 +1,3 @@
+# Word, for final formatting by hand. reference.docx carries only styles: APA 7 (Times New Roman
+# 12, double spacing), matching the milestone papers. Stacked after common.yaml.
+reference-doc: ${.}/../reference.docx

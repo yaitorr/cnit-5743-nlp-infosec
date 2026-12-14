@@ -180,18 +180,81 @@ across a 6.5-inch page, at about 5 to 7, so in a document it needs the full page
 ## The draft
 
 `report.md` is the report's draft, in Markdown. Each section names its owner. [TASK-34] chose
-Markdown in the repository, exported to Word for the final formatting. To export it:
+Markdown in the repository; [decision-147] builds it to PDF or to Word with the same script, one
+format per run:
 
-```sh
-pandoc report/report.md --reference-doc=report/reference.docx --shift-heading-level-by=-1 -o report.docx
+```bash
+uv run --no-project scripts/build_report.py              # PDF
+uv run --no-project scripts/build_report.py --to docx    # Word
 ```
 
-The draft has one `#` heading, the title, right after the front matter and before any other block, and its sections start at `##`; `--shift-heading-level-by=-1` turns that heading into Word's title and the sections back into Heading 1, the APA level-1 heading. Keep the title first, or the export loses it.
+Each writes `dist/<today>_baughm16-ytorresv_CNIT-57400_final-report.pdf` (or `.docx`), named as
+`AGENTS.md` sets out for work by both authors. The script is standard library only, like
+`doctor.py`, so it needs no project environment, only the tools below. A build that fails writes nothing. Open the result and look at
+it before you share it: a build that succeeds can still be laid out wrong.
 
-`reference.docx` holds only styles, with no content: APA 7 (Times New Roman 12, double spacing),
-matching the milestone papers. Insert the figures in Word from their SVG links above. The PDF exported
-from Word goes to `dist/`, named as `AGENTS.md` sets out. The exported `report.docx` is ignored; never
-commit it.
+- **PDF:** pandoc and LuaLaTeX, in APA 7's student-paper style as far as a pandoc template goes:
+  a Times face at 12 points, double spacing, 1-inch margins, the page number top right, and
+  centred bold first-level headings. The title block is pandoc's, not an APA title page.
+- **Word:** styled by `reference.docx`, which holds only styles (APA 7, Times New Roman 12, double
+  spacing), for final formatting by hand. It lands in the git-ignored `dist/`, so it cannot be
+  committed by accident.
+
+The draft has one `#` heading, the title, right after the front matter and before any other block,
+and its sections start at `##`. Both exports shift headings up one level, so the title becomes the
+document's title and the sections APA level-1 headings. Keep the title first, or the export loses
+it. Once a draft moves into Word ([decision-146]), the Word file is the working copy: build the
+`.docx` once to start it.
+
+Both share their settings in [`pandoc/`](pandoc/): `common.yaml` for both formats, stacked with
+`pdf.yaml` or `docx.yaml`. `apa.csl` is the Citation Style Language project's APA 7 style, pinned
+at [`3c6698d`](https://github.com/citation-style-language/styles/blob/3c6698d791a83016d699f50cbbea857f6ee3d2f8/apa.csl)
+(CC BY-SA 3.0); replace the whole file to update it, and the pin in the top-level README.
+
+### Tools
+
+Install once:
+
+```bash
+brew install pandoc librsvg   # librsvg gives rsvg-convert, which places SVG figures in the PDF
+curl -sL "https://yihui.org/tinytex/install-bin-unix.sh" | sh   # TinyTeX, for the PDF only
+```
+
+On Windows, `winget install JohnMacFarlane.Pandoc`, and TinyTeX from its
+[installation page](https://yihui.org/tinytex/). The Word export needs only pandoc. Tested with
+pandoc 3.10 and TinyTeX 2026; the defaults files need pandoc 3.0 or newer.
+
+### Placing figures
+
+Place a figure with an image link relative to this directory, for example
+`![Caption](diagrams/data-flow.svg){width=100%}`. Diagrams are committed; a figure's SVG exists
+only after `build_figures.py` has run on your machine (see [Building the figures](#building-the-figures)).
+A diagram needs the full page width to stay readable.
+
+### References
+
+References follow **APA 7** and live in one place, the project's
+[`references.bib`](../docs/references/references.bib), beside the notes on each source in
+[`docs/references/`](../docs/references/README.md). Never type a reference into `report.md`. pandoc's
+citeproc formats the in-text citations and the reference list, placed where `::: {#refs}` sits,
+with the APA 7 style in [`pandoc/apa.csl`](pandoc/apa.csl). Every source the draft cites is
+in it; add new ones as the report cites them.
+
+- **Cite** with `@key` for a narrative citation (`@vogt2021early` gives "Vogt et al. (2021)") or
+  `[@key]` for a parenthetical one ("(Vogt et al., 2021)"). A bare `@` in prose starts a citation,
+  so write `\@` for a literal at sign.
+- **Two authors in running text** take "and", which the style does not produce: write
+  `Hovy and Yang [-@hovy2021importance]`, where `-@` prints the year alone. The same form gives a
+  possessive, `Ringenberg et al.'s [-@ringenberg2022scoping]`.
+- **Laws and cases** are cited in running text, with their pinpoints ("18 U.S.C. § 2256(8)"), and
+  listed through `nocite` in the front matter of `report.md`; add a new one there too.
+- **Add a source** from the publisher's own BibTeX, adapted as the comment at the top of
+  `references.bib` says, with its notes in `docs/references/README.md`.
+- A mistyped key stops the build, and the warning names it; `tests/test_references.py` catches
+  it in CI too, where nothing builds the report. A citation typed by hand, "(Song et al., 2025)",
+  is caught by neither, so cite every source by key.
+- **Check the result** in the reference list against the
+  [APA 7 reference examples](https://apastyle.apa.org/style-grammar-guidelines/references/examples).
 
 ## What may go here
 
@@ -217,6 +280,7 @@ paraphrased, no single conversation's scores, and no figure drawn from `results/
 [decision-144]: <../backlog/decisions/decision-144 - Each-report-figure-names-the-committed-result-it-is-drawn-from-with-the-reader-that-loads-it-so-a-figure-from-a-new-result-file-needs-only-a-new-FIGURES-entry.md>
 [decision-145]: <../backlog/decisions/decision-145 - The-reports-explanatory-diagrams-are-plain-SVG-drawn-in-grooming_eval.diagrams-from-committed-results-git-keeps-each-SVG-and-the-Pages-workflow-renders-a-PNG-and-publishes-both-beside-the-report-figures.md>
 [decision-146]: <../backlog/decisions/decision-146 - The-editorial-reviewer-keeps-the-reports-working-drafts-in-report-current-until-each-is-moved-into-Office-after-which-the-Office-file-is-the-working-copy.md>
+[decision-147]: <../backlog/decisions/decision-147 - The-report-builds-to-PDF-through-LuaLaTeX-or-to-Word-through-reference.docx-with-one-uv-script-citing-from-the-projects-single-APA-7-bibliography-in-docs-references.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
 [TASK-34]: <../backlog/tasks/task-34 - Write-the-final-report-and-record-the-10-minute-video.md>

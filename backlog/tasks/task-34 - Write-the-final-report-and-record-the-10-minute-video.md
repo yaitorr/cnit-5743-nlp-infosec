@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-08T10:03:18Z'
-updated_date: '2026-12-14T16:25:46Z'
+updated_date: '2026-12-14T19:38:19Z'
 labels:
   - track-both
 milestone: m-3
@@ -21,6 +21,12 @@ dependencies:
   - TASK-32
 documentation:
   - >-
+    backlog/decisions/decision-147 -
+    The-report-builds-to-PDF-through-LuaLaTeX-or-to-Word-through-reference.docx-with-one-uv-script-citing-from-the-projects-single-APA-7-bibliography-in-docs-references.md
+  - >-
+    backlog/decisions/decision-148 -
+    Joint-deliverables-are-named-with-both-authors-Purdue-IDs-baughm16-ytorresv-single-author-work-keeps-ytorresv.md
+  - >-
     backlog/decisions/decision-146 -
     The-editorial-reviewer-keeps-the-reports-working-drafts-in-report-current-until-each-is-moved-into-Office-after-which-the-Office-file-is-the-working-copy.md
   - >-
@@ -34,7 +40,7 @@ ordinal: 33000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Final deliverables (week 8): written report (50%) and 10-minute video (30%), done together. Draws on every results task and the policy analysis (TASK-30). Exports go in dist/ named YYYY-MM-DD_ytorresv_CNIT-57400_<work>.<ext>.
+Final deliverables (week 8): written report (50%) and 10-minute video (30%), done together. Draws on every results task and the policy analysis (TASK-30). Exports go in dist/ named YYYY-MM-DD_baughm16-ytorresv_CNIT-57400_<work>.<ext>, both authors' IDs (decision-148).
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -88,4 +94,20 @@ Correction 2026-12-12 to the TASK-38 note above: point 3 says every interval is 
 Point 2 sits beside decision-52's k = 50. k prices a moderator's review, not an accusation; the harm of a false accusation is what decision-92, decision-93 and decision-95 guard against.
 
 2026-12-14 (Yai): Claude Code, at Yai's direction, drafted Yai's sections of report/report.md (Model Behaviors; Datasets and Data Quality; Experiment; How Early: Results; Yai's counts under What a Review Threshold Costs; Yai's rates under Bias and Subjectivity; one Limitations point; Yai's references) and the video's slides and script in report/video/slides.md, both from the milestone papers, the committed results and Backlog. Yai still owns those sections and attests to the Definition of Done items about explaining them; no agent ticks those. The slides' per-slide clock (about 9:35 at 140 words a minute) awaits David's confirmation. The editorial reviewer keeps both drafts current until they move into Office (decision-146).
+
+2026-12-14 (Claude Code at Yai's direction, proposed for David): scripts/build_report.py builds report.md to PDF (LuaLaTeX, APA layout like the milestones) or Word (reference.docx) with one uv command, citing from report/references.bib in APA 7; see decision-147, status proposed until David accepts it. Which export is the submission stays David's call. Agent-written; the owners attest DoD #5 for it.
+
+Correction 2026-12-14 to the note above: the bibliography is the project's single docs/references/references.bib (beside the notes on each source), not report/references.bib; tests/test_references.py keeps the bib, those notes and the report's citations in step (decision-147).
+
+2026-12-14, after review (Claude Code at Yai's direction): docs/references/references.bib is a seed list, the six sources docs/references/ already listed, taken from publisher BibTeX (DataCite for Bihani, CEUR-WS's index for the two CLEF 2012 papers); add each further source as the report cites it, by key, since hand-typed citations such as those in the outline's notes are caught by neither the tests nor the build. Rendered and inspected: the PDF (APA 7 student-paper style as far as pandoc's template goes; pandoc's title block, not an APA title page) and the Word export, which reference.docx styles. Accepting decision-147 (setting it to accepted in this PR) is David's call and a condition of merging.
+
+Precision on the note above: the PDF was rendered and looked at page by page; the Word export was only read back through pandoc (structure and text), not opened in Word, so its look is unverified until someone opens it.
+
+2026-12-14: Yai accepted decision-147 (one script that builds the report to PDF or to Word, one format per run, citing from docs/references/references.bib). Which export is the submission is still open.
+
+2026-12-14 (Yai): every export goes under dist/, so the /report.docx ignore rule from the old hand-typed command is dropped. Sources the outline names are added to the bibliography as each section is written, by its owner. Other docs/ files keep readable citations; each source they cite gets a references.bib entry and notes in docs/references/README.md. Yai opened the Word export in Word and it looks right, which completes the check the note above left open. The informational tool check for doctor.py and ONBOARDING.md is TASK-46.
+
+2026-12-14 (Yai, via Claude Code): the draft's typed citations are now bib keys, and its reference list is generated. Claude Code did this at Yai's direction, on #61, for David to accept; David's branch is untouched. The 27 new sources were checked against their DOI, ACL or arXiv record or against the publisher's page. This departs from the earlier note that each owner adds their section's sources, so David should review the changes in his sections. Changes from David's typed list for him to settle: GNET (2025) is now Hamming (2025), and Roblox Corporation (2025a) is now Koneru (2025), since both posts are signed. Roblox (2025b) is left out of the generated list because the text does not cite it; it stays in the bib for slide 2. Liu et al. is the 2023 arXiv preprint, since no ICLR 2024 publication was found. Koehler et al. stays at 2023, the issue year; Crossref gives 2022 for online-first. Inches and Crestani is CEUR Vol-1178, not Vol. 30. Bihani is cited by DOI, not by a ProQuest URL. "internet" is lowercase, as APA 7 has it. The in-text abbreviation [NIST] is dropped. In re Roblox (MDL No. 3166) was added. TechCrunch and ir.roblox.com refuse automated requests, so their bylines are not checked. Conventions now in report/README.md: signed web posts are cited by author; laws and cases are cited in running text and listed through nocite; two-author narrative citations are written with "and" [-@key]. Not done: report/video/slides.md still has the typed list (Inches Vol. 30) and its slide-2 marker, which TechCrunch (2026) can answer. DoD #5 remains the owners' to attest.
+
+2026-12-14 (Yai, via Claude Code): report/video/slides.md's reference list now uses the report's rendered entries (Inches as CEUR Vol-1178, Ringenberg 2021 with initials, Vogt with editors), and slide 2 cites TechCrunch (2026) for the January 2026 age checks, which answers its marker. The PowerPoint deck built from this copy needs the same change.
 <!-- SECTION:NOTES:END -->
