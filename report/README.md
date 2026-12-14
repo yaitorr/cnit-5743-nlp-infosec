@@ -158,6 +158,19 @@ of date. Each diagram is 1,200 pixels wide with 12- to 18-pixel text, twice as m
 pixel as a figure. Stretched across a 13.33-inch slide its text reads at about 10 to 14 points;
 across a 6.5-inch page, at about 5 to 7, so in a document it needs the full page width.
 
+## The draft
+
+`report.md` is the report's draft, in Markdown. Each section names its owner. [TASK-34] chose
+Markdown in the repository, exported to Word for the final formatting. To export it:
+
+```sh
+pandoc report/report.md --reference-doc=report/reference.docx -o report.docx
+```
+
+`reference.docx` holds only styles, with no content: APA 7 (Times New Roman 12, double spacing),
+matching the milestone papers. Insert the figures in Word from their SVG links above. The PDF exported
+from Word goes to `dist/`, named as `AGENTS.md` sets out. Keep the `.docx` out of the repository.
+
 ## What may go here
 
 The repository is public. Like the rest of it, this directory holds no chat text, quoted or
