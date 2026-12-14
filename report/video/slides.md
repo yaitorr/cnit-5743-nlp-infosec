@@ -62,7 +62,7 @@
 - Roblox open-sourced Sentinel, its early-warning system, in August 2025, and has required age checks for chat since January 2026
 - **How early** does each detector catch it? **Who** does it wrongly flag? **What** must it keep about children's chats?
 
-*Sources: Roblox Corporation (2025); Koneru & Vonck (2025).* **🟡 Add a source for the January 2026 age checks, or drop the clause.**
+*Sources: Roblox Corporation (2025); Koneru & Vonck (2025); TechCrunch (2026).*
 
 ### Script
 
@@ -116,7 +116,7 @@
 > - What the subset is: every test grooming chat, plus 7,300 harmless test chats and 7,300 harmless validation chats in a salted-hash order ([decision-77]).
 > - Corrections since milestone 3: the 2.4% base rate is far above a real platform's, not "realistic". The decoys were volunteers, not police officers. The PANC switch is [decision-47]: we planned PANC's full-length chats, but its grooming chats never arrived. (Cut from the script: a lay audience doesn't know PANC. Say it if asked about milestone 3.)
 > - That 2 of the 254 test predators also appear in training.
-> - The decoy point: Ringenberg, T., Seigfried-Spellar, K., & Rayz, J. (2021). Implications of using internet sting corpora to approximate underage victims. *Findings of ACL-IJCNLP 2021*. https://doi.org/10.18653/v1/2021.findings-acl.319. Its abstract says psychology research expects victim chats to differ from stings, and its annotated corpus found significant differences. **🟡 Only the abstract has been read. Read the paper before the report cites more than that, and consider Ringenberg et al. (2024) in *Computers in Human Behavior*. The brief's reference list lacks both, and changing the brief needs a team member's approval.**
+> - The decoy point: Ringenberg, T. R., Seigfried-Spellar, K. C., & Rayz, J. M. (2021). Implications of using internet sting corpora to approximate underage victims. *Findings of ACL-IJCNLP 2021*. https://doi.org/10.18653/v1/2021.findings-acl.319. Its abstract says psychology research expects victim chats to differ from stings, and its annotated corpus found significant differences. **🟡 Only the abstract has been read. Read the paper before the report cites more than that, and consider Ringenberg et al. (2024) in *Computers in Human Behavior*. The brief's reference list lacks both, and changing the brief needs a team member's approval.**
 
 ## How early Sentinel catches grooming
 
@@ -326,28 +326,30 @@
 
 ## References
 
-*Shown after the closing, not spoken. APA 7th edition, as in the milestone papers.*
+*Shown after the closing, not spoken. APA 7th edition, generated from [`references.bib`](../../docs/references/references.bib) as the report's list is: add a source there first, with its notes.*
 
 **🔴 David: add the sources for your slides (8–12, and your parts of 7 and 13), for example Morris et al. (2023) on embedding inversion, the laws behind NCMEC reporting, the REPORT Act and COPPA, and whatever [TASK-32] and [TASK-33] cite. Then merge both halves into one alphabetical list.**
 
-Inches, G., & Crestani, F. (2012). Overview of the international sexual predator identification competition at PAN-2012. In P. Forner, J. Karlgren, & C. Womser-Hacker (Eds.), *CLEF 2012 evaluation labs and workshop – working notes papers, 17–20 September 2012, Rome, Italy* (Vol. 30). https://ceur-ws.org/Vol-1178/CLEF2012wn-PAN-InchesEt2012.pdf
+Inches, G., & Crestani, F. (2012). Overview of the International Sexual Predator Identification Competition at PAN-2012. In P. Forner, J. Karlgren, & C. Womser-Hacker (Eds.), *Working notes for CLEF 2012 conference* (Vol. 1178). CEUR-WS.org. https://ceur-ws.org/Vol-1178/CLEF2012wn-PAN-InchesEt2012.pdf
 
 Koneru, N., & Vonck, E. (2025, August 7). *Open sourcing Roblox Sentinel: Our approach to preemptive risk detection*. Roblox. https://about.roblox.com/newsroom/2025/08/open-sourcing-roblox-sentinel-preemptive-risk-detection
 
 Liquid AI. (2026). *d1-omni-600M* [Model card]. Hugging Face. https://huggingface.co/LiquidAI/d1-omni-600M
 
-Ringenberg, T., Seigfried-Spellar, K., & Rayz, J. (2021). Implications of using internet sting corpora to approximate underage victims. In C. Zong, F. Xia, W. Li, & R. Navigli (Eds.), *Findings of the Association for Computational Linguistics: ACL-IJCNLP 2021* (pp. 3645–3656). Association for Computational Linguistics. https://doi.org/10.18653/v1/2021.findings-acl.319
+Ringenberg, T. R., Seigfried-Spellar, K. C., & Rayz, J. M. (2021). Implications of using internet sting corpora to approximate underage victims. In C. Zong, F. Xia, W. Li, & R. Navigli (Eds.), *Findings of the <span class="nocase">Association for Computational Linguistics</span>: ACL-IJCNLP 2021* (pp. 3645--3656). Association for Computational Linguistics. https://doi.org/10.18653/v1/2021.findings-acl.319
 
 Ringenberg, T. R., Seigfried-Spellar, K. C., Rayz, J. M., & Rogers, M. K. (2022). A scoping review of child grooming strategies: Pre- and post-internet. *Child Abuse & Neglect*, *123*, Article 105392. https://doi.org/10.1016/j.chiabu.2021.105392
 
 Roblox Corporation. (2025, August 7). *Roblox releases early warning system to help keep children safer online*. https://ir.roblox.com/news/news-details/2025/Roblox-Releases-Early-Warning-System-to-Help-Keep-Children-Safer-Online/default.aspx
 
-Vogt, M., Leser, U., & Akbik, A. (2021). Early detection of sexual predators in chats. In *Proceedings of the 59th Annual Meeting of the Association for Computational Linguistics and the 11th International Joint Conference on Natural Language Processing (Volume 1: Long Papers)* (pp. 4985–4999). Association for Computational Linguistics. https://doi.org/10.18653/v1/2021.acl-long.386
+TechCrunch. (2026, January 7). *Roblox now requires all users globally to complete age checks to access chat*. https://techcrunch.com/2026/01/07/roblox-now-requires-all-users-globally-to-complete-age-checks-to-access-chat/
 
-Weld, H., Huang, G., Lee, J., Zhang, T., Wang, K., Guo, X., Long, S., Poon, J., & Han, C. (2021). CONDA: A contextual dual-annotated dataset for in-game toxicity understanding and detection. In C. Zong, F. Xia, W. Li, & R. Navigli (Eds.), *Findings of the Association for Computational Linguistics: ACL-IJCNLP 2021* (pp. 2406–2416). Association for Computational Linguistics. https://doi.org/10.18653/v1/2021.findings-acl.213
+Vogt, M., Leser, U., & Akbik, A. (2021). Early detection of sexual predators in chats. In C. Zong, F. Xia, W. Li, & R. Navigli (Eds.), *Proceedings of the 59th annual meeting of the <span class="nocase">Association for Computational Linguistics</span> and the 11th <span class="nocase">International Joint Conference on Natural Language Processing</span> (Volume 1: Long Papers)* (pp. 4985--4999). Association for Computational Linguistics. https://doi.org/10.18653/v1/2021.acl-long.386
+
+Weld, H., Huang, G., Lee, J., Zhang, T., Wang, K., Guo, X., Long, S., Poon, J., & Han, C. (2021). CONDA: A contextual dual-annotated dataset for in-game toxicity understanding and detection. In C. Zong, F. Xia, W. Li, & R. Navigli (Eds.), *Findings of the <span class="nocase">Association for Computational Linguistics</span>: ACL-IJCNLP 2021* (pp. 2406--2416). Association for Computational Linguistics. https://doi.org/10.18653/v1/2021.findings-acl.213
 
 > [!NOTE]
-> **Where these come from:** every entry except Ringenberg et al. (2021) is copied from the milestone papers' reference lists. Ringenberg et al. (2021) is from the ACL Anthology's record. The DOIs were checked to resolve to these titles; the PAN-2012 overview has no DOI, and its link resolves. **🟡 Ringenberg et al. (2021): only the abstract has been read.** **🟡 If slide 5 cites the published triage-tool paper instead of the instructor's experience, add Seigfried-Spellar et al. (2019), *Forensic Science International*, 297, e8–e10, https://doi.org/10.1016/j.forsciint.2019.02.028, after checking its author list.** **🟡 If slide 2 names the lawsuits on screen, add the MDL 3166 source.**
+> **Where these come from:** each entry is the report's own, rendered from [`references.bib`](../../docs/references/references.bib), where the notes say how each was checked. TechCrunch's and ir.roblox.com's pages refuse automated requests, so their bylines are not checked. **🟡 Ringenberg et al. (2021): only the abstract has been read.** **🟡 If slide 5 cites the published triage-tool paper instead of the instructor's experience, add Seigfried-Spellar et al. (2019), *Forensic Science International*, 297, e8–e10, https://doi.org/10.1016/j.forsciint.2019.02.028, after checking its author list.** **🟡 If slide 2 names the lawsuits on screen, add the MDL 3166 source.**
 
 <!-- Backlog links, generated by scripts/link_backlog_refs.py: rerun it, do not edit. -->
 
