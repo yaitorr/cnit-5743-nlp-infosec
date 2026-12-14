@@ -255,6 +255,9 @@ Three things follow.
    - *Why this matters:* PAN-2012's prevalence comes from sting logs and says nothing about a real
      platform. So a platform should set its threshold from its own count of confirmed cases, not from
      ours.
+   - *Provisional by design.* The budget, the weight of 50 and the targets are working values, chosen
+     with the reasoning above for this stage. We expect to revise them as the data, and a platform's
+     real prevalence, become better understood.
 
 **Second reviews.** A second review is needed only for a confirmed catch. Where grooming is rare,
 second reviews are few. At the test split's own prevalence they add about 7 reviews per 1,000
@@ -271,7 +274,7 @@ second review [decision-92], review time [TASK-22] (docs/review-burden.md). Tabl
 15" column: results/sentinel_pan2012_sweep.json, clipped skewness, full split, p_anchor 15; the "rare" column is
 1,000 x test false-alarm rate (figure sentinel-review-cost). Median 5 messages: results/pan2012_structure.json.
 Point 3 is Claude's arithmetic on the sweep (Delta FPR 0.0058, Delta recall 0.049 between 2.5% and 5%), using
-the equation in docs/review-burden.md: David to confirm before submission. Pending: [TASK-13], [TASK-17],
+the equation in docs/review-burden.md: kept by David 2026-12-14, values provisional. Pending: [TASK-13], [TASK-17],
 [TASK-18]. -->
 
 **Figure 6**
