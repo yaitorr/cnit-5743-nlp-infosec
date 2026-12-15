@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-08T15:09:29Z'
-updated_date: '2026-12-15T18:55:06Z'
+updated_date: '2026-12-15T18:58:21Z'
 labels:
   - experiment
   - track-tech
@@ -131,3 +131,9 @@ Authorship: Claude Code wrote the code, tests, page, figures and drafts at Yai's
 
 Figure 6 and its narrative, at Yai's direction (2026-12-15), act on points 2-5 of David's comment on PR 63 about d1's per-question yes shares: a grey tick for harmless validation chats, and the page's 'Where the rule fails' bullets computed from grooming_eval.d1_results.question_findings so they follow the committed file. The separating rule is decision-167 (intervals apart, no minimum gap), chosen by Yai after an agent's 10-point proposal; it revises TASK-13's reading that q03, q11 and q12 separate: q03, q05 and q11 separate from both harmless groups, q12 only from harmless test chats. The report's d1 paragraph now gives the narrower reason the check rules out a pipeline fault (swapped labels or misattached answers would erase or reverse the gaps); that wording is a draft for Yai to refine. It also fixes two mislabels (q03's numbers were called personal-information probing; 'meet or move apps' was q12 alone) and the claim that q13 is weighted. A hand-written note on the page that contradicted the computed bullets was removed. David's point 1 (Sentinel and one-author chats) and his alert-rule paragraph's 0.9 cut-off are left for his own follow-up. Scope: this grew TASK-37 again, at Yai's direction. Agent-written (Claude Code), with code, quality and editorial reviews applied; a third editorial pass.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+What changed: grooming_eval.uncertainty gives every comparison rate a Wilson interval and, at the reported points, intervals from an author-group cluster bootstrap (B = 20,000, seed 37) that re-chooses both detectors' thresholds each round, with the held-fixed design effect reported. Six paired tests at the 5% target (Bonferroni, 99.17%), with McNemar beside them (decisions 152-166), are committed in results/pan2012_comparison_uncertainty.json. Results: all six differences are beyond chance. Sentinel catches 21.3 points more grooming over all test chats and 47.0 more on longer chats; d1 flags 4.4 points fewer harmless chats on longer chats and flags 12.2 messages sooner on the 26 grooming chats both catch (8.2 with d1 held to message 10). The results page, report and slides carry the comparison, with three figures: caught against random flagging, d1's per-question yes shares (with harmless validation chats as context), and each paired test drawn as a lead for whichever detector comes out ahead. Scope grew at Yai's direction to the figures and to David's review of the per-question check; decision-167 sets the separating rule and revises TASK-13's reading (q03, q05 and q11 separate; q12 only from harmless test chats). Verification: ruff, pytest in environments A and B and the project env (2,140 passed), build_figures --check clean, the page inspected at desktop and 375 px; code, quality and editorial reviews applied. Risks and follow-ups: the Wilson intervals treat chats as independent and are too narrow; the report's sentence on why the check rules out a pipeline fault is a draft for Yai; David's PR-63 point 1 (Sentinel and one-author chats) and his alert-rule paragraph's 0.9 cut-off are his to follow up. Agent-written (Claude Code) at Yai's direction; DoD #5 is Yai's to attest.
+<!-- SECTION:FINAL_SUMMARY:END -->
