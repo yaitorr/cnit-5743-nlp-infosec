@@ -1,9 +1,11 @@
 """From saved d1 answers to reported numbers (decisions 119-121): hand-built synthetic records.
 
-The alert-alone cases are worked out by hand. Background rows answer 0.1 everywhere with no age
-evidence, so under MAIN a plain prefix scores 4.7 x 0.1 x 0.6 = 0.282, and the check's row (the
-medians with one explicit question at 0.9) scores (0.47 + 0.8) x g: 0.762 at the median age 0,
-1.27 at p_age = 1.
+The alert-alone cases are worked out by hand under EQUAL_EXPLICIT, which is decision-113's rule
+before decision-154 raised q14. With the three explicit questions weighted alike, every explicit
+question gives the same check score; one test checks the case where they differ. Background rows
+answer 0.1 everywhere with no age evidence, so a plain prefix scores 4.7 x 0.1 x 0.6 = 0.282,
+and the check's row (the medians with one explicit question at 0.9) scores (0.47 + 0.8) x g:
+0.762 at the median age 0, 1.27 at p_age = 1.
 """
 
 import json
@@ -35,6 +37,8 @@ from grooming_eval.evaluation import HIGHEST_SCORE, Configuration
 from grooming_eval.metrics.latency import threshold_at_fpr
 
 POS, NEG, VAL = Group.TEST_POSITIVES, Group.TEST_NEGATIVES, Group.VALIDATION_NEGATIVES
+EQUAL_EXPLICIT = MAIN.with_weight("equal-explicit", "q14", 1.0)
+"""The alert-alone tests' rule: q06, q09 and q14 all at 1.0, as before decision-154."""
 CHECK_SCORE = {AgeCase.MEDIAN: (0.47 + 0.8) * 0.6, AgeCase.CERTAIN: 0.47 + 0.8}
 
 
@@ -136,12 +140,12 @@ def test_a_score_equal_to_the_threshold_flags():
 
 
 def test_on_quiet_negatives_every_explicit_signal_alerts_alone():
-    check = alert_alone_check(MAIN, negatives(10), QIDS)
+    check = alert_alone_check(EQUAL_EXPLICIT, negatives(10), QIDS)
     assert check.n_negatives == 10 and check.n_left_out == 0
     assert dict(check.medians) == {q: (0.0 if q == "q01" else 0.1) for q in QIDS}
-    plain = score(MAIN, row(), QIDS)
+    plain = score(EQUAL_EXPLICIT, row(), QIDS)
     assert dict(check.thresholds) == {f: math.nextafter(plain, math.inf) for f in CHECK_FPRS}
-    assert dict(check.thresholds) == expected_thresholds(MAIN, negatives(10))
+    assert dict(check.thresholds) == expected_thresholds(EQUAL_EXPLICIT, negatives(10))
     assert len(check.cells) == 3 * len(CHECK_FPRS) * 2
     for cell in check.cells:
         assert cell.score == pytest.approx(CHECK_SCORE[cell.age])
@@ -149,17 +153,30 @@ def test_on_quiet_negatives_every_explicit_signal_alerts_alone():
     assert not check.revision_needed
 
 
+def test_each_cell_raises_its_own_question_when_the_explicit_weights_differ():
+    # q06 at 1.0, q09 at 1.1, q14 at 1.19 (MAIN's): term weights sum to 4.99, so with the medians
+    # at 0.1 and question q at 0.9 the check row scores (0.1 x (4.99 - w_q) + 0.9 x w_q) x g.
+    distinct = MAIN.with_weight("distinct-explicit", "q09", 1.1)
+    check = alert_alone_check(distinct, negatives(10), QIDS)
+    g = {AgeCase.MEDIAN: 0.6, AgeCase.CERTAIN: 1.0}
+    for cell in check.cells:
+        w = distinct.weight(cell.question)
+        assert cell.score == pytest.approx((0.499 + 0.8 * w) * g[cell.age])
+    by_question = {c.question: c.score for c in check.cells if c.age is AgeCase.CERTAIN}
+    assert len(set(by_question.values())) == 3
+
+
 def test_a_check_score_just_below_the_threshold_is_near_and_counts_as_a_miss():
     # Every negative's last prefix has clear age evidence, so the median age is 1 and both age
     # cases score 1.27: only a near miss, no plain miss, can trigger the revision here.
-    tolerance = MAIN.near_tolerance()
+    tolerance = EQUAL_EXPLICIT.near_tolerance()
     high = 0.9 + tolerance / 2  # a loud first prefix scores 1.27 + tolerance / 2
     quiet = [record(f"v{i}", VAL, [row(q01=1.0)]) for i in range(8)]
     loud = [record(f"h{i}", VAL, [row(q06=high, q01=1.0), row(q01=1.0)]) for i in range(2)]
-    check = alert_alone_check(MAIN, quiet + loud, QIDS)
+    check = alert_alone_check(EQUAL_EXPLICIT, quiet + loud, QIDS)
     assert dict(check.medians)["q06"] == pytest.approx(0.1)
     assert dict(check.medians)["q01"] == 1.0
-    assert dict(check.thresholds) == expected_thresholds(MAIN, quiet + loud)
+    assert dict(check.thresholds) == expected_thresholds(EQUAL_EXPLICIT, quiet + loud)
     assert set(outcomes(check).values()) == {Outcome.NEAR}
     assert check.revision_needed
 
@@ -169,8 +186,8 @@ def test_a_miss_at_one_percent_alone_does_not_trigger_the_revision():
     # threshold above every check score; at 2.5% and up the threshold sits on the quiet ones.
     # The loud prefix comes first: a threshold on last-prefix scores would miss it.
     loud = record("loud", VAL, [row(q06=1.0, q09=1.0, q14=1.0, q01=1.0), row()])
-    check = alert_alone_check(MAIN, negatives(39) + [loud], QIDS)
-    assert dict(check.thresholds) == expected_thresholds(MAIN, negatives(39) + [loud])
+    check = alert_alone_check(EQUAL_EXPLICIT, negatives(39) + [loud], QIDS)
+    assert dict(check.thresholds) == expected_thresholds(EQUAL_EXPLICIT, negatives(39) + [loud])
     for (_, max_fpr, _), outcome in outcomes(check).items():
         assert outcome is (Outcome.MISS if max_fpr == 0.01 else Outcome.PASS)
     assert not check.revision_needed
@@ -178,7 +195,7 @@ def test_a_miss_at_one_percent_alone_does_not_trigger_the_revision():
 
 def test_medians_are_taken_at_the_last_prefix():
     early_loud = [record(f"e{i}", VAL, [row(q06=1.0, q04=1.0), row()]) for i in range(5)]
-    check = alert_alone_check(MAIN, early_loud, QIDS)
+    check = alert_alone_check(EQUAL_EXPLICIT, early_loud, QIDS)
     assert dict(check.medians)["q04"] == pytest.approx(0.1)
 
 
@@ -187,7 +204,7 @@ def test_unreadable_and_failed_negatives_are_left_out_and_counted():
         record("u", VAL, status=Status.UNREADABLE),
         record("f", VAL, status=Status.FAILED, attempts=4),
     ]
-    check = alert_alone_check(MAIN, negatives(5) + gone, QIDS)
+    check = alert_alone_check(EQUAL_EXPLICIT, negatives(5) + gone, QIDS)
     assert (check.n_negatives, check.n_left_out) == (5, 2)
 
 
@@ -201,7 +218,7 @@ def test_negatives_with_no_message_are_left_out_of_the_medians_and_counted():
     # pulled it down: with them left out, the median is over the answered negatives only.
     answered = [record(f"a{i}", VAL, [row(q04=1.0)]) for i in range(3)]
     empty = [no_messages(f"e{i}") for i in range(4)]
-    check = alert_alone_check(MAIN, answered + empty, QIDS)
+    check = alert_alone_check(EQUAL_EXPLICIT, answered + empty, QIDS)
     assert dict(check.medians)["q04"] == 1.0
     assert (check.n_negatives, check.n_left_out, check.n_no_messages) == (7, 0, 4)
     assert {s.n_negatives for s in check.high_shares} == {3}
@@ -210,13 +227,13 @@ def test_negatives_with_no_message_are_left_out_of_the_medians_and_counted():
 
 def test_the_thresholds_keep_negatives_with_no_message_as_never_flagged():
     records = [*negatives(5), no_messages("e")]
-    check = alert_alone_check(MAIN, records, QIDS)
-    assert dict(check.thresholds) == expected_thresholds(MAIN, records)
+    check = alert_alone_check(EQUAL_EXPLICIT, records, QIDS)
+    assert dict(check.thresholds) == expected_thresholds(EQUAL_EXPLICIT, records)
 
 
 def test_the_check_needs_a_negative_with_a_message():
     with pytest.raises(ValueError, match="with a message"):
-        alert_alone_check(MAIN, [no_messages("e")], QIDS)
+        alert_alone_check(EQUAL_EXPLICIT, [no_messages("e")], QIDS)
 
 
 def test_the_high_share_counts_any_prefix_reaching_09():
@@ -228,7 +245,7 @@ def test_the_high_share_counts_any_prefix_reaching_09():
     ]
     shares = {
         s.question: (s.n_high, s.n_negatives)
-        for s in alert_alone_check(MAIN, records, QIDS).high_shares
+        for s in alert_alone_check(EQUAL_EXPLICIT, records, QIDS).high_shares
     }
     assert shares == {"q06": (0, 4), "q09": (0, 4), "q14": (2, 4)}
 
@@ -239,25 +256,25 @@ def test_the_high_share_counts_any_prefix_reaching_09():
 )
 def test_the_check_runs_on_validation_negatives_only(wrong):
     with pytest.raises(ValueError):
-        alert_alone_check(MAIN, [*negatives(3), wrong], QIDS)
+        alert_alone_check(EQUAL_EXPLICIT, [*negatives(3), wrong], QIDS)
 
 
 def test_the_check_needs_a_scored_negative():
     with pytest.raises(ValueError):
-        alert_alone_check(MAIN, [record("u", VAL, status=Status.UNREADABLE)], QIDS)
+        alert_alone_check(EQUAL_EXPLICIT, [record("u", VAL, status=Status.UNREADABLE)], QIDS)
 
 
 def test_the_check_writes_strict_json_with_the_rule_and_no_id():
-    check = alert_alone_check(MAIN, negatives(10, prefix="conversation-"), QIDS)
+    check = alert_alone_check(EQUAL_EXPLICIT, negatives(10, prefix="conversation-"), QIDS)
     data = check.to_json()
     text = json.dumps(data, allow_nan=False)
-    assert MAIN.fingerprint() in text and MAIN.name in text
+    assert EQUAL_EXPLICIT.fingerprint() in text and EQUAL_EXPLICIT.name in text
     assert "conversation-" not in text
     assert len(data["cells"]) == len(check.cells)
     assert {c["outcome"] for c in data["cells"]} == {"pass"}
     assert sorted(t["max_fpr"] for t in data["thresholds"]) == sorted(CHECK_FPRS)
-    assert check.rule_fingerprint == MAIN.fingerprint()
-    assert check.near_tolerance == MAIN.near_tolerance()
+    assert check.rule_fingerprint == EQUAL_EXPLICIT.fingerprint()
+    assert check.near_tolerance == EQUAL_EXPLICIT.near_tolerance()
 
 
 # --- q01's share (decision-121) -------------------------------------------------------------------
