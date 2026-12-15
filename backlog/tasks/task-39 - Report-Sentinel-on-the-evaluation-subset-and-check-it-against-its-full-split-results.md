@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-09T18:51:50Z'
-updated_date: '2026-12-14T21:38:45Z'
+updated_date: '2026-12-15T10:39:56Z'
 due_date: '2026-12-14'
 labels:
   - experiment
@@ -122,4 +122,15 @@ Proposed brief edit (decision-55), approved by Yai on 2026-12-10, to be recorded
 2026-12-10, checkpoint 2 (contract): Yai approved the three contract choices. decision-128 supersedes decision-123 (the step-1 rehearsal reads the live run folder read-only and writes nothing). decision-129: one left_out_ids reader for both detectors. The gate recomputing the step-1 check document's hash amends decision-118 in TASK-13 Track B, which records it.
 
 2026-12-14 (Claude Code, at Yai's direction): step 1 ran on d1's stopped run (3,220 of 3,737 test positives and 6,289 of 7,300 test negatives realized). At decision-124's per-cell 95% it failed one reported cell (clipped skewness, 1%, full slice: false-positive rate 65/6,289 against 1,200/151,391), so per decision-134 nothing was committed. A read-only check found no length bias in the realized sample (hypergeometric p = 0.02 for the draw). Yai chose a Bonferroni correction over the gating interval tests (decision-151, recorded as post hoc). Rerun under it: passed, 0 of 4 reported cells outside at z = 2.734 (family 8), 0 settings differ. The committed check report and sweep are that rerun's. Open for TASK-37: author clustering (TASK-38's note there) also narrows these intervals; decision-151 does not correct for it.
+
+2026-12-15 (Claude Code, at Yai's direction), corrections to the 2026-12-14 note:
+- Two separate checks, not one. (1) Length: realized test negatives average 12.9 messages (p10/p50/p90 1/4/36) against 12.7 (1/4/36) for all 151,391 test negatives, and realized() accepts only a prefix of the hash order, failures included. (2) Chance: the exact hypergeometric probability of 65 or more false positives in 6,289 draws from 151,391 negatives holding 1,200 is 0.020. Both were computed by a scratch script (not committed) from Sentinel's private cache; it printed counts and quantiles only.
+- Wrong: 'author clustering also narrows these intervals'. Step 1 compares a random sample of conversations (a prefix of a hash order over conversation ids) with the finite test split it was drawn from, at the same thresholds, so the sample's rates are hypergeometric about the full split's whatever the authors; clustering matters for TASK-37's inference beyond the dataset, not for step 1. decision-152's consequence that clustering would widen step 1's intervals rests on the same mistake; that is for TASK-37's owner to correct.
+- Raw-data access (decision-143): the step-1 runs and the length check read Sentinel's private message-score cache and the d1 run folder's file names, both in a sibling worktree's results/private/ (read only, as Yai allowed); nothing was printed but counts, rates and quantiles. No d1 test record was opened.
+
+2026-12-15, reproduce (DoD #4): the committed step-1 files come from commit 42c1d09 (decision-151's code), environment A, MPS, HF_HUB_OFFLINE=1:
+uv run --extra sentinel --locked python scripts/run_sentinel_pan2012.py check-sample --d1-run <run folder>/d1_pan2012 --cache <private>/sentinel_pan2012_message_scores.jsonl.gz
+with both paths at the run's results/private/ (a sibling worktree here; TASK-13's note says the records were also copied to the main checkout's results/private/d1_pan2012/). Steps 2 and 3: the subset step with the same options plus --d1-cache at the combined cache TASK-13's open writes. docs/evaluation-subset.md ('Running the check') gives both commands and the cross-script order.
+
+2026-12-15, plan revision (does not rewrite the plan above): step 1's criterion is decision-124 as amended by decision-151 (Bonferroni width over the gating interval tests); the realized ids come from the run folder's file names before the gate, and the left-out ids from the combined cache after it (decision-128, decision-129); the steps are named check-sample and subset. PR 51 carries step 1's committed result and the code and tests for steps 2 and 3, merged before the gate so that code is fixed before d1's test results are read (an end-to-end synthetic test of both script steps was added for that reason). Steps 2 and 3 run on a new branch after TASK-13's gate and open; AC #1 and #3 are ticked there, and the task stays In Progress until then. Decisions added during the task: 123 (superseded by 128), 124, 125, 128, 129, 130, 134, 151.
 <!-- SECTION:NOTES:END -->

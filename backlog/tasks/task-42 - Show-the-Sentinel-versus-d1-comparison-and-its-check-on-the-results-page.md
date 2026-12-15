@@ -4,6 +4,7 @@ title: Show the Sentinel versus d1 comparison and its check on the results page
 status: To Do
 assignee: []
 created_date: '2026-12-10T11:54:16Z'
+updated_date: '2026-12-15T10:39:56Z'
 labels:
   - track-tech
   - notebook
@@ -37,3 +38,9 @@ The brief's headline compares Sentinel and d1 on the shared evaluation subset, a
 - [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-15 (Claude Code, at Yai's direction, from TASK-39's pull-request review): when the page shows the full-versus-subset check, it should say that step 1's correction (decision-151) was adopted after the first run failed one cell at 95 percent per cell, and label the check's intervals (Bonferroni width, about 99.4 percent each at z = 2.734) apart from the comparison rows' 95 percent Wilson intervals (TASK-37). The committed check document records alpha, family and z for this.
+<!-- SECTION:NOTES:END -->

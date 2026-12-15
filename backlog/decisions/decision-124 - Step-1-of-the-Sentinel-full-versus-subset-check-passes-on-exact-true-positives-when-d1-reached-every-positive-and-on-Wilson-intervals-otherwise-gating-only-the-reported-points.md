@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-15T10:39:37Z'
 id: decision-124
 title: >-
   Step 1 of the Sentinel full-versus-subset check passes on exact true positives
@@ -26,6 +27,8 @@ decision-116 and docs/evaluation-subset.md give step 1's criteria for a run that
 
 <!-- SECTION:CONSEQUENCES:BEGIN -->
 A pass or a failure is defined for a run that stops short of every positive, the likely case. Reported points carry the gate, so a chance miss in a secondary cell does not force an investigation on the afternoon of 2026-12-14. Wilson intervals reuse report.Rate.wilson; TASK-37 still owns justifying the interval method for the reported comparison.
+
+2026-12-15: decision-151 amends points 1 and 2. Every interval in step 1, gating or not, now uses one Bonferroni-corrected width for the number of interval tests at the reported points (z = 2.734 for the 2026-12-14 run), not 95 percent per cell. The rest of this decision stands.
 <!-- SECTION:CONSEQUENCES:END -->
 
 ## Alternatives

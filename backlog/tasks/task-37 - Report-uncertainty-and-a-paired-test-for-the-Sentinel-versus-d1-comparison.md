@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-08T15:09:29Z'
-updated_date: '2026-12-15T10:08:46Z'
+updated_date: '2026-12-15T10:39:56Z'
 labels:
   - experiment
   - track-tech
@@ -78,4 +78,6 @@ Proposal from TASK-38 (2026-12-12), for the assignee to accept or decline; the a
 2026-12-15: Yai confirmed that a bootstrap round in which a quantity is undefined stops the run rather than being dropped (decision-155). Open item (1) of 2026-12-14 is settled.
 
 2026-12-15 (Claude Code, at Yai's direction): checked AC #4 (94 synthetic-data tests in tests/test_uncertainty.py pass in environments A and B; the committed result type holds counts, rates and settings only), DoD #1 (ruff clean, full suite passes in A and B) and DoD #2 (no file under data/, artifacts/ or results/ in the branch's diff; hygiene tests pass). The task stays In Progress: AC #1 to #3 and DoD #3 and #4 need the comparison sweeps (PR 51 merged, TASK-13's d1 sweep), then the run script, the results-page section and the editorial review. DoD #5 is Yai's.
+
+2026-12-15 (Claude Code, at Yai's direction, from TASK-39's pull-request review; for this task's owner): (1) The 2026-12-10 note's 'AC #5' predates the 2026-12-14 rewrite; corrected precision's interval is now in AC #2. (2) Sentinel's comparison rows (results/sentinel_pan2012_subset_sweep.json) come from TASK-39's subset step, which runs after TASK-13's gate, not when PR 51 merges: plan step 4 should wait on that step, and TASK-39 may belong among this task's dependencies. (3) decision-152 says clustering would widen step 1's intervals. Step 1 compares a random sample of conversations with the finite split it was drawn from, so clustering by author does not enter it; that consequence may need a correcting decision.
 <!-- SECTION:NOTES:END -->

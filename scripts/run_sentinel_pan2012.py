@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Run Sentinel on PAN-2012 (TASK-11): build the index, probe the cost, score, then sweep.
+"""Run Sentinel on PAN-2012 (TASK-11): build the index, probe the cost, score, then sweep; then
+TASK-39's check against d1's evaluation subset.
 
-Four subcommands, run in this order in environment A (decision-76), offline, on the fastest device
-the machine has (decision-96):
+Subcommands, run in this order in environment A (decision-76), offline, on the fastest device the
+machine has (decision-96):
 
     HF_HUB_OFFLINE=1 UV_PROJECT_ENVIRONMENT=.venv-sentinel uv run python \\
         scripts/run_sentinel_pan2012.py index
@@ -25,14 +26,22 @@ the machine has (decision-96):
   (decision-128).
 * ``subset``: TASK-39's steps 2 and 3, after the gate has opened: the left-out ids from d1's
   combined cache (decisions 118 and 122), the ``check-cap`` and ``comparison`` sweeps, and the
-  whole check.
+  whole check. Refuses before any sweep unless the committed step-1 check passed and was computed
+  from the committed full-split and step-1 sweeps as they are now (decision-130).
+
+Across the two scripts, TASK-39's check runs in this order: ``check-sample`` here once d1's run has
+stopped, then commit its sweep and check (a failing check is never committed, decision-134), then
+``scripts/d1_pan2012_results.py gate`` and ``open`` (TASK-13), then ``subset`` here with
+``--d1-cache`` at the combined cache ``open`` wrote, then commit its three files. ``--d1-run`` and
+``--d1-cache`` default to this checkout's ``results/private/``; point them at the run's folder
+where it lives elsewhere.
 
 The split lives in ``grooming_eval.data.splits``, the pins in ``grooming_eval.pins``, the sweep
 loop in ``grooming_eval.evaluation`` and the settings, the index and the configurations in
 ``grooming_eval.sentinel_run``, for the tasks that reuse them (decision-98); this script reads the
-data, reports progress and writes the files. Only
-``sweep`` writes a committed file, and it holds counts, rates and settings (decision-40). Progress
-is counts, timings and repo-relative paths: never text, ids, authors or absolute paths.
+data, reports progress and writes the files. ``sweep``, ``check-sample`` and ``subset`` write
+committed files, which hold counts, rates, settings and digests (decision-40). Progress is counts,
+timings and repo-relative paths: never text, ids, authors or absolute paths.
 """
 
 from __future__ import annotations
