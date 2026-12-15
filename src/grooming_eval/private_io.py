@@ -100,6 +100,15 @@ def write_records(
     return n
 
 
+def read_header(path: Path) -> Mapping[str, object]:
+    """The header line of a file ``write_records`` wrote: ``kind``, ``schema`` and ``provenance``.
+
+    For a reader that accepts more than one schema and must know which it holds before reading.
+    """
+    with gzip.open(path, "rt", encoding="utf-8") as handle:
+        return json.loads(handle.readline())
+
+
 @contextmanager
 def read_records(
     path: Path, *, kind: str, schema: int

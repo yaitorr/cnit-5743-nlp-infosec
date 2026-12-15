@@ -18,12 +18,17 @@ from fakes import make_conversation
 from grooming_eval import sentinel_run
 from grooming_eval.data import Split
 from grooming_eval.data.leakage import LeakageCounts
+from grooming_eval.data.pan2012 import Pan2012
 from grooming_eval.data.splits import EvaluationSplit
 from grooming_eval.data.validation import CarveOutCounts
 from grooming_eval.evaluation import EARLY_ANCHOR, HIGHEST_SCORE, Configuration, read_sweep
 from grooming_eval.harness import ScoredConversation
 from grooming_eval.sentinel_run import (
+    CACHE_KIND,
     CACHE_SCHEMA,
+    DATASET_KEY,
+    LEGACY_CACHE_SCHEMA,
+    LEGACY_DATASET,
     REQUIRED_PROVENANCE,
     SETTING_NAMES,
     CachedConversation,
@@ -184,9 +189,11 @@ def test_records_and_provenance_round_trip(tmp_path, cache_path):
         record("c2", (), split=Split.VALIDATION, label=False, first_suspicious=None),
         record("c3", (math.inf, -math.inf, 1e-300), has_multiple_authors=False),
     ]
-    assert write_cache(records, cache_path, provenance=PROVENANCE, root=tmp_path) == 3
-    with read_cache(cache_path, expect=PROVENANCE) as (provenance, back):
-        assert dict(provenance) == PROVENANCE
+    # "conda", not the legacy default, so the test shows the dataset was recorded.
+    n = write_cache(records, cache_path, provenance=PROVENANCE, dataset="conda", root=tmp_path)
+    assert n == 3
+    with read_cache(cache_path, expect=PROVENANCE, dataset="conda") as (provenance, back):
+        assert dict(provenance) == PROVENANCE | {DATASET_KEY: "conda"}
         back = list(back)
     assert back == records
     # Split is a StrEnum, so "test" == Split.TEST: equality alone would let plain strings through.
@@ -213,15 +220,18 @@ def strict_json(line):
 )
 def test_a_cache_from_other_settings_is_refused(tmp_path, cache_path, expect):
     """decision-81: a cache scored under another carve-out or encoder is never read silently."""
-    write_cache([record()], cache_path, provenance=PROVENANCE, root=tmp_path)
+    write_cache([record()], cache_path, provenance=PROVENANCE, dataset="pan2012", root=tmp_path)
     differing = next(k for k in expect if PROVENANCE.get(k) != expect[k])
-    with pytest.raises(ValueError, match=differing), read_cache(cache_path, expect=expect):
+    with (
+        pytest.raises(ValueError, match=differing),
+        read_cache(cache_path, expect=expect, dataset="pan2012"),
+    ):
         pass
 
 
 def test_expecting_the_required_keys_is_enough(tmp_path, cache_path):
-    write_cache([record()], cache_path, provenance=PROVENANCE, root=tmp_path)
-    with read_cache(cache_path, expect=REQUIRED) as (_, records):
+    write_cache([record()], cache_path, provenance=PROVENANCE, dataset="pan2012", root=tmp_path)
+    with read_cache(cache_path, expect=REQUIRED, dataset="pan2012") as (_, records):
         assert len(list(records)) == 1
 
 
@@ -229,22 +239,25 @@ def test_expecting_the_required_keys_is_enough(tmp_path, cache_path):
 def test_a_cache_without_a_required_setting_is_not_written(tmp_path, cache_path, key):
     provenance = {k: v for k, v in PROVENANCE.items() if k != key}
     with pytest.raises(ValueError, match=key):
-        write_cache([record()], cache_path, provenance=provenance, root=tmp_path)
+        write_cache([record()], cache_path, provenance=provenance, dataset="pan2012", root=tmp_path)
     assert not cache_path.exists()
 
 
 @pytest.mark.parametrize("key", sorted(REQUIRED_PROVENANCE))
 def test_a_reader_must_check_every_required_setting(tmp_path, cache_path, key):
-    write_cache([record()], cache_path, provenance=PROVENANCE, root=tmp_path)
+    write_cache([record()], cache_path, provenance=PROVENANCE, dataset="pan2012", root=tmp_path)
     expect = {k: v for k, v in REQUIRED.items() if k != key}
-    with pytest.raises(ValueError, match=key), read_cache(cache_path, expect=expect):
+    with (
+        pytest.raises(ValueError, match=key),
+        read_cache(cache_path, expect=expect, dataset="pan2012"),
+    ):
         pass
 
 
 def test_a_tuple_matches_the_list_json_reads_back(tmp_path, cache_path):
     provenance = {**PROVENANCE, "max_fprs": (0.025, 0.05)}
-    write_cache([record()], cache_path, provenance=provenance, root=tmp_path)
-    with read_cache(cache_path, expect=provenance) as (_, records):
+    write_cache([record()], cache_path, provenance=provenance, dataset="pan2012", root=tmp_path)
+    with read_cache(cache_path, expect=provenance, dataset="pan2012") as (_, records):
         assert len(list(records)) == 1
 
 
@@ -253,6 +266,7 @@ def test_the_file_is_gzipped_strict_json_lines_with_a_header(tmp_path, cache_pat
         [record(log_ratios=(math.inf, -math.inf, 0.5))],
         cache_path,
         provenance=PROVENANCE,
+        dataset="pan2012",
         root=tmp_path,
     )
     with gzip.open(cache_path, "rt", encoding="utf-8") as handle:
@@ -265,14 +279,18 @@ def test_the_file_is_gzipped_strict_json_lines_with_a_header(tmp_path, cache_pat
 def test_a_nan_is_refused_and_leaves_no_file(tmp_path, cache_path):
     records = [record("c1"), record("c2", log_ratios=(math.nan,))]  # fails after a good line
     with pytest.raises(ValueError):
-        write_cache(records, cache_path, provenance=PROVENANCE, root=tmp_path)
+        write_cache(records, cache_path, provenance=PROVENANCE, dataset="pan2012", root=tmp_path)
     assert not cache_path.exists()
 
 
 def test_the_cache_only_goes_to_a_private_directory(tmp_path):
     with pytest.raises(ValueError, match="private"):
         write_cache(
-            [record()], tmp_path / "results" / "c.jsonl.gz", provenance=PROVENANCE, root=tmp_path
+            [record()],
+            tmp_path / "results" / "c.jsonl.gz",
+            provenance=PROVENANCE,
+            dataset="pan2012",
+            root=tmp_path,
         )
 
 
@@ -280,8 +298,78 @@ def test_an_unknown_schema_is_refused(cache_path):
     cache_path.parent.mkdir(parents=True)
     with gzip.open(cache_path, "wt", encoding="utf-8") as handle:
         handle.write(json.dumps({"schema": CACHE_SCHEMA + 1, "provenance": PROVENANCE}) + "\n")
-    with pytest.raises(ValueError, match="schema"), read_cache(cache_path, expect=REQUIRED):
+    with (
+        pytest.raises(ValueError, match="schema"),
+        read_cache(cache_path, expect=REQUIRED, dataset="pan2012"),
+    ):
         pass
+
+
+def test_a_cache_of_another_dataset_is_refused(tmp_path, cache_path):
+    """TASK-15: a CONDA cache holds TEST negatives too, so only the dataset tag tells them apart."""
+    write_cache([record()], cache_path, provenance=PROVENANCE, dataset="conda", root=tmp_path)
+    with (
+        pytest.raises(ValueError, match="conda"),
+        read_cache(cache_path, expect=REQUIRED, dataset="pan2012"),
+    ):
+        pass
+
+
+def test_the_legacy_dataset_is_the_pan2012_loaders_name():
+    assert LEGACY_DATASET == Pan2012.name == "pan2012"
+
+
+def test_a_cache_written_before_the_dataset_tag_reads_as_pan2012(tmp_path, cache_path):
+    cache_path.parent.mkdir(parents=True)
+    with gzip.open(cache_path, "wt", encoding="utf-8") as handle:
+        header = {"kind": CACHE_KIND, "schema": LEGACY_CACHE_SCHEMA, "provenance": PROVENANCE}
+        handle.write(json.dumps(header) + "\n")
+    with read_cache(cache_path, expect=REQUIRED, dataset="pan2012") as (provenance, _):
+        assert provenance[DATASET_KEY] == "pan2012"
+    with (
+        pytest.raises(ValueError, match="pan2012"),
+        read_cache(cache_path, expect=REQUIRED, dataset="conda"),
+    ):
+        pass
+
+
+def write_header(path, schema, provenance):
+    path.parent.mkdir(parents=True)
+    with gzip.open(path, "wt", encoding="utf-8") as handle:
+        header = {"kind": CACHE_KIND, "schema": schema, "provenance": provenance}
+        handle.write(json.dumps(header) + "\n")
+
+
+@pytest.mark.parametrize(
+    ("schema", "provenance"),
+    [
+        pytest.param(CACHE_SCHEMA, PROVENANCE, id="schema-2-without-a-dataset"),
+        pytest.param(
+            LEGACY_CACHE_SCHEMA, PROVENANCE | {DATASET_KEY: "pan2012"}, id="schema-1-with-a-dataset"
+        ),
+    ],
+)
+def test_a_header_that_contradicts_its_schema_is_refused(cache_path, schema, provenance):
+    write_header(cache_path, schema, provenance)
+    with (
+        pytest.raises(ValueError, match=f"schema {schema}"),
+        read_cache(cache_path, expect=REQUIRED, dataset="pan2012"),
+    ):
+        pass
+
+
+def test_the_writer_writes_the_current_schema(tmp_path, cache_path):
+    write_cache([record()], cache_path, provenance=PROVENANCE, dataset="conda", root=tmp_path)
+    assert CACHE_SCHEMA == 2
+    with gzip.open(cache_path, "rt", encoding="utf-8") as handle:
+        assert json.loads(handle.readline())["schema"] == CACHE_SCHEMA
+
+
+def test_the_dataset_is_passed_once_not_inside_the_provenance(tmp_path, cache_path):
+    provenance = PROVENANCE | {DATASET_KEY: "conda"}
+    with pytest.raises(ValueError, match="dataset"):
+        write_cache([record()], cache_path, provenance=provenance, dataset="conda", root=tmp_path)
+    assert not cache_path.exists()
 
 
 def open_files() -> int:
@@ -289,9 +377,15 @@ def open_files() -> int:
 
 
 def test_the_file_is_open_inside_the_block_and_closed_when_it_ends_early(tmp_path, cache_path):
-    write_cache([record("c1"), record("c2")], cache_path, provenance=PROVENANCE, root=tmp_path)
+    write_cache(
+        [record("c1"), record("c2")],
+        cache_path,
+        provenance=PROVENANCE,
+        dataset="pan2012",
+        root=tmp_path,
+    )
     before = open_files()
-    with read_cache(cache_path, expect=REQUIRED) as (_, records):
+    with read_cache(cache_path, expect=REQUIRED, dataset="pan2012") as (_, records):
         next(records)
         assert open_files() == before + 1  # streamed, not read whole
     assert open_files() == before
@@ -532,10 +626,17 @@ def test_the_fixed_settings_are_exactly_the_names_a_reader_checks(monkeypatch):
 def test_a_missing_key_never_matches_an_expected_none(tmp_path, cache_path):
     provenance = {k: v for k, v in PROVENANCE.items() if k != "neg_to_pos_ratio"}
     write_cache(
-        [record()], cache_path, provenance=provenance | {"neg_to_pos_ratio": 1}, root=tmp_path
+        [record()],
+        cache_path,
+        provenance=provenance | {"neg_to_pos_ratio": 1},
+        dataset="pan2012",
+        root=tmp_path,
     )
     expect = PROVENANCE | {"neg_to_pos_ratio": None}
-    with pytest.raises(ValueError, match="neg_to_pos_ratio"), read_cache(cache_path, expect=expect):
+    with (
+        pytest.raises(ValueError, match="neg_to_pos_ratio"),
+        read_cache(cache_path, expect=expect, dataset="pan2012"),
+    ):
         pass
 
 
@@ -604,7 +705,7 @@ def test_the_meta_keeps_every_cache_setting_under_its_own_name():
         carve_out_counts=CARVE_OUT,
         leakage_counts=LEAKAGE,
         pins={"environment": "A", "torch": "2.15.0"},
-    )
+    ) | {DATASET_KEY: "pan2012"}
     meta = sweep_meta(provenance, dataset="pan2012", extra={"noise_floor": 2e-7})
     assert meta.pins == {
         "environment": "A",
@@ -623,6 +724,26 @@ def test_the_meta_keeps_every_cache_setting_under_its_own_name():
         "noise_floor": 2e-7,
     }
     assert (meta.carve_out, meta.leakage) == (CARVE_OUT, LEAKAGE)
+
+
+def test_the_meta_takes_the_dataset_from_the_cache_and_refuses_another():
+    provenance = cache_provenance(
+        PROVENANCE, carve_out_counts=CARVE_OUT, leakage_counts=LEAKAGE, pins={"environment": "A"}
+    ) | {DATASET_KEY: "conda"}
+    meta = sweep_meta(provenance, dataset="conda", extra={})
+    assert meta.dataset == "conda" and DATASET_KEY not in meta.settings
+    with pytest.raises(ValueError, match="conda"):
+        sweep_meta(provenance, dataset="pan2012", extra={})
+
+
+@pytest.mark.parametrize("dataset", ["pan2012", "conda"])
+def test_the_meta_refuses_a_provenance_that_names_no_dataset(dataset):
+    """Only read_cache applies the legacy rule; a provenance built any other way must name one."""
+    provenance = cache_provenance(
+        PROVENANCE, carve_out_counts=CARVE_OUT, leakage_counts=LEAKAGE, pins={"environment": "A"}
+    )
+    with pytest.raises(ValueError, match="None"):
+        sweep_meta(provenance, dataset=dataset, extra={})
 
 
 def test_the_committed_sweep_holds_what_the_notebook_reads_it_by():
