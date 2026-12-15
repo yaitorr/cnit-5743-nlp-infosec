@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-15T22:45:54Z'
+updated_date: '2026-12-15T22:48:55Z'
 due_date: '2026-12-15'
 labels:
   - bias
@@ -145,4 +145,6 @@ Suggestion from TASK-38 (2026-12-11), for the assignee to take or leave: conside
 2026-12-15: follow-up for the consensual-adult hard case created as TASK-47 (Low priority, Yai's call: a platform built for children should see little consensual adult chat). Unassigned.
 
 2026-12-15: hand-off written in TASK-23's notes: what was measured and where, what was not (d1 on game chat, the consensual-adult case, TASK-47), the conflict with TASK-23's AC #1 and #2 left to its owner, and the caveats.
+
+2026-12-15: David agreed to the cuts in decision-171 (as reported by Yai; Yai had told him via Teams the same day). The brief edits decision-171 proposes still need a team member's approval in PR #66 (decision-55).
 <!-- SECTION:NOTES:END -->
