@@ -152,8 +152,9 @@ message 10, the first message Sentinel's skewness can score, with a 95% interval
 
 ### Figures still to come
 
-A figure for a result that has not landed (false positives on harmless chat, [TASK-15]) is added to
-`grooming_eval.figures.FIGURES` and to this section with that result. Two figures still lack d1, whose
+False positives on harmless chat ([TASK-15]) have two charts on the results page only: game chat beside
+PAN-2012's group chats by length reads two result files, and a figure here reads one ([decision-144]).
+The slang chart reads one and could be added here if the report uses it. Two figures still lack d1, whose
 results have landed: its lines on `sentinel-how-early` and its curve on `sentinel-review-cost`; no task
 owns them yet. A test fails if a figure in `FIGURES` has no SVG, PNG and spec link here.
 

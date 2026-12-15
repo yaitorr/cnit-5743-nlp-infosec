@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-15T21:36:05Z'
+updated_date: '2026-12-15T21:45:39Z'
 due_date: '2026-12-15'
 labels:
   - bias
@@ -32,6 +32,9 @@ documentation:
   - >-
     backlog/decisions/decision-170 -
     TASK-15-reports-Sentinel-alone-on-CONDA-and-drops-the-cleaner-ablation-amending-decision-106-item-3-and-decision-6.md
+  - >-
+    backlog/decisions/decision-171 -
+    TASK-15-reports-Sentinel-alone-on-CONDA-drops-the-cleaner-ablation-and-keeps-the-results-page-amending-decision-106-item-3-and-decision-6.md
 priority: high
 type: task
 ordinal: 15000
@@ -50,7 +53,7 @@ Bias focus area: which harmless conversations trip each detector? CONDA adds Dot
 - [ ] #3 Failure patterns described qualitatively without quoting raw chat; results aggregate only
 - [ ] #4 A CONDA loader implementing the DatasetLoader protocol (decision-1), with a smoke test that runs only when the data is present, like the PAN-2012 one
 - [ ] #5 PAN-2012 false positives cite TASK-13's post-hoc per-question check (results/d1_pan2012_question_share.json): d1's alert-driving questions answer yes as often on PAN-2012's harmless chats, which include adult sexual chat, as on grooming
-- [ ] #6 False-positive rates for Sentinel on CONDA and for both detectors on PAN-2012's harmless chats at the operating threshold; d1 on CONDA stated as not measured (decision-170)
+- [ ] #6 False-positive rates for Sentinel on CONDA and for both detectors on PAN-2012's harmless chats at the operating threshold; d1 on CONDA stated as not measured (decision-171)
 <!-- AC:END -->
 
 ## Definition of Done
@@ -129,4 +132,8 @@ Suggestion from TASK-38 (2026-12-11), for the assignee to take or leave: conside
 2026-12-15: PAN-2012 breakdown rerun with author_count (decision-169), schema 2, in environment B from the existing cache (nothing rescored); old cells identical, 576 added, sweep reconciliation passes. Within-author-count comparison, test negatives vs CONDA, 95% Wilson intervals. Clipped skewness 5%, 3+ authors, flagged slice: PAN 1,083/17,103 (6.0-6.7%) vs CONDA 103/1,782 (4.8-7.0%); 10+ messages: PAN 6.8-7.6% vs CONDA 5.5-8.0%. By length within 3+: PAN 10-49 messages 3.2-4.0% vs CONDA 49/1,392 (3.5%); PAN 50+ 11.5-13.2% vs CONDA 8/160 (5.0%). Clipped 1%, 3+, flagged slice: PAN 1.4-1.8% vs CONDA 2.5-4.1%. Unclipped 5%, 3+, flagged slice: PAN 60.2-61.6% vs CONDA 31.1-35.4%. Two-author PAN chats at clipped 5%: 14.1-15.1% (CONDA has 10). So the apparent 'CONDA flagged less than PAN' at the headline was mostly author mix: within 3+ authors the rates overlap. Quality reviewer's mutation run on the breakdown change: 3 survivors, now covered.
 
 2026-12-15: Yai cut scope (decision-170, amending decision-106 item 3 and decision-6): no d1 on CONDA, no game-exclusion check, no cleaner ablation, no finer d1 breakdowns, no results-page section; AC #2 reworded (now the last criterion) and AC #6 removed. Yai told David via Teams on 2026-12-15; his agreement is not yet recorded here. Brief edits proposed in decision-170, for a team member's approval in PR #66. Findings written into report/report.md (Bias and Subjectivity) by Claude Code at Yai's direction.
+
+2026-12-15: Yai reversed decision-170 item 6 in a side chat ('The notebook should include all findings. No need to cut'). decision-171 supersedes decision-170 with the results-page section kept; AC #6 now cites decision-171.
+
+2026-12-15, correction (editorial review): the earlier note's by-length comparison set CONDA's clipped-1% counts (49/1,392, 8/160) against PAN-2012's clipped-5% rates, and its conclusion ('mostly author mix: within 3+ authors the rates overlap') was wrong. At the same setting (clipped skewness 5%, flagged slice), CONDA vs PAN-2012 3+ authors: 10-49 messages 73/1,392 = 5.2% (4.2-6.5) vs 321/8,887 = 3.6% (3.2-4.0); 50+ 30/160 = 18.8% (13.5-25.5) vs 762/6,177 = 12.3% (11.5-13.2). Clipped 1% also higher for CONDA in both bands; unclipped 5% far lower. Pooled rates match only because 41% of PAN-2012's 3+ chats are 50+ against 10% of CONDA's matches. Slang: high-slang matches flagged least at the clipped settings, most without the clip (10+ messages: 139/322 vs 208/610); slang not crossed with length. Two-author PAN-2012 chats stay flagged about three times as often as 3+ within each length band. Report, slides, results page and decision-171's brief edits carry the corrected reading. Results page: new section with two page-only charts (figures.conda_beside_pan2012, conda_false_flags_by_slang; dataviz consultation at Yai's request) and tables; checked at desktop and 375 px. Plan steps 2, 4 and 6 cite the criteria by their old numbers (#2 is now #6, #3-#5 and #7 moved up one).
 <!-- SECTION:NOTES:END -->

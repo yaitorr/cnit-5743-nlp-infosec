@@ -1,10 +1,12 @@
 ---
+superseded_by: decision-171
+updated_date: '2026-12-15T21:39:41Z'
 id: decision-170
 title: >-
   TASK-15 reports Sentinel alone on CONDA and drops the cleaner ablation,
   amending decision-106 item 3 and decision-6
 date: '2026-12-15T21:36:00Z'
-status: accepted
+status: superseded
 ---
 ## Context
 
