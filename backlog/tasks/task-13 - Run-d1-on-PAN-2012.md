@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-15T11:58:18Z'
+updated_date: '2026-12-15T12:17:01Z'
 due_date: '2026-12-14'
 labels:
   - d1
@@ -69,7 +69,7 @@ documentation:
     The-alert-rules-one-weight-revision-raises-q14-to-1.19-the-smallest-weight-at-which-coercion-alerts-alone-at-the-5-percent-threshold-with-certain-age-by-more-than-its-rules-near-tolerance-q06-and-q09-stay-at-1.0.md
   - >-
     backlog/decisions/decision-156 -
-    For-now-the-report-recommends-Sentinel-with-its-index-controlled-by-stated-policy-since-d1-did-not-detect-grooming-on-PAN-2012.md
+    For-now-the-report-recommends-Sentinel-with-its-index-controlled-by-stated-policy-since-d1-with-our-question-set-and-alert-rule-did-not-detect-grooming-on-PAN-2012.md
 priority: high
 type: task
 ordinal: 13000

@@ -524,23 +524,24 @@ whether stored embeddings can be turned back into text. The test did not run by 
 so this remains an open question.
 
 **Recommendation: Sentinel for now, with its index under policy.** We set out to recommend privacy
-first: a design that keeps no store of children's abuse conversations, which meant d1. d1's results
-make that recommendation empty on PAN-2012. d1 catches fewer grooming conversations than flagging at
-random would, while Sentinel catches 22.9% of the same conversations at its 5% target (see "How Early:
+first: a design that keeps no store of children's abuse conversations, which meant d1. d1's results,
+with our question set and alert rule on PAN-2012's decoy conversations, make that recommendation empty
+there. Configured this way, d1 catches fewer grooming conversations than flagging at random would, while Sentinel catches 22.9% of the same conversations at its 5% target (see "How Early:
 Results"), so a platform following it would catch almost nothing. We therefore recommend Sentinel, with
 its index controlled by the policy this report already sets out: every stored chat carries a deletion
 date, the index is rebuilt with overturned cases removed, reviewers see only the case assigned to them,
-and where the platform can, the index is saved without its text. That last step is a mitigation, not a
-guarantee: the embeddings may still be turned back into text, which we did not test. Privacy first
+and where the platform can, the index is saved without its text. These controls reduce, but do not
+remove, the central risk this section began with: the index is still a store of children's abuse
+conversations. Saving it without text is a mitigation, not a guarantee: the embeddings may still be
+turned back into text, which we did not test. Privacy first
 stays the goal. Once a detector that keeps no stored corpus catches about as much grooming as Sentinel
-at the same false-alarm rate, a platform should switch to it. **🔵 Proposed in [decision-156]; it
-replaces [decision-149] once David agrees.**
+at the same false-alarm rate, a platform should switch to it. ([decision-156])
 
 <!-- Sources: [TASK-29] (docs/index-retention.md: corpus.json, neighbours' text, ~530,000 messages, d1 inputs),
 [decision-131] (neighbour text is a privacy finding), [decision-133] (inputs differ in kind), [decision-90]
 (90-day deletion incl. indexes), [decision-95] (prefer no example corpus; overturned cases out of training),
 COPPA reading from docs/policy-analysis.md section 3, legal status from the TASK-24 outline (checked 2026-12-09).
-[TASK-24] itself is To Do: this section is its draft. d1's results: [TASK-13]. Pending: [TASK-16]. Recommendation: [decision-156] (proposed), replacing [decision-149] (privacy first) once David agrees. -->
+[TASK-24] itself is To Do: this section is its draft. d1's results: [TASK-13]. Pending: [TASK-16]. Recommendation: [decision-156], which supersedes [decision-149] (privacy first). -->
 
 ### The Dataset Gap and the Dataset We Would Build
 
@@ -658,7 +659,7 @@ them, apply to its answers.
 | Accountability (accountable and transparent) | Decides nothing. Every flag goes to a person. | Same. | Every flag is reviewed. A second, independent review comes before any report. The moderation record is kept. |
 | Fairness (fair, with harmful bias managed) | Harmless chats by authors new to the index are flagged far more often (see "Bias and Subjectivity"). Game chat: not measured. | Not measured. | Reviewers carry the false-alarm cost. Reviewer bias: not measured. |
 | Privacy (privacy-enhanced) | A saved index keeps every stored message in plaintext, and by default exposes it to reviewers (see "Privacy: What Each Design Keeps"). | Keeps nothing, but needs the conversation's text so far on every call. | Deletion dates on every stored chat (see "Policy Recommendations"). |
-| Robustness (valid and reliable; secure and resilient) | Catches 29.2% of grooming at the preferred target, about one in ten by message 15 (see "What a Review Threshold Costs"). Evasion not tested. | Catches 1.6% of grooming at the 5% target on the subset, fewer than flagging at random would (see "How Early: Results"). Evasion not tested. Runs its own code when loaded; we read it before use and pinned it. | A second review guards against one reviewer's mistake. Agreement between reviewers: not measured. |
+| Robustness (valid and reliable; secure and resilient) | Catches 29.2% of grooming at the preferred target, about one in ten by message 15 (see "What a Review Threshold Costs"). Evasion not tested. | With our question set and alert rule, catches 1.6% of grooming at the 5% target on the subset, fewer than flagging at random would (see "How Early: Results"). Evasion not tested. Runs its own code when loaded; we read it before use and pinned it. | A second review guards against one reviewer's mistake. Agreement between reviewers: not measured. |
 
 **Explanations a reviewer can trust.** An explanation is *faithful* when it reflects how the model
 actually reached its output, and *plausible* when it merely convinces a person. The two often come
@@ -807,8 +808,8 @@ accurate information, early enough to protect a child, with as few people as pos
    information. Collecting it needs verifiable parental consent, and the notice should say that chat is
    reviewed for safety. Reporting to NCMEC is a separate federal duty, not a COPPA exception.
 6. **Use the detector that works, and keep its store under control** (see "Privacy: What Each Design
-   Keeps"). Today that means Sentinel's index, since the detector that keeps none, d1, did not detect
-   grooming in our test. Switch to a detector with no stored corpus once one catches about as much.
+   Keeps"). Today that means Sentinel's index, since the detector that keeps none, d1, as we configured
+   it, did not detect grooming in our test. Switch to a detector with no stored corpus once one catches about as much.
    - Delete stored chats on their dates and rebuild the index without overturned cases.
    - Save the index without its text where possible; the embeddings may still be invertible.
    - Never show reviewers other people's conversations.
@@ -864,9 +865,8 @@ with pinpoints, and listed through `nocite` in the front matter.*
 [decision-139]: <../backlog/decisions/decision-139 - TASK-38-says-recall-holds-without-harmful-only-overlap-only-when-in-every-band-skewness-can-flag-with-positives-of-both-kinds-each-rate-lies-inside-the-others-Wilson-95-interval.md>
 [decision-140]: <../backlog/decisions/decision-140 - TASK-38-explains-the-validation-to-test-false-positive-gap-by-reweighting-tests-harmless-chats-to-validations-length-band-mix-and-reporting-an-unclamped-share-explained.md>
 [decision-141]: <../backlog/decisions/decision-141 - TASK-38-counts-a-test-chat-as-by-a-known-author-when-any-of-its-authors-also-wrote-any-conversation-on-Sentinels-index-side-harmful-or-benign.md>
-[decision-149]: <../backlog/decisions/decision-149 - The-report-recommends-privacy-first-a-platform-should-prefer-a-detector-that-keeps-no-store-of-childrens-abuse-conversations-which-today-means-d1-and-accept-any-detection-gap.md>
 [decision-151]: <../backlog/decisions/decision-151 - Step-1-of-the-Sentinel-full-versus-subset-check-bounds-its-family-wise-error-with-a-Bonferroni-correction-over-the-interval-tests-that-gate-adopted-after-a-chance-failure.md>
-[decision-156]: <../backlog/decisions/decision-156 - For-now-the-report-recommends-Sentinel-with-its-index-controlled-by-stated-policy-since-d1-did-not-detect-grooming-on-PAN-2012.md>
+[decision-156]: <../backlog/decisions/decision-156 - For-now-the-report-recommends-Sentinel-with-its-index-controlled-by-stated-policy-since-d1-with-our-question-set-and-alert-rule-did-not-detect-grooming-on-PAN-2012.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
 [TASK-16]: <../backlog/tasks/task-16 - Embedding-inversion-test-on-Sentinels-index.md>
