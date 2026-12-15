@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-08T15:09:29Z'
-updated_date: '2026-12-15T10:39:56Z'
+updated_date: '2026-12-15T13:57:12Z'
 labels:
   - experiment
   - track-tech
@@ -80,4 +80,6 @@ Proposal from TASK-38 (2026-12-12), for the assignee to accept or decline; the a
 2026-12-15 (Claude Code, at Yai's direction): checked AC #4 (94 synthetic-data tests in tests/test_uncertainty.py pass in environments A and B; the committed result type holds counts, rates and settings only), DoD #1 (ruff clean, full suite passes in A and B) and DoD #2 (no file under data/, artifacts/ or results/ in the branch's diff; hygiene tests pass). The task stays In Progress: AC #1 to #3 and DoD #3 and #4 need the comparison sweeps (PR 51 merged, TASK-13's d1 sweep), then the run script, the results-page section and the editorial review. DoD #5 is Yai's.
 
 2026-12-15 (Claude Code, at Yai's direction, from TASK-39's pull-request review; for this task's owner): (1) The 2026-12-10 note's 'AC #5' predates the 2026-12-14 rewrite; corrected precision's interval is now in AC #2. (2) Sentinel's comparison rows (results/sentinel_pan2012_subset_sweep.json) come from TASK-39's subset step, which runs after TASK-13's gate, not when PR 51 merges: plan step 4 should wait on that step, and TASK-39 may belong among this task's dependencies. (3) decision-152 says clustering would widen step 1's intervals. Step 1 compares a random sample of conversations with the finite split it was drawn from, so clustering by author does not enter it; that consequence may need a correcting decision.
+
+2026-12-15 From TASK-13's test read (Claude Code, at Yai's direction): d1, with question set version 4 and the frozen alert rule, catches 51 of 3,220 grooming conversations (1.6%) at 4.0% false alarms at the 5% target on the shared subset, fewer than random flagging would; no ablation beats random. Results: results/d1_pan2012_sweep.json. For this task: inputs are complete (d1's sweep on PR 63 and Sentinel's subset sweep on main share realized_ids_sha256 and the 6,288 validation negatives). Under independence only about 12 grooming conversations (full slice) or 20 (flagged slice) are caught by both at 5%, so the paired first-flag test has little power, and a bootstrap round with no shared catch stops the run under decision-155. Check that count as an aggregate before running; the family is fixed by decision-152, so any change now is post hoc.
 <!-- SECTION:NOTES:END -->

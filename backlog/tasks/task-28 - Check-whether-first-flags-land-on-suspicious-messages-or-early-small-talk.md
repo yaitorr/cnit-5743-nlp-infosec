@@ -4,7 +4,7 @@ title: Check whether first flags land on suspicious messages or early small talk
 status: To Do
 assignee: []
 created_date: '2026-12-07T10:23:23Z'
-updated_date: '2026-12-07T11:10:11Z'
+updated_date: '2026-12-15T13:57:12Z'
 labels:
   - metrics
   - track-tech
@@ -50,4 +50,6 @@ PAN-2012 marks predators' suspicious lines, which the loader keeps as Conversati
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-07 (from TASK-10's alignment review, agreed with Yai): depends on TASK-11 and TASK-13 for operating points (criterion #4), and criterion #5 states the coverage and selection limits of PAN-2012's problem-2 lines, which cannot define positives (docs/pan2012-structure.md).
+
+2026-12-15 From TASK-13's test read (Claude Code, at Yai's direction): d1, with question set version 4 and the frozen alert rule, catches 51 of 3,220 grooming conversations (1.6%) at 4.0% false alarms at the 5% target on the shared subset, fewer than random flagging would; no ablation beats random. Results: results/d1_pan2012_sweep.json. For this task: at d1's operating points few catches exist (51 at 5%); under independence about 11 of them fall in conversations with a labelled suspicious line, so d1's share is mostly noise and will be greyed.
 <!-- SECTION:NOTES:END -->

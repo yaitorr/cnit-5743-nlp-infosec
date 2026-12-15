@@ -4,7 +4,7 @@ title: Evaluate the Sentinel-to-d1 cascade
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-09T18:52:12Z'
+updated_date: '2026-12-15T13:57:12Z'
 labels:
   - experiment
   - cascade
@@ -50,4 +50,6 @@ Sentinel screens everything and d1 takes a closer look at what Sentinel flags. T
 2026-12-09 (agent, at Yai's direction as repo owner): AC #1 revised. The hand-off is per-conversation output, so it belongs in results/private/ (git-ignored), not artifacts/. TASK-11 left a private cache of per-message log ratios there, read through grooming_eval.private_io with a provenance check. Sentinel's aggregators are needed to rebuild per-configuration scores, so stage 1 runs in Sentinel's environment (decision-98).
 
 2026-12-09 (Claude Code, at Yai's direction, from TASK-35's second alignment review; left to this task's owner): AC #1 takes stage 1's thresholds from the committed sweep, which holds Sentinel's full-split, uncapped thresholds. d1 exists only on TASK-35's capped subset, with thresholds from the realized validation negatives (decision-78), so the cascade as written would mix two threshold protocols. Decide which one the cascade uses (TASK-39 produces Sentinel's subset thresholds).
+
+2026-12-15 From TASK-13's test read (Claude Code, at Yai's direction): d1, with question set version 4 and the frozen alert rule, catches 51 of 3,220 grooming conversations (1.6%) at 4.0% false alarms at the 5% target on the shared subset, fewer than random flagging would; no ablation beats random. Results: results/d1_pan2012_sweep.json. For this task: a cascade with d1 as the second stage loses most of its value while d1 is below chance; decision-106 item 4 already ranks it to drop first.
 <!-- SECTION:NOTES:END -->
