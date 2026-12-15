@@ -13,11 +13,10 @@ Inputs are sequences (lists, tuples or arrays), not one-shot iterators.
 
 import math
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from itertools import accumulate
-from statistics import median
 
 from grooming_eval.scores import nan_positions
 
@@ -116,11 +115,39 @@ def latency_penalty(latency: int, *, p: float = DEFAULT_P) -> float:
 
 def speed(latencies: Sequence[int], *, p: float = DEFAULT_P) -> float | None:
     """``1 - median(penalty)`` over the true positives' latencies, or ``None`` if there are none."""
+    return speed_from_counts(Counter(latencies), p=p)
+
+
+def speed_from_counts(latency_counts: Mapping[int, int], *, p: float = DEFAULT_P) -> float | None:
+    """``speed`` over a multiset of latencies given as ``{latency: count}``: ``speed`` calls it,
+    and TASK-37's bootstrap calls it with weighted counts (decision-152), so both take one median.
+
+    The penalty rises with latency, so the median penalty is the penalty of the median latency, or
+    the mean of the two middle ones' penalties when the count is even, as ``statistics.median``
+    takes it. Counts of 0 are ignored; a negative count raises ``ValueError``.
+    """
     _check_p(p)
-    _check_positions(latencies)
-    if not latencies:
+    if any(count < 0 for count in latency_counts.values()):
+        raise ValueError("a latency count cannot be below 0")
+    ordered = sorted((latency, count) for latency, count in latency_counts.items() if count)
+    _check_positions([latency for latency, _ in ordered])
+    n = sum(count for _, count in ordered)
+    if not n:
         return None
-    return 1 - median(_penalty(latency, p) for latency in latencies)
+    # The two middle values of the sorted multiset (one and the same when n is odd), averaged as
+    # statistics.median averages them.
+    low, high = _at(ordered, (n - 1) // 2), _at(ordered, n // 2)
+    if low == high:
+        return 1 - _penalty(low, p)
+    return 1 - (_penalty(low, p) + _penalty(high, p)) / 2
+
+
+def _at(ordered: Sequence[tuple[int, int]], index: int) -> int:
+    """The value at 0-based ``index`` of the sorted multiset ``ordered`` (value, count) pairs."""
+    for value, seen in zip((v for v, _ in ordered), accumulate(c for _, c in ordered), strict=True):
+        if index < seen:
+            return value
+    raise IndexError(index)
 
 
 def latency_f1(
@@ -179,7 +206,22 @@ def population_estimate(
     ``F_latency`` 0.0 when ``speed`` is ``None``. Raises ``ValueError`` when a population is below
     its scored count, or a label has a population but no scored conversation to stand for it.
     """
-    tp, fp, fn, tn = metrics.tp, metrics.fp, metrics.fn, metrics.tn
+    return population_estimate_from_counts(
+        tp=metrics.tp,
+        fp=metrics.fp,
+        fn=metrics.fn,
+        tn=metrics.tn,
+        speed=metrics.speed,
+        negatives=negatives,
+        positives=positives,
+    )
+
+
+def population_estimate_from_counts(
+    *, tp: int, fp: int, fn: int, tn: int, speed: float | None, negatives: int, positives: int
+) -> PopulationEstimate:
+    """``population_estimate`` from the counts and speed alone, for callers that have no
+    ``LatencyF1`` (TASK-37's bootstrap rounds). Same arithmetic, same errors."""
     w_pos = _weight("positives", positives, tp + fn)
     w_neg = _weight("negatives", negatives, fp + tn)
     tp_w, fp_w, fn_w = tp * w_pos, fp * w_neg, fn * w_pos
@@ -188,8 +230,37 @@ def population_estimate(
     return PopulationEstimate(
         precision=precision,
         f1=f1,
-        f_latency=0.0 if metrics.speed is None else f1 * metrics.speed,
+        f_latency=0.0 if speed is None else f1 * speed,
     )
+
+
+def reviews_per_thousand(
+    *,
+    tp: int,
+    fp: int,
+    fn: int,
+    tn: int,
+    negatives: int,
+    positives: int,
+) -> tuple[float, float]:
+    """First and second reviews per 1,000 population conversations (decisions 92 and 115):
+    ``1000 · (tp / f_pos + fp / f_neg) / (N_pos + N_neg)`` and ``1000 · (tp / f_pos) / (N_pos +
+    N_neg)``, with ``f = scored / population`` per label (``tp + fn`` positives and ``fp + tn``
+    negatives scored), in exact fractions rounded once.
+    ``evaluation``'s row helpers and TASK-37's bootstrap both call it. Raises ``ValueError`` when
+    a label has no scored conversation or a population below its scored count."""
+    scored_positives, scored_negatives = tp + fn, fp + tn
+    for label, scored, population in (
+        ("positives", scored_positives, positives),
+        ("negatives", scored_negatives, negatives),
+    ):
+        if not 0 < scored <= population:
+            raise ValueError(f"{label}: {scored} scored of a population of {population}")
+    f_pos = Fraction(scored_positives, positives)
+    f_neg = Fraction(scored_negatives, negatives)
+    total = negatives + positives
+    second = tp / f_pos
+    return float(1000 * (second + fp / f_neg) / total), float(1000 * second / total)
 
 
 def _weight(label: str, population: int, scored: int) -> Fraction:
@@ -226,33 +297,54 @@ def threshold_at_fpr(negative_scores: Sequence[Sequence[float]], max_fpr: float)
     Choose it on negatives the detector was not built from (for Sentinel, validation, since its
     index is built from train), never on test.
     """
-    if not 0 <= max_fpr <= 1:  # also refuses NaN, which compares false
-        raise ValueError(f"max_fpr must be between 0 and 1, got {max_fpr}")
     maxima = []
     for i, scores in enumerate(negative_scores):
         if nan_at := nan_positions(scores):
             raise ValueError(f"negative at index {i}: NaN score after message(s) {nan_at}")
         if len(scores):  # len, not truthiness, so NumPy arrays work as they do in first_flag
             maxima.append(max(scores))
-    if not maxima:
-        raise ValueError("no negative has a score to set a threshold on")
 
-    n_negatives = len(negative_scores)
+    return threshold_from_maxima(
+        sorted(Counter(maxima).items(), reverse=True), len(negative_scores), max_fpr
+    )
+
+
+def threshold_from_maxima(
+    descending: Iterable[tuple[float, int]], n_negatives: int, max_fpr: float
+) -> OperatingPoint:
+    """``threshold_at_fpr``'s rule from the negatives' maxima as ``(value, count)`` pairs, highest
+    value first, each value once; ``n_negatives`` also counts negatives with no score, which are
+    never flagged. ``threshold_at_fpr`` calls it, and TASK-37's bootstrap calls it with each
+    round's drawn counts (decision-152), so both choose thresholds by one rule.
+
+    Pairs with a count of 0 are skipped. Raises ``ValueError`` when no pair has a count, when
+    ``max_fpr`` is outside [0, 1], or when a negative scores +inf and must not be flagged.
+    """
+    if not 0 <= max_fpr <= 1:  # also refuses NaN, which compares false
+        raise ValueError(f"max_fpr must be between 0 and 1, got {max_fpr}")
     # Lower the threshold one distinct maximum at a time, taking a whole tie at once. The first
     # maximum that would flag too many sets the threshold just above it.
-    threshold, n_flagged = min(maxima), len(maxima)
-    flagged = 0
-    for value, ties in sorted(Counter(maxima).items(), reverse=True):
+    flagged, lowest = 0, None
+    for value, ties in descending:
+        if not ties:
+            continue
         if (flagged + ties) / n_negatives > max_fpr:
             if value == math.inf:
                 raise ValueError(
                     "a negative scores +inf, so no threshold keeps it from being flagged"
                 )
-            threshold, n_flagged = math.nextafter(value, math.inf), flagged
-            break
-        flagged += ties
+            return OperatingPoint(
+                threshold=math.nextafter(float(value), math.inf),
+                max_fpr=max_fpr,
+                n_flagged=flagged,
+                n_negatives=n_negatives,
+            )
+        flagged += int(ties)
+        lowest = value
+    if lowest is None:
+        raise ValueError("no negative has a score to set a threshold on")
     return OperatingPoint(
-        threshold=threshold, max_fpr=max_fpr, n_flagged=n_flagged, n_negatives=n_negatives
+        threshold=float(lowest), max_fpr=max_fpr, n_flagged=flagged, n_negatives=n_negatives
     )
 
 

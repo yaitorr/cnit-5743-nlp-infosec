@@ -163,6 +163,7 @@ name = "cnit-5743-nlp-infosec"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "numpy" },
     { name = "pandas" },
     { name = "scikit-learn" },
 ]
@@ -194,6 +195,7 @@ notebooks = [
 
 [package.metadata]
 requires-dist = [
+    { name = "numpy", specifier = ">=1.26" },
     { name = "pandas", specifier = ">=2.2" },
     { name = "pillow", marker = "extra == 'd1'" },
     { name = "scikit-learn", specifier = ">=1.5" },

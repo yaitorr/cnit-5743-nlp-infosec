@@ -78,7 +78,7 @@ def carve_out(train: Iterable[Conversation], *, share: float = VALIDATION_SHARE)
         raise ValueError(f"share must be between 0 and 1, exclusive, got {share}")
     conversations = tuple(only(Split.TRAIN, train))
     groups_by_label: dict[bool, list[list[int]]] = {False: [], True: []}
-    for members in _author_groups(conversations):
+    for members in author_groups(conversations):
         groups_by_label[any(conversations[i].label for i in members)].append(members)
 
     chosen: set[int] = set()
@@ -107,8 +107,11 @@ def carve_out(train: Iterable[Conversation], *, share: float = VALIDATION_SHARE)
     return CarveOut(index_side=index_side, validation=validation, counts=counts)
 
 
-def _author_groups(conversations: Sequence[Conversation]) -> list[list[int]]:
-    """Positions of conversations joined through shared authors (union-find, path halving)."""
+def author_groups(conversations: Sequence[Conversation]) -> list[list[int]]:
+    """Positions of conversations joined through shared authors (union-find, path halving).
+
+    The one rule for author groups: the carve-out (decision-72) and TASK-37's bootstrap
+    (decision-152) both use it. A blank author joins nothing."""
     parent = list(range(len(conversations)))
 
     def find(i: int) -> int:

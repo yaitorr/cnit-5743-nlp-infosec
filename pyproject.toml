@@ -10,6 +10,7 @@ license-files = ["LICENSE"]
 # Shared harness code only (loaders, metrics, plotting). Detector stacks live in
 # the extras below so each one can pin its own, mutually incompatible, versions.
 dependencies = [
+    "numpy>=1.26",  # TASK-37's bootstrap (decision-153); also reached through pandas
     "pandas>=2.2",
     "scikit-learn>=1.5",
 ]
