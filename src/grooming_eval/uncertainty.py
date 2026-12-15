@@ -49,6 +49,7 @@ from grooming_eval.evaluation import (
     Population,
     Sampling,
     Slice,
+    SweepFile,
     SweepInput,
     check_sampled_records,
 )
@@ -870,6 +871,69 @@ class _Data:
             (weights[both] * difference).sum() / n_both
         )
         return result
+
+
+# --- Before a run ---
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Preflight:
+    """What the observed sample shows before any round is drawn, counts only (decision-155): the
+    author-group diagnostic, each detector's threshold at each reported target, the counts behind
+    each rate (``(tp, positives)`` under ``RECALL``, ``(fp, negatives)`` under
+    ``FALSE_POSITIVE_RATE``) and how many positives both detectors catch at ``TESTED_FPR``.
+
+    A slice with no positive caught by both stops every bootstrap round, and a small count makes
+    a round that draws none of them likely, so a run is worth starting only once this is read.
+    """
+
+    groups: GroupsDiagnostic
+    thresholds: Mapping[tuple[str, float], float]
+    counts: Mapping[PointKey, tuple[int, int]]
+    both_caught: Mapping[Slice, int]
+
+
+def preflight(sample: PairedSample) -> Preflight:
+    """``Preflight`` for ``sample``: every observed count ``bootstrap`` would start from."""
+    data = _Data.of(sample)
+    thresholds = data.thresholds(data.ones)
+    facts = data.observed_facts(thresholds)
+    return Preflight(
+        groups=data.diagnostic,
+        thresholds=MappingProxyType(thresholds),
+        counts=MappingProxyType(facts.counts),
+        both_caught=MappingProxyType(facts.both_caught),
+    )
+
+
+def sweep_mismatches(observed: Preflight, name: str, sweep: SweepFile) -> list[str]:
+    """Where ``observed`` departs from ``name``'s committed comparison sweep at its reported
+    points: the threshold and the four counts of each reported row, on both slices. Empty when
+    they agree, which shows the bootstrap starts from the records the committed rows counted.
+    Each entry names the point and the quantity, never an id."""
+    mismatches = []
+    for point in sweep.meta.reported:
+        for slice_ in Slice:
+            where = f"{name} at {point.max_fpr:.0%} on {slice_}"
+            row = sweep.row(
+                point.configuration, max_fpr=point.max_fpr, p_anchor=P_ANCHORS[0], slice_=slice_
+            )
+            key = PointKey(name, point.max_fpr, slice_, Estimand.RECALL, None)
+            tp, positives = observed.counts[key]
+            fp, negatives = observed.counts[key._replace(estimand=Estimand.FALSE_POSITIVE_RATE)]
+            expected = {
+                "threshold": (observed.thresholds[name, point.max_fpr], row.threshold),
+                "tp": (tp, row.tp),
+                "positives": (positives, row.tp + row.fn),
+                "fp": (fp, row.fp),
+                "negatives": (negatives, row.fp + row.tn),
+            }
+            mismatches += [
+                f"{where}: {quantity} is {mine}, the sweep's is {theirs}"
+                for quantity, (mine, theirs) in expected.items()
+                if mine != theirs
+            ]
+    return mismatches
 
 
 # --- Committed file ---

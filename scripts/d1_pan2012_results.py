@@ -55,7 +55,14 @@ from grooming_eval.d1_results import (
     validation_records,
     write_gate_file,
 )
-from grooming_eval.d1_run import SCORING_KEYS, read_combined, scoring_provenance, utc_now
+from grooming_eval.d1_run import (
+    SCORING_KEYS,
+    D1Record,
+    read_combined,
+    scoring_provenance,
+    utc_now,
+)
+from grooming_eval.data import Conversation
 from grooming_eval.data.eval_subset import PREFIX_CAP, Group
 from grooming_eval.data.validation import CarveOutCounts
 from grooming_eval.evaluation import (
@@ -63,6 +70,7 @@ from grooming_eval.evaluation import (
     SUBSET_GRID,
     Configuration,
     ReportedPoint,
+    Sampling,
     SweepMeta,
     subset_sampling,
     sweep_all,
@@ -97,11 +105,16 @@ def expected(data: Path) -> tuple[list[tuple[Group, str]], dict, CarveOutCounts]
     """The order as ``(group, id)``, the provenance the run must have, and the carve-out counts,
     rebuilt from the data and the code, with no model loaded."""
     order, carve_out = run_d1_pan2012.order_and_carve_out(data)
+    return [(Group(g), c.id) for g, c in order], provenance_of(order), carve_out
+
+
+def provenance_of(order: Sequence[tuple[str, Conversation]]) -> dict:
+    """The provenance the run must have over ``order`` (``run_d1_pan2012.order_and_carve_out``'s),
+    with no model loaded."""
     question_set = questions.load()
     caller = run_d1_pan2012.scoring_caller(question_set_version=question_set.version)
     detector = run_d1_pan2012.make_detector(None, question_set)
-    expect = scoring_provenance(detector, order, cap=PREFIX_CAP, caller=caller)
-    return [(Group(g), c.id) for g, c in order], expect, carve_out
+    return scoring_provenance(detector, order, cap=PREFIX_CAP, caller=caller)
 
 
 def check(
@@ -201,17 +214,12 @@ def open_test_set(
     return n
 
 
-def sweep(
-    expect: Mapping[str, object],
-    carve_out: CarveOutCounts,
-    *,
-    cache: Path = COMBINED_CACHE,
-    counts: Path = COUNTS,
-    rules: Sequence[AlertRule] = RULES,
-    output: Path = SWEEP_OUT,
-) -> None:
-    """The comparison sweep of ``rules`` over the realized subset, from the combined cache."""
-    question_ids = list(expect["question_ids"])
+def comparison_records(
+    expect: Mapping[str, object], *, cache: Path = COMBINED_CACHE, counts: Path = COUNTS
+) -> tuple[list[D1Record], list[D1Record], Sampling]:
+    """The comparison sweep's validation and test records from the combined cache, and the
+    sampling over the realized order with the run's unreadable and failed ids left out: the one
+    place that chooses them, for ``sweep`` and for TASK-37's ``comparison_uncertainty.py``."""
     with read_combined(cache, expect=expect) as (_, records):
         records = list(records)
     validation = [r for r in records if Group(r.group) is Group.VALIDATION_NEGATIVES]
@@ -223,6 +231,21 @@ def sweep(
         unreadable=frozenset().union(*(u for u, _ in left.values())),
         failed=frozenset().union(*(f for _, f in left.values())),
     )
+    return validation, test, sampling
+
+
+def sweep(
+    expect: Mapping[str, object],
+    carve_out: CarveOutCounts,
+    *,
+    cache: Path = COMBINED_CACHE,
+    counts: Path = COUNTS,
+    rules: Sequence[AlertRule] = RULES,
+    output: Path = SWEEP_OUT,
+) -> None:
+    """The comparison sweep of ``rules`` over the realized subset, from the combined cache."""
+    question_ids = list(expect["question_ids"])
+    validation, test, sampling = comparison_records(expect, cache=cache, counts=counts)
     scalars = {
         k: "none" if expect[k] is None else expect[k]
         for k in sorted(SCORING_KEYS)

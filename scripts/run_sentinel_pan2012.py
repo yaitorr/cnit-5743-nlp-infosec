@@ -60,6 +60,7 @@ import fetch_encoder  # the sibling script; its directory is on sys.path
 
 from grooming_eval import d1_results
 from grooming_eval.data import Conversation, Split
+from grooming_eval.data.eval_subset import Group
 from grooming_eval.data.hash_order import hash_order
 from grooming_eval.data.pan2012 import Pan2012
 from grooming_eval.data.splits import EvaluationSplit, evaluation_split
@@ -71,6 +72,7 @@ from grooming_eval.evaluation import (
     FULL_SPLIT,
     Configuration,
     Evaluation,
+    Sampling,
     SweepFile,
     SweepMeta,
     read_sweep,
@@ -375,6 +377,25 @@ def run_check_sample(args: argparse.Namespace, root: Path) -> None:
         raise SystemExit(1)
 
 
+def comparison_selection(
+    records: Sequence[CachedConversation], args: argparse.Namespace
+) -> tuple[list[tuple[Group, str]], Sampling]:
+    """The realized order d1 walked (from ``args.d1_run``'s file names) and the sampling of steps
+    2 and 3, with d1's unreadable and failed ids (from ``args.d1_cache``) left out: the one place
+    that builds them, for ``run_subset`` and for TASK-37's ``comparison_uncertainty.py``."""
+    order = subset_order(records)
+    expect = d1_results.recorded_provenance(args.d1_run, order)
+    realized = d1_results.realized_order(args.d1_run, order, expect=expect)
+    left_out = d1_results.left_out_ids(args.d1_cache, expect=expect)
+    sampling = subset_sampling(
+        json.loads(args.eval_counts.read_text(encoding="utf-8")),
+        realized,
+        unreadable=set().union(*(unreadable for unreadable, _ in left_out.values())),
+        failed=set().union(*(failed for _, failed in left_out.values())),
+    )
+    return realized, sampling
+
+
 def run_subset(args: argparse.Namespace, root: Path) -> None:
     """Steps 2 and 3: the left-out ids from d1's combined cache (``d1_results.left_out_ids``,
     which exists only once the gate has opened, decision-127), one sampling for both steps, the
@@ -397,16 +418,7 @@ def run_subset(args: argparse.Namespace, root: Path) -> None:
     if not (step_1.passed and committed.passed):
         raise SystemExit("step 1 does not pass, so nothing is written")
     inputs = cached_sweep_inputs(args)
-    order = subset_order(inputs.records)
-    expect = d1_results.recorded_provenance(args.d1_run, order)
-    realized = d1_results.realized_order(args.d1_run, order, expect=expect)
-    left_out = d1_results.left_out_ids(args.d1_cache, expect=expect)
-    sampling = subset_sampling(
-        json.loads(args.eval_counts.read_text(encoding="utf-8")),
-        realized,
-        unreadable=set().union(*(unreadable for unreadable, _ in left_out.values())),
-        failed=set().union(*(failed for _, failed in left_out.values())),
-    )
+    realized, sampling = comparison_selection(inputs.records, args)
 
     def swept(evaluation: Evaluation) -> SweepFile:
         return subset_sweep(

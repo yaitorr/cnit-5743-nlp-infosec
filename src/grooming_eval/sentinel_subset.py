@@ -38,31 +38,29 @@ def subset_order(records: Sequence[CachedConversation]) -> list[tuple[Group, str
     return evaluation_order(r for r in records if r.split is not Split.TRAIN)
 
 
-def subset_sweep(
+def subset_records(
     records: Sequence[CachedConversation],
     realized: Sequence[tuple[Group, str]],
     *,
     evaluation: Evaluation,
     sampling: Sampling,
-    meta: SweepMeta,
-    near_tolerance: float,
-    on_swept: Callable[[Configuration, int], None] | None = None,
-) -> SweepFile:
-    """``sentinel_run.sentinel_sweep`` over the records ``realized`` and ``sampling`` describe.
+) -> list[CachedConversation]:
+    """The validation and test records a subset step sweeps, validation first: the one place that
+    chooses them, so ``subset_sweep`` and anything that re-reads the swept records
+    (``scripts/comparison_uncertainty.py``, TASK-37) cannot choose differently.
 
     ``realized`` is ``d1_results.realized_order``'s output, and ``sampling`` is
     ``evaluation.subset_sampling``'s over it, built once per left-out list by the caller:
     empty exclusions for ``CHECK_SAMPLE`` (decision-116), the run's unreadable and failed ids for
     ``CHECK_CAP`` and ``COMPARISON``, which therefore share one ``Sampling``. From ``records``
     (the whole cache), test is each test group's realized ids less its ``sampling.left_out``;
-    validation is every cached validation record when ``evaluation.threshold_source`` is
+    validation is every cached validation negative when ``evaluation.threshold_source`` is
     ``validation`` (``sweep`` checks they are all there), otherwise the realized validation
     negatives less their left-out ids.
 
     Raises ``ValueError`` for ``FULL_SPLIT``, for ``CHECK_SAMPLE`` with a non-empty left-out group,
-    for a ``sampling`` without its in-memory ``left_out`` (one read from a file), and for a
-    realized id with no cached record; and where ``sentinel_sweep`` does (``sweep``'s identity
-    check compares the swept ids with ``sampling``'s hashes).
+    for a ``sampling`` without its in-memory ``left_out`` (one read from a file), for a repeated
+    cached id and for a realized id with no cached record.
     """
     if evaluation.evaluation_set is not EvaluationSet.SUBSET:
         raise ValueError(
@@ -93,8 +91,24 @@ def subset_sweep(
         validation = [r for r in records if r.split is Split.VALIDATION and not r.label]
     else:
         validation = [by_id[cid] for cid in kept[Group.VALIDATION_NEGATIVES]]
+    return [*validation, *test]
+
+
+def subset_sweep(
+    records: Sequence[CachedConversation],
+    realized: Sequence[tuple[Group, str]],
+    *,
+    evaluation: Evaluation,
+    sampling: Sampling,
+    meta: SweepMeta,
+    near_tolerance: float,
+    on_swept: Callable[[Configuration, int], None] | None = None,
+) -> SweepFile:
+    """``sentinel_run.sentinel_sweep`` over ``subset_records``' choice. Raises where
+    ``subset_records`` does, and where ``sentinel_sweep`` does (``sweep``'s identity check
+    compares the swept ids with ``sampling``'s hashes)."""
     return sentinel_sweep(
-        [*validation, *test],
+        subset_records(records, realized, evaluation=evaluation, sampling=sampling),
         evaluation=evaluation,
         sampling=sampling,
         meta=meta,

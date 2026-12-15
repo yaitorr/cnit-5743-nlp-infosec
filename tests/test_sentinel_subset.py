@@ -48,7 +48,7 @@ from grooming_eval.evaluation import (
     subset_sampling,
 )
 from grooming_eval.sentinel_run import CLIP_CUT_OFF, CachedConversation, sentinel_sweep
-from grooming_eval.sentinel_subset import subset_order, subset_sweep
+from grooming_eval.sentinel_subset import subset_order, subset_records, subset_sweep
 
 CLIPPED_TOP3 = Configuration(detector="sentinel", score="clipped", aggregator="top3_mean")
 CLIPPED = ("clipped",)
@@ -265,6 +265,39 @@ def test_a_realized_conversation_missing_from_the_cache_is_refused():
     counts = counts_file([*CACHE, cached("not-cached", flat(-1.0))])
     sampling = subset_sampling(counts, realized, unreadable=set(), failed=set())
     refused(CHECK_SAMPLE, sampling, realized, match="cache")
+
+
+# --- The records each step sweeps (no Sentinel needed) -------------------------------------------
+
+
+def ids(records):
+    return [r.id for r in records]
+
+
+def test_the_comparison_keeps_the_realized_conversations_less_the_left_out_validation_first():
+    """Step 3's records, in the order ``sentinel_sweep`` and TASK-37's bootstrap take them: the
+    realized validation negatives less the failed one, then the realized test conversations less
+    the unreadable one, each in realized order."""
+    chosen = subset_records(CACHE, REALIZED, evaluation=COMPARISON, sampling=run_sampling())
+    realized = {group: [cid for g, cid in REALIZED if g is group] for group in Group}
+    assert ids(chosen) == [
+        *(c for c in realized[Group.VALIDATION_NEGATIVES] if c not in FAILED),
+        *(c for c in realized[Group.TEST_POSITIVES] if c not in UNREADABLE),
+        *(c for c in realized[Group.TEST_NEGATIVES] if c not in UNREADABLE),
+    ]
+
+
+def test_steps_1_and_2_take_every_cached_validation_negative_and_no_positive_or_train_record():
+    for evaluation, sampling in ((CHECK_SAMPLE, check_sampling()), (CHECK_CAP, run_sampling())):
+        chosen = subset_records(CACHE, REALIZED, evaluation=evaluation, sampling=sampling)
+        validation = [r for r in chosen if r.split is Split.VALIDATION]
+        assert ids(validation) == ids(VALIDATION)
+        assert VALIDATION_POSITIVE.id not in ids(chosen) and TRAIN.id not in ids(chosen)
+
+
+def test_a_repeated_cached_id_is_refused():
+    with pytest.raises(ValueError, match="repeated"):
+        subset_records([*CACHE, CACHE[0]], REALIZED, evaluation=COMPARISON, sampling=run_sampling())
 
 
 # --- The three steps (Sentinel's aggregators) ---------------------------------------------------

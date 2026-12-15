@@ -17,6 +17,7 @@ from statistics import median
 import numpy as np
 import pytest
 from scipy.stats import binomtest
+from subset_world import META
 
 from grooming_eval.data import Conversation, Message, Split
 from grooming_eval.data.eval_subset import FLOOR, PREFIX_CAP, SUBSET_VERSION, Group
@@ -25,12 +26,14 @@ from grooming_eval.evaluation import (
     GRIDS,
     HIGHEST_SCORE,
     Configuration,
+    ReportedPoint,
     Slice,
     SweepInput,
     first_reviews_per_thousand,
     second_reviews_per_thousand,
     subset_sampling,
     sweep,
+    sweep_all,
 )
 from grooming_eval.harness import ScoredConversation, first_flag
 from grooming_eval.metrics import (
@@ -69,7 +72,9 @@ from grooming_eval.uncertainty import (
     bootstrap,
     diagnose_groups,
     mcnemar_exact,
+    preflight,
     read_uncertainty,
+    sweep_mismatches,
     write_uncertainty,
 )
 
@@ -444,6 +449,83 @@ def test_a_nan_score_is_refused():
     broken = [replace(d1.test[0], scores=(math.nan,) * LENGTH), *d1.test[1:]]
     with pytest.raises(ValueError, match="NaN"):
         PairedSample(inputs["sentinel"], replace(d1, test=broken), sampling, groups)
+
+
+# --- Before a run ---
+
+
+def committed(inputs, sampling, name):
+    """``name``'s comparison sweep over ``inputs``, as the detector's script commits it."""
+    configuration = inputs[name].configuration
+    meta = replace(
+        META,
+        reported=tuple(
+            ReportedPoint(configuration=configuration, max_fpr=rate) for rate in REPORTED_FPRS
+        ),
+    )
+    return sweep_all(
+        [inputs[name]],
+        meta=meta,
+        grid=GRIDS[COMPARISON],
+        evaluation=COMPARISON,
+        sampling=sampling,
+    )
+
+
+def caught(record):
+    return max(record.scores) == 2.0  # test scores are 0 or 2, validation stays below 1
+
+
+def test_preflight_counts_the_positives_both_detectors_catch_by_hand():
+    """Test scores are 0 or 2 and validation negatives score below 1, so at any target a
+    conversation is flagged exactly when its scores reach 2."""
+    sample, inputs, _ = paired(size=2, d1_recall=0.4, one_author_every=4, seed=3)
+    d1 = {r.id: r for r in inputs["d1"].test}
+    both = [r for r in inputs["sentinel"].test if r.label and caught(r) and caught(d1[r.id])]
+    observed = preflight(sample)
+    assert observed.both_caught[Slice.FULL] == len(both)
+    assert observed.both_caught[Slice.FLAGGED] == sum(r.has_multiple_authors for r in both)
+    assert 0 < observed.both_caught[Slice.FLAGGED] < observed.both_caught[Slice.FULL]
+
+
+def test_preflight_holds_the_counts_the_bootstrap_reports(clustered):
+    sample, *_, result = clustered
+    observed = preflight(sample)
+    assert observed.groups == result.groups
+    for point in result.points:
+        if point.count is not None:
+            key = PointKey(
+                point.configuration.detector, point.max_fpr, point.slice, point.estimand, None
+            )
+            assert observed.counts[key] == point.count
+    for test in result.tests:
+        if test.both_caught is not None:
+            assert observed.both_caught[test.slice] == test.both_caught
+
+
+def test_the_sweep_of_the_same_inputs_has_no_mismatch(clustered):
+    sample, inputs, sampling, _ = clustered
+    observed = preflight(sample)
+    for name in ("sentinel", "d1"):
+        assert sweep_mismatches(observed, name, committed(inputs, sampling, name)) == []
+
+
+def test_a_changed_row_is_named_by_point_and_quantity(clustered):
+    """One true positive moved to a miss, and one threshold nudged: each is reported once, with
+    the point it is at; the rest of the file still agrees."""
+    sample, inputs, sampling, _ = clustered
+    original = committed(inputs, sampling, "d1")
+    at_5 = [r for r in original.rows if (r.max_fpr, r.slice) == (0.05, Slice.FLAGGED)]
+    at_1 = [r for r in original.rows if (r.max_fpr, r.slice) == (0.01, Slice.FULL)]
+    changed = {
+        **{id(r): replace(r, tp=r.tp - 1, fn=r.fn + 1) for r in at_5},
+        **{id(r): replace(r, threshold=r.threshold + 1.0) for r in at_1},
+    }
+    rows = tuple(changed.get(id(r), r) for r in original.rows)
+    mismatches = sweep_mismatches(preflight(sample), "d1", replace(original, rows=rows))
+    assert len(mismatches) == 2
+    assert any("d1 at 5% on flagged: tp" in m for m in mismatches)
+    assert any("d1 at 1% on full: threshold" in m for m in mismatches)
 
 
 # --- The observed round is the comparison sweep ---
