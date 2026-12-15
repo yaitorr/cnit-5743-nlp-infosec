@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-15T10:22:34Z'
+updated_date: '2026-12-15T11:03:33Z'
 due_date: '2026-12-14'
 labels:
   - d1
@@ -212,4 +212,6 @@ Open until the test-read steps run (gate, open, sweep, age-share), on a branch f
 - DoD #4: the post-stop commands are not yet recorded as run.
 
 DoD #5 is Yai's to attest. The task stays In Progress.
+
+2026-12-15 Gate fix (Claude Code, at @yaitorr's direction), on yai/task-13-test-read: the gate now opens only on a check document that records a passing step-1 check, as decision-134 assumed. d1_results.require_passing_check reads it with subset_check.check_from_document, which recomputes the verdict from the counts. The gate command checks it before writing a gate file and hashes the same bytes it checked. open_gate re-checks it at every open and is the enforcement point. The committed results/sentinel_pan2012_check_sample.json passes. Quality and architectural reviews: findings fixed (read once, every unmet condition named, overflow and recursion caught, no path in messages, a whole SubsetCheck and a hand-edited verdict refused, mutants killed). Open for Yai: record the condition as a decision amending decision-130 (decision-134 assumes it, 130 does not state it); whether the gate should also tie the document to this run (realized_ids_sha256, the sweeps' digests) or leave that to the attestation; moving the reader into subset_check, shared with run_subset, as a TASK-39 follow-up. A change to the check document's format closes an attested gate until step 1 is rerun.
 <!-- SECTION:NOTES:END -->

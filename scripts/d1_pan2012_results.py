@@ -48,6 +48,7 @@ from grooming_eval.d1_results import (
     combine_pan2012,
     left_out_ids,
     open_gate,
+    require_passing_check,
     run_stopped,
     validation_records,
     write_gate_file,
@@ -147,12 +148,20 @@ def gate(
     path: Path = GATE_FILE,
     today: date | None = None,
 ) -> GateFile:
-    """Write the gate file, recording ``check_sample``'s SHA-256 as it is now."""
+    """Write the gate file, recording ``check_sample``'s SHA-256 as it is now. Raises
+    ``ValueError``, writing nothing, unless ``check_sample`` records a passing step-1 check
+    (decision-134): a failing rerun that replaced it must not be gated. The bytes checked are the
+    bytes hashed."""
+    try:
+        data = check_sample.read_bytes()
+    except OSError as missing:
+        raise ValueError(f"the check document {check_sample.name}: {missing.strerror}") from None
+    require_passing_check(data, check_sample.name)
     gate_file = GateFile(
         rule_fingerprint=rule.fingerprint(),
         rule_commit=rule_commit,
         sample_check="reported",
-        check_sample_sha256=hashlib.sha256(check_sample.read_bytes()).hexdigest(),
+        check_sample_sha256=hashlib.sha256(data).hexdigest(),
         attested_by=attested_by,
         attested_on=today or datetime.now(UTC).date(),
     )
@@ -279,7 +288,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.step == "gate":
         if not (args.attested_by and args.rule_commit):
             parser.error("gate needs --attested-by and --rule-commit")
-        gate(attested_by=args.attested_by, rule_commit=args.rule_commit)
+        try:
+            gate(attested_by=args.attested_by, rule_commit=args.rule_commit)
+        except ValueError as refused:
+            raise SystemExit(f"no gate file written: {refused}") from None
         return 0
 
     out = args.out

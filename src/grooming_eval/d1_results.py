@@ -16,9 +16,12 @@ The gate's conditions: (1) the run has stopped as decision-106 means it: its loc
 either the clock is past ``STOP_AT`` or every id in the order is saved with no failed record still
 due its end-of-order retry (a crash frees the lock too, so the lock alone is not a stop); (2) the
 rule's fingerprint equals the gate file's; (3) the gate file records that TASK-39's step-1 check
-was reported, which a team member attests; (4) the committed check document still hashes to the
-SHA-256 the gate file records (decision-130). The gate file is committed
-(``results/d1_pan2012_test_gate.json``): who opened the test set, when, and under which rule.
+was reported, which a team member attests; (4) the committed check document records a passing
+step-1 check (decision-134, ``require_passing_check``) and still hashes to the SHA-256 the gate
+file records (decision-130). ``open_gate`` is where these are enforced: the gate command checks
+(4) before it writes a gate file, but a gate file written any other way is only stopped here.
+The gate file is committed (``results/d1_pan2012_test_gate.json``): who opened the test set,
+when, and under which rule.
 
 Once the gate has opened, ``combine_pan2012`` writes the run into one private cache
 (``d1_run.combine_records``); TASK-17, TASK-18 and TASK-28 read that cache with
@@ -43,6 +46,7 @@ from grooming_eval.d1_run import D1Record, Status, utc_now
 from grooming_eval.data import Split
 from grooming_eval.data.eval_subset import Group, realized
 from grooming_eval.private_io import REPO_ROOT, is_private, read_records
+from grooming_eval.subset_check import SampleCheck, check_from_document
 
 STOP_AT: Final = datetime(2026, 12, 14, 12, tzinfo=ZoneInfo("America/New_York"))
 """The PAN-2012 run's clock stop (decision-106). ``scripts/run_d1_pan2012.py`` uses this one."""
@@ -141,6 +145,28 @@ def run_stopped(
     return not d1_run.retry_pending(out_dir, expect=expect)
 
 
+def require_passing_check(data: bytes, name: str) -> None:
+    """Raise ``ValueError`` unless ``data``, the check document ``name``'s bytes, records a
+    passing step-1 check: a ``SampleCheck`` in ``subset_check``'s current format
+    (``CHECK_SCHEMA``) whose verdict is a pass (decision-134). ``check_from_document`` recomputes
+    the verdict from the counts, so a stored verdict edited by hand is refused. The message names
+    ``name`` and the reason, never an id or a path.
+
+    The caller hashes the same ``data`` it checked, so a rerun that replaces the file between the
+    check and the hash cannot be attested. A change to the document's format closes a gate
+    attested under the old one, until step 1 is rerun and attested again."""
+    try:
+        check = check_from_document(json.loads(data))
+    except (ValueError, ArithmeticError, RecursionError) as unreadable:
+        raise ValueError(
+            f"the check document {name} is not a readable check: {unreadable}"
+        ) from None
+    if not isinstance(check, SampleCheck):
+        raise ValueError(f"the check document {name} is not step 1's sample check")
+    if not check.passed:
+        raise ValueError(f"the check document {name} records a failed check (decision-134)")
+
+
 def open_gate(
     out_dir: Path,
     order: Sequence[tuple[Group, str]],
@@ -153,8 +179,9 @@ def open_gate(
 ) -> GatePass:
     """Check decision-118's conditions and return a ``GatePass``, or raise ``GateClosed`` naming
     every one that fails: the run has not stopped, no gate file, a fingerprint other than
-    ``rule``'s, a sample check not reported, a check document (``check_sample``) that is missing
-    or does not hash to the gate file's ``check_sample_sha256`` (decision-130). Raises
+    ``rule``'s, a sample check not reported, a check document (``check_sample``) that is missing,
+    does not record a passing step-1 check (decision-134), or does not hash to the gate file's
+    ``check_sample_sha256`` (decision-130). Raises
     ``ValueError`` first if ``order`` does not hash to ``expect["order_sha256"]`` or holds a group
     in neither set."""
     _check_order(order, expect)
@@ -176,9 +203,13 @@ def open_gate(
             unmet.append("the gate file does not record the sample check as reported")
     if not check_sample.is_file():
         unmet.append(f"no check document at {check_sample.name} (decision-130)")
-    elif gate is not None:
-        digest = hashlib.sha256(check_sample.read_bytes()).hexdigest()
-        if digest != gate.check_sample_sha256:
+    else:
+        data = check_sample.read_bytes()
+        try:
+            require_passing_check(data, check_sample.name)
+        except ValueError as failure:
+            unmet.append(str(failure))
+        if gate is not None and hashlib.sha256(data).hexdigest() != gate.check_sample_sha256:
             unmet.append(
                 f"the check document {check_sample.name} does not hash to the gate file's"
                 " check_sample_sha256 (decision-130)"

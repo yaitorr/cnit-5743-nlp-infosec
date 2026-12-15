@@ -10,7 +10,7 @@ from dataclasses import replace
 from datetime import date, timedelta
 
 import pytest
-from d1_world import order_of, record, row, run_dir, write_run
+from d1_world import check_sample_bytes, order_of, record, row, run_dir, write_run
 
 from grooming_eval.alert_rule import MAIN, RULES
 from grooming_eval.d1_results import STOP_AT, GateClosed, read_gate_file
@@ -94,7 +94,7 @@ def test_after_the_stop_the_check_is_written_with_no_id(world, tmp_path, capsys)
 def gate_and_check(root):
     check_sample = root / "results" / "check.json"
     check_sample.parent.mkdir(parents=True, exist_ok=True)
-    check_sample.write_text('{"verdict": "within"}\n')
+    check_sample.write_bytes(check_sample_bytes())
     path = root / "results" / "gate.json"
     results.gate(
         attested_by="yaitorr",
@@ -111,6 +111,34 @@ def test_the_gate_command_records_the_rule_and_the_check_documents_hash(tmp_path
     gate = read_gate_file(path)
     assert gate.rule_fingerprint == MAIN.fingerprint() and gate.sample_check == "reported"
     assert gate.check_sample_sha256 == hashlib.sha256(check_sample.read_bytes()).hexdigest()
+
+
+@pytest.mark.parametrize(
+    ("check", "reason"),
+    [
+        (check_sample_bytes(passed=False), "failed check"),
+        (check_sample_bytes(whole=True), "not step 1's sample check"),
+        (b"not json", "not a readable check"),
+        (None, "No such file"),  # no document at all, named by file name only
+    ],
+)
+def test_the_gate_command_refuses_anything_but_a_passing_check_and_writes_nothing(
+    tmp_path, check, reason
+):
+    check_sample = tmp_path / "results" / "check.json"
+    check_sample.parent.mkdir(parents=True)
+    if check is not None:
+        check_sample.write_bytes(check)
+    path = tmp_path / "results" / "gate.json"
+    with pytest.raises(ValueError, match=reason):
+        results.gate(
+            attested_by="yaitorr",
+            rule_commit="abc1234",
+            check_sample=check_sample,
+            path=path,
+            today=date(2026, 12, 14),
+        )
+    assert not path.exists()
 
 
 def opened(world):
