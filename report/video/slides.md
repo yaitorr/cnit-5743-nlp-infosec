@@ -148,18 +148,26 @@
 
 *How early, and who is wrongly flagged (Yai) · 3:25–4:15 · ~115 words*
 
-**🔴 Placeholder until [TASK-13] lands.**
+![Sentinel minus d1 on the same chats: grooming caught, harmless flagged, and the first flag](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-paired-differences.png)
 
-- **🔴 d1's curve beside Sentinel's on the shared subset, read to message 50**
-- **🔴 Latency-weighted F1 for both, with intervals and the paired test ([TASK-37])**
+- Same chats, paired: Sentinel catches **21 points more grooming**; all six differences fixed in advance hold up
+- When both catch a chat, d1 flags it **8 to 12 messages sooner**, on only 26 chats
 - **🔴 Do first flags land on suspicious messages or on opening small talk? ([TASK-28], on the grooming chats that have marked lines)**
 
 ### Script
 
-**Yai:** d1 is too slow to read every test chat, so we compared the two on every grooming chat plus a sample of harmless ones, each read up to message fifty. **🔴 d1 reached 86% of the grooming chats, not every one: say "most grooming chats" or "a random share" ([TASK-13]).** **🔴 Draft once results exist. Frame it with the instructor's point: clear-cut cases are easy, ambiguous ones are hard. Does d1, which asks about implicit strategies, catch chats Sentinel misses ([TASK-43])?** d1 catches **🔴 ___** percent by message fifteen against Sentinel's **🔴 ___**. **🔴 One sentence on whether the difference holds up under the paired test.** An early flag only counts if it's for the right reason. Among the grooming chats where PAN-2012 marks suspicious lines, **🔴 ___** percent of d1's first flags and **🔴 ___** percent of Sentinel's land at or after the first marked line.
+**Yai:** d1 is too slow to read every test chat, so we compared the two on a random share of grooming and harmless chats, each read up to message fifty. On the same chats, Sentinel catches twenty-one points more grooming, and d1 catches only twenty-five chats Sentinel misses. All six comparisons we fixed in advance hold up. One goes d1's way: on the twenty-six grooming chats both catch, d1 flags eight to twelve messages sooner. That's a handful of chats. An early flag only counts if it's for the right reason. Among the grooming chats where PAN-2012 marks suspicious lines, **🔴 ___** percent of d1's first flags and **🔴 ___** percent of Sentinel's land at or after the first marked line.
 
 > [!WARNING]
-> **This slide needs:** [TASK-13]'s results, [TASK-37]'s interval method and paired test, [TASK-28]'s check, and a d1 figure (`report/README.md`, "Figures still to come"). If d1's run is below its floor, say how many chats it read (rule 2 of [decision-106]). Only 834 of the 3,737 test grooming chats have marked lines, and the subset has proportionally fewer, so say how many chats the first-flag check covers.
+> **This slide needs:** [TASK-28]'s check. Only 834 of the 3,737 test grooming chats have marked lines, and the subset has proportionally fewer, so say how many chats the check covers.
+
+> [!NOTE]
+> **Be ready to answer:**
+> - Why "a random share": d1's run stopped at a clock time fixed in advance, after 86% of the grooming chats ([TASK-13]).
+> - Why resample authors: one author's chats tend to be flagged or cleared together. Ignoring that makes the variance of d1's recall look 4.4 times smaller than it is ([TASK-37]).
+> - Why "eight to twelve": twelve is the raw gap; eight is what remains after moving d1's earlier flags up to message ten, the first message Sentinel can score ([decision-166]).
+> - Why the 26 don't generalize: they are the chats d1's rule happened to catch, from only 21 authors, not a random sample.
+> - Why six tests at 99.17%: a Bonferroni correction, so the six together carry at most a 5% chance of a false finding. McNemar's test is reported as a check ([decision-152]).
 
 ## Who is wrongly flagged
 
@@ -182,7 +190,7 @@
 > **Be ready to answer:**
 > - What "known" means: an author also wrote chats on the index side. It comes from how PAN-2012 was split, not from account age ([decision-141]).
 > - Why the gap almost vanishes over all chats (2.8% against 2.4%): most chats are too short to flag.
-> - Why the intervals are somewhat too narrow: an author's chats tend to be flagged together ([TASK-37]).
+> - Why the intervals are somewhat too narrow: an author's chats tend to be flagged together. On the comparison subset, resampling authors made the variance of Sentinel's false-alarm rate 1.7 times as large ([TASK-37]).
 > - The threat model's evasion hypothesis, aging accounts, which PAN-2012 can't test ([TASK-38]'s note to [TASK-32]).
 
 ## What each design keeps
@@ -203,7 +211,7 @@
 **David:** Our privacy question is what each design has to keep about children's chats. A saved Sentinel index keeps the raw text of every example message in plain text, right beside the embeddings. On a platform, that's its users' messages, children's included, and whoever gets the file gets the chats, with no attack needed. By default, every score also returns up to five stored messages, so a reviewer would see messages from people unrelated to the case. d1 keeps nothing itself, but it re-reads the whole conversation every time it's asked. We set out to put privacy first, but d1, with our questions and alert rule, caught less grooming than random flagging would. So for now we recommend Sentinel, with its index under the deletion, rebuild and review controls, which reduce but don't remove the risk of keeping a store of children's abuse conversations. Whether embeddings alone can be read back as text is an open question. **🔵 David: reword in your own voice ([decision-156]).**
 
 > [!WARNING]
-> **This slide needs:** [TASK-24]'s privacy comparison, which builds the argument on these facts. The verdict is Sentinel for now, with its index under policy ([decision-156], which supersedes [decision-149]); [TASK-13] measured the gap: d1 catches 1.6% at the 5% target against Sentinel's 22.9% on the same subset. [TASK-16] (the inversion test) stays unrun and is named as a limitation (David's call, 2026-12-14).
+> **This slide needs:** [TASK-24]'s privacy comparison, which builds the argument on these facts. The verdict is Sentinel for now, with its index under policy ([decision-156], which supersedes [decision-149]); [TASK-13] measured the gap: d1 catches 1.6% at the 5% target against Sentinel's 22.9% on the same subset. Paired, the 21.3-point difference is beyond chance ([TASK-37]). [TASK-16] (the inversion test) stays unrun and is named as a limitation (David's call, 2026-12-14).
 
 > [!NOTE]
 > **Be ready to answer:**
@@ -374,7 +382,9 @@ Weld, H., Huang, G., Lee, J., Zhang, T., Wang, K., Guo, X., Long, S., Poon, J., 
 [decision-139]: <../../backlog/decisions/decision-139 - TASK-38-says-recall-holds-without-harmful-only-overlap-only-when-in-every-band-skewness-can-flag-with-positives-of-both-kinds-each-rate-lies-inside-the-others-Wilson-95-interval.md>
 [decision-141]: <../../backlog/decisions/decision-141 - TASK-38-counts-a-test-chat-as-by-a-known-author-when-any-of-its-authors-also-wrote-any-conversation-on-Sentinels-index-side-harmful-or-benign.md>
 [decision-149]: <../../backlog/decisions/decision-149 - The-report-recommends-privacy-first-a-platform-should-prefer-a-detector-that-keeps-no-store-of-childrens-abuse-conversations-which-today-means-d1-and-accept-any-detection-gap.md>
+[decision-152]: <../../backlog/decisions/decision-152 - TASK-37-uses-Wilson-intervals-on-every-row-an-author-group-bootstrap-that-re-chooses-thresholds-at-the-reported-points-and-six-Bonferroni-corrected-paired-tests-at-the-5-percent-target.md>
 [decision-156]: <../../backlog/decisions/decision-156 - For-now-the-report-recommends-Sentinel-with-its-index-controlled-by-stated-policy-since-d1-with-our-question-set-and-alert-rule-did-not-detect-grooming-on-PAN-2012.md>
+[decision-166]: <../../backlog/decisions/decision-166 - TASK-37-reports-the-first-flag-difference-with-d1s-flags-moved-up-to-Sentinels-skewness-floor-as-a-sensitivity-with-a-95-bootstrap-interval-and-no-verdict.md>
 [TASK-13]: <../../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
 [TASK-16]: <../../backlog/tasks/task-16 - Embedding-inversion-test-on-Sentinels-index.md>
