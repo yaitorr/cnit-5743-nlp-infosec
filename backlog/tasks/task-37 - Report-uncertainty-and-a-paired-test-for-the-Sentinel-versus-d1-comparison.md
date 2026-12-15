@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-08T15:09:29Z'
-updated_date: '2026-12-15T16:25:52Z'
+updated_date: '2026-12-15T16:39:23Z'
 labels:
   - experiment
   - track-tech
@@ -35,6 +35,9 @@ documentation:
   - >-
     backlog/decisions/decision-161 -
     Decision-160s-design-effect-compares-the-fixed-threshold-width-over-the-resampled-conversations-with-their-Wilson-width-left-out-rates-carry-their-own-counts-and-a-left-out-first-flag-value-is-reported-only-where-the-main-test-runs.md
+  - >-
+    backlog/decisions/decision-162 -
+    A-design-effect-whose-resampled-rate-is-undefined-in-some-round-is-reported-as-undefined-with-that-number-of-rounds-and-the-run-goes-on.md
 priority: medium
 ordinal: 31000
 ---
