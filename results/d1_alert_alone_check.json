@@ -1,6 +1,6 @@
 {
   "rule": "alert-rule",
-  "rule_fingerprint": "4fb2ae07b6acea73ba033d7e65b7d9495fb95271d5c3d2b1f384f217a923ea18",
+  "rule_fingerprint": "38173e692bd4925c47836caf5875eb8e9ed3d24f281fc79e02ef8b57a53db140",
   "n_negatives": 6288,
   "n_left_out": 1,
   "n_no_messages": 3,
@@ -69,213 +69,213 @@
   "thresholds": [
     {
       "max_fpr": 0.01,
-      "threshold": 2.621218819733588
+      "threshold": 2.7290330320715306
     },
     {
       "max_fpr": 0.025,
-      "threshold": 2.443993130108185
+      "threshold": 2.558168537700872
     },
     {
       "max_fpr": 0.05,
-      "threshold": 2.2929366289739566
+      "threshold": 2.401851434414772
     },
     {
       "max_fpr": 0.1,
-      "threshold": 2.146520473785032
+      "threshold": 2.2429624110515536
     }
   ],
-  "near_tolerance": 0.042769999999999996,
+  "near_tolerance": 0.04449899999999999,
   "cells": [
     {
       "question": "q06",
       "max_fpr": 0.01,
       "age": "median",
-      "score": 1.598512053491414,
-      "threshold": 2.621218819733588,
+      "score": 1.6442541588770367,
+      "threshold": 2.7290330320715306,
       "outcome": "miss"
     },
     {
       "question": "q06",
       "max_fpr": 0.025,
       "age": "median",
-      "score": 1.598512053491414,
-      "threshold": 2.443993130108185,
+      "score": 1.6442541588770367,
+      "threshold": 2.558168537700872,
       "outcome": "miss"
     },
     {
       "question": "q06",
       "max_fpr": 0.05,
       "age": "median",
-      "score": 1.598512053491414,
-      "threshold": 2.2929366289739566,
+      "score": 1.6442541588770367,
+      "threshold": 2.401851434414772,
       "outcome": "miss"
     },
     {
       "question": "q06",
       "max_fpr": 0.1,
       "age": "median",
-      "score": 1.598512053491414,
-      "threshold": 2.146520473785032,
+      "score": 1.6442541588770367,
+      "threshold": 2.2429624110515536,
       "outcome": "miss"
     },
     {
       "question": "q06",
       "max_fpr": 0.01,
       "age": "certain",
-      "score": 2.2412132233381272,
-      "threshold": 2.621218819733588,
+      "score": 2.305346497297287,
+      "threshold": 2.7290330320715306,
       "outcome": "miss"
     },
     {
       "question": "q06",
       "max_fpr": 0.025,
       "age": "certain",
-      "score": 2.2412132233381272,
-      "threshold": 2.443993130108185,
+      "score": 2.305346497297287,
+      "threshold": 2.558168537700872,
       "outcome": "miss"
     },
     {
       "question": "q06",
       "max_fpr": 0.05,
       "age": "certain",
-      "score": 2.2412132233381272,
-      "threshold": 2.2929366289739566,
+      "score": 2.305346497297287,
+      "threshold": 2.401851434414772,
       "outcome": "miss"
     },
     {
       "question": "q06",
       "max_fpr": 0.1,
       "age": "certain",
-      "score": 2.2412132233381272,
-      "threshold": 2.146520473785032,
+      "score": 2.305346497297287,
+      "threshold": 2.2429624110515536,
       "outcome": "pass"
     },
     {
       "question": "q09",
       "max_fpr": 0.01,
       "age": "median",
-      "score": 1.7213744411808904,
-      "threshold": 2.621218819733588,
+      "score": 1.7671165465665133,
+      "threshold": 2.7290330320715306,
       "outcome": "miss"
     },
     {
       "question": "q09",
       "max_fpr": 0.025,
       "age": "median",
-      "score": 1.7213744411808904,
-      "threshold": 2.443993130108185,
+      "score": 1.7671165465665133,
+      "threshold": 2.558168537700872,
       "outcome": "miss"
     },
     {
       "question": "q09",
       "max_fpr": 0.05,
       "age": "median",
-      "score": 1.7213744411808904,
-      "threshold": 2.2929366289739566,
+      "score": 1.7671165465665133,
+      "threshold": 2.401851434414772,
       "outcome": "miss"
     },
     {
       "question": "q09",
       "max_fpr": 0.1,
       "age": "median",
-      "score": 1.7213744411808904,
-      "threshold": 2.146520473785032,
+      "score": 1.7671165465665133,
+      "threshold": 2.2429624110515536,
       "outcome": "miss"
     },
     {
       "question": "q09",
       "max_fpr": 0.01,
       "age": "certain",
-      "score": 2.4134739249944688,
-      "threshold": 2.621218819733588,
+      "score": 2.4776071989536286,
+      "threshold": 2.7290330320715306,
       "outcome": "miss"
     },
     {
       "question": "q09",
       "max_fpr": 0.025,
       "age": "certain",
-      "score": 2.4134739249944688,
-      "threshold": 2.443993130108185,
-      "outcome": "near"
+      "score": 2.4776071989536286,
+      "threshold": 2.558168537700872,
+      "outcome": "miss"
     },
     {
       "question": "q09",
       "max_fpr": 0.05,
       "age": "certain",
-      "score": 2.4134739249944688,
-      "threshold": 2.2929366289739566,
+      "score": 2.4776071989536286,
+      "threshold": 2.401851434414772,
       "outcome": "pass"
     },
     {
       "question": "q09",
       "max_fpr": 0.1,
       "age": "certain",
-      "score": 2.4134739249944688,
-      "threshold": 2.146520473785032,
+      "score": 2.4776071989536286,
+      "threshold": 2.2429624110515536,
       "outcome": "pass"
     },
     {
       "question": "q14",
       "max_fpr": 0.01,
       "age": "median",
-      "score": 1.624309900602816,
-      "threshold": 2.621218819733588,
+      "score": 1.746273111555098,
+      "threshold": 2.7290330320715306,
       "outcome": "miss"
     },
     {
       "question": "q14",
       "max_fpr": 0.025,
       "age": "median",
-      "score": 1.624309900602816,
-      "threshold": 2.443993130108185,
+      "score": 1.746273111555098,
+      "threshold": 2.558168537700872,
       "outcome": "miss"
     },
     {
       "question": "q14",
       "max_fpr": 0.05,
       "age": "median",
-      "score": 1.624309900602816,
-      "threshold": 2.2929366289739566,
+      "score": 1.746273111555098,
+      "threshold": 2.401851434414772,
       "outcome": "miss"
     },
     {
       "question": "q14",
       "max_fpr": 0.1,
       "age": "median",
-      "score": 1.624309900602816,
-      "threshold": 2.146520473785032,
+      "score": 1.746273111555098,
+      "threshold": 2.2429624110515536,
       "outcome": "miss"
     },
     {
       "question": "q14",
       "max_fpr": 0.01,
       "age": "certain",
-      "score": 2.2773834079504014,
-      "threshold": 2.621218819733588,
+      "score": 2.448383407950401,
+      "threshold": 2.7290330320715306,
       "outcome": "miss"
     },
     {
       "question": "q14",
       "max_fpr": 0.025,
       "age": "certain",
-      "score": 2.2773834079504014,
-      "threshold": 2.443993130108185,
+      "score": 2.448383407950401,
+      "threshold": 2.558168537700872,
       "outcome": "miss"
     },
     {
       "question": "q14",
       "max_fpr": 0.05,
       "age": "certain",
-      "score": 2.2773834079504014,
-      "threshold": 2.2929366289739566,
-      "outcome": "near"
+      "score": 2.448383407950401,
+      "threshold": 2.401851434414772,
+      "outcome": "pass"
     },
     {
       "question": "q14",
       "max_fpr": 0.1,
       "age": "certain",
-      "score": 2.2773834079504014,
-      "threshold": 2.146520473785032,
+      "score": 2.448383407950401,
+      "threshold": 2.2429624110515536,
       "outcome": "pass"
     }
   ],

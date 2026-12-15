@@ -31,7 +31,7 @@ from grooming_eval.alert_rule import (
 )
 from grooming_eval.evaluation import TOKEN
 
-# decision-113's table, written out independently of the module.
+# decision-113's table with decision-154's q14, written out independently of the module.
 MAIN_WEIGHTS = {
     "q02": 0.0,
     "q03": 0.3,
@@ -45,15 +45,15 @@ MAIN_WEIGHTS = {
     "q11": 0.3,
     "q12": 0.1,
     "q13": 0.0,
-    "q14": 1.0,
+    "q14": 1.19,
     "q15": 0.3,
 }
 MAIN_PAIRS = (("q03", "q11"), ("q05", "q10"))
 TERM_KEYS = ("q02", "q03", "q04", "q05", "q06", "q07", "q08", "q09", "q12", "q13", "q14", "q15")
 
-# The rule's fingerprint, pinned when the implementation landed (2026-12-11). It changes only by the
-# one revision decision-84 allows, recorded in a decision, and is frozen then (decision-117).
-MAIN_FINGERPRINT = "4fb2ae07b6acea73ba033d7e65b7d9495fb95271d5c3d2b1f384f217a923ea18"
+# The rule's fingerprint, re-pinned on 2026-12-15 for decision-154, the one revision decision-84
+# allows. The rule is now frozen (decision-117): no revision is left.
+MAIN_FINGERPRINT = "38173e692bd4925c47836caf5875eb8e9ed3d24f281fc79e02ef8b57a53db140"
 
 probabilities = st.floats(min_value=0.0, max_value=1.0, allow_nan=False)
 rows = st.lists(probabilities, min_size=len(QIDS), max_size=len(QIDS)).map(tuple)
@@ -237,9 +237,10 @@ def test_the_fingerprints_of_all_rules_differ():
         (MAIN, dict.fromkeys(QIDS, 0.0) | {"q06": 0.9}, 1.0 * 0.9 * 0.6),
         (MAIN, dict.fromkeys(QIDS, 0.0) | {"q06": 0.9, "q01": 1.0}, 0.9),
         (MAIN, dict.fromkeys(QIDS, 0.0) | {"q06": 0.9, "q01": 0.5}, 0.9 * 0.8),
-        (MAIN, {}, 4.7 * 0.1 * 0.6),  # docs/alert-rule.md: 0.1 everywhere, no age, gives 0.282
-        (MAIN, dict.fromkeys(QIDS, 1.0), 4.7),  # the highest score with clear age evidence
-        (MAIN, dict.fromkeys(QIDS, 1.0) | {"q01": 0.0}, 2.82),  # and without
+        (MAIN, dict.fromkeys(QIDS, 0.0) | {"q14": 0.9, "q01": 1.0}, 1.19 * 0.9),  # decision-154
+        (MAIN, {}, 4.89 * 0.1 * 0.6),  # docs/alert-rule.md: 0.1 everywhere, no age, gives 0.2934
+        (MAIN, dict.fromkeys(QIDS, 1.0), 4.89),  # the highest score with clear age evidence
+        (MAIN, dict.fromkeys(QIDS, 1.0) | {"q01": 0.0}, 2.934),  # and without
         (MAIN, dict.fromkeys(QIDS, 0.0) | {"q03": 0.8, "q11": 0.5, "q01": 1.0}, 0.3 * 0.8),
         (MAIN, dict.fromkeys(QIDS, 0.0) | {"q02": 1.0, "q13": 1.0, "q01": 1.0}, 0.0),
         (MAIN, dict.fromkeys(QIDS, 0.0) | {"q08": 1.0, "q12": 1.0, "q01": 1.0}, 0.2),
@@ -292,7 +293,7 @@ def test_a_terms_age_part_is_what_age_evidence_added():
 
 
 @given(rows)
-@example(row())  # a += loop gives 0.28200000000000003 here, math.fsum 0.282
+@example(row())  # under Q02_PROMOTED a += loop gives 0.3114 here, math.fsum 0.31139999999999995
 def test_the_score_is_exactly_the_sum_of_its_contributions(values):
     for the_rule in RULES:
         split = contributions(the_rule, values, QIDS)
@@ -344,7 +345,7 @@ def test_the_wrong_columns_are_refused(ids, values):
 
 @pytest.mark.parametrize(
     ("the_rule", "sensitivity"),
-    [(MAIN, 6.58), (Q02_PROMOTED, 7.0), (Q08_RAISED, 6.86), (NO_BOOSTER, 4.7)],
+    [(MAIN, 6.846), (Q02_PROMOTED, 7.266), (Q08_RAISED, 7.126), (NO_BOOSTER, 4.89)],
 )
 def test_sensitivity_and_near_tolerance(the_rule, sensitivity):
     assert the_rule.sensitivity() == pytest.approx(sensitivity)

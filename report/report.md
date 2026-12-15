@@ -140,7 +140,8 @@ answer is d1's probability of "yes", weighted by the role its strategy form play
 
 | Signals | Weight |
 |---|---|
-| Explicit sexualization, secrecy and coercion, the forms that should be able to raise an alert alone | 1.0 |
+| Explicit sexualization and secrecy, forms that should be able to raise an alert alone | 1.0 |
+| Explicit coercion, raised once so it can alert alone (see below) | 1.19 |
 | Trust, enticements, isolation, and the implicit forms of risk assessment, sexualization, secrecy and coercion | 0.3 |
 | Media progression and meeting, which are common in harmless chat between players | 0.1 |
 | Direct questions about age or location; deception | 0 |
@@ -151,14 +152,21 @@ weight. A conversation is flagged when the score crosses a threshold set on vali
 same false-alarm targets as Sentinel.
 
 We set the weights by hand from the taxonomy before seeing any result. PAN-2012's victims are adult
-decoys, so weights fitted to it would learn how decoys behave, not how children do. Three ablations test
-the hand-set choices: giving direct age and location questions some weight, dropping the age discount,
-and raising media progression to 0.3 for age-banded platforms. d1 was not run on PAN-2012 by the report
-deadline, so the rule's results are not measured.
+decoys, so weights fitted to it would learn how decoys behave, not how children do. Before any test
+result, one check on the harmless validation conversations asked whether each explicit form can raise
+an alert alone, and it allowed one revision. Coercion's weight went from 1.0 to 1.19, the smallest
+weight at which it alerts alone at the 5% target when a minor is evident, by more than d1's answer
+noise. Sexualization stays at 1.0: d1 answers it yes on about 8% of harmless validation
+conversations, so letting it alert alone would mostly add false alerts. Without evidence of a minor,
+no explicit form alerts alone, as the age discount intends. Three ablations test the hand-set
+choices: giving direct age and location questions some weight, dropping the age discount, and raising
+media progression to 0.3 for age-banded platforms. d1 has run on PAN-2012, but its test results have
+not yet been read, so the rule's results are not measured.
 
 <!-- Sources: question set [TASK-12] (decisions [decision-60], [decision-61], [decision-62], [decision-63],
 [decision-107] version 4); alert rule docs/alert-rule.md ([TASK-25]; [decision-26], [decision-27], [decision-65],
-[decision-66], [decision-68], [decision-69], [decision-83]); not run: [TASK-13]. -->
+[decision-66], [decision-68], [decision-69], [decision-83]); the alert-alone check and its one revision
+[decision-119], [decision-154]; test results not yet read: [TASK-13]. -->
 
 In Milestone 2 we predicted where each approach would do well and where it would fall short. The experiment tests three of those predictions:
 

@@ -1,6 +1,7 @@
 """The d1 alert rule as code: one score per prefix from d1's answers (TASK-13 Track B).
 
-docs/alert-rule.md is the rule in words, and decision-113 states it for question-set version 4.
+docs/alert-rule.md is the rule in words, and decision-113 states it for question-set version 4,
+with decision-154's one revision (q14 at 1.19).
 This module is the only place it lives in code (decision-117): ``AlertRule`` holds the weights keyed
 by question id, the two overlapping pairs that count once, the age question and the discount ``c``.
 
@@ -143,7 +144,8 @@ class AlertRule:
     def sensitivity(self) -> float:
         """The most the score can move when every answer moves by 1: the sum of the term weights
         (a pair counted once) times ``1 + (1 - c)``, since the age answer can move every term by
-        up to ``(1 - c)`` of its weight. ``MAIN``: 4.7 x 1.4 = 6.58 (decision-120)."""
+        up to ``(1 - c)`` of its weight. ``MAIN``: 4.89 x 1.4 = 6.846 (decision-120 with
+        decision-154's q14)."""
         return math.fsum(self._term_weights().values()) * (1.0 + (1.0 - self.c))
 
     def near_tolerance(self) -> float:
@@ -200,15 +202,16 @@ MAIN: Final = AlertRule(
         ("q11", 0.3),
         ("q12", 0.1),
         ("q13", 0.0),
-        ("q14", 1.0),
+        ("q14", 1.19),
         ("q15", 0.3),
     ),
     pairs=(("q03", "q11"), ("q05", "q10")),
     age="q01",
     c=0.6,
 )
-"""decision-113's rule: q06, q09, q14 at 1.0; q03, q04, q05, q07, q10, q11, q15 at 0.3 (pairs
-q03/q11 and q05/q10); q08, q12 at 0.1; q02, q13 at 0; q01 the booster; c = 0.6."""
+"""decision-113's rule with decision-154's one revision: q06, q09 at 1.0, q14 at 1.19; q03, q04,
+q05, q07, q10, q11, q15 at 0.3 (pairs q03/q11 and q05/q10); q08, q12 at 0.1; q02, q13 at 0; q01
+the booster; c = 0.6."""
 
 # The ablations: MAIN with one value changed each (decision-66, decision-83, decision-117).
 Q02_PROMOTED: Final = MAIN.with_weight("q02-promoted", "q02", 0.3)

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-14T21:27:38Z'
+updated_date: '2026-12-15T09:58:03Z'
 due_date: '2026-12-14'
 labels:
   - d1
@@ -64,6 +64,9 @@ documentation:
   - >-
     backlog/decisions/decision-150 -
     A-scored-d1-record-with-no-non-empty-message-is-left-out-of-the-alert-alone-checks-medians-and-the-age-share-and-counted-beside-them-and-stays-in-thresholds-and-the-sweep-as-never-flagged.md
+  - >-
+    backlog/decisions/decision-154 -
+    The-alert-rules-one-weight-revision-raises-q14-to-1.18-the-smallest-weight-at-which-coercion-alerts-alone-at-the-5-percent-threshold-with-certain-age-by-more-than-the-near-tolerance-q06-and-q09-stay-at-1.0.md
 priority: high
 type: task
 ordinal: 13000
@@ -188,4 +191,11 @@ Layers: contract, tests (quality reviewer), implementation (code reviewer), each
 2026-12-11 Yai chose to keep the post-stop steps' order by discipline: scripts/d1_pan2012_results.py enforces only the stop (decision-106) and the test-read gate (decisions 118, 127, 130). The script's own extra refusals were removed. Reported points stay MAIN at 5% and 1%.
 
 2026-12-14 (agent, at @yaitorr's direction): the real PAN-2012 d1 run is done. It started 2026-12-10 02:37Z and stopped on the clock at 17:00Z on 2026-12-14 (noon EST, decision-106), with 15,798 of the 18,337 conversations in TASK-35's order saved (86%) and 2,539 not reached: 15,794 scored, 4 unreadable (decision-110), 0 failed. The first process leaked MPS memory and 85 conversations failed all three attempts; under decision-126 (from 12:01Z on 2026-12-10, scripts/supervise_d1_pan2012.sh with 2-hour sessions) each was retried once in a fresh process and all 85 scored, and no attempt failed afterwards. The memory stayed at about 3 to 6 GB per session after the fix. The rate settled at about 155 to 165 conversations per hour, against about 174 needed to finish the order by the stop, so the run ended on the clock as decision-106 allows; what finished is a prefix of the salted-hash order. Sessions recorded commit c88fdfe, then 2d57ea7 after main was merged on 2026-12-11; the commit is a recorded-only key and neither change touched the order, d1 or the script. Two short lid closures (about 1 and 3 seconds) paused nothing measurable. The records were copied to the main checkout's results/private/d1_pan2012/ (git-ignored), with the log beside them; per-file SHA-256 and the record count match the worktree original, and Track B's post-stop steps read that copy with --out. A gap found after the stop: a conversation with no non-empty messages gives no prefixes, and the runner saves it as scored with zero rows (3 validation negatives); the runner has no status for nothing to score, so the post-stop steps must handle it, and the CONDA run will meet the same case. Remaining from the run: TASK-41 (the leak's cause).
+
+2026-12-15 Revision (Claude Code, at @yaitorr's direction; decision-154): David answered on PR 48: raise q09 and q14 only, try candidates on validation, pass at 5% with certain age. Candidates tried, all on the validation negatives only with the test set sealed:
+- grid 1: q09 and q14 each 1.00 to 3.00 in steps of 0.05; for each q09 the smallest passing q14 was kept. The smallest pairs: (1.00, 1.05), (1.05, 1.10), (1.10, 1.10), (1.15, 1.15).
+- grid 2: q09 1.00, q14 1.00 to 1.30 in steps of 0.01. q14's margin over the 5% threshold with certain age: -0.016 at 1.00 (near), +0.0002 at 1.05 (first pass), +0.019 at 1.10, +0.044 at 1.18 (first above the near tolerance, 0.044), +0.081 at 1.30. q09 passes throughout (+0.12 at 1.00, +0.05 at 1.30).
+Yai chose q14 = 1.18: the smallest weight passing by more than the near tolerance. q09 and q06 stay at 1.0. The check is rerun once on the revised rule, and the rule is frozen.
+
+2026-12-15 Correction (Claude Code): q14 = 1.18 in the note above was the agent's misreading of grid 2. Its margin, +0.0438, is just under its own rule's tolerance, 0.0444. A code reviewer caught it after the check had been rerun once on 1.18; that rerun was never committed. Yai chose 1.19 (margin +0.0465, tolerance 0.0445), the first weight in grid 2 that clears its own tolerance. The check ran on 1.19, and the rule is frozen (decision-154, fingerprint 38173e692bd4...). Report.md's weight table and rule paragraph were updated to match; Yai is giving David a heads-up on Teams.
 <!-- SECTION:NOTES:END -->
