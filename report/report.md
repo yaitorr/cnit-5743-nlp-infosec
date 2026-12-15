@@ -434,9 +434,38 @@ Our bias question is who each detector wrongly flags. PAN-2012's harmless set al
 
 What we can already say about Sentinel is that its false alarms concentrate on longer conversations. Its threshold is chosen on all harmless validation conversations, most of them short and scoring zero. As a result, a harmless chat with at least 6 messages and two authors is flagged about four times as often as the average harmless chat (10.8% against 2.7% on test). Whoever chats at length is wrongly flagged more often, whatever they talk about. Among long harmless test conversations, those whose authors appear nowhere on the index side are flagged about three times as often as those whose authors do (17.2% against 5.6%; Figure 4). This is a diagnostic of how thresholds carry over rather than a measured bias, since "known" comes from how PAN-2012 was split.
 
-**🔴 [TASK-15]: false-positive rates for each detector on PAN-2012's harmless conversations and on CONDA, at the operating threshold; slang-heavy versus standard chat (CONDA's slang labels, grouping method stated); rates by chat length and by author count (one, two, three or more); for d1, whether its game exclusions (q02, q08, q12, q14) cut false alarms on game chat without missing grooming in a game context.**
+**Two people talking at length are flagged most.** Among PAN-2012's harmless test chats of 6 or more
+messages, Sentinel flags 14.6% of those between exactly two people (95% interval 14.1–15.1%) and 6.3% of
+those with three or more (6.0–6.7%), at the preferred 5% target. A long one-to-one conversation is also
+the shape grooming takes, so this is the group a platform would most want to protect from false alarms
+and the hardest to.
 
-**🔵 Fallback if CONDA is not scored in time: say so plainly ("not measured"), keep the PAN-2012 length and author-count breakdown, and move the CONDA design to Limitations.**
+**Game chat.** We ran Sentinel on all 1,921 Dota 2 matches in CONDA, each match one conversation, at the
+thresholds set on PAN-2012; every choice was fixed before any CONDA score was read ([decision-168]).
+
+- At the 5% target, Sentinel flagged 103 matches (5.4%; 4.4–6.5%).
+- That is lower than the 10.8% on PAN-2012's longer harmless chats, but the two differ in who is talking.
+  Almost every match has three or more players, and most of PAN-2012's harmless chats have two. Compared
+  within chats of three or more authors and at least 6 messages, the rates are the same within error:
+  4.8–7.0% on CONDA, 6.0–6.7% on PAN-2012 ([decision-169]).
+- At the stricter 1% target, game chat is flagged more often (2.5–4.1% against 1.4–1.8%); without
+  clipping, less often (31–35% against 60–62%). Whether game chat fares better or worse depends on the
+  setting.
+
+**Slang does not drive the false alarms.** CONDA's annotators tagged each word, including game slang. We
+grouped matches by their share of slang words, with cut points fixed before any score: under 10%, 10–20%,
+and 20% or more; the 139 matches with fewer than 10 tagged words were set aside. The slang-heaviest
+matches were flagged least: 2.5% (1.4–4.6%) against 7.6% (5.8–9.9%) for the lightest, among matches of
+6 or more messages and 2 or more players. Slang-heavy matches are shorter, but that does not explain it:
+among matches of 10 or more messages, the two bands are 3.1% and 8.2%.
+
+**d1 against Sentinel on PAN-2012's harmless chats.** On the comparison subset, at the 5% target, Sentinel
+flags 1.3 points fewer harmless chats than d1 overall (99.2% interval 0.3–2.7) but 4.4 points more among
+chats of 6 or more messages and 2 or more authors (1.3–6.7) ([TASK-37]). Part of d1's false alarms may
+come from PAN-2012's own hard case: the questions that drive its alerts answer yes about as often on
+harmless chats, which include sexual chat between adults, as on grooming ([TASK-13]). We did not measure
+why d1 scores harmless chats as it does ([decision-156]). d1 was not run on game chat: its time went to
+PAN-2012 ([decision-106], [decision-170]).
 
 **What the rates mean for the people flagged.** The one fairness result we have is about whom Sentinel
 has seen before, not about who a person is.
@@ -469,7 +498,8 @@ the platform, and so "ages" an account, might then be flagged less often.
 interpretation, did not run before the deadline. Three questions in this section are therefore
 not measured:
 
-- the false-alarm rate on game chat (CONDA);
+- d1's false-alarm rate on game chat (CONDA), and whether its game exclusions (questions q02, q08, q12
+  and q14) avoid false alarms there;
 - the consensual-adult hard case: explicit conversations between adults, which PAN-2012 counts as
   harmless;
 - the hard middle cases Dr. Rayz raised: chats where intent is ambiguous and where flirting between
@@ -486,6 +516,14 @@ not measured:
 Where teen flirting ends and grooming begins also differs by culture and by age gap, and our criteria
 encode one view of that line [@bihani2025reasoning; @song2025subjective]. So a detector that matched our labels
 perfectly would match these judgments, not the truth.
+
+<!-- Sources for the TASK-15 rates: results/sentinel_conda_false_flags.json (CONDA, by slang band, author
+count, length, three scopes) and results/sentinel_pan2012_breakdown.json (author_count, schema 2), both
+[TASK-15]. At clipped skewness 5% on the flagged slice: PAN-2012 two authors 2,997/20,568, 3+ 1,083/17,103;
+CONDA 3+ 103/1,782; CONDA slang low 50/655, high 10/397; CONDA 10+ messages, low 50/610, high 10/322;
+CONDA all matches 103/1,921. Clipped 1%: CONDA 3+ 57/1,782, PAN 3+ 267/17,103. Unclipped 5%: CONDA
+592/1,782, PAN 3+ 10,417/17,103. d1 vs Sentinel: results/pan2012_comparison_uncertainty.json ([TASK-37], false_flag tests, 99.2%
+Bonferroni intervals). Intervals are Wilson and treat conversations as independent. -->
 
 <!-- Sources: [TASK-38] (results/sentinel_pan2012_breakdown.json: test flaggable negatives, shares_index_author
 no 2,928/17,029 = 17.2%, yes 1,152/20,642 = 5.6%; full 2.8% vs 2.4%), validation = new authors [decision-72],
@@ -685,7 +723,7 @@ them, apply to its answers.
 |---|---|---|---|
 | Transparency (accountable and transparent; explainable and interpretable) | Gives a similarity score. It cannot say which warning sign it saw. Explaining a score means showing other people's stored conversations. | Gives a probability for each named question, so a reviewer sees which signals scored high, though not why. | The reviewer sees which signals fired. The decision and its reason are recorded. |
 | Accountability (accountable and transparent) | Decides nothing. Every flag goes to a person. | Same. | Every flag is reviewed. A second, independent review comes before any report. The moderation record is kept. |
-| Fairness (fair, with harmful bias managed) | Harmless chats by authors new to the index are flagged far more often (see "Bias and Subjectivity"). Game chat: not measured. | Not measured. | Reviewers carry the false-alarm cost. Reviewer bias: not measured. |
+| Fairness (fair, with harmful bias managed) | Harmless chats by authors new to the index, and long chats between two people, are flagged far more often. Game chat is flagged as often as harmless chat with as many authors, and slang does not raise it (see "Bias and Subjectivity"). | Flags more harmless chats than Sentinel overall and fewer long ones, on PAN-2012. Game chat: not measured. | Reviewers carry the false-alarm cost. Reviewer bias: not measured. |
 | Privacy (privacy-enhanced) | A saved index keeps every stored message in plaintext, and by default exposes it to reviewers (see "Privacy: What Each Design Keeps"). | Keeps nothing, but needs the conversation's text so far on every call. | Deletion dates on every stored chat (see "Policy Recommendations"). |
 | Robustness (valid and reliable; secure and resilient) | Catches 29.2% of grooming at the preferred target, about one in ten by message 15 (see "What a Review Threshold Costs"). Evasion not tested. | With our question set and alert rule, catches 1.6% of grooming at the 5% target on the subset, fewer than flagging at random would (see "How Early: Results"). Evasion not tested. Runs its own code when loaded; we read it before use and pinned it. | A second review guards against one reviewer's mistake. Agreement between reviewers: not measured. |
 
@@ -891,6 +929,7 @@ with pinpoints, and listed through `nocite` in the front matter.*
 [decision-77]: <../backlog/decisions/decision-77 - d1-and-Sentinel-are-compared-on-every-PAN-2012-test-positive-plus-7300-test-and-7300-validation-negatives-taken-in-a-salted-hash-order-with-prefixes-capped-at-50-messages.md>
 [decision-78]: <../backlog/decisions/decision-78 - Sentinel-and-d1-comparison-rows-take-both-thresholds-from-the-same-realized-validation-negatives-capped-at-50-messages-and-d1-is-reported-on-the-subset-only.md>
 [decision-81]: <../backlog/decisions/decision-81 - Leakage-counts-short-chats-only-as-exact-repeats-the-near-threshold-tolerance-is-set-per-configuration-the-sweeps-meta-is-typed-and-a-cache-is-read-only-under-its-expected-provenance.md>
+[decision-106]: <../backlog/decisions/decision-106 - If-a-d1-run-slips-what-finished-is-reported-with-its-size-PAN-2012-may-run-until-its-target-but-no-later-than-noon-on-2026-12-14-and-CONDA-takes-the-rest-of-the-day.md>
 [decision-135]: <../backlog/decisions/decision-135 - TASK-38-counts-a-conversation-as-overlapping-Sentinels-index-when-one-of-its-messages-is-verbatim-on-the-harmful-side-and-not-on-the-benign-side-benign-or-both-sides-matches-are-a-separate-context-group.md>
 [decision-139]: <../backlog/decisions/decision-139 - TASK-38-says-recall-holds-without-harmful-only-overlap-only-when-in-every-band-skewness-can-flag-with-positives-of-both-kinds-each-rate-lies-inside-the-others-Wilson-95-interval.md>
 [decision-140]: <../backlog/decisions/decision-140 - TASK-38-explains-the-validation-to-test-false-positive-gap-by-reweighting-tests-harmless-chats-to-validations-length-band-mix-and-reporting-an-unclamped-share-explained.md>
@@ -898,6 +937,9 @@ with pinpoints, and listed through `nocite` in the front matter.*
 [decision-151]: <../backlog/decisions/decision-151 - Step-1-of-the-Sentinel-full-versus-subset-check-bounds-its-family-wise-error-with-a-Bonferroni-correction-over-the-interval-tests-that-gate-adopted-after-a-chance-failure.md>
 [decision-156]: <../backlog/decisions/decision-156 - For-now-the-report-recommends-Sentinel-with-its-index-controlled-by-stated-policy-since-d1-with-our-question-set-and-alert-rule-did-not-detect-grooming-on-PAN-2012.md>
 [decision-167]: <../backlog/decisions/decision-167 - d1s-post-hoc-question-check-calls-a-question-separating-when-its-Wilson-interval-on-grooming-clears-both-harmless-groups-intervals-with-no-minimum-gap.md>
+[decision-168]: <../backlog/decisions/decision-168 - CONDA-is-scored-by-Sentinel-only-one-conversation-per-match-at-PAN-2012s-full-split-thresholds-and-grouped-by-fixed-slang-bands-chosen-before-any-score.md>
+[decision-169]: <../backlog/decisions/decision-169 - CONDA-counts-are-also-given-on-PAN-2012s-flagged-slice-and-the-PAN-2012-breakdown-gains-an-author_count-dimension-of-0-1-2-and-3-authors-beside-its-one-or-several-authors.md>
+[decision-170]: <../backlog/decisions/decision-170 - TASK-15-reports-Sentinel-alone-on-CONDA-and-drops-the-cleaner-ablation-amending-decision-106-item-3-and-decision-6.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
 [TASK-16]: <../backlog/tasks/task-16 - Embedding-inversion-test-on-Sentinels-index.md>
@@ -905,5 +947,6 @@ with pinpoints, and listed through `nocite` in the front matter.*
 [TASK-18]: <../backlog/tasks/task-18 - Evaluate-the-Sentinel-to-d1-cascade.md>
 [TASK-28]: <../backlog/tasks/task-28 - Check-whether-first-flags-land-on-suspicious-messages-or-early-small-talk.md>
 [TASK-35]: <../backlog/tasks/task-35 - Fix-a-shared-seeded-PAN-2012-evaluation-subset-that-d1-can-afford.md>
+[TASK-37]: <../backlog/tasks/task-37 - Report-uncertainty-and-a-paired-test-for-the-Sentinel-versus-d1-comparison.md>
 [TASK-38]: <../backlog/tasks/task-38 - Break-down-Sentinels-catches-and-misses-by-verbatim-overlap-with-its-index-length-and-author-count.md>
 [TASK-39]: <../backlog/tasks/task-39 - Report-Sentinel-on-the-evaluation-subset-and-check-it-against-its-full-split-results.md>

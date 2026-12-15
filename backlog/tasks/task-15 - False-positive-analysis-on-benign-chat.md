@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-15T21:02:34Z'
+updated_date: '2026-12-15T21:36:05Z'
 due_date: '2026-12-15'
 labels:
   - bias
@@ -29,6 +29,9 @@ documentation:
   - >-
     backlog/decisions/decision-169 -
     CONDA-counts-are-also-given-on-PAN-2012s-flagged-slice-and-the-PAN-2012-breakdown-gains-an-author_count-dimension-of-0-1-2-and-3-authors-beside-its-one-or-several-authors.md
+  - >-
+    backlog/decisions/decision-170 -
+    TASK-15-reports-Sentinel-alone-on-CONDA-and-drops-the-cleaner-ablation-amending-decision-106-item-3-and-decision-6.md
 priority: high
 type: task
 ordinal: 15000
@@ -43,12 +46,11 @@ Bias focus area: which harmless conversations trip each detector? CONDA adds Dot
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 CONDA obtained and recorded in data/README.md
-- [ ] #2 False-positive rates for each detector on CONDA and on PAN-2012 non-grooming chats at the operating threshold
-- [ ] #3 Slang-heavy versus standard-English comparison with a stated grouping method
-- [ ] #4 Failure patterns described qualitatively without quoting raw chat; results aggregate only
-- [ ] #5 A CONDA loader implementing the DatasetLoader protocol (decision-1), with a smoke test that runs only when the data is present, like the PAN-2012 one
-- [ ] #6 A stopped d1 run on CONDA resumes where it left off, losing at most the conversation in progress: each finished conversation is saved under results/private/ before the next starts, a restart rebuilds CONDA's own hash order and skips saved ids, and a test on synthetic data stops a run and checks the resumed output matches an uninterrupted one
-- [ ] #7 PAN-2012 false positives cite TASK-13's post-hoc per-question check (results/d1_pan2012_question_share.json): d1's alert-driving questions answer yes as often on PAN-2012's harmless chats, which include adult sexual chat, as on grooming
+- [ ] #2 Slang-heavy versus standard-English comparison with a stated grouping method
+- [ ] #3 Failure patterns described qualitatively without quoting raw chat; results aggregate only
+- [ ] #4 A CONDA loader implementing the DatasetLoader protocol (decision-1), with a smoke test that runs only when the data is present, like the PAN-2012 one
+- [ ] #5 PAN-2012 false positives cite TASK-13's post-hoc per-question check (results/d1_pan2012_question_share.json): d1's alert-driving questions answer yes as often on PAN-2012's harmless chats, which include adult sexual chat, as on grooming
+- [ ] #6 False-positive rates for Sentinel on CONDA and for both detectors on PAN-2012's harmless chats at the operating threshold; d1 on CONDA stated as not measured (decision-170)
 <!-- AC:END -->
 
 ## Definition of Done
@@ -121,4 +123,10 @@ Suggestion from TASK-38 (2026-12-11), for the assignee to take or leave: conside
 2026-12-15 (Yai's choices at the CONDA contract checkpoint, written by Claude Code; contract and tests by Claude Code, reviewed by the architectural and quality reviewers): decision-169 adds PAN-2012's flagged slice as a third CONDA scope and settles the PAN-2012 breakdown rerun (plan step 5): a new author_count dimension (0, 1, 2, 3+), alone and crossed with length band, BREAKDOWN_SCHEMA 2, the old authors dimension kept. Review fixes in the contract: check_cache refuses a CONDA cache not scored under the sweep's index, scorer and pins or from another CONDA copy; the committed file's meta is required (source, sweep and cache sha256, each point's threshold, band constants); cell values are checked against a fixed list; length band and flagged slice are derived from message and author counts. Implementation of sentinel_conda.py is next.
 
 2026-12-15 (Claude Code at Yai's direction): sentinel_conda.py implemented (slang bands, match facts, three-scope counts, CONDA cache provenance and check_cache, committed-file meta, writer and reader); author_count and conda.source implemented. Reviews: the code reviewer's findings were applied (shared only_one and write_breakdown(what=), pins_and_settings factored out of sweep_meta for check_cache, conda_cache_provenance renamed, constants moved up, assert_never on enum matches), except that the flagged slice stays derived from message and author counts as decision-169 says, with a test that it equals evaluation.in_flagged_slice. The quality reviewer's mutation run (44 mutants) left 6 real survivors, now covered by tests. Suite passes in A and B. Next: scripts/run_sentinel_conda.py (score, then tabulate), the first read of CONDA scores.
+
+2026-12-15: CONDA scored and tabulated in environment A (scripts/run_sentinel_conda.py; PAN-2012 index loaded from the pr-17-code-review worktree's artifacts, accepted by load_index and check_cache). 30,630 distinct texts, 22 exactly on the index's harmful side, 1,754 on its benign side. Committed results/sentinel_conda_false_flags.json. Headline (clipped skewness 5%): 103/1,921 = 5.4% [4.4-6.5]; flagged slice 103/1,792 = 5.7% [4.8-6.9], against PAN-2012 test negatives 10.8% on the flagged slice and 2.7% on the full split. By slang band (flagged slice): low 50/655 (5.8-9.9), middle 43/684 (4.7-8.4), high 10/397 (1.4-4.6). Clipped 1%: 57/1,921 (3.0%). Unclipped 5%: 592/1,921 (30.8%), flagged slice 33.0%, against PAN-2012's 43.8%. All flags are in 3+-author matches of 10+ messages; the within-author-count comparison waits on the PAN-2012 author_count rerun (decision-169).
+
+2026-12-15: PAN-2012 breakdown rerun with author_count (decision-169), schema 2, in environment B from the existing cache (nothing rescored); old cells identical, 576 added, sweep reconciliation passes. Within-author-count comparison, test negatives vs CONDA, 95% Wilson intervals. Clipped skewness 5%, 3+ authors, flagged slice: PAN 1,083/17,103 (6.0-6.7%) vs CONDA 103/1,782 (4.8-7.0%); 10+ messages: PAN 6.8-7.6% vs CONDA 5.5-8.0%. By length within 3+: PAN 10-49 messages 3.2-4.0% vs CONDA 49/1,392 (3.5%); PAN 50+ 11.5-13.2% vs CONDA 8/160 (5.0%). Clipped 1%, 3+, flagged slice: PAN 1.4-1.8% vs CONDA 2.5-4.1%. Unclipped 5%, 3+, flagged slice: PAN 60.2-61.6% vs CONDA 31.1-35.4%. Two-author PAN chats at clipped 5%: 14.1-15.1% (CONDA has 10). So the apparent 'CONDA flagged less than PAN' at the headline was mostly author mix: within 3+ authors the rates overlap. Quality reviewer's mutation run on the breakdown change: 3 survivors, now covered.
+
+2026-12-15: Yai cut scope (decision-170, amending decision-106 item 3 and decision-6): no d1 on CONDA, no game-exclusion check, no cleaner ablation, no finer d1 breakdowns, no results-page section; AC #2 reworded (now the last criterion) and AC #6 removed. Yai told David via Teams on 2026-12-15; his agreement is not yet recorded here. Brief edits proposed in decision-170, for a team member's approval in PR #66. Findings written into report/report.md (Bias and Subjectivity) by Claude Code at Yai's direction.
 <!-- SECTION:NOTES:END -->
