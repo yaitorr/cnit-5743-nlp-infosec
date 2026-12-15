@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-15T15:54:41Z'
 id: decision-160
 title: >-
   Decision-159's held-fixed groups are chosen by an order-free rule, the design
@@ -18,7 +19,7 @@ Timing: settled after the preflight on the real data (counts only: one group hel
 ## Decision
 
 <!-- SECTION:DECISION:BEGIN -->
-1. Choosing the held groups (amends decision-159 item 1): repeatedly, among the sampling groups whose resampled groups are below 30 effective groups, take the one furthest below (ties in Group order), and hold its largest remaining author group (ties by group number), whole and in every sampling group it reaches, if that raises that sampling group's effective number; stop when every sampling group reaches 30 or no such hold is left. The result does not depend on the order sampling groups are listed in. A sampling group still below 30 at the end sends the method back to the assignee (decision-152 item 2).
+1. Choosing the held groups (amends decision-159 item 1): a sampling group is a candidate while its resampled groups are below 30 effective groups and holding some number of its largest remaining author groups would bring them to 30. Repeatedly, take the candidate furthest below 30 (ties in Group order) and hold its largest remaining author group (ties by group number), whole and in every sampling group it reaches; stop when there is no candidate. One hold may lower the effective number on the way to 30 (sizes 50, 20, 20 and 30 singletons need all three held), so a hold is judged by whether 30 can be reached, not by the next step. The result does not depend on the order sampling groups are listed in. A sampling group still below 30 at the end sends the method back to the assignee (decision-152 item 2).
 2. Design effect (amends decision-152 item 4 when a group is held): the Wilson interval it divides by is computed on the resampled conversations only, the counts without the held ones, so both widths leave the held variation out. The committed count over every conversation, and its Wilson interval, are kept beside it.
 3. Left-out values (amends decision-159 item 4): the left-out first-flag difference is computed only where its own shared catches at 5%, with the held groups left out, come from at least 15 author groups (decision-158), and the counts it rests on are stored; otherwise it is not testable. A slice with no positives or no negatives once the held groups are left out stops the run with a message naming the left-out sensitivity.
 <!-- SECTION:DECISION:END -->
