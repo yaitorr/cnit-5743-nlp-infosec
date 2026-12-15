@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-15T09:58:03Z'
+updated_date: '2026-12-15T10:22:34Z'
 due_date: '2026-12-14'
 labels:
   - d1
@@ -80,16 +80,16 @@ First early-detection results for the typed-question decision model, on the same
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Per-question probabilities saved for every evaluated prefix (private results only)
+- [x] #1 Per-question probabilities saved for every evaluated prefix (private results only)
 - [ ] #2 The alert rule from TASK-25 is applied unchanged, and it was fixed before any test result was seen
 - [ ] #3 Same split and threshold-setting protocol as Sentinel; aggregate results committed under results/
-- [ ] #4 A stopped d1 run resumes where it left off, losing at most the conversation in progress: each finished conversation's per-question answers (prefixes 1 to 50) are saved under results/private/ before the next starts, a restart rebuilds TASK-35's order and skips saved ids, and a test on synthetic data stops a run and checks the resumed output matches an uninterrupted one
+- [x] #4 A stopped d1 run resumes where it left off, losing at most the conversation in progress: each finished conversation's per-question answers (prefixes 1 to 50) are saved under results/private/ before the next starts, a restart rebuilds TASK-35's order and skips saved ids, and a test on synthetic data stops a run and checks the resumed output matches an uninterrupted one
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 If code changed: ruff check and pytest pass
-- [ ] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
+- [x] #1 If code changed: ruff check and pytest pass
+- [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
 - [ ] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
 - [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
@@ -198,4 +198,18 @@ Layers: contract, tests (quality reviewer), implementation (code reviewer), each
 Yai chose q14 = 1.18: the smallest weight passing by more than the near tolerance. q09 and q06 stay at 1.0. The check is rerun once on the revised rule, and the rule is frozen.
 
 2026-12-15 Correction (Claude Code): q14 = 1.18 in the note above was the agent's misreading of grid 2. Its margin, +0.0438, is just under its own rule's tolerance, 0.0444. A code reviewer caught it after the check had been rerun once on 1.18; that rerun was never committed. Yai chose 1.19 (margin +0.0465, tolerance 0.0445), the first weight in grid 2 that clears its own tolerance. The check ran on 1.19, and the rule is frozen (decision-154, fingerprint 38173e692bd4...). Report.md's weight table and rule paragraph were updated to match; Yai is giving David a heads-up on Teams.
+
+2026-12-15 Ticked before merging PR 48 (Claude Code, at @yaitorr's direction):
+- AC #1: every evaluated prefix's P(yes) per question is saved under results/private/ (the 2026-12-14 run note).
+- AC #4: the resumable runner and its stop-and-resume test landed with PR 47, and the real run resumed across 2-hour sessions with nothing lost.
+- DoD #1: ruff check and pytest pass, in environments A and B.
+- DoD #2: the hygiene test passes; only aggregates are committed.
+
+Open until the test-read steps run (gate, open, sweep, age-share), on a branch from main after the merge:
+- AC #2: the rule is frozen before any test read, but not yet applied to test.
+- AC #3: aggregate test results are not yet committed.
+- DoD #3: the sweep's output has not been inspected yet.
+- DoD #4: the post-stop commands are not yet recorded as run.
+
+DoD #5 is Yai's to attest. The task stays In Progress.
 <!-- SECTION:NOTES:END -->
