@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-08T15:09:29Z'
-updated_date: '2026-12-15T10:03:44Z'
+updated_date: '2026-12-15T10:08:46Z'
 labels:
   - experiment
   - track-tech
@@ -38,13 +38,13 @@ The report's headline compares Sentinel and d1 on the same conversations (TASK-3
 - [ ] #1 Every rate in both detectors' comparison sweeps (recall, false-positive rate, flag rates) has a 95% Wilson interval computed from the row's counts when read, labelled as assuming independent conversations and a fixed threshold
 - [ ] #2 At the reported points (5% and 1% targets, both slices), recall, false-positive rate, latency-weighted F1, corrected precision and reviews per 1,000 carry intervals from a bootstrap that resamples author groups within each sampling group and re-chooses both detectors' thresholds on the same resampled validation negatives in each round; a run with thresholds held fixed reports the measured design effect
 - [ ] #3 At the 5% target on both slices, a paired test says whether Sentinel and d1 differ beyond chance in catching positives within 50 messages, in flagging negatives, and in the message at which each first flags the positives both catch; the family of 6 and its correction are fixed in a decision committed before d1's test results are read, and McNemar's counts and p-value are reported beside the bootstrap verdicts
-- [ ] #4 Tested on synthetic data with known answers; intervals and tests computed only from committed aggregates or private per-conversation results, never shown per conversation
+- [x] #4 Tested on synthetic data with known answers; intervals and tests computed only from committed aggregates or private per-conversation results, never shown per conversation
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 If code changed: ruff check and pytest pass
-- [ ] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
+- [x] #1 If code changed: ruff check and pytest pass
+- [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
 - [ ] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
 - [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
@@ -74,4 +74,6 @@ Proposal from TASK-38 (2026-12-12), for the assignee to accept or decline; the a
 2026-12-14 (Claude Code, at Yai's direction): implemented steps 2 and 3 of the plan. Claude Code wrote the module, the kernels and the tests; Yai set the design (decisions 152 and 153). An architectural review of the contract, then a quality review of the tests and a code review of the module ran; their findings were applied (fixed family and levels, NamedTuple keys, NaN refusal, a weighted round checked against the sample with each conversation repeated, spanning author groups, a flagged slice smaller than the full one). The suite passes in environments A and B. Open: (1) a round in which no positive is caught by both detectors raises rather than being dropped, since dropping the rounds where a detector does worst would bias the interval; Yai to confirm. (2) The real run (plan step 4) needs PR 51 merged and d1's comparison sweep. DoD #5 (Yai can explain the decisions without help) is Yai's to attest; the agent does not tick it.
 
 2026-12-15: Yai confirmed that a bootstrap round in which a quantity is undefined stops the run rather than being dropped (decision-155). Open item (1) of 2026-12-14 is settled.
+
+2026-12-15 (Claude Code, at Yai's direction): checked AC #4 (94 synthetic-data tests in tests/test_uncertainty.py pass in environments A and B; the committed result type holds counts, rates and settings only), DoD #1 (ruff clean, full suite passes in A and B) and DoD #2 (no file under data/, artifacts/ or results/ in the branch's diff; hygiene tests pass). The task stays In Progress: AC #1 to #3 and DoD #3 and #4 need the comparison sweeps (PR 51 merged, TASK-13's d1 sweep), then the run script, the results-page section and the editorial review. DoD #5 is Yai's.
 <!-- SECTION:NOTES:END -->
