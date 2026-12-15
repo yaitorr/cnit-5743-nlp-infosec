@@ -39,6 +39,7 @@ from grooming_eval.sentinel_breakdown import (
     CROSS_TABS,
     HEADLINE,
     UNCLIPPED_SKEWNESS,
+    AuthorCount,
     ConversationFacts,
     Dimension,
     IndexSides,
@@ -311,6 +312,7 @@ def test_a_conversation_cleaning_left_empty_is_kept_unflagged_in_its_own_band(wi
     """The sweep counts these too (an empty positive is a miss), so they must be placed."""
     row = facts_of(*joined(0, authors=("a",)))
     assert row.band is LengthBand.EMPTY
+    assert row.authors is AuthorCount.NONE
     assert row.overlap is Overlap.NONE
     assert not row.in_flagged_slice
     assert not any(row.flagged.values())
@@ -322,6 +324,7 @@ def test_facts_carry_the_band_slice_authors_and_overlap_of_the_conversation(with
     assert row.band is LengthBand.MEDIUM
     assert row.in_flagged_slice
     assert row.multiple_authors
+    assert row.authors is AuthorCount.TWO
     assert row.overlap is Overlap.HARMFUL
     assert not row.shares_index_author
     assert (row.id, row.split, row.label) == ("c", Split.TEST, True)
@@ -339,6 +342,24 @@ def test_facts_refuses_an_empty_list_of_points():
             thresholds=THRESHOLDS,
             points=(),
         )
+
+
+@pytest.mark.parametrize(
+    ("authors", "count"),
+    [
+        (("a", "b", "c"), AuthorCount.THREE_OR_MORE),
+        (("a", "a", "b"), AuthorCount.TWO),  # distinct authors, not messages
+        (("a",), AuthorCount.ONE),
+    ],
+)
+def test_facts_count_distinct_authors_not_just_one_or_several(with_sentinel, authors, count):
+    """Several authors could be two or more: only the conversation's distinct authors say which."""
+    assert facts_of(*joined(12, authors=authors)).authors is count
+
+
+def test_the_breakdown_is_schema_2_the_one_with_author_count():
+    """A schema-1 file has no author_count cells, so the reader must refuse it (decision-169)."""
+    assert BREAKDOWN_SCHEMA == 2
 
 
 def test_a_single_author_conversation_is_outside_the_flagged_slice(with_sentinel):
@@ -443,10 +464,12 @@ def a_fact(
     band=LengthBand.MEDIUM,
     overlap=Overlap.NONE,
     multiple_authors=True,
+    authors=None,
     shares_index_author=False,
     flagged=(False, False, False),
     cid="c",
 ):
+    """``authors`` defaults to two for several authors and one otherwise."""
     return ConversationFacts(
         id=cid,
         split=split,
@@ -454,6 +477,9 @@ def a_fact(
         in_flagged_slice=multiple_authors and band not in {LengthBand.UNDER_SLICE},
         band=band,
         multiple_authors=multiple_authors,
+        authors=authors
+        if authors is not None
+        else (AuthorCount.TWO if multiple_authors else AuthorCount.ONE),
         overlap=overlap,
         shares_index_author=shares_index_author,
         flagged=dict(zip((CLIPPED_5, CLIPPED_1, UNCLIPPED_5), flagged, strict=True)),
@@ -537,6 +563,25 @@ def test_shared_authors_are_counted_on_test_only():
     ]
 
 
+def test_author_counts_are_counted_alone_and_within_length_bands():
+    facts_ = [
+        a_fact(label=False, authors=AuthorCount.THREE_OR_MORE, flagged=(True,) * 3, cid="m1"),
+        a_fact(label=False, authors=AuthorCount.THREE_OR_MORE, cid="m2"),
+        a_fact(label=False, band=LengthBand.LONG, authors=AuthorCount.THREE_OR_MORE, cid="m3"),
+        a_fact(label=False, flagged=(True,) * 3, cid="two"),
+        a_fact(label=False, multiple_authors=False, cid="one"),
+    ]
+    cells = tabulate(facts_)
+    assert cell(cells, label=False, author_count="3+").rate == Rate(1, 3)
+    assert cell(cells, label=False, author_count="2").rate == Rate(1, 1)
+    assert cell(cells, label=False, author_count="1").rate == Rate(0, 1)
+    assert cell(cells, label=False, author_count="0").rate == Rate(0, 0)
+    assert cell(cells, label=False, author_count="3+", band="10-49").rate == Rate(1, 2)
+    assert cell(cells, label=False, author_count="3+", band="50+").rate == Rate(0, 1)
+    # the one-or-several dimension is unchanged beside it
+    assert cell(cells, label=False, authors="several").rate == Rate(2, 4)
+
+
 def test_validation_is_counted_apart_from_test():
     cells = tabulate(FACTS)
     assert cell(cells, split=Split.VALIDATION, label=False, band="10-49").rate == Rate(2, 2)
@@ -554,6 +599,7 @@ def test_every_group_is_present_even_when_empty():
         Dimension.OVERLAP: 3,
         Dimension.BAND: 5,
         Dimension.AUTHORS: 2,
+        Dimension.AUTHOR_COUNT: 4,
         Dimension.SHARES_INDEX_AUTHOR: 2,
     }
     per_test_label = sum(_product(values[d] for d in tab) for tab in CROSS_TABS)
@@ -1033,7 +1079,7 @@ def test_a_lookup_that_matches_nothing_says_what_it_looked_for(tmp_path, lookup)
 )
 def test_the_reader_refuses_another_kind_or_schema(tmp_path, kind, schema):
     path = written(tmp_path, a_document() | {"kind": kind, "schema": schema})
-    with pytest.raises(ValueError, match="is not a sentinel-breakdown file of schema 1"):
+    with pytest.raises(ValueError, match="is not a sentinel-breakdown file of schema 2"):
         read_breakdown(path)
 
 

@@ -38,6 +38,9 @@ Choices settled with the assignee:
   a conversation on the index side, harmful or benign. Validation shares no author with the
   index (decision-72), so the test cells by it are reported side by side with validation's
   rate, not reweighted.
+* **Author count** (``AuthorCount``, decision-169): 0, 1, 2 or 3+ distinct authors, beside
+  the one-or-several ``authors`` dimension, so PAN-2012's harmless chats can be set beside
+  CONDA's matches, which almost all have three or more players (TASK-15).
 * **Cells** (decision-137) are cross-tabs of at most two dimensions, and every count is
   committed. A hidden small cell could be recovered by subtraction from totals that must
   reconcile, so coarse cells protect better than suppression does.
@@ -85,7 +88,7 @@ from grooming_eval.sentinel_run import (
 )
 
 BREAKDOWN_KIND: Final = "sentinel-breakdown"
-BREAKDOWN_SCHEMA: Final = 1
+BREAKDOWN_SCHEMA: Final = 2  # 2 adds author_count (decision-169)
 BREAKDOWN_FILE: Final = "sentinel_pan2012_breakdown.json"
 """The committed breakdown's file name under ``results/``."""
 
@@ -144,6 +147,7 @@ class Dimension(StrEnum):
     OVERLAP = "overlap"
     BAND = "band"
     AUTHORS = "authors"  # "one" or "several"
+    AUTHOR_COUNT = "author_count"  # AuthorCount's values, as CONDA's counts give them
     SHARES_INDEX_AUTHOR = "shares_index_author"  # "yes" or "no"
 
 
@@ -153,6 +157,8 @@ CROSS_TABS: Final[tuple[tuple[Dimension, ...], ...]] = (
     (Dimension.AUTHORS,),  # AC #1
     (Dimension.OVERLAP, Dimension.BAND),  # AC #2, overlap compared within bands
     (Dimension.SHARES_INDEX_AUTHOR,),  # AC #3 by shared authors (test only)
+    (Dimension.AUTHOR_COUNT,),  # TASK-15: PAN-2012 beside CONDA within an author count
+    (Dimension.AUTHOR_COUNT, Dimension.BAND),  # ... and within a length band (decision-169)
 )
 
 
@@ -180,6 +186,7 @@ class ConversationFacts:
     in_flagged_slice: bool
     band: LengthBand
     multiple_authors: bool
+    authors: AuthorCount
     overlap: Overlap
     shares_index_author: bool
     flagged: Mapping[str, bool]
@@ -302,6 +309,7 @@ def facts(
         in_flagged_slice=in_slice,
         band=length_band(len(record.log_ratios)),
         multiple_authors=record.has_multiple_authors,
+        authors=author_count(conversation),
         overlap=overlap_of((m.text for m in conversation.messages), sides),
         shares_index_author=any(m.author in index_authors for m in conversation.messages),
         flagged=flagged,
@@ -702,6 +710,7 @@ VALUES: Final[Mapping[Dimension, tuple[str, ...]]] = {
     Dimension.OVERLAP: tuple(Overlap),
     Dimension.BAND: tuple(LengthBand),
     Dimension.AUTHORS: ("one", "several"),
+    Dimension.AUTHOR_COUNT: tuple(AuthorCount),
     Dimension.SHARES_INDEX_AUTHOR: ("yes", "no"),
 }
 
@@ -725,6 +734,8 @@ def _value(row: ConversationFacts, dimension: Dimension) -> str:
             return row.band
         case Dimension.AUTHORS:
             return "several" if row.multiple_authors else "one"
+        case Dimension.AUTHOR_COUNT:
+            return row.authors
         case Dimension.SHARES_INDEX_AUTHOR:
             return "yes" if row.shares_index_author else "no"
 
