@@ -17,15 +17,20 @@ from grooming_eval.d1_results import QUESTION_SHARE_FILE, read_question_share  #
 from grooming_eval.data import Split  # noqa: E402
 from grooming_eval.evaluation import ReportedPoint, Slice, read_sweep  # noqa: E402
 from grooming_eval.figures import (  # noqa: E402
+    CONDA_MATCHES,
     FIGURES,
     MUTED,
+    PAN_THREE_PLUS,
     QUESTION_GROUPS,
     QUESTION_NAMES,
     REFERENCE,
     SERIES,
+    SLANG_NAMES,
     VALIDATION_NAME,
     Figure,
     caught_against_random,
+    conda_beside_pan2012,
+    conda_false_flags_by_slang,
     false_alarms_by_author,
     how_early,
     how_early_panels,
@@ -38,13 +43,17 @@ from grooming_eval.private_io import is_private  # noqa: E402
 from grooming_eval.questions import load as load_questions  # noqa: E402
 from grooming_eval.report import Rate  # noqa: E402
 from grooming_eval.sentinel_breakdown import (  # noqa: E402
+    BREAKDOWN_FILE,
     BreakdownFile,
     Cell,
     Dimension,
     GapByMix,
     LengthBand,
     RecallWithoutOverlap,
+    read_breakdown,  # noqa: E402
 )
+from grooming_eval.sentinel_conda import FILE as CONDA_FILE  # noqa: E402
+from grooming_eval.sentinel_conda import Grouping, Scope, read_false_flags  # noqa: E402
 from grooming_eval.sentinel_run import CLIPPED_TOP3_MEAN, SWEEP_FILE  # noqa: E402
 from grooming_eval.uncertainty import (  # noqa: E402
     SENTINEL_FLOOR,
@@ -408,6 +417,116 @@ def test_a_group_with_no_conversations_is_refused_not_plotted_as_nothing():
     )
     with pytest.raises(ValueError, match="no conversations behind 'Test, known author'"):
         false_alarms_by_author(a_breakdown(cells=cells))
+
+
+@pytest.fixture(scope="module")
+def committed_breakdown():
+    return read_breakdown(Path("results") / BREAKDOWN_FILE)
+
+
+@pytest.fixture(scope="module")
+def conda():
+    return read_false_flags(Path("results") / CONDA_FILE)
+
+
+def test_conda_beside_pan2012_pairs_each_flaggable_length_with_pan2012s_group_chats(
+    committed_breakdown, conda
+):
+    """The dumbbell compares like with like: PAN-2012's harmless test chats with three or more
+    authors, not all of them, band by band (decision-169). Within these bands the flagged and
+    full slices hold the same chats, so this cannot tell the two slices apart."""
+    _, points = layer_of(conda_beside_pan2012(committed_breakdown, conda), "circle")
+    want = []
+    for band, row in ((LengthBand.MEDIUM, "10–49"), (LengthBand.LONG, "50+")):
+        pan = committed_breakdown.rate(
+            HEADLINE, Split.TEST, Slice.FLAGGED, False, author_count="3+", band=band
+        )
+        game = conda.rate(HEADLINE, Scope.FLAGGED_SLICE, Grouping.BAND, band)
+        want += [(row, PAN_THREE_PLUS, pan.counts()), (row, CONDA_MATCHES, game.counts())]
+    assert [(p["row"], p["group"], p["counts"]) for p in points] == want
+    two = committed_breakdown.rate(
+        HEADLINE, Split.TEST, Slice.FLAGGED, False, author_count="2", band=LengthBand.MEDIUM
+    )
+    assert two.counts() not in {p["counts"] for p in points}
+
+
+def test_conda_beside_pan2012_reads_the_setting_asked_for_on_both_sides(committed_breakdown, conda):
+    _, points = layer_of(conda_beside_pan2012(committed_breakdown, conda, point=OTHER), "circle")
+    want = [
+        rate.counts()
+        for band in (LengthBand.MEDIUM, LengthBand.LONG)
+        for rate in (
+            committed_breakdown.rate(
+                OTHER, Split.TEST, Slice.FLAGGED, False, author_count="3+", band=band
+            ),
+            conda.rate(OTHER, Scope.FLAGGED_SLICE, Grouping.BAND, band),
+        )
+    ]
+    assert [p["counts"] for p in points] == want
+
+
+def test_conda_beside_pan2012_shares_one_x_scale_ending_on_a_tick(committed_breakdown, conda):
+    """Every layer on [0, top], so the connector cannot stretch the axis, and the last tick is
+    the axis's end."""
+    chart = conda_beside_pan2012(committed_breakdown, conda)
+    dot, _ = layer_of(chart, "circle")
+    top = dot["encoding"]["x"]["scale"]["domain"][1]
+    rule, _ = layer_of(chart, "rule")
+    assert rule["encoding"]["x"]["scale"]["domain"] == [0, top]
+    assert dot["encoding"]["x"]["axis"]["values"][-1] == top
+
+
+def test_conda_beside_pan2012_prints_rates_to_one_decimal(committed_breakdown, conda):
+    """Rates near 5% would read as equal at whole percents."""
+    _, points = layer_of(conda_beside_pan2012(committed_breakdown, conda), "circle")
+    assert all(p["text"] == f"{p['value']:.1f}%" for p in points)
+
+
+def test_conda_false_flags_by_slang_reads_the_setting_asked_for(conda):
+    _, points = layer_of(conda_false_flags_by_slang(conda, point=OTHER), "circle")
+    want = conda.rate(OTHER, Scope.FLAGGED_SLICE, Grouping.SLANG, "low").counts()
+    assert points[0]["counts"] == want
+
+
+def test_conda_beside_pan2012_keeps_every_dot_and_its_label_inside_the_axis(
+    committed_breakdown, conda
+):
+    chart = conda_beside_pan2012(committed_breakdown, conda)
+    dot, points = layer_of(chart, "circle")
+    top = dot["encoding"]["x"]["scale"]["domain"][1]
+    assert top >= max(p["high"] for p in points) and top % 5 == 0
+    assert dot["encoding"]["x"]["scale"]["padding"] >= 40  # a "0.0%" label left of a dot at 0
+
+
+def test_conda_false_flags_by_slang_draws_the_bands_low_to_high_without_few_labels(conda):
+    chart = conda_false_flags_by_slang(conda)
+    dot, points = layer_of(chart, "circle")
+    assert [p["row"] for p in points] == list(SLANG_NAMES.values())
+    assert [p["counts"] for p in points] == [
+        conda.rate(HEADLINE, Scope.FLAGGED_SLICE, Grouping.SLANG, band).counts()
+        for band in SLANG_NAMES
+    ]
+    assert dot["encoding"]["y"]["sort"] == list(SLANG_NAMES.values())
+    assert dot["mark"]["color"] == SERIES[0] and "color" not in dot["encoding"]
+
+
+def test_conda_false_flags_by_slang_reads_the_scope_asked_for(conda):
+    _, points = layer_of(conda_false_flags_by_slang(conda, scope=Scope.ALL), "circle")
+    assert points[0]["counts"] == conda.rate(HEADLINE, Scope.ALL, Grouping.SLANG, "low").counts()
+
+
+@pytest.mark.parametrize("draw", ["beside", "slang"])
+def test_each_conda_chart_fills_the_page_width_unless_told_otherwise(
+    committed_breakdown, conda, draw
+):
+    def chart(**kw):
+        if draw == "beside":
+            return conda_beside_pan2012(committed_breakdown, conda, **kw)
+        return conda_false_flags_by_slang(conda, **kw)
+
+    assert chart().width == "container"
+    assert chart(width=300).width == 300
+    chart().to_dict()
 
 
 @pytest.fixture(scope="module")

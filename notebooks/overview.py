@@ -1656,24 +1656,238 @@ def _(mo, pending):
 
 
 @app.cell
-def _(mo, pending):
-    mo.vstack(
-        [
-            mo.md(
-                """
-                ## Who gets wrongly flagged?
+def _(results_dir):
+    from grooming_eval.sentinel_conda import FILE as _CONDA_FILE
+    from grooming_eval.sentinel_conda import read_false_flags as _read_false_flags
 
-                ### False positives on harmless chat
-                """
-            ),
-            pending(
-                "TASK-15",
-                "False-positive rates at the operating threshold on PAN-2012's non-grooming "
-                "conversations and on Dota 2 game chat (CONDA), and slang-heavy versus "
-                "standard-English chat compared.",
-            ),
-        ]
+    _path = results_dir / _CONDA_FILE
+    conda = _read_false_flags(_path) if _path.exists() else None
+    return (conda,)
+
+
+@app.cell
+def _(
+    SLICE_NAMES,
+    Slice,
+    Split,
+    apart,
+    breakdown,
+    conda,
+    mo,
+    overlapping,
+    pending,
+    point_name,
+    results_table,
+):
+    from grooming_eval.figures import CONDA_MATCHES as _CONDA_MATCHES
+    from grooming_eval.figures import FLAGGABLE_BANDS as _FLAGGABLE_BANDS
+    from grooming_eval.figures import PAN_THREE_PLUS as _PAN_THREE_PLUS
+    from grooming_eval.figures import SLANG_NAMES as _SLANG_NAMES
+    from grooming_eval.figures import band_name as _band_name
+    from grooming_eval.figures import conda_beside_pan2012 as _conda_beside_pan2012
+    from grooming_eval.figures import conda_beside_pan2012_rates as _conda_beside_pan2012_rates
+    from grooming_eval.figures import conda_false_flags_by_slang as _conda_false_flags_by_slang
+    from grooming_eval.sentinel_breakdown import ANALYSED as _ANALYSED
+    from grooming_eval.sentinel_breakdown import HEADLINE as _HEADLINE
+    from grooming_eval.sentinel_breakdown import AuthorCount as _AuthorCount
+    from grooming_eval.sentinel_breakdown import point_key as _point_key
+    from grooming_eval.sentinel_conda import Grouping as _Grouping
+    from grooming_eval.sentinel_conda import Scope as _Scope
+    from grooming_eval.sentinel_conda import SlangBand as _SlangBand
+
+    _heading = mo.md(
+        """
+        ## Who gets wrongly flagged?
+
+        ### False positives on harmless chat
+        """
     )
+    _UNCLIPPED = _point_key(_ANALYSED[-1])  # unclipped skewness at 5% (decision-168)
+    _SCOPES = {
+        _Scope.ALL: "All matches",
+        _Scope.FLAGGABLE: "10+ messages",
+        _Scope.FLAGGED_SLICE: SLICE_NAMES[Slice.FLAGGED],
+    }
+    _AUTHORS = {
+        _AuthorCount.NONE: "None (left empty)",
+        _AuthorCount.ONE: "One",
+        _AuthorCount.TWO: "Two",
+        _AuthorCount.THREE_OR_MORE: "Three or more",
+    }
+
+    def _pan(point, slice_, **group):
+        return breakdown.rate(point, Split.TEST, slice_, False, **group)
+
+    def _conda_rows(grouping, values):
+        return [
+            {"Setting": point_name(breakdown, p), "Group": name}
+            | {title: conda.rate(p, scope, grouping, value) for scope, title in _SCOPES.items()}
+            for p in breakdown.points
+            for value, name in values.items()
+        ]
+
+    def _side_by_side_rows():
+        return [
+            {
+                "Setting": point_name(breakdown, p),
+                "Messages": _band_name(band),
+                _PAN_THREE_PLUS: pan,
+                _CONDA_MATCHES: game,
+            }
+            for p in breakdown.points
+            for band, (pan, game) in _conda_beside_pan2012_rates(breakdown, conda, p).items()
+        ]
+
+    def _pan_author_rows(slice_):
+        return [
+            {"Setting": point_name(breakdown, p), "Authors": name}
+            | {"All lengths": _pan(p, slice_, author_count=count)}
+            | {
+                f"{_band_name(band)} messages": _pan(p, slice_, author_count=count, band=band)
+                for band in _FLAGGABLE_BANDS
+            }
+            for p in breakdown.points
+            for count, name in _AUTHORS.items()
+        ]
+
+    def _versus(a, b):
+        """ "more" or "less" when ``a``'s interval clears ``b``'s, else None."""
+        return "more" if apart(a, b) else "less" if apart(b, a) else None
+
+    def _length_claim():
+        pairs = _conda_beside_pan2012_rates(breakdown, conda, _HEADLINE)
+        ways = {_versus(game, pan) for pan, game in pairs.values()}
+        if len(ways) != 1 or None in ways:
+            return (
+                "Game chat against PAN-2012's harmless chats with as many authors, length by "
+                "length, is in the table; the two do not separate the same way in every band."
+            )
+        (way,) = ways
+        each = ", ".join(
+            f"{game.percent()} against {pan.percent()} at {_band_name(band)} messages"
+            for band, (pan, game) in pairs.items()
+        )
+        claim = (
+            f"At the same length, game chat is flagged {way} often than PAN-2012's harmless "
+            f"chats with as many authors, in both bands skewness can flag ({each})."
+        )
+        pooled_pan = _pan(_HEADLINE, Slice.FLAGGED, author_count=_AuthorCount.THREE_OR_MORE)
+        pooled_game = conda.rate(
+            _HEADLINE, _Scope.FLAGGED_SLICE, _Grouping.AUTHOR_COUNT, _AuthorCount.THREE_OR_MORE
+        )
+        if overlapping(pooled_game, pooled_pan):
+            claim += (
+                f" Over all lengths the two look alike ({pooled_game.percent()} against "
+                f"{pooled_pan.percent()}), only because PAN-2012's group chats run longer."
+            )
+        return claim
+
+    def _authors_claim():
+        two = _pan(_HEADLINE, Slice.FLAGGED, author_count=_AuthorCount.TWO)
+        more = _pan(_HEADLINE, Slice.FLAGGED, author_count=_AuthorCount.THREE_OR_MORE)
+        if not apart(two, more):
+            return ""
+        return (
+            f"Among PAN-2012's harmless chats, two people talking are flagged more than groups "
+            f"({two.percent()} against {more.percent()}), and a long one-to-one chat is also "
+            "the shape grooming takes."
+        )
+
+    def _slang_claim(point):
+        high, low = (
+            conda.rate(point, _Scope.FLAGGED_SLICE, _Grouping.SLANG, band)
+            for band in (_SlangBand.HIGH, _SlangBand.LOW)
+        )
+        way = _versus(high, low)
+        setting = point_name(breakdown, point)
+        if way is None:
+            return f"at {setting}, the intervals cannot tell slang-heavy from slang-light apart"
+        return (
+            f"at {setting}, slang-heavy matches are flagged {way} often ({high.percent()} "
+            f"against {low.percent()})"
+        )
+
+    def _reading():
+        """The callout's claims, each worded from this run's numbers."""
+        slang = f"Slang: {_slang_claim(_HEADLINE)}; {_slang_claim(_UNCLIPPED)}."
+        return "\n\n".join(
+            part
+            for part in (
+                f"**Reading this** ({point_name(breakdown, _HEADLINE)}). {_length_claim()}",
+                _authors_claim(),
+                f"{slang} Slang is not crossed with length, so part of this may be length.",
+                "What these rates cannot say: who the people are. CONDA's players are not "
+                "known to be children, and a rate per group of chats is not a rate per person.",
+            )
+            if part
+        )
+
+    if breakdown is None or conda is None:
+        _out = mo.vstack(
+            [
+                _heading,
+                pending(
+                    "TASK-15",
+                    "False-positive rates on PAN-2012's harmless chats and on Dota 2 game chat "
+                    "(CONDA), and slang-heavy against slang-light chat.",
+                ),
+            ]
+        )
+    else:
+        _headline = point_name(breakdown, _HEADLINE)
+        _out = mo.vstack(
+            [
+                _heading,
+                mo.md(
+                    f"""
+                    Who does Sentinel flag when nothing harmful is going on? We ran it on
+                    {conda.rate(_HEADLINE, _Scope.ALL, _Grouping.TOTAL).n:,} Dota 2 matches from
+                    CONDA, a corpus of game chat annotated for toxicity and game slang that
+                    holds no grooming, at the thresholds set on PAN-2012. Each match is one
+                    conversation. The unit, the thresholds and the slang groups were fixed
+                    before any CONDA score was read. d1 was not run on CONDA: its time went to
+                    PAN-2012. How d1 and Sentinel compare on PAN-2012's harmless chats is in
+                    *Sentinel versus d1 on the same conversations*, above.
+                    """
+                ),
+                mo.md(
+                    "**Harmless chats flagged, game matches beside PAN-2012's chats with 3+ "
+                    f"authors**, by length. {_headline}, "
+                    f"{SLICE_NAMES[Slice.FLAGGED].lower()}."
+                ),
+                _conda_beside_pan2012(breakdown, conda),
+                mo.md(
+                    "**Game matches flagged, by share of words tagged as game slang.** "
+                    f"{_headline}, {SLICE_NAMES[Slice.FLAGGED].lower()}. Matches with fewer "
+                    "than 10 tagged words are left out."
+                ),
+                _conda_false_flags_by_slang(conda),
+                mo.callout(mo.md(_reading()), kind="info"),
+                mo.accordion(
+                    {
+                        "The numbers behind these charts, and more": mo.ui.tabs(
+                            {
+                                "Game chat beside PAN-2012": results_table(_side_by_side_rows()),
+                                "Game chat by slang": results_table(
+                                    _conda_rows(_Grouping.SLANG, _SLANG_NAMES)
+                                ),
+                                "Game chat by length": results_table(
+                                    _conda_rows(
+                                        _Grouping.BAND,
+                                        {b: f"{_band_name(b)} messages" for b in _FLAGGABLE_BANDS},
+                                    )
+                                ),
+                                "Game chat overall": results_table(
+                                    _conda_rows(_Grouping.TOTAL, {"all": "All"})
+                                ),
+                                "PAN-2012 by authors": results_table(_pan_author_rows(Slice.FULL)),
+                            }
+                        )
+                    }
+                ),
+            ]
+        )
+    _out
     return
 
 
