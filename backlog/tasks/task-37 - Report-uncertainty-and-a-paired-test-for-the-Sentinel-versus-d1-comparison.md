@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-08T15:09:29Z'
-updated_date: '2026-12-15T15:12:05Z'
+updated_date: '2026-12-15T15:20:00Z'
 labels:
   - experiment
   - track-tech
@@ -26,6 +26,9 @@ documentation:
   - >-
     backlog/decisions/decision-158 -
     TASK-37s-first-flag-paired-test-runs-on-a-slice-only-if-the-positives-both-detectors-catch-at-the-5-percent-target-come-from-at-least-15-author-groups-below-that-it-is-reported-as-not-testable-and-the-family-stays-at-k-6.md
+  - >-
+    backlog/decisions/decision-159 -
+    TASK-37s-bootstrap-holds-fixed-in-every-round-the-largest-author-groups-of-a-sampling-group-until-the-rest-has-30-effective-groups-and-reports-every-point-estimate-with-those-groups-left-out-as-a-sensitivity.md
 priority: medium
 ordinal: 31000
 ---
