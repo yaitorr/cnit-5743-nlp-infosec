@@ -233,6 +233,41 @@ def test_run_writes_the_result_and_reports_a_test_that_cannot_run(monkeypatch, t
     assert not SYNTHETIC_ID.search(err)
 
 
+def held_world():
+    """The first 20 of 60 test-negative author groups of 2 are one community: 40 conversations
+    held fixed, the rest 40 groups of 2, 40.0 effective."""
+    return paired(groups=60, size=2, fpr=0.3, merged=20, seed=11)
+
+
+def test_the_preflight_report_says_what_is_held_fixed(capsys):
+    sample, inputs, sampling = held_world()
+    script.report_preflight(
+        sample, committed(inputs, sampling, "sentinel"), committed(inputs, sampling, "d1")
+    )
+    err = capsys.readouterr().err
+    lines = {
+        g: next(x for x in err.splitlines() if f" {g}: " in x)
+        for g in ("test-positives", "test-negatives", "validation-negatives")
+    }
+    assert "40 conversations held fixed, the rest 40.0 effective" in lines["test-negatives"]
+    assert "too few" not in lines["test-negatives"]
+    assert all("none held fixed" in lines[g] for g in ("test-positives", "validation-negatives"))
+    assert "1 author groups held fixed" in err
+    assert not SYNTHETIC_ID.search(err)
+
+
+def test_run_reports_each_tests_value_without_the_held_groups(monkeypatch, tmp_path, capsys):
+    sample, *_ = held_world()
+    monkeypatch.setattr(script, "bootstrap", partial(script.bootstrap, rounds=100))
+    script.run(sample, SOURCES, tmp_path / "uncertainty.json")
+    result = read_uncertainty(tmp_path / "uncertainty.json")
+    err = capsys.readouterr().err
+    for t in result.tests:
+        if t.testable:
+            assert f"{t.slice} {t.outcome}:" in err
+            assert f"{t.without_held:+.4f} without held" in err
+
+
 def test_the_preflight_report_stops_when_a_committed_row_differs(capsys):
     sample, inputs, sampling = paired(size=2, d1_recall=0.4, seed=5)
     d1 = committed(inputs, sampling, "d1")

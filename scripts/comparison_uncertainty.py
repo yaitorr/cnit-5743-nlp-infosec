@@ -174,17 +174,21 @@ def report_preflight(sample: PairedSample, sentinel: SweepFile, d1: SweepFile) -
     reproduce both committed sweeps (``sweep_mismatches``)."""
     observed = preflight(sample)
     for d in observed.groups.by_group:
+        held = (
+            f"{d.held_fixed_conversations} conversations held fixed, the rest "
+            f"{d.resampled_effective_groups:.1f} effective"
+            if d.held_fixed_conversations
+            else "none held fixed"
+        )
+        short = "" if d.enough else " (too few for the bootstrap)"
         say(
             f"{d.group}: {d.conversations} conversations in {d.groups} author groups, "
-            f"{d.effective_groups:.1f} effective, largest {d.largest}; "
-            + (
-                f"{d.held_fixed} held fixed, the rest {d.resampled_effective_groups:.1f} effective"
-                if d.held_fixed
-                else "none held fixed"
-            )
-            + ("" if d.enough else " (too few for the bootstrap)")
+            f"{d.effective_groups:.1f} effective, largest {d.largest}; {held}{short}"
         )
-    say(f"{observed.groups.strata} strata; {observed.groups.spanning} groups span sampling groups")
+    say(
+        f"{observed.groups.strata} strata; {observed.groups.spanning} author groups span sampling "
+        f"groups; {observed.groups.held_fixed_groups} author groups held fixed"
+    )
     for slice_, n in observed.both_caught.items():
         verdict = (
             "first-flag test runs"
@@ -211,9 +215,10 @@ def run(sample: PairedSample, sources: Sources, output: Path) -> None:
         if (d := test.difference) is None:
             say(f"{test.slice} {test.outcome}: not testable ({test.both_caught_groups} groups)")
             continue
+        without = "" if test.without_held is None else f"; {test.without_held:+.4f} without held"
         say(
             f"{test.slice} {test.outcome}: {d.estimate:+.4f} "
-            f"[{d.low:+.4f}, {d.high:+.4f}] {test.verdict}"
+            f"[{d.low:+.4f}, {d.high:+.4f}] {test.verdict}{without}"
         )
     say(f"written to {output.name}")
 

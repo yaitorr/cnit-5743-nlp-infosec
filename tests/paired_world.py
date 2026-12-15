@@ -60,6 +60,7 @@ def world(
     one_author_every=0,
     spanning=0,
     merged=0,
+    merged_validation=0,
     odd_validation=False,
     seed=0,
 ):
@@ -76,7 +77,9 @@ def world(
     ``one_author_every``-th test conversation has one author, so it is in the full slice only.
     The first ``spanning`` test-positive groups share their author group with a validation group,
     so those author groups span two sampling groups. The first ``merged`` test-negative groups
-    are one author group, a community that dominates its sampling group. ``odd_validation`` adds
+    are one author group, a community that dominates its sampling group, and so are the first
+    ``merged_validation`` validation groups, so the community reaches validation too (moving
+    the thresholds when it is left out). ``odd_validation`` adds
     a validation negative with no score and one whose every score is -inf.
     """
     rng = random.Random(seed)
@@ -132,7 +135,7 @@ def world(
                 scores = graded_scores if graded else score(5 if hit else None, 2.0)
                 records[name].append(scored(cid, False, scores, several))
         for k in range(size):
-            key = ("p", g) if g < spanning else ("v", g)
+            key = ("n", 0) if g < merged_validation else ("p", g) if g < spanning else ("v", g)
             add_validation(f"v{g}-{k}", (rng.random(),) * LENGTH, key)
     if odd_validation:
         add_validation("v-empty", (), ("v", "empty"))
