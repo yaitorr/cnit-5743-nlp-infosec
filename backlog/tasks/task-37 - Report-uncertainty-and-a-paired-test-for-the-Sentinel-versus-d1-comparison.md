@@ -1,11 +1,11 @@
 ---
 id: TASK-37
 title: Report uncertainty and a paired test for the Sentinel versus d1 comparison
-status: In Progress
+status: Done
 assignee:
   - '@yaitorr'
 created_date: '2026-12-08T15:09:29Z'
-updated_date: '2026-12-15T18:58:21Z'
+updated_date: '2026-12-15T19:08:38Z'
 labels:
   - experiment
   - track-tech
@@ -77,7 +77,7 @@ The report's headline compares Sentinel and d1 on the same conversations (TASK-3
 - [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
 - [x] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
 - [x] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
-- [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
+- [x] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
 ## Implementation Plan
