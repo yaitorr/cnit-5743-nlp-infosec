@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-15T11:03:33Z'
+updated_date: '2026-12-15T11:22:37Z'
 due_date: '2026-12-14'
 labels:
   - d1
@@ -81,8 +81,8 @@ First early-detection results for the typed-question decision model, on the same
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Per-question probabilities saved for every evaluated prefix (private results only)
-- [ ] #2 The alert rule from TASK-25 is applied unchanged, and it was fixed before any test result was seen
-- [ ] #3 Same split and threshold-setting protocol as Sentinel; aggregate results committed under results/
+- [x] #2 The alert rule from TASK-25 is applied unchanged, and it was fixed before any test result was seen
+- [x] #3 Same split and threshold-setting protocol as Sentinel; aggregate results committed under results/
 - [x] #4 A stopped d1 run resumes where it left off, losing at most the conversation in progress: each finished conversation's per-question answers (prefixes 1 to 50) are saved under results/private/ before the next starts, a restart rebuilds TASK-35's order and skips saved ids, and a test on synthetic data stops a run and checks the resumed output matches an uninterrupted one
 <!-- AC:END -->
 
@@ -91,7 +91,7 @@ First early-detection results for the typed-question decision model, on the same
 - [x] #1 If code changed: ruff check and pytest pass
 - [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
 - [ ] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
-- [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
+- [x] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
@@ -214,4 +214,24 @@ Open until the test-read steps run (gate, open, sweep, age-share), on a branch f
 DoD #5 is Yai's to attest. The task stays In Progress.
 
 2026-12-15 Gate fix (Claude Code, at @yaitorr's direction), on yai/task-13-test-read: the gate now opens only on a check document that records a passing step-1 check, as decision-134 assumed. d1_results.require_passing_check reads it with subset_check.check_from_document, which recomputes the verdict from the counts. The gate command checks it before writing a gate file and hashes the same bytes it checked. open_gate re-checks it at every open and is the enforcement point. The committed results/sentinel_pan2012_check_sample.json passes. Quality and architectural reviews: findings fixed (read once, every unmet condition named, overflow and recursion caught, no path in messages, a whole SubsetCheck and a hand-edited verdict refused, mutants killed). Open for Yai: record the condition as a decision amending decision-130 (decision-134 assumes it, 130 does not state it); whether the gate should also tie the document to this run (realized_ids_sha256, the sweeps' digests) or leave that to the attestation; moving the reader into subset_check, shared with run_subset, as a TASK-39 follow-up. A change to the check document's format closes an attested gate until step 1 is rerun.
+
+2026-12-15 Test read (Claude Code, at @yaitorr's direction), on yai/task-13-test-read (PR 63).
+
+Gate (bfbd692), attested by Yai: rule frozen at 3545e7a (decision-154, fingerprint 38173e692bd4...), TASK-39's passing step-1 check (SHA-256 a85a78bb...). open combined 15,798 records once: 3 test negatives and 1 validation negative unreadable, 0 failed. sweep and age-share wrote results/d1_pan2012_sweep.json and results/d1_pan2012_age_share.json (42ff9c2); aggregates only, hygiene test passes.
+
+Ticked:
+- AC #2: the rule applied is MAIN at the fingerprint the gate pins, frozen before any test record was read.
+- AC #3: thresholds come from the realized validation negatives (decisions 75 and 78), as for Sentinel; aggregates are committed under results/.
+- DoD #4: reproduce steps are recorded below.
+
+Result: d1 does not separate the groups. MAIN at 5%: recall 51/3,220 (1.6%) at FPR 250/6,286 (4.0%); at 1%: 6/3,220 at 50/6,286. AUC over each conversation's highest score is 0.42; labels were checked. The ablations do not change this (no-booster at 5%: 2.0%).
+
+Reproduce. d1 revision 02b55d7076f15129e59ab3f94783f32c4b088674, MPS float16, batch size 1, question set version 4, TASK-35's salted-hash subset order, prefixes capped at 50. The run used scripts/supervise_d1_pan2012.sh (scripts/run_d1_pan2012.py run, 2-hour sessions, decision-126) at commit c88fdfe, then 2d57ea7, stopping at STOP_AT (2026-12-14 noon EST). Then, with --data at the PAN-2012 folder and --out at the run folder:
+1. uv run python scripts/d1_pan2012_results.py check --out <run> --data <data>
+2. uv run python scripts/d1_pan2012_results.py gate --attested-by <handle> --rule-commit <commit>
+3. uv run python scripts/d1_pan2012_results.py open --out <run> --data <data>
+4. uv run python scripts/d1_pan2012_results.py sweep --data <data>
+5. uv run python scripts/d1_pan2012_results.py age-share --data <data>
+
+Still open: DoD #3 (inspected as rows and aggregates; a results-page view is not built yet) and DoD #5 (Yai's to attest).
 <!-- SECTION:NOTES:END -->
