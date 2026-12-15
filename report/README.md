@@ -136,13 +136,16 @@ figure.
 [PNG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-paired-differences.png) ·
 [spec](figures/comparison-paired-differences.vl.json)
 
-`comparison-paired-differences` shows the six paired tests at the 5% target, Sentinel minus d1, each
-with its Bonferroni-corrected 99.17% interval ([TASK-37]): rates in percentage points above, first
-flag in messages below, so there is no second axis. Right of zero means Sentinel catches more, flags
-more, or (for the first flag) flags later. On PAN-2012 both slices' first-flag tests run over the same
-26 shared catches, so they are drawn once. The grey row is a sensitivity outside the family
-([decision-166]): d1's earlier flags moved up to message 10, the first message Sentinel's skewness can
-score, with a 95% interval. It shows how much of the first-flag gap that floor explains.
+`comparison-paired-differences` shows the six paired tests at the 5% target as leads, each with its
+Bonferroni-corrected 99.17% interval ([TASK-37]): right of zero Sentinel comes out ahead, left d1 does,
+whatever the outcome, and each dot takes the colour of the detector ahead. Each row names the leader in
+words ("Sentinel catches 21.3 points more grooming"), with grooming caught first, the comparison's
+headline. Rates are in percentage points above and the first flag in messages below, so there is no
+second axis. The tests themselves are Sentinel minus d1, as the results page's table gives them; the
+chart only turns the false-alarm and first-flag differences round so that every row reads the same way.
+On PAN-2012 both slices' first-flag tests run over the same 26 shared catches, so they are drawn once.
+The hollow dot is a sensitivity outside the family ([decision-166]): d1's earlier flags moved up to
+message 10, the first message Sentinel's skewness can score, with a 95% interval.
 
 ### Figures still to come
 

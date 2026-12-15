@@ -575,22 +575,43 @@ def question_yes_share(
     )
 
 
-SHORT_SLICE_NAMES = {Slice.FULL: "all chats", Slice.FLAGGED: "2+ authors"}
-"""Slice names short enough to sit above an interval on a phone; the page's tables name them
-in full."""
+SHORT_SLICE_NAMES = {Slice.FULL: "all chats", Slice.FLAGGED: "longer chats"}
+"""Slice names short enough to sit above an interval on a phone; "longer chats" is the flagged
+slice (at least 6 messages, at least two authors), which the page's tables name in full."""
+
+SENTINEL_AHEAD = {Outcome.CAUGHT: 1, Outcome.FALSE_FLAG: -1, Outcome.FIRST_FLAG: -1}
+"""The sign that turns an outcome's Sentinel-minus-d1 difference into Sentinel's lead: catching
+more grooming is a lead, and so are flagging fewer harmless chats and flagging sooner."""
+
+LEAD_TEXT = {
+    Outcome.CAUGHT: "catches {:.1f} points more grooming",
+    Outcome.FALSE_FLAG: "flags {:.1f} points fewer harmless chats",
+    Outcome.FIRST_FLAG: "flags {:.1f} messages sooner",
+}
 
 
-def _difference_row(label: str, interval: Interval, kind: str, scale: float = 1.0) -> dict:
-    """One plotted difference, named with its value, in the panel's unit (``scale``)."""
+def _lead_row(
+    outcome: Outcome, where: str, interval: Interval, *, scale: float = 1.0, floor: bool = False
+) -> dict:
+    """One plotted difference as a lead: right of zero Sentinel comes out ahead, left d1, so
+    every row reads the same way whatever its outcome. The row names the leader in words, and
+    the tooltip keeps the difference as tested (Sentinel minus d1) for checking against the
+    page's table."""
+    sign = SENTINEL_AHEAD[outcome]
     estimate, low, high = (scale * v for v in (interval.estimate, interval.low, interval.high))
+    lead, ends = sign * estimate, sorted((sign * low, sign * high))
+    leader = DETECTOR_NAMES["sentinel" if lead > 0 else "d1"]
+    text = f"{leader} {LEAD_TEXT[outcome].format(abs(lead))}"
+    if floor:
+        text = f"d1 held to message {SENTINEL_FLOOR}: still {abs(lead):.1f} messages sooner"
     return {
-        "row": label,
-        "label": f"{label}: {estimate:+.1f}",
-        "kind": kind,
-        "value": estimate,
-        "low": low,
-        "high": high,
-        "interval": f"[{low:+.1f}, {high:+.1f}] ({interval.level:.2%})",
+        "row": f"{text}\n{where}",  # two lines, so the longest name fits a phone
+        "leader": leader,
+        "kind": "sensitivity" if floor else "test",
+        "value": lead,
+        "low": ends[0],
+        "high": ends[1],
+        "tested": f"{estimate:+.1f} [{low:+.1f}, {high:+.1f}] ({interval.level:.2%})",
     }
 
 
@@ -607,40 +628,36 @@ def _first_flag_slices(result: ComparisonUncertainty) -> list[tuple[str, PairedT
 def paired_differences(
     result: ComparisonUncertainty, *, width: Width = "container"
 ) -> alt.VConcatChart:
-    """The paired tests at the 5% target, Sentinel minus d1, each with its Bonferroni interval
-    and a tick at zero on each row: two panels, since rates differ in percentage points and the
-    first flag in messages. The first-flag panel adds the floor-adjusted difference (d1's earlier
-    flags moved up to Sentinel's floor, decision-166) with its 95% interval, lighter, so a reader
-    sees how much of the gap the floor explains.
+    """The paired tests at the 5% target as leads: how far ahead Sentinel (right of zero) or
+    d1 (left) comes out on each, with its Bonferroni interval and a tick at zero on each row.
+    Rates are in percentage points and the first flag in messages, so they take two panels,
+    not two axes. Grooming caught comes first: it is the comparison's headline. The first-flag
+    panel adds decision-166's sensitivity, d1's earlier flags moved up to Sentinel's floor, as
+    a hollow dot with its 95% interval.
 
-    A test that did not run (too few author groups, decision-158) has no row, and a panel left
-    with none is dropped; the page's table says which. Each row is named, with its value, above
-    its interval, so no legend: ink for the tests, grey for the sensitivity."""
-    outcomes = {Outcome.CAUGHT: "Grooming caught", Outcome.FALSE_FLAG: "Harmless flagged"}
+    Each dot takes the colour of the detector that comes out ahead, Sentinel and d1 in their
+    fixed slots, with a legend; the row's text names the leader too, so colour is never the
+    only cue. A test that did not run (decision-158) has no row, and a panel left with none is
+    dropped; the page's table says which."""
+    order = (Outcome.CAUGHT, Outcome.FALSE_FLAG)
     rates = [
-        _difference_row(
-            f"{outcomes[t.outcome]}, {SHORT_SLICE_NAMES[t.slice]}", t.difference, "test", 100
-        )
+        _lead_row(t.outcome, SHORT_SLICE_NAMES[t.slice], t.difference, scale=100)
+        for outcome in order
         for t in result.tests
-        if t.outcome is not Outcome.FIRST_FLAG and t.difference is not None
+        if t.outcome is outcome and t.difference is not None
     ]
     first = [
         row
         for where, t in _first_flag_slices(result)
         if t.difference is not None
         for row in (
-            _difference_row(f"First flag, {where}", t.difference, "test"),
-            _difference_row(
-                f"d1 held to message {SENTINEL_FLOOR}, {where}", t.floor_adjusted, "sensitivity"
-            ),
+            _lead_row(Outcome.FIRST_FLAG, where, t.difference),
+            _lead_row(Outcome.FIRST_FLAG, where, t.floor_adjusted, floor=True),
         )
     ]
     panels = [
-        _difference_panel(rows, title, width)
-        for rows, title in (
-            (rates, ["Percentage points,", "right of 0: Sentinel higher"]),
-            (first, ["Messages,", "right of 0: d1 flags sooner"]),
-        )
+        _lead_panel(rows, unit, width)
+        for rows, unit in ((rates, "percentage points"), (first, "messages"))
         if rows
     ]
     if not panels:
@@ -648,36 +665,56 @@ def paired_differences(
     return _configure(alt.vconcat(*panels, spacing=16))
 
 
-def _difference_panel(points: list[dict], title: list[str], width: Width) -> alt.LayerChart:
+def _lead_panel(points: list[dict], unit: str, width: Width) -> alt.LayerChart:
     """One panel of ``paired_differences``. Each row is named above its interval rather than on
-    a y axis, so the plot keeps the full width on a phone, and zero is a tick on each row rather
-    than a full-height rule that would cross the names."""
+    a y axis, so the plot keeps the full width on a phone; zero is a tick on each row rather than
+    a full-height rule that would cross the names; the axis title says which side is whose."""
     low = min(0, *(p["low"] for p in points))
     high = max(0, *(p["high"] for p in points))
     pad = 0.05 * (high - low)
-    x = alt.X("value:Q", title=title, scale=alt.Scale(domain=[low - pad, high + pad]))
-    y = alt.Y("row:N", title=None, sort=[p["row"] for p in points], axis=None)
-    color = alt.Color(
-        "kind:N",
-        scale=alt.Scale(domain=["test", "sensitivity"], range=[INK, MUTED]),
-        legend=None,
+    x = alt.X(
+        "value:Q",
+        title=["← d1 ahead · Sentinel ahead →", unit],
+        scale=alt.Scale(domain=[low - pad, high + pad]),
+        axis=alt.Axis(labelExpr="abs(datum.value)"),  # a lead has a size; its side says whose
     )
+    y = alt.Y("row:N", title=None, sort=[p["row"] for p in points], axis=None)
+    leaders = list(DETECTOR_NAMES.values())
+    color = alt.Color(
+        "leader:N",
+        title="Ahead",
+        sort=leaders,
+        scale=alt.Scale(domain=leaders, range=list(SERIES[:2])),
+        legend=alt.Legend(orient="top", symbolType="circle"),
+    )
+    fill = alt.condition(alt.datum.kind == "test", color, alt.value("white"))
     tooltip = [
-        alt.Tooltip("label:N", title="Sentinel minus d1"),
-        alt.Tooltip("interval:N", title="Interval"),
+        alt.Tooltip("row:N", title="Result"),
+        alt.Tooltip("tested:N", title="Sentinel minus d1, as tested"),
     ]
     data = alt.Chart(alt.Data(values=points))
     zero = data.mark_tick(color=REFERENCE, thickness=1.5, size=20).encode(x=alt.datum(0), y=y)
     interval = data.mark_rule(strokeWidth=2, strokeCap="round").encode(
         x="low:Q", x2="high:Q", y=y, color=color, tooltip=tooltip
     )
-    dot = data.mark_circle(size=80, opacity=1, stroke="white", strokeWidth=2).encode(
-        x=x, y=y, color=color, tooltip=tooltip
+    dot = data.mark_circle(size=80, opacity=1, strokeWidth=2).encode(
+        x=x, y=y, stroke=color, fill=fill, tooltip=tooltip
     )
-    name = data.mark_text(align="left", baseline="bottom", dy=-8, fontSize=FONT - 1).encode(
-        x=alt.value(0), y=y, text="label:N", color=color
+    name = data.mark_text(
+        # Vega grows extra lines downward from the baseline: lift the block by one line.
+        align="left",
+        baseline="bottom",
+        dy=-8 - 15,
+        lineHeight=15,
+        fontSize=FONT - 1,
+        lineBreak="\n",
+    ).encode(
+        x=alt.value(0),
+        y=y,
+        text="row:N",
+        color=alt.condition(alt.datum.kind == "test", alt.value(INK), alt.value(MUTED)),
     )
-    return alt.layer(zero, interval, dot, name).properties(width=width, height=48 * len(points))
+    return alt.layer(zero, interval, dot, name).properties(width=width, height=64 * len(points))
 
 
 def _dot(row: str, group: str, rate: Rate) -> dict:

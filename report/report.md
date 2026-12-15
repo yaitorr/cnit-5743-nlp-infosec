@@ -300,9 +300,9 @@ Resampling authors matters. At the 5% target on all test conversations, it makes
 
 **Figure 7**
 
-*Sentinel Minus d1, Paired, at the 5% Target*
+*Which Detector Comes Out Ahead, Paired, at the 5% Target*
 
-*Insert [`comparison-paired-differences`](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-paired-differences.svg) here.* Rates in percentage points (top) and the first flag in messages (bottom), each with its 99.17% interval; right of zero, Sentinel is higher or later. "2+ authors" is the longer slice. The first flag is drawn once: both slices' tests run over the same 26 conversations. The grey row moves d1's earlier first flags up to message 10, the first Sentinel can score, with a 95% interval.
+*Insert [`comparison-paired-differences`](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-paired-differences.svg) here.* Each row is one paired test, drawn as a lead: right of zero Sentinel comes out ahead, left d1 does, and each dot takes the colour of the detector ahead. Rates are in percentage points (top) and the first flag in messages (bottom), each with its 99.17% interval. "Longer chats" have at least 6 messages and two authors. The first flag is drawn once: both slices' tests run over the same 26 conversations. The hollow dot moves d1's earlier first flags up to message 10, the first Sentinel can score, with a 95% interval.
 
 <!-- Sources: results/pan2012_comparison_uncertainty.json ([TASK-37]): author-group bootstrap, 20,000 rounds, seed 37; six tests, Bonferroni level and McNemar as a check [decision-152]; strata [decision-153]; design effects [decision-161]; d1 held to message 10 [decision-166]; the check's step 1 [decision-151], not clustered [decision-165]. Shared catches and author groups: the result's first-flag tests. -->
 

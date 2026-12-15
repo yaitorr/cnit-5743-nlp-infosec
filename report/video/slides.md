@@ -148,7 +148,7 @@
 
 *How early, and who is wrongly flagged (Yai) · 3:25–4:15 · ~115 words*
 
-![Sentinel minus d1 on the same chats: grooming caught, harmless flagged, and the first flag](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-paired-differences.png)
+![Which detector comes out ahead on the same chats: grooming caught, harmless chats flagged, and the first flag](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-paired-differences.png)
 
 - Same chats, paired: Sentinel catches **21 points more grooming**; all six differences fixed in advance hold up
 - On longer chats, Sentinel raises **more false alarms**

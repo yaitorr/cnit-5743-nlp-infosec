@@ -596,29 +596,55 @@ def paired_rows(chart):
     return [layer_of(panel, "circle")[1] for panel in chart.vconcat]
 
 
-def test_paired_differences_draws_rates_in_points_with_their_level_and_outcome():
+def test_paired_differences_draws_each_rate_as_a_lead_named_by_its_leader():
+    """Right of zero is Sentinel's lead: more grooming caught, fewer harmless chats flagged."""
     rates, _ = paired_rows(paired_differences(a_family()))
     expected = [
-        ("Grooming caught, all chats", (20.0, 10.0, 30.0)),
-        ("Harmless flagged, all chats", (-1.0, -3.0, 1.0)),
-        ("Grooming caught, 2+ authors", (50.0, 40.0, 60.0)),
-        ("Harmless flagged, 2+ authors", (4.0, 1.0, 7.0)),
+        ("Sentinel catches 20.0 points more grooming\nall chats", "Sentinel", (20.0, 10.0, 30.0)),
+        (
+            "Sentinel catches 50.0 points more grooming\nlonger chats",
+            "Sentinel",
+            (50.0, 40.0, 60.0),
+        ),
+        ("Sentinel flags 1.0 points fewer harmless chats\nall chats", "Sentinel", (1.0, -1.0, 3.0)),
+        ("d1 flags 4.0 points fewer harmless chats\nlonger chats", "d1", (-4.0, -7.0, -1.0)),
     ]
-    assert [r["row"] for r in rates] == [row for row, _ in expected]
-    for r, (_, values) in zip(rates, expected, strict=True):
+    assert [(r["row"], r["leader"]) for r in rates] == [(row, who) for row, who, _ in expected]
+    for r, (_, _, values) in zip(rates, expected, strict=True):
         assert (r["value"], r["low"], r["high"]) == pytest.approx(values)
-    assert rates[0]["interval"] == "[+10.0, +30.0] (99.00%)"
-    assert rates[0]["label"] == "Grooming caught, all chats: +20.0"
     assert {r["kind"] for r in rates} == {"test"}
+    # The tooltip keeps the difference as tested, for checking against the page's table.
+    assert rates[2]["tested"] == "-1.0 [-3.0, +1.0] (99.00%)"
 
 
-def test_paired_differences_draws_one_first_flag_row_and_its_floor_when_slices_agree():
+def test_paired_differences_draws_the_first_flag_as_d1s_lead_with_its_floor_hollow():
     _, first = paired_rows(paired_differences(a_family()))
-    assert [(r["row"], r["kind"], r["value"]) for r in first] == [
-        ("First flag, both slices", "test", 12.0),
-        (f"d1 held to message {SENTINEL_FLOOR}, both slices", "sensitivity", 8.0),
+    assert [(r["row"], r["leader"], r["kind"]) for r in first] == [
+        ("d1 flags 12.0 messages sooner\nboth slices", "d1", "test"),
+        (
+            f"d1 held to message {SENTINEL_FLOOR}: still 8.0 messages sooner\nboth slices",
+            "d1",
+            "sensitivity",
+        ),
     ]
-    assert first[1]["interval"] == "[+4.0, +13.0] (95.00%)"
+    assert [(r["value"], r["low"], r["high"]) for r in first] == [
+        (-12.0, -18.0, -6.0),
+        (-8.0, -13.0, -4.0),
+    ]
+    assert first[0]["tested"] == "+12.0 [+6.0, +18.0] (99.00%)"
+    assert first[1]["tested"] == "+8.0 [+4.0, +13.0] (95.00%)"
+
+
+def test_paired_differences_names_sentinel_when_it_flags_sooner():
+    later = a_test(
+        Slice.FULL,
+        Outcome.FIRST_FLAG,
+        interval(-3.0, -5.0, -1.0),
+        floor=interval(-4.0, -6.0, -2.0, level=0.95),
+    )
+    _, first = paired_rows(paired_differences(a_family(first_full=later)))
+    assert first[0]["row"] == "Sentinel flags 3.0 messages sooner\nall chats"
+    assert (first[0]["leader"], first[0]["value"]) == ("Sentinel", 3.0)
 
 
 @pytest.mark.parametrize(
@@ -639,21 +665,18 @@ def test_paired_differences_keeps_both_first_flag_tests_when_the_slices_differ(f
         floor=interval(8.0, 4.0, 13.0, level=0.95),
     )
     _, first = paired_rows(paired_differences(a_family(first_flagged=test)))
-    assert [r["row"] for r in first] == [
-        "First flag, all chats",
-        f"d1 held to message {SENTINEL_FLOOR}, all chats",
-        "First flag, 2+ authors",
-        f"d1 held to message {SENTINEL_FLOOR}, 2+ authors",
+    assert [r["row"].split("\n")[1] for r in first] == [
+        "all chats",
+        "all chats",
+        "longer chats",
+        "longer chats",
     ]
 
 
 def test_paired_differences_leaves_out_a_test_that_did_not_run():
     untested = a_test(Slice.FLAGGED, Outcome.FIRST_FLAG, None, both_caught=3)
     _, first = paired_rows(paired_differences(a_family(first_flagged=untested)))
-    assert [r["row"] for r in first] == [
-        "First flag, all chats",
-        f"d1 held to message {SENTINEL_FLOOR}, all chats",
-    ]
+    assert [r["row"].split("\n")[1] for r in first] == ["all chats", "all chats"]
 
 
 def test_paired_differences_drops_a_panel_with_no_test_and_refuses_an_empty_figure():
@@ -670,18 +693,23 @@ def test_paired_differences_drops_a_panel_with_no_test_and_refuses_an_empty_figu
         paired_differences(nothing)
 
 
-def test_paired_differences_marks_zero_on_every_row_and_greys_the_sensitivity():
+def test_paired_differences_colours_by_leader_marks_zero_and_says_which_side_is_whose():
     for panel in paired_differences(a_family()).vconcat:
         tick, rows = layer_of(panel, "tick")
         assert tick["encoding"]["x"] == {"datum": 0}
         dot, _ = layer_of(panel, "circle")
-        low, high = dot["encoding"]["x"]["scale"]["domain"]
+        x = dot["encoding"]["x"]
+        low, high = x["scale"]["domain"]
         assert low <= min(0, *(r["low"] for r in rows))
         assert high >= max(0, *(r["high"] for r in rows))
-        color = dot["encoding"]["color"]["scale"]
-        assert color["domain"] == ["test", "sensitivity"]
-        assert len(set(color["range"])) == 2
-        assert rule_fields(panel) == [{"x": "low", "x2": "high", "y": "row", "color": "kind"}]
+        assert "d1 ahead" in x["title"][0] and "Sentinel ahead" in x["title"][0]
+        assert x["title"][0].index("d1") < x["title"][0].index("Sentinel")  # d1 left
+        stroke = dot["encoding"]["stroke"]
+        assert stroke["scale"] == {"domain": ["Sentinel", "d1"], "range": list(SERIES[:2])}
+        fill = dot["encoding"]["fill"]
+        assert fill["condition"]["test"] == "(datum.kind === 'test')"
+        assert fill["value"] == "white"  # the sensitivity is hollow
+        assert rule_fields(panel) == [{"x": "low", "x2": "high", "y": "row", "color": "leader"}]
 
 
 def test_paired_differences_reads_the_committed_comparison(uncertainty):
@@ -691,7 +719,7 @@ def test_paired_differences_reads_the_committed_comparison(uncertainty):
     full = next(
         t for t in uncertainty.tests if (t.slice, t.outcome) == (Slice.FULL, Outcome.FIRST_FLAG)
     )
-    assert first[-1]["value"] == pytest.approx(full.floor_adjusted.estimate)
+    assert first[-1]["value"] == pytest.approx(-full.floor_adjusted.estimate)
 
 
 @pytest.fixture(scope="module")

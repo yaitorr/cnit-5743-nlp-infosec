@@ -1173,6 +1173,9 @@ def _(
     uncertainty,
 ):
     from grooming_eval.evaluation import read_sweep as _read_sweep
+    from grooming_eval.figures import LEAD_TEXT as _LEAD_TEXT
+    from grooming_eval.figures import SENTINEL_AHEAD as _SENTINEL_AHEAD
+    from grooming_eval.figures import SHORT_SLICE_NAMES as _SHORT_SLICE_NAMES
     from grooming_eval.figures import paired_differences as _paired_differences
     from grooming_eval.report import DETECTOR_NAMES as _DETECTOR_NAMES
     from grooming_eval.report import flags_any_positive_score as _at_floor
@@ -1374,6 +1377,44 @@ def _(
             if _floored
             else ""
         )
+        # The figure's highlight, in words: how many tests are beyond chance, Sentinel's lead in
+        # catching grooming, and where d1 comes out ahead. The first-flag test is named once
+        # when both slices run over the same conversations.
+        _beyond = sum(t.verdict is Verdict.BEYOND_CHANCE for t in _u.tests)
+        _caught = _tests[Slice.FULL, Outcome.CAUGHT].difference
+        _same_first = (
+            _tests[Slice.FLAGGED, Outcome.FIRST_FLAG].both_caught == _full_first.both_caught
+        )
+        _d1_leads = [
+            "it "
+            + _LEAD_TEXT[t.outcome].format(
+                abs((1 if t.outcome is Outcome.FIRST_FLAG else 100) * t.difference.estimate)
+            )
+            + (
+                f" on the {t.both_caught} grooming chats both catch"
+                if t.outcome is Outcome.FIRST_FLAG
+                else f" on {_SHORT_SLICE_NAMES[t.slice]}"
+            )
+            for t in sorted(_u.tests, key=lambda t: t.outcome is Outcome.FIRST_FLAG)
+            if t.verdict is Verdict.BEYOND_CHANCE
+            and _SENTINEL_AHEAD[t.outcome] * t.difference.estimate < 0
+            and not (_same_first and (t.slice, t.outcome) == (Slice.FLAGGED, Outcome.FIRST_FLAG))
+        ]
+        _times = {1: "once", 2: "twice"}.get(len(_d1_leads), f"{len(_d1_leads)} times")
+        _headline = (
+            "**"
+            + (
+                f"All {len(_u.tests)} differences are beyond chance."
+                if _beyond == len(_u.tests)
+                else f"{_beyond} of the {len(_u.tests)} differences are beyond chance."
+            )
+            + f" Sentinel catches {100 * _caught.estimate:.1f} percentage points more grooming "
+            "over all test chats."
+            + (f" d1 comes out ahead {_times}: {', and '.join(_d1_leads)}." if _d1_leads else "")
+            + "** Right of zero, Sentinel comes out ahead; left, d1 does, and each dot takes the "
+            'colour of the one ahead. "Longer chats" are those with at least 6 messages and two '
+            "authors. The table below gives each difference as tested, Sentinel minus d1."
+        )
         _out = mo.vstack(
             [
                 _intro,
@@ -1395,6 +1436,7 @@ def _(
                     """
                 ),
                 mo.md("**Do the two detectors differ beyond chance?**"),
+                mo.md(_headline),
                 _paired_differences(_u),
                 results_table(_test_rows),
                 mo.md(
@@ -1415,7 +1457,8 @@ def _(
                             f"{SENTINEL_FLOOR} messages.",
                             "- **d1 flags earlier** on the grooming conversations both catch: the "
                             "first-flag row is the mean message at which each first flags them, "
-                            "and a positive difference means Sentinel's comes later. Sentinel "
+                            "and in the table a positive difference means Sentinel's comes later. "
+                            "Sentinel "
                             f"cannot flag before message {SENTINEL_FLOOR}; moving d1's earlier "
                             "flags up to it leaves "
                             f"{_full_first.floor_adjusted.estimate:+.1f} of the "
