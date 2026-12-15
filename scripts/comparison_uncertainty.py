@@ -206,10 +206,9 @@ def run(sample: PairedSample, sources: Sources, output: Path) -> None:
         if (d := test.difference) is None:
             say(f"{test.slice} {test.outcome}: not testable ({test.both_caught_groups} groups)")
             continue
-        verdict = "beyond chance" if test.beyond_chance else "within chance"
         say(
             f"{test.slice} {test.outcome}: {d.estimate:+.4f} "
-            f"[{d.low:+.4f}, {d.high:+.4f}] {verdict}"
+            f"[{d.low:+.4f}, {d.high:+.4f}] {test.verdict}"
         )
     say(f"written to {output.name}")
 

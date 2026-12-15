@@ -61,6 +61,7 @@ from grooming_eval.uncertainty import (
     PointInterval,
     PointKey,
     TestKey,
+    Verdict,
     _Data,
     _percentile,
     author_group_of,
@@ -612,7 +613,7 @@ def test_identical_detectors_never_differ_beyond_chance():
     result = bootstrap(sample, sources=SOURCES, seed=2, rounds=300)
     for test in result.tests:
         assert (test.difference.low, test.difference.high) == (0.0, 0.0)
-        assert not test.beyond_chance
+        assert test.verdict is Verdict.WITHIN_CHANCE
         if test.mcnemar is not None:
             assert (test.mcnemar.b, test.mcnemar.c, test.mcnemar.p) == (0, 0, 1.0)
 
@@ -621,7 +622,8 @@ def test_a_planted_gap_is_beyond_chance_with_sentinel_minus_d1_signs(clustered):
     *_, result = clustered
     by = {(t.slice, t.outcome): t for t in result.tests}
     caught = by[Slice.FULL, Outcome.CAUGHT]
-    assert caught.difference.estimate > 0 and caught.beyond_chance  # Sentinel catches more
+    assert caught.difference.estimate > 0  # Sentinel catches more
+    assert caught.verdict is Verdict.BEYOND_CHANCE
     first = by[Slice.FULL, Outcome.FIRST_FLAG]
     # Where both catch, d1 flags exactly 2 messages sooner in every conversation.
     assert first.difference.estimate == first.difference.low == first.difference.high == 2.0
@@ -633,7 +635,7 @@ def test_more_false_flags_by_d1_give_a_negative_difference():
     sample, *_ = paired(d1_fpr=0.4, seed=8)
     result = bootstrap(sample, sources=SOURCES, seed=4, rounds=300)
     (test,) = [t for t in result.tests if (t.slice, t.outcome) == (Slice.FULL, Outcome.FALSE_FLAG)]
-    assert test.difference.estimate < 0 and test.beyond_chance
+    assert test.difference.estimate < 0 and test.verdict is Verdict.BEYOND_CHANCE
     assert test.mcnemar.c > test.mcnemar.b
 
 
@@ -669,7 +671,7 @@ def test_with_no_shared_catch_the_first_flag_test_is_not_testable_and_the_rest_r
     result = bootstrap(sample, sources=SOURCES, seed=0, rounds=50)
     for test in result.tests:
         if test.outcome is Outcome.FIRST_FLAG:
-            assert not test.testable and test.beyond_chance is None
+            assert not test.testable and test.verdict is Verdict.NOT_TESTABLE
             assert (test.both_caught, test.both_caught_groups) == (0, 0)
         else:
             assert test.testable and test.difference.level == TEST_LEVEL
@@ -789,8 +791,8 @@ def test_the_cutoff_is_applied_to_each_slice_separately(mixed):
     assert groups[Slice.FLAGGED] < MIN_SHARED_GROUPS <= groups[Slice.FULL]
     assert 0 < groups[Slice.FLAGGED]  # not the zero case: the rule is the count, not its absence
     first = {t.slice: t for t in result.tests if t.outcome is Outcome.FIRST_FLAG}
-    assert first[Slice.FULL].testable and first[Slice.FULL].beyond_chance is not None
-    assert not first[Slice.FLAGGED].testable and first[Slice.FLAGGED].beyond_chance is None
+    assert first[Slice.FULL].verdict is not Verdict.NOT_TESTABLE
+    assert first[Slice.FLAGGED].verdict is Verdict.NOT_TESTABLE
     assert observed.testable == {Slice.FULL}
     assert all(t.testable for t in result.tests if t.outcome is not Outcome.FIRST_FLAG)
 
@@ -872,7 +874,7 @@ def test_the_file_is_refused_under_a_private_directory(clustered, tmp_path):
     [
         lambda d: d.update(alpha=0.1),
         lambda d: d.update(tests=d["tests"][:3]),
-        lambda d: d.update(schema=2),
+        lambda d: d.update(schema=1),
         lambda d: d["tests"][0]["difference"].update(level=0.95),
         lambda d: d.update(points=d["points"][1:]),
         lambda d: d["points"][0].update(max_fpr=0.025),
@@ -888,6 +890,31 @@ def test_a_file_that_changes_the_family_points_or_levels_is_refused(clustered, t
     path.write_text(json.dumps(document))
     with pytest.raises(ValueError):
         read_uncertainty(path)
+
+
+def test_a_verdict_never_reads_a_test_that_cannot_run_as_no_difference():
+    """``not`` on any verdict is False, so no falsy check can turn not testable into within
+    chance; and each state comes from the interval as decision-152 item 5 defines it."""
+    assert all(bool(v) for v in Verdict)
+
+    def first_flag(difference, groups=20):
+        return PairedTest(
+            slice=Slice.FULL,
+            outcome=Outcome.FIRST_FLAG,
+            difference=difference,
+            mcnemar=None,
+            both_caught=groups,
+            both_caught_groups=groups,
+        )
+
+    def at(low, high):
+        return Interval(estimate=(low + high) / 2, low=low, high=high, level=TEST_LEVEL, mc_error=0)
+
+    assert first_flag(at(0.5, 2.0)).verdict is Verdict.BEYOND_CHANCE
+    assert first_flag(at(-2.0, -0.5)).verdict is Verdict.BEYOND_CHANCE
+    assert first_flag(at(-0.5, 0.5)).verdict is Verdict.WITHIN_CHANCE
+    assert first_flag(at(0.0, 1.0)).verdict is Verdict.WITHIN_CHANCE  # 0 on the bound: not excluded
+    assert first_flag(None, groups=3).verdict is Verdict.NOT_TESTABLE
 
 
 def test_the_pre_registered_settings():

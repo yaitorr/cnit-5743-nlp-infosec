@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-08T15:09:29Z'
-updated_date: '2026-12-15T14:54:12Z'
+updated_date: '2026-12-15T15:12:05Z'
 labels:
   - experiment
   - track-tech
@@ -87,4 +87,6 @@ Proposal from TASK-38 (2026-12-12), for the assignee to accept or decline; the a
 2026-12-15 From TASK-13's test read (Claude Code, at Yai's direction): d1, with question set version 4 and the frozen alert rule, catches 51 of 3,220 grooming conversations (1.6%) at 4.0% false alarms at the 5% target on the shared subset, fewer than random flagging would; no ablation beats random. Results: results/d1_pan2012_sweep.json. For this task: inputs are complete (d1's sweep on PR 63 and Sentinel's subset sweep on main share realized_ids_sha256 and the 6,288 validation negatives). Under independence only about 12 grooming conversations (full slice) or 20 (flagged slice) are caught by both at 5%, so the paired first-flag test has little power, and a bootstrap round with no shared catch stops the run under decision-155. Check that count as an aggregate before running; the family is fixed by decision-152, so any change now is post hoc.
 
 2026-12-15 (Claude Code, at Yai's direction): decision-158 records the first-flag cutoff (15 shared-catch author groups per slice, not testable below, k stays 6), agreed by Yai before the preflight computed any shared-catch count. Step 4 adds subset_records (sentinel_subset), comparison_selection and comparison_records (the two detectors' scripts), preflight and sweep_mismatches (uncertainty) and scripts/comparison_uncertainty.py.
+
+2026-12-15 (Claude Code, at Yai's direction): three choices settled by Yai after the second review pass. (1) A paired test's outcome is a three-state Verdict (beyond chance, within chance, not testable) instead of a bool that could be None, so no falsy check reads a test that could not run as no difference (decision-158). (2) The uncertainty file's schema is 2: decision-158 changed its shape, and no schema-1 file was ever committed. (3) decision-152 item 7 lists what stays private if kept, not outputs the task must write: the script writes no per-conversation paired flags, group assignments or bootstrap replicates, since the replicates regenerate from the recorded seed, numpy version and bit generator.
 <!-- SECTION:NOTES:END -->

@@ -65,7 +65,9 @@ from grooming_eval.private_io import write_committed
 from grooming_eval.report import Rate
 from grooming_eval.scores import nan_positions
 
-UNCERTAINTY_SCHEMA = 1
+UNCERTAINTY_SCHEMA = 2
+"""2 since decision-158: a first-flag test may be not testable, and the file records the family
+and the cutoff. No file of schema 1 was ever committed."""
 
 ALPHA = 0.05
 """The paired tests' family-wise error rate, and 1 - level of every single-rate interval."""
@@ -376,6 +378,14 @@ class McNemar:
     p: float
 
 
+class Verdict(StrEnum):
+    """A paired test's outcome (decisions 152 and 158)."""
+
+    BEYOND_CHANCE = "beyond_chance"  # the interval excludes 0
+    WITHIN_CHANCE = "within_chance"  # it does not: no difference shown, which is not none
+    NOT_TESTABLE = "not_testable"  # too few shared catches to run (decision-158)
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class PairedTest:
     """Whether Sentinel and d1 differ beyond chance on one outcome, at ``TESTED_FPR`` on one slice.
@@ -421,12 +431,15 @@ class PairedTest:
         return self.difference is not None
 
     @property
-    def beyond_chance(self) -> bool | None:
-        """Whether the difference's interval excludes 0; ``None`` when not testable, which says
-        nothing about whether the detectors differ."""
+    def verdict(self) -> "Verdict":
+        """Whether the difference's interval excludes 0, or that the test could not run. Three
+        states, so "not testable" cannot be read as "within chance" by a falsy check: a
+        not-testable outcome says nothing about whether the detectors differ (decision-158)."""
         if self.difference is None:
-            return None
-        return self.difference.low > 0 or self.difference.high < 0
+            return Verdict.NOT_TESTABLE
+        if self.difference.low > 0 or self.difference.high < 0:
+            return Verdict.BEYOND_CHANCE
+        return Verdict.WITHIN_CHANCE
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
