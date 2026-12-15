@@ -1,0 +1,195 @@
+"""A synthetic world of two detectors' paired comparison records, for the tests of TASK-37's
+uncertainty module and of ``scripts/comparison_uncertainty.py``. Every record is synthetic.
+
+Author groups of a chosen size, each group's conversations sharing one flag pattern (so flags
+are perfectly correlated within a group when ``alike`` is set), drawn with a known true rate.
+``SYNTHETIC_ID`` matches every id ``world`` makes, so a test can check that output shows none.
+"""
+
+import math
+import random
+import re
+from dataclasses import replace
+
+from subset_world import META
+
+from grooming_eval.data import Split
+from grooming_eval.data.eval_subset import FLOOR, PREFIX_CAP, SUBSET_VERSION, Group
+from grooming_eval.evaluation import (
+    COMPARISON,
+    GRIDS,
+    HIGHEST_SCORE,
+    Configuration,
+    ReportedPoint,
+    SweepInput,
+    subset_sampling,
+    sweep_all,
+)
+from grooming_eval.harness import ScoredConversation
+from grooming_eval.uncertainty import REPORTED_FPRS, PairedSample, Sources
+
+SENTINEL = Configuration(detector="sentinel", score="clipped", aggregator="skewness")
+D1 = Configuration(detector="d1", score="main", aggregator="max")
+SOURCES = Sources(
+    sentinel_sweep_sha256="a" * 64, d1_sweep_sha256="b" * 64, d1_rule_fingerprint="c" * 64
+)
+LENGTH = 8  # every synthetic conversation: long enough for the flagged slice
+SYNTHETIC_ID = re.compile(r"\b(?:[pnv]\d+-\d+|v-empty|v-minus-inf)\b")
+"""Every id ``world`` makes: ``p{g}-{k}``, ``n{g}-{k}``, ``v{g}-{k}`` and the odd validation ids."""
+
+
+def score(first_flag, high):
+    """``LENGTH`` scores rising to ``high`` at ``first_flag`` (``None``: stays at 0.0)."""
+    if first_flag is None:
+        return (0.0,) * LENGTH
+    return tuple(high if i >= first_flag else 0.0 for i in range(1, LENGTH + 1))
+
+
+def world(
+    *,
+    groups=60,
+    size=2,
+    recall=0.6,
+    fpr=0.1,
+    d1_recall=None,
+    d1_fpr=None,
+    d1_earlier=0,
+    jitter=False,
+    alike=True,
+    graded=False,
+    one_author_every=0,
+    spanning=0,
+    odd_validation=False,
+    seed=0,
+):
+    """Synthetic records for both detectors, their sampling and author groups.
+
+    ``groups`` author groups of ``size`` conversations in each of the three sampling groups. With
+    ``alike``, a group's conversations share one flag (clustered); otherwise each draws its own.
+    Validation negatives score uniformly, so the target rates fall at known quantiles. d1 differs
+    from Sentinel only as asked: its own recall or false-positive rate, flagging ``d1_earlier``
+    messages sooner, or with ``jitter`` 0 to 2 messages sooner at random.
+
+    With ``graded``, test negatives score like validation (uniform), so where the threshold falls
+    changes which are flagged; otherwise they score 0 or 2, far from any threshold. Every
+    ``one_author_every``-th test conversation has one author, so it is in the full slice only.
+    The first ``spanning`` test-positive groups share their author group with a validation group,
+    so those author groups span two sampling groups. ``odd_validation`` adds a validation
+    negative with no score and one whose every score is -inf.
+    """
+    rng = random.Random(seed)
+    d1_recall = recall if d1_recall is None else d1_recall
+    d1_fpr = fpr if d1_fpr is None else d1_fpr
+    records = {"sentinel": [], "d1": []}
+    validation = {"sentinel": [], "d1": []}
+    group_of = {}
+    realized = []
+    counter = iter(range(10**9))
+
+    def flags(rate):
+        shared = rng.random() < rate
+        return [shared if alike else rng.random() < rate for _ in range(size)]
+
+    def authors():
+        return not one_author_every or next(counter) % one_author_every != 0
+
+    def add_validation(cid, scores, key):
+        group_of[cid] = key
+        realized.append((Group.VALIDATION_NEGATIVES, cid))
+        for name in validation:
+            validation[name].append(
+                ScoredConversation(
+                    id=cid,
+                    split=Split.VALIDATION,
+                    label=False,
+                    has_multiple_authors=True,
+                    scores=scores,
+                )
+            )
+
+    for g in range(groups):
+        caught = flags(recall)
+        d1_caught = caught if d1_recall == recall else flags(d1_recall)
+        for k in range(size):
+            cid = f"p{g}-{k}"
+            group_of[cid] = ("p", g)
+            realized.append((Group.TEST_POSITIVES, cid))
+            several = authors()
+            sooner = rng.randint(0, 2) if jitter else d1_earlier
+            for name, hit, start in (("sentinel", caught[k], 4), ("d1", d1_caught[k], 4 - sooner)):
+                records[name].append(scored(cid, True, score(start if hit else None, 2.0), several))
+        flagged = flags(fpr)
+        d1_flagged = flagged if d1_fpr == fpr else flags(d1_fpr)
+        for k in range(size):
+            cid = f"n{g}-{k}"
+            group_of[cid] = ("n", g)
+            realized.append((Group.TEST_NEGATIVES, cid))
+            several = authors()
+            graded_scores = (rng.random(),) * LENGTH
+            for name, hit in (("sentinel", flagged[k]), ("d1", d1_flagged[k])):
+                scores = graded_scores if graded else score(5 if hit else None, 2.0)
+                records[name].append(scored(cid, False, scores, several))
+        for k in range(size):
+            key = ("p", g) if g < spanning else ("v", g)
+            add_validation(f"v{g}-{k}", (rng.random(),) * LENGTH, key)
+    if odd_validation:
+        add_validation("v-empty", (), ("v", "empty"))
+        add_validation("v-minus-inf", (-math.inf,) * LENGTH, ("v", "minus-inf"))
+    n = groups * size
+    n_validation = n + 2 * odd_validation
+    counts = {
+        "subset_version": SUBSET_VERSION,
+        "prefix_cap": PREFIX_CAP,
+        "floor": FLOOR,
+        "groups": {
+            Group.TEST_POSITIVES.value: population(n, n),
+            Group.TEST_NEGATIVES.value: population(20 * n, 10 * n),
+            Group.VALIDATION_NEGATIVES.value: population(2 * n_validation, n_validation),
+        },
+    }
+    sampling = subset_sampling(counts, realized, unreadable=set(), failed=set())
+    inputs = {
+        name: SweepInput(
+            configuration=SENTINEL if name == "sentinel" else D1,
+            validation=validation[name],
+            test=records[name],
+            near_tolerance=0.0,
+            near=HIGHEST_SCORE,
+        )
+        for name in records
+    }
+    numbers = {key: i for i, key in enumerate(sorted(set(group_of.values()), key=str))}
+    return inputs, sampling, {cid: numbers[key] for cid, key in group_of.items()}
+
+
+def population(full, flagged):
+    return {"population": {"full": {"conversations": full}, "flagged": {"conversations": flagged}}}
+
+
+def scored(cid, label, scores, several=True):
+    return ScoredConversation(
+        id=cid, split=Split.TEST, label=label, has_multiple_authors=several, scores=scores
+    )
+
+
+def paired(**kwargs):
+    inputs, sampling, groups = world(**kwargs)
+    return PairedSample(inputs["sentinel"], inputs["d1"], sampling, groups), inputs, sampling
+
+
+def committed(inputs, sampling, name):
+    """``name``'s comparison sweep over ``inputs``, as the detector's script commits it."""
+    configuration = inputs[name].configuration
+    meta = replace(
+        META,
+        reported=tuple(
+            ReportedPoint(configuration=configuration, max_fpr=rate) for rate in REPORTED_FPRS
+        ),
+    )
+    return sweep_all(
+        [inputs[name]],
+        meta=meta,
+        grid=GRIDS[COMPARISON],
+        evaluation=COMPARISON,
+        sampling=sampling,
+    )

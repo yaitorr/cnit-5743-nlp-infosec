@@ -7,10 +7,12 @@ tested below: which committed files it accepts, that the rebuilt sample must be 
 and that its report stops on a mismatch and shows counts, never an id.
 """
 
-import re
 from dataclasses import replace
+from functools import partial
+from types import SimpleNamespace
 
 import pytest
+from paired_world import SOURCES, SYNTHETIC_ID, committed, paired
 from subset_world import (
     CARVE_OUT,
     CONFIG,
@@ -22,7 +24,6 @@ from subset_world import (
     comparison_sampling,
     subset_file,
 )
-from test_uncertainty import committed, paired
 
 from grooming_eval.alert_rule import MAIN
 from grooming_eval.evaluation import (
@@ -30,9 +31,11 @@ from grooming_eval.evaluation import (
     COMPARISON,
     Configuration,
     ReportedPoint,
+    Slice,
     sweep_all,
 )
 from grooming_eval.private_io import REPO_ROOT
+from grooming_eval.uncertainty import Outcome, read_uncertainty
 from scripts import load_script
 
 script = load_script("comparison_uncertainty")
@@ -135,39 +138,99 @@ def test_a_rebuilt_input_that_is_missing_is_named():
 # --- The rebuilt sample must be the committed one ---
 
 
+def rebuilt(monkeypatch, sentinel_sampling, d1_sampling):
+    """``paired_sample`` with both detectors' inputs rebuilt from ``subset_world`` under the given
+    samplings, and every kept conversation in an author group of its own."""
+    entries = {
+        "sentinel": an_input(REALIZED_VALIDATION, TEST, CONFIG),
+        "d1": an_input(REALIZED_VALIDATION, TEST, D1),
+    }
+    kept = [r.id for r in (*REALIZED_VALIDATION, *TEST)]
+    monkeypatch.setattr(
+        script, "sentinel_input", lambda a, c: (entries["sentinel"], sentinel_sampling)
+    )
+    monkeypatch.setattr(script, "d1_input", lambda a, order: (entries["d1"], d1_sampling))
+    monkeypatch.setattr(script.run_d1_pan2012, "order_and_carve_out", lambda data: ([], None))
+    monkeypatch.setattr(
+        script, "author_group_of", lambda conversations: {c: n for n, c in enumerate(kept)}
+    )
+    sentinel = script.Committed(sweep=sweep_file(CONFIG), sha256="a" * 64)
+    d1 = script.Committed(sweep=sweep_file(D1), sha256="b" * 64)
+    return script.paired_sample(script.parser().parse_args(["preflight"]), sentinel, d1)
+
+
+def test_the_committed_sample_rebuilt_gives_a_paired_sample_and_its_sources(monkeypatch):
+    """The positive control for the refusals below."""
+    sample, sources = rebuilt(monkeypatch, comparison_sampling(), comparison_sampling())
+    assert sample.sampling == comparison_sampling()
+    assert (sources.sentinel_sweep_sha256, sources.d1_sweep_sha256) == ("a" * 64, "b" * 64)
+    assert sources.d1_rule_fingerprint == MAIN.fingerprint()
+
+
 @pytest.mark.parametrize("which", ["sentinel", "d1", "both"])
 def test_a_rebuilt_sampling_other_than_the_committed_one_is_refused(monkeypatch, which):
     """The rebuilt samplings carry the realized ids' hashes and the populations: they must equal
     the committed sweep's, or the bootstrap would describe another sample than its sources."""
-    committed_sampling = comparison_sampling()
     other = comparison_sampling(failed={REALIZED_VALIDATION[0].id})
-    entry = an_input(REALIZED_VALIDATION, TEST, CONFIG)
-    sentinel_sampling = other if which in ("sentinel", "both") else committed_sampling
-    d1_sampling = other if which in ("d1", "both") else committed_sampling
-    monkeypatch.setattr(script, "sentinel_input", lambda args, c: (entry, sentinel_sampling))
-    monkeypatch.setattr(script, "d1_input", lambda args, order: (entry, d1_sampling))
-    monkeypatch.setattr(script.run_d1_pan2012, "order_and_carve_out", lambda data: ([], None))
-    sentinel = script.Committed(sweep=sweep_file(CONFIG), sha256="a" * 64)
-    d1 = script.Committed(sweep=sweep_file(D1), sha256="b" * 64)
-    args = script.parser().parse_args(["preflight"])
+    sentinel_sampling = other if which in ("sentinel", "both") else comparison_sampling()
+    d1_sampling = other if which in ("d1", "both") else comparison_sampling()
     with pytest.raises(SystemExit, match="not the committed sweeps' sample"):
-        script.paired_sample(args, sentinel, d1)
+        rebuilt(monkeypatch, sentinel_sampling, d1_sampling)
+
+
+def test_main_checks_the_committed_files_before_reading_any_cache(monkeypatch):
+    def read(cls, path):
+        return cls(sweep_file(CONFIG if "sentinel" in path.name else D1), "a" * 64)
+
+    monkeypatch.setattr(script.Committed, "read", classmethod(read))
+    another_rule = SimpleNamespace(rule_fingerprint="e" * 64)  # a gate opened for another rule
+    monkeypatch.setattr(script, "read_gate_file", lambda path: another_rule)
+
+    def never(*args):
+        raise AssertionError("a cache was read before the committed files were checked")
+
+    monkeypatch.setattr(script, "paired_sample", never)
+    with pytest.raises(SystemExit, match="another rule"):
+        script.main(["preflight"])
 
 
 # --- The preflight report ---
 
-SYNTHETIC_ID = re.compile(r"\b[pnv]\d+-\d+\b")  # test_uncertainty.world's ids
+
+def mixed_world():
+    """19 shared-catch author groups on the full slice, 12 on the flagged one (decision-158's
+    cutoff of 15 between them); ``test_uncertainty``'s ``mixed`` fixture uses the same world."""
+    return paired(groups=36, size=1, one_author_every=3, seed=2)
 
 
 def test_the_preflight_report_passes_on_the_committed_rows_and_shows_no_id(capsys):
-    sample, inputs, sampling = paired(size=2, d1_recall=0.4, seed=5)
+    sample, inputs, sampling = mixed_world()
     script.report_preflight(
         sample, committed(inputs, sampling, "sentinel"), committed(inputs, sampling, "d1")
     )
-    out = capsys.readouterr().err  # say() writes to stderr
-    assert "reproduce both committed sweeps" in out
-    assert "caught by both at 5% on the full slice" in out
-    assert not SYNTHETIC_ID.search(out)
+    err = capsys.readouterr().err  # say() writes to stderr
+    lines = {
+        s: next(x for x in err.splitlines() if f"on the {s} slice" in x)
+        for s in ("full", "flagged")
+    }
+    assert "first-flag test runs" in lines["full"]
+    assert "not testable" in lines["flagged"]
+    assert "reproduce both committed sweeps" in err
+    assert not SYNTHETIC_ID.search(err)
+
+
+def test_run_writes_the_result_and_reports_a_test_that_cannot_run(monkeypatch, tmp_path, capsys):
+    sample, *_ = mixed_world()
+    monkeypatch.setattr(script, "bootstrap", partial(script.bootstrap, rounds=200))
+    output = tmp_path / "uncertainty.json"
+    script.run(sample, SOURCES, output)
+    result = read_uncertainty(output)
+    err = capsys.readouterr().err
+    first = {t.slice: t for t in result.tests if t.outcome is Outcome.FIRST_FLAG}
+    assert first[Slice.FULL].testable and not first[Slice.FLAGGED].testable
+    assert "flagged first_flag: not testable" in err
+    assert "full first_flag:" in err and "full first_flag: not testable" not in err
+    assert not SYNTHETIC_ID.search(err)
 
 
 def test_the_preflight_report_stops_when_a_committed_row_differs(capsys):

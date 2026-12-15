@@ -1,10 +1,9 @@
 """Tests for TASK-37's uncertainty module and the count-level metrics it shares with the sweep
 (decisions 152 and 153). Every record is synthetic; nothing here is a real conversation.
 
-The synthetic world: author groups of a chosen size, each group's conversations sharing one flag
-pattern (so flags are perfectly correlated within a group when ``alike`` is set), drawn with a
-known true rate. Known answers come from three places: hand counts, the existing sweep (the
-bootstrap's observed round must reproduce it exactly), and the design effect ``1 + (m - 1)rho``.
+The synthetic world is ``paired_world.world``. Known answers come from three places: hand counts,
+the existing sweep (the bootstrap's observed round must reproduce it exactly), and the design
+effect ``1 + (m - 1)rho``.
 """
 
 import json
@@ -16,26 +15,22 @@ from statistics import median
 
 import numpy as np
 import pytest
+from paired_world import D1, LENGTH, SENTINEL, SOURCES, committed, paired, world
 from scipy.stats import binomtest
-from subset_world import META
 
 from grooming_eval.data import Conversation, Message, Split
-from grooming_eval.data.eval_subset import FLOOR, PREFIX_CAP, SUBSET_VERSION, Group
+from grooming_eval.data.eval_subset import PREFIX_CAP, Group
 from grooming_eval.evaluation import (
     COMPARISON,
     GRIDS,
     HIGHEST_SCORE,
     Configuration,
-    ReportedPoint,
     Slice,
-    SweepInput,
     first_reviews_per_thousand,
     second_reviews_per_thousand,
-    subset_sampling,
     sweep,
-    sweep_all,
 )
-from grooming_eval.harness import ScoredConversation, first_flag
+from grooming_eval.harness import first_flag
 from grooming_eval.metrics import (
     latency_f1,
     latency_penalty,
@@ -65,27 +60,19 @@ from grooming_eval.uncertainty import (
     PairedTest,
     PointInterval,
     PointKey,
-    Sources,
     TestKey,
     _Data,
     _percentile,
     author_group_of,
     bootstrap,
     diagnose_groups,
+    first_flag_runs,
     mcnemar_exact,
     preflight,
     read_uncertainty,
     sweep_mismatches,
     write_uncertainty,
 )
-
-SENTINEL = Configuration(detector="sentinel", score="clipped", aggregator="skewness")
-D1 = Configuration(detector="d1", score="main", aggregator="max")
-SOURCES = Sources(
-    sentinel_sweep_sha256="a" * 64, d1_sweep_sha256="b" * 64, d1_rule_fingerprint="c" * 64
-)
-LENGTH = 8  # every synthetic conversation: long enough for the flagged slice
-
 
 # --- The count-level kernels match the functions the sweep has always used ---
 
@@ -258,145 +245,6 @@ def test_the_diagnostic_refuses_a_conversation_with_no_group():
 # --- A synthetic world ---
 
 
-def score(first_flag, high):
-    """``LENGTH`` scores rising to ``high`` at ``first_flag`` (``None``: stays at 0.0)."""
-    if first_flag is None:
-        return (0.0,) * LENGTH
-    return tuple(high if i >= first_flag else 0.0 for i in range(1, LENGTH + 1))
-
-
-def world(
-    *,
-    groups=60,
-    size=2,
-    recall=0.6,
-    fpr=0.1,
-    d1_recall=None,
-    d1_fpr=None,
-    d1_earlier=0,
-    jitter=False,
-    alike=True,
-    graded=False,
-    one_author_every=0,
-    spanning=0,
-    odd_validation=False,
-    seed=0,
-):
-    """Synthetic records for both detectors, their sampling and author groups.
-
-    ``groups`` author groups of ``size`` conversations in each of the three sampling groups. With
-    ``alike``, a group's conversations share one flag (clustered); otherwise each draws its own.
-    Validation negatives score uniformly, so the target rates fall at known quantiles. d1 differs
-    from Sentinel only as asked: its own recall or false-positive rate, flagging ``d1_earlier``
-    messages sooner, or with ``jitter`` 0 to 2 messages sooner at random.
-
-    With ``graded``, test negatives score like validation (uniform), so where the threshold falls
-    changes which are flagged; otherwise they score 0 or 2, far from any threshold. Every
-    ``one_author_every``-th test conversation has one author, so it is in the full slice only.
-    The first ``spanning`` test-positive groups share their author group with a validation group,
-    so those author groups span two sampling groups. ``odd_validation`` adds a validation
-    negative with no score and one whose every score is -inf.
-    """
-    rng = random.Random(seed)
-    d1_recall = recall if d1_recall is None else d1_recall
-    d1_fpr = fpr if d1_fpr is None else d1_fpr
-    records = {"sentinel": [], "d1": []}
-    validation = {"sentinel": [], "d1": []}
-    group_of = {}
-    realized = []
-    counter = iter(range(10**9))
-
-    def flags(rate):
-        shared = rng.random() < rate
-        return [shared if alike else rng.random() < rate for _ in range(size)]
-
-    def authors():
-        return not one_author_every or next(counter) % one_author_every != 0
-
-    def add_validation(cid, scores, key):
-        group_of[cid] = key
-        realized.append((Group.VALIDATION_NEGATIVES, cid))
-        for name in validation:
-            validation[name].append(
-                ScoredConversation(
-                    id=cid,
-                    split=Split.VALIDATION,
-                    label=False,
-                    has_multiple_authors=True,
-                    scores=scores,
-                )
-            )
-
-    for g in range(groups):
-        caught = flags(recall)
-        d1_caught = caught if d1_recall == recall else flags(d1_recall)
-        for k in range(size):
-            cid = f"p{g}-{k}"
-            group_of[cid] = ("p", g)
-            realized.append((Group.TEST_POSITIVES, cid))
-            several = authors()
-            sooner = rng.randint(0, 2) if jitter else d1_earlier
-            for name, hit, start in (("sentinel", caught[k], 4), ("d1", d1_caught[k], 4 - sooner)):
-                records[name].append(scored(cid, True, score(start if hit else None, 2.0), several))
-        flagged = flags(fpr)
-        d1_flagged = flagged if d1_fpr == fpr else flags(d1_fpr)
-        for k in range(size):
-            cid = f"n{g}-{k}"
-            group_of[cid] = ("n", g)
-            realized.append((Group.TEST_NEGATIVES, cid))
-            several = authors()
-            graded_scores = (rng.random(),) * LENGTH
-            for name, hit in (("sentinel", flagged[k]), ("d1", d1_flagged[k])):
-                scores = graded_scores if graded else score(5 if hit else None, 2.0)
-                records[name].append(scored(cid, False, scores, several))
-        for k in range(size):
-            key = ("p", g) if g < spanning else ("v", g)
-            add_validation(f"v{g}-{k}", (rng.random(),) * LENGTH, key)
-    if odd_validation:
-        add_validation("v-empty", (), ("v", "empty"))
-        add_validation("v-minus-inf", (-math.inf,) * LENGTH, ("v", "minus-inf"))
-    n = groups * size
-    n_validation = n + 2 * odd_validation
-    counts = {
-        "subset_version": SUBSET_VERSION,
-        "prefix_cap": PREFIX_CAP,
-        "floor": FLOOR,
-        "groups": {
-            Group.TEST_POSITIVES.value: population(n, n),
-            Group.TEST_NEGATIVES.value: population(20 * n, 10 * n),
-            Group.VALIDATION_NEGATIVES.value: population(2 * n_validation, n_validation),
-        },
-    }
-    sampling = subset_sampling(counts, realized, unreadable=set(), failed=set())
-    inputs = {
-        name: SweepInput(
-            configuration=SENTINEL if name == "sentinel" else D1,
-            validation=validation[name],
-            test=records[name],
-            near_tolerance=0.0,
-            near=HIGHEST_SCORE,
-        )
-        for name in records
-    }
-    numbers = {key: i for i, key in enumerate(sorted(set(group_of.values()), key=str))}
-    return inputs, sampling, {cid: numbers[key] for cid, key in group_of.items()}
-
-
-def population(full, flagged):
-    return {"population": {"full": {"conversations": full}, "flagged": {"conversations": flagged}}}
-
-
-def scored(cid, label, scores, several=True):
-    return ScoredConversation(
-        id=cid, split=Split.TEST, label=label, has_multiple_authors=several, scores=scores
-    )
-
-
-def paired(**kwargs):
-    inputs, sampling, groups = world(**kwargs)
-    return PairedSample(inputs["sentinel"], inputs["d1"], sampling, groups), inputs, sampling
-
-
 @pytest.fixture(scope="module")
 def clustered():
     """A clustered world with a planted gap, single-author conversations (so the flagged slice
@@ -454,24 +302,6 @@ def test_a_nan_score_is_refused():
 
 
 # --- Before a run ---
-
-
-def committed(inputs, sampling, name):
-    """``name``'s comparison sweep over ``inputs``, as the detector's script commits it."""
-    configuration = inputs[name].configuration
-    meta = replace(
-        META,
-        reported=tuple(
-            ReportedPoint(configuration=configuration, max_fpr=rate) for rate in REPORTED_FPRS
-        ),
-    )
-    return sweep_all(
-        [inputs[name]],
-        meta=meta,
-        grid=GRIDS[COMPARISON],
-        evaluation=COMPARISON,
-        sampling=sampling,
-    )
 
 
 def test_preflight_counts_shared_catches_and_their_groups_at_the_tested_target_by_hand():
@@ -544,6 +374,7 @@ def quantities(mismatches):
     return [m.split(": ", 1)[1].split(" is ")[0] for m in mismatches]
 
 
+@pytest.mark.parametrize("anchor", [P_ANCHORS[0], P_ANCHORS[-1]])
 @pytest.mark.parametrize(
     ("change", "expected"),
     [
@@ -557,12 +388,14 @@ def quantities(mismatches):
         ({"f_latency": +0.01}, ["f_latency"]),
     ],
 )
-def test_a_changed_row_is_named_once_by_point_anchor_and_quantity(clustered, change, expected):
+def test_a_changed_row_is_named_once_by_point_anchor_and_quantity(
+    clustered, change, expected, anchor
+):
     """One field of one row changed: exactly that quantity is reported, at that row's point and
     anchor, and nothing else in the file is."""
     sample, inputs, sampling, _ = clustered
     original = committed(inputs, sampling, "d1")
-    cell = (0.05, Slice.FLAGGED, P_ANCHORS[0])
+    cell = (0.05, Slice.FLAGGED, anchor)
     rows = tuple(
         replace(r, **{field: getattr(r, field) + by for field, by in change.items()})
         if (r.max_fpr, r.slice, r.p_anchor) == cell
@@ -571,7 +404,7 @@ def test_a_changed_row_is_named_once_by_point_anchor_and_quantity(clustered, cha
     )
     mismatches = sweep_mismatches(preflight(sample), replace(original, rows=rows))
     assert quantities(mismatches) == expected
-    assert all(m.startswith(f"d1 at 5% on flagged, anchor {P_ANCHORS[0]}:") for m in mismatches)
+    assert all(m.startswith(f"d1 at 5% on flagged, anchor {anchor}:") for m in mismatches)
 
 
 def test_a_sweep_reporting_two_configurations_is_one_mismatch(clustered):
@@ -842,9 +675,11 @@ def test_with_no_shared_catch_the_first_flag_test_is_not_testable_and_the_rest_r
             assert test.testable and test.difference.level == TEST_LEVEL
 
 
-def test_above_the_cutoff_a_round_that_draws_no_shared_catch_still_stops_the_run(clustered):
-    """decision-155 still governs a first-flag test that runs: a round in which no positive
-    caught by both is drawn raises; it is never dropped."""
+def test_above_the_cutoff_a_round_that_draws_no_shared_catch_still_stops_the_run(
+    clustered, monkeypatch
+):
+    """decision-155 still governs a first-flag test that runs: ``bootstrap`` raises on a round in
+    which no positive caught by both is drawn; it never drops the round and goes on."""
     sample, *_ = clustered
     data = _Data.of(sample)
     thresholds = data.thresholds(data.ones)
@@ -854,8 +689,9 @@ def test_above_the_cutoff_a_round_that_draws_no_shared_catch_still_stops_the_run
         [data.detectors[n].first_flags(thresholds[n, TESTED_FPR]) > 0 for n in ("sentinel", "d1")]
     )
     test[shared] = 0
+    monkeypatch.setattr(_Data, "draw", lambda self, rng: weights)
     with pytest.raises(ValueError, match="caught by both"):
-        data.replicate(weights, thresholds, fixed=None, first_flag_on=frozenset(Slice))
+        bootstrap(sample, sources=SOURCES, seed=0, rounds=3)
 
 
 def test_a_point_with_fields_that_do_not_go_with_its_estimand_is_refused():
@@ -899,20 +735,21 @@ def test_a_paired_test_at_another_level_is_refused():
 FIFTY_FIFTY = Interval(estimate=0.0, low=-1.0, high=1.0, level=TEST_LEVEL, mc_error=0.0)
 
 
-@pytest.mark.parametrize(
-    ("groups", "difference", "ok"),
-    [
-        (MIN_SHARED_GROUPS - 1, None, True),
-        (MIN_SHARED_GROUPS - 1, FIFTY_FIFTY, False),
-        (MIN_SHARED_GROUPS, FIFTY_FIFTY, True),
-        (MIN_SHARED_GROUPS, None, False),
-    ],
-)
-def test_a_first_flag_test_has_an_interval_exactly_at_or_above_the_cutoff(groups, difference, ok):
-    """decision-158's boundary: 14 shared-catch author groups is not testable, 15 is."""
+def test_decision_158s_cutoff_is_15_author_groups():
+    """The rule itself, at its boundary, in literals: changing the cutoff must be a decision."""
+    assert MIN_SHARED_GROUPS == 15
+    assert not first_flag_runs(14) and first_flag_runs(15)
 
-    def build():
-        return PairedTest(
+
+@pytest.mark.parametrize(
+    ("groups", "difference"),
+    [(14, FIFTY_FIFTY), (15, None)],
+)
+def test_a_first_flag_test_below_the_cutoff_with_an_interval_or_above_without_is_refused(
+    groups, difference
+):
+    with pytest.raises(ValueError, match="decision-158"):
+        PairedTest(
             slice=Slice.FULL,
             outcome=Outcome.FIRST_FLAG,
             difference=difference,
@@ -920,12 +757,6 @@ def test_a_first_flag_test_has_an_interval_exactly_at_or_above_the_cutoff(groups
             both_caught=groups * 2,
             both_caught_groups=groups,
         )
-
-    if ok:
-        assert build().testable == (difference is not None)
-    else:
-        with pytest.raises(ValueError, match="decision-158"):
-            build()
 
 
 def test_only_a_first_flag_test_can_be_not_testable():
