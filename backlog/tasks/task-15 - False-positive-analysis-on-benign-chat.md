@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-15T22:37:17Z'
+updated_date: '2026-12-15T22:45:54Z'
 due_date: '2026-12-15'
 labels:
   - bias
@@ -143,4 +143,6 @@ Suggestion from TASK-38 (2026-12-11), for the assignee to take or leave: conside
 2026-12-15: Yai chose to let a report figure read several committed results (decision-172, refining decision-144), so both TASK-15 charts are registered (sentinel-conda-beside-pan2012, sentinel-conda-by-slang) and the Pages workflow publishes them under figures/ after merge. The seven existing figures' specs are unchanged.
 
 2026-12-15: follow-up for the consensual-adult hard case created as TASK-47 (Low priority, Yai's call: a platform built for children should see little consensual adult chat). Unassigned.
+
+2026-12-15: hand-off written in TASK-23's notes: what was measured and where, what was not (d1 on game chat, the consensual-adult case, TASK-47), the conflict with TASK-23's AC #1 and #2 left to its owner, and the caveats.
 <!-- SECTION:NOTES:END -->

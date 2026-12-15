@@ -4,7 +4,7 @@ title: Interpret false-positive patterns on benign chat
 status: To Do
 assignee: []
 created_date: '2026-11-24T10:36:00Z'
-updated_date: '2026-12-07T18:08:56Z'
+updated_date: '2026-12-15T22:45:46Z'
 labels:
   - track-policy
   - bias
@@ -38,4 +38,14 @@ TASK-15 produces false-positive rates; this task asks what they mean. Which harm
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-07 (David, in the review of PR #30): raised to High. Who is wrongly flagged is one of the brief's three questions, and the bias section needs what TASK-15's rates mean for the people flagged, not only the rates.
+
+2026-12-15, hand-off from TASK-15 (written by Claude Code at Yai's direction). What TASK-15 measured, all at Sentinel's preferred setting (clipped skewness, 5% target) unless stated, aggregates only:
+- Game chat (CONDA, 1,921 Dota 2 matches, one conversation each): flagged more than PAN-2012's harmless chats with three or more authors at the same length: 5.2% (4.2-6.5) against 3.6% (3.2-4.0) at 10-49 messages, 18.8% (13.5-25.5) against 12.3% (11.5-13.2) at 50+. Pooled over lengths they look alike only because PAN-2012's group chats run longer. The 1% target agrees; unclipped skewness flags game chat far less.
+- Two people talking at length: PAN-2012's two-author harmless chats are flagged about three times as often as group chats in each length band (11.1% against 3.6% at 10-49 messages). A long one-to-one chat is also the shape grooming takes.
+- Slang: the slang-heaviest matches are flagged least at the clipped settings (2.5% against 7.6%); without the clip it reverses among matches of 10+ messages. Slang is not crossed with length.
+- Newcomers (TASK-38): long harmless chats by authors absent from Sentinel's index side are flagged about three times as often as those by authors present there.
+- d1 against Sentinel on PAN-2012's comparison subset: TASK-37's paired test (results/pan2012_comparison_uncertainty.json).
+Where: results/sentinel_conda_false_flags.json and results/sentinel_pan2012_breakdown.json (schema 2, author_count), read with grooming_eval.sentinel_conda.read_false_flags and grooming_eval.sentinel_breakdown.read_breakdown; the results page's 'False positives on harmless chat' section; figures sentinel-conda-beside-pan2012 and sentinel-conda-by-slang; report/report.md, 'Bias and Subjectivity: Who Is Wrongly Flagged'. Decisions 168, 169, 171.
+Not measured (decision-171): d1 on game chat, and whether d1's game exclusions (q02, q08, q12, q14) avoid false alarms there; the consensual-adult hard case, now TASK-47 (Low). So AC #1 ('each detector') can cover d1 only on PAN-2012, and AC #2's consensual-adult case can be described but not measured. Whoever takes this task decides whether to reword those criteria; this note changes none of them.
+Caveats for the interpretation: CONDA's players are of unknown age, so game chat here is not children's chat; the rates are per conversation, not per person; Wilson intervals treat conversations as independent and are too narrow where one author's chats are flagged together (TASK-37 found 2.5 times the variance on the subset's longer slice). An earlier TASK-15 note set CONDA's 1%-target counts against PAN-2012's 5%-target rates and called game chat flagged 'about as often'; that was wrong and is corrected above.
 <!-- SECTION:NOTES:END -->
