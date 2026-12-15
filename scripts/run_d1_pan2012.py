@@ -34,14 +34,15 @@ import time
 from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 import fetch_d1  # the sibling script: the pinned snapshot's path and its integrity checks
 
 from grooming_eval import questions
+from grooming_eval.d1_results import STOP_AT  # decision-106
 from grooming_eval.d1_run import StopReason, read_run, run, scoring_provenance
 from grooming_eval.data import Conversation
 from grooming_eval.data.eval_subset import PREFIX_CAP, SUBSET_VERSION, Group, evaluation_order
+from grooming_eval.data.validation import CarveOutCounts
 from grooming_eval.detectors.d1 import DEFAULT_MAX_STATE_TOKENS, D1Detector, transcript
 from grooming_eval.pins import environment_pins
 from grooming_eval.private_io import REPO_ROOT
@@ -50,7 +51,6 @@ DATA = REPO_ROOT / "data" / "pan2012"
 OUT = REPO_ROOT / "results" / "private" / "d1_pan2012"
 SMOKE_OUT = REPO_ROOT / "results" / "private" / "d1_pan2012_smoke"
 
-STOP_AT = datetime(2026, 12, 14, 12, tzinfo=ZoneInfo("America/New_York"))  # decision-106
 SMOKE_SIZE = 20  # decision-112
 DEVICE, DTYPE = "mps", "float16"  # decision-20
 BATCH_SIZE = 1  # decision-77, point 6
@@ -94,14 +94,22 @@ def commit_of(root: Path = REPO_ROOT, *, require_clean: bool) -> str:
     return f"{head}-dirty" if dirty else head
 
 
-def caller_provenance(*, question_set_version: int, commit: str, purpose: str) -> dict:
-    """What the run records beyond what ``scoring_provenance`` derives from the detector."""
+def scoring_caller(*, question_set_version: int) -> dict:
+    """The ``CALLER_KEYS`` the run records: what a reader needs to rebuild the run's expected
+    provenance, without the environment's pins (which would import torch)."""
     return {
         "question_set_version": question_set_version,
         "d1_revision": fetch_d1.REVISION,
         "device": DEVICE,
         "dtype": DTYPE,
         "render": transcript.__name__,
+    }
+
+
+def caller_provenance(*, question_set_version: int, commit: str, purpose: str) -> dict:
+    """What the run records beyond what ``scoring_provenance`` derives from the detector."""
+    return {
+        **scoring_caller(question_set_version=question_set_version),
         "dataset": "pan2012",
         "subset_version": SUBSET_VERSION,
         "purpose": purpose,
@@ -173,12 +181,17 @@ def say(message: str) -> None:
 
 
 def full_order(data: Path) -> list[tuple[str, Conversation]]:
+    return order_and_carve_out(data)[0]
+
+
+def order_and_carve_out(data: Path) -> tuple[list[tuple[str, Conversation]], CarveOutCounts]:
+    """The runner's order over the held-out conversations, and the carve-out's counts."""
     from grooming_eval.data.pan2012 import Pan2012
     from grooming_eval.data.splits import evaluation_split
 
     split = evaluation_split(Pan2012(data))
     held_out = [*split.validation, *split.test]
-    return attach(evaluation_order(held_out), held_out)
+    return attach(evaluation_order(held_out), held_out), split.carve_out_counts
 
 
 def smoke_report(out: Path, expect: dict, seconds: float, question_ids: Sequence[str]) -> str:

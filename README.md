@@ -129,7 +129,7 @@ Sentinel's own suite in B (the path must be absolute or relative to the repo roo
 
 ## Checks
 
-Every pull request into `main` runs `.github/workflows/ci.yml` on Linux:
+Every pull request, whatever its base branch, runs `.github/workflows/ci.yml` on Linux:
 `uv sync --locked`, `ruff check`, `ruff format --check`, and `pytest`. To run the same checks locally:
 
 ```bash

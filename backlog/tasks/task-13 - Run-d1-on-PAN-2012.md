@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-14T21:27:38Z'
+updated_date: '2026-12-15T10:22:34Z'
 due_date: '2026-12-14'
 labels:
   - d1
@@ -38,8 +38,35 @@ documentation:
     backlog/decisions/decision-112 -
     The-d1-PAN-2012-run-starts-only-from-a-clean-committed-tree-after-a-throwaway-smoke-run-on-the-first-20-validation-negatives.md
   - >-
+    backlog/decisions/decision-113 -
+    The-d1-alert-rule-for-question-set-version-4-is-decision-65s-weighted-sum-with-age-discount-and-decision-66s-weights-with-q13-at-0-and-the-two-overlapping-pairs-counted-once.md
+  - >-
+    backlog/decisions/decision-117 -
+    The-alert-rule-is-an-AlertRule-value-in-grooming_eval.alert_rule-whose-ablations-are-copies-with-one-value-changed-and-a-test-pins-its-fingerprint-so-the-frozen-rule-cannot-change-unseen.md
+  - >-
+    backlog/decisions/decision-118 -
+    PAN-2012-test-records-are-read-only-through-a-gate-that-requires-the-stopped-run-the-frozen-rules-fingerprint-and-TASK-39s-reported-sample-check-and-the-runs-files-are-combined-only-after-it-opens.md
+  - >-
+    backlog/decisions/decision-119 -
+    The-alert-alone-check-revises-on-a-miss-at-2.5-5-or-10-percent-counts-a-near-miss-as-a-miss-and-reports-how-often-each-explicit-question-reaches-0.9-on-validation-negatives.md
+  - >-
+    backlog/decisions/decision-120 -
+    d1s-near-threshold-tolerance-is-each-configurations-worst-case-score-sensitivity-times-6.5e-3-judged-on-the-highest-score.md
+  - >-
+    backlog/decisions/decision-121 -
+    For-TASK-30-q01-answers-yes-in-a-conversation-when-its-Pyes-at-the-last-prefix-up-to-message-50-is-at-least-0.5.md
+  - >-
     backlog/decisions/decision-126 -
     The-d1-run-frees-MPS-memory-after-every-attempt-restarts-its-process-every-2-hours-and-retries-each-failed-conversation-once-at-the-start-of-the-next-session-or-at-the-end-of-the-order.md
+  - >-
+    backlog/decisions/decision-130 -
+    The-test-read-gate-also-requires-the-committed-Sentinel-sample-check-file-to-match-the-SHA-256-the-gate-file-records.md
+  - >-
+    backlog/decisions/decision-150 -
+    A-scored-d1-record-with-no-non-empty-message-is-left-out-of-the-alert-alone-checks-medians-and-the-age-share-and-counted-beside-them-and-stays-in-thresholds-and-the-sweep-as-never-flagged.md
+  - >-
+    backlog/decisions/decision-154 -
+    The-alert-rules-one-weight-revision-raises-q14-to-1.18-the-smallest-weight-at-which-coercion-alerts-alone-at-the-5-percent-threshold-with-certain-age-by-more-than-the-near-tolerance-q06-and-q09-stay-at-1.0.md
 priority: high
 type: task
 ordinal: 13000
@@ -53,16 +80,16 @@ First early-detection results for the typed-question decision model, on the same
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Per-question probabilities saved for every evaluated prefix (private results only)
+- [x] #1 Per-question probabilities saved for every evaluated prefix (private results only)
 - [ ] #2 The alert rule from TASK-25 is applied unchanged, and it was fixed before any test result was seen
 - [ ] #3 Same split and threshold-setting protocol as Sentinel; aggregate results committed under results/
-- [ ] #4 A stopped d1 run resumes where it left off, losing at most the conversation in progress: each finished conversation's per-question answers (prefixes 1 to 50) are saved under results/private/ before the next starts, a restart rebuilds TASK-35's order and skips saved ids, and a test on synthetic data stops a run and checks the resumed output matches an uninterrupted one
+- [x] #4 A stopped d1 run resumes where it left off, losing at most the conversation in progress: each finished conversation's per-question answers (prefixes 1 to 50) are saved under results/private/ before the next starts, a restart rebuilds TASK-35's order and skips saved ids, and a test on synthetic data stops a run and checks the resumed output matches an uninterrupted one
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 If code changed: ruff check and pytest pass
-- [ ] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
+- [x] #1 If code changed: ruff check and pytest pass
+- [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
 - [ ] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
 - [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
@@ -93,6 +120,17 @@ Revised 2026-12-09 after the architectural review of the runner contract (decisi
 - Scoring provenance is derived from the detector, the cap and a hash of the order; a resume refuses any difference; commit and library versions are recorded only.
 - One process per output folder (lock file); ids differing only in case are refused.
 - combine_run moves to Track B.
+
+Track B revised 2026-12-09 (agreed with Yai after the alignment review; decisions 113 and 117-121), replacing B1-B4 above:
+B1. The rule as code: AlertRule in grooming_eval.alert_rule (score, contributions, combine for D1Detector, fingerprint); MAIN is decision-113, ablations are one-value copies (decision-117).
+B1b. combine_run writes the run's files into one private cache, after the gate opens (decision-118).
+B2. Alert-alone check on realized validation negatives only, triggers and near misses per decision-119, plus each explicit question's 0.9 share; committed aggregate.
+B3. David's one weight revision if it misses (decision-84).
+B4. Freeze: a decision naming the fingerprint and commit; a test pins it (decision-117).
+B5. Test-read gate (decision-118): the run stopped, the frozen fingerprint, TASK-39's step-1 check reported.
+B6-B7. Sweep on the realized subset in TASK-39's subset format (decisions 114, 115): MAIN and three ablations, thresholds from realized validation negatives capped at 50, near tolerance per decision-120, decision-106 item 2 labels.
+B8. q01 share for TASK-30 (decision-121).
+Layers: contract, tests (quality reviewer), implementation (code reviewer), each a checkpoint with Yai. B2 onward run on real records only after the run stops on 2026-12-14.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -136,7 +174,42 @@ Revised 2026-12-09 after the architectural review of the runner contract (decisi
 
 2026-12-09 A3 smoke run (decision-112), agent-run at @yaitorr's direction: scripts/run_d1_pan2012.py smoke on the first 20 validation negatives with the real d1 (MPS float16, question set v4, batch size 1). Session 1 (--stop-in 1) stopped on the clock after 7 conversations; session 2 resumed with 7 already done, scored 13 and ended at the end of the order, so all 20 were scored, with none unreadable, failed or partial. Time: 173 s over both sessions against 178 s from TASK-35's fit (0.325 ms per input token per question). Writing the script, its tests caught a bug: d1_specs is a method, and the script had passed it uncalled; fixed before any real run. Remaining in Track A: the supervised start of the real run (scripts/run_d1_pan2012.py run), deferred by Yai to later tonight; it refuses a dirty checkout.
 
+2026-12-09 Track B contract (Claude Code, at @yaitorr's direction): Yai accepted the plan's choices 1-10 (decisions 117-121); choice 11 is TASK-39's decision-115. Contract committed with bodies as NotImplementedError: grooming_eval.alert_rule (AlertRule, contributions, score, combine, fingerprint with FORMULA_VERSION), grooming_eval.d1_results (the PAN-2012 test-read gate bound to the run folder and order hash, validation_records, test_records, combine_pan2012; STOP_AT moved here from the script), grooming_eval.d1_eval (alert-alone check, age share, sweep inputs, first flags for TASK-28, per-prefix contributions for TASK-17), and in d1_run: order_sha256, lock_free, retry_pending, read_run(ids=...), combine_records, read_combined, public record_to_json/record_from_json. The architectural review's findings were folded in. Open for Yai: retry_pending opens every record file, test ones included, reading status and attempts only; the combined cache is read without a live gate.
+
 2026-12-10 (agent, at @yaitorr's direction): the run's process leaked MPS memory. It scored its first 676 conversations with no failure; from 06:19 UTC on, 16 to 19 conversations an hour failed all 3 attempts with a torch RuntimeError (84 by 11:30 UTC, almost all long ones, from all three groups), and the rate fell from about 290 to 135 an hour. The process footprint was 44 GB (42 GB GPU) on a 32 GB machine. Three failed conversations scored in a fresh process on CPU and MPS through the run's own code. Restarted the process at 11:44 UTC (1,208 records kept, none partial). Fix per decision-126 (supersedes decision-111): empty_cache after every attempt, 2-hour sessions under scripts/supervise_d1_pan2012.sh, failed conversations retried once at the start of the next session, and one fresh process after 5 failures in a row before stopping. The quality review's findings were applied; removing the start retry is now caught by 4 tests. TASK-41 investigates the leak after the run.
 
+2026-12-10 Track B tests (Claude Code, at @yaitorr's direction): Yai accepted both gate recommendations (decision-127; first numbered 126 before PR 47's run fix took that number). Tests for alert_rule, d1_results and d1_eval on synthetic records, written against the contract; they fail until the implementation lands (14 pass now: the rule's values, the stop time, and the guard that only d1_results reads or combines the PAN-2012 run). The quality review's findings are fixed: broken-rule cases that tested duplicates instead of their property, thresholds pinned to threshold_at_fpr on every prefix, a near miss isolated from a plain miss, the fingerprint's canonical form checked byte for byte, test files overwritten with unreadable bytes so any read before the gate fails, and the caller guard extended to attribute calls, module level and notebooks. MAIN_FINGERPRINT in tests/test_alert_rule.py is set when the implementation lands. Open with TASK-39 (Yai decides at its checkpoint 2): realized_order taking expect, recorded_provenance, left_out_ids replacing d1_eval.excluded_ids, and the gate checking the sample-check document's hash.
+
+2026-12-10 Track B (Claude Code, at @yaitorr's direction): Yai approved TASK-39's d1_results proposals at TASK-39's checkpoint 2 (decision-129) and the gate's sample-check hash (decision-130). Track B now carries TASK-39's d1_results stubs word for word (realized_order taking expect, recorded_provenance, left_out_ids), drops d1_eval.excluded_ids, adds GateFile.check_sample_sha256, open_gate's check_sample, CHECK_SAMPLE and COMBINED_CACHE, and updates the tests. The changed tests have not had a quality review yet; implementation waits on Yai's yes.
+
+2026-12-11 Track B implementation (Claude Code, at @yaitorr's direction): alert_rule, the d1_run reading helpers, d1_results (gate and readers) and d1_eval are implemented; all 1,239 tests pass. MAIN's fingerprint is pinned at 4fb2ae07b6acea73ba033d7e65b7d9495fb95271d5c3d2b1f384f217a923ea18 and changes only by decision-84's one revision. Contract changes: recorded_provenance takes the order (file names do not say which ids are validation), approved by Yai on 2026-12-11 in TASK-39's session; d1_run.saved_ids is new and public, replacing d1_results' use of a private name. The code review found no path that reads a test record's answers before the gate; its findings fixed: an unreadable gate file now closes the gate, age_share's decile edges are compared directly (int(p*10) put values just under 0.9 in the top bin), a group with nothing scored shows n_scored 0, d1_run.saved is in the caller guard, read_run with no ids returns the expected provenance. Not changed, for Yai to weigh: integrity errors (mixed provenance, a gap) name a conversation id in their ValueError, as d1_run and eval_subset already did; a GatePass can still be built by hand. Remaining Definition of Done items about explaining the code are Yai's to attest.
+
+2026-12-11 Checkpoint 4: Yai approved the Track B implementation ("all looks good") and chose to keep integrity errors as they are, naming a conversation id but never an answer or a score ("no need" to change them to counts only).
+
+2026-12-11 Pre-stop preparation (Claude Code, at @yaitorr's direction): main merged into Track B (sweep schema 3). scripts/d1_pan2012_results.py runs each post-stop step as one command (check, gate, open, sweep, age-share), rebuilding the order and expected provenance from the data and code; its review's findings are fixed (see the commit). Safety choices made in it, for Yai to confirm: check refuses before the stop and will not replace its output without --force; gate refuses a second gate file, a missing check document, or an alert-alone check for another rule; sweep and age-share refuse a cache whose gate file names another rule. The sweep reports MAIN at 5% and 1%, as Sentinel's does. Read-only rehearsal on the live run's folder (Yai's permission, 2026-12-11): expected provenance and order match; 2,405 scored validation negatives, none left out; nothing written, no outcome shown. Suite passes in environments A and B.
+
+2026-12-11 Yai chose to keep the post-stop steps' order by discipline: scripts/d1_pan2012_results.py enforces only the stop (decision-106) and the test-read gate (decisions 118, 127, 130). The script's own extra refusals were removed. Reported points stay MAIN at 5% and 1%.
+
 2026-12-14 (agent, at @yaitorr's direction): the real PAN-2012 d1 run is done. It started 2026-12-10 02:37Z and stopped on the clock at 17:00Z on 2026-12-14 (noon EST, decision-106), with 15,798 of the 18,337 conversations in TASK-35's order saved (86%) and 2,539 not reached: 15,794 scored, 4 unreadable (decision-110), 0 failed. The first process leaked MPS memory and 85 conversations failed all three attempts; under decision-126 (from 12:01Z on 2026-12-10, scripts/supervise_d1_pan2012.sh with 2-hour sessions) each was retried once in a fresh process and all 85 scored, and no attempt failed afterwards. The memory stayed at about 3 to 6 GB per session after the fix. The rate settled at about 155 to 165 conversations per hour, against about 174 needed to finish the order by the stop, so the run ended on the clock as decision-106 allows; what finished is a prefix of the salted-hash order. Sessions recorded commit c88fdfe, then 2d57ea7 after main was merged on 2026-12-11; the commit is a recorded-only key and neither change touched the order, d1 or the script. Two short lid closures (about 1 and 3 seconds) paused nothing measurable. The records were copied to the main checkout's results/private/d1_pan2012/ (git-ignored), with the log beside them; per-file SHA-256 and the record count match the worktree original, and Track B's post-stop steps read that copy with --out. A gap found after the stop: a conversation with no non-empty messages gives no prefixes, and the runner saves it as scored with zero rows (3 validation negatives); the runner has no status for nothing to score, so the post-stop steps must handle it, and the CONDA run will meet the same case. Remaining from the run: TASK-41 (the leak's cause).
+
+2026-12-15 Revision (Claude Code, at @yaitorr's direction; decision-154): David answered on PR 48: raise q09 and q14 only, try candidates on validation, pass at 5% with certain age. Candidates tried, all on the validation negatives only with the test set sealed:
+- grid 1: q09 and q14 each 1.00 to 3.00 in steps of 0.05; for each q09 the smallest passing q14 was kept. The smallest pairs: (1.00, 1.05), (1.05, 1.10), (1.10, 1.10), (1.15, 1.15).
+- grid 2: q09 1.00, q14 1.00 to 1.30 in steps of 0.01. q14's margin over the 5% threshold with certain age: -0.016 at 1.00 (near), +0.0002 at 1.05 (first pass), +0.019 at 1.10, +0.044 at 1.18 (first above the near tolerance, 0.044), +0.081 at 1.30. q09 passes throughout (+0.12 at 1.00, +0.05 at 1.30).
+Yai chose q14 = 1.18: the smallest weight passing by more than the near tolerance. q09 and q06 stay at 1.0. The check is rerun once on the revised rule, and the rule is frozen.
+
+2026-12-15 Correction (Claude Code): q14 = 1.18 in the note above was the agent's misreading of grid 2. Its margin, +0.0438, is just under its own rule's tolerance, 0.0444. A code reviewer caught it after the check had been rerun once on 1.18; that rerun was never committed. Yai chose 1.19 (margin +0.0465, tolerance 0.0445), the first weight in grid 2 that clears its own tolerance. The check ran on 1.19, and the rule is frozen (decision-154, fingerprint 38173e692bd4...). Report.md's weight table and rule paragraph were updated to match; Yai is giving David a heads-up on Teams.
+
+2026-12-15 Ticked before merging PR 48 (Claude Code, at @yaitorr's direction):
+- AC #1: every evaluated prefix's P(yes) per question is saved under results/private/ (the 2026-12-14 run note).
+- AC #4: the resumable runner and its stop-and-resume test landed with PR 47, and the real run resumed across 2-hour sessions with nothing lost.
+- DoD #1: ruff check and pytest pass, in environments A and B.
+- DoD #2: the hygiene test passes; only aggregates are committed.
+
+Open until the test-read steps run (gate, open, sweep, age-share), on a branch from main after the merge:
+- AC #2: the rule is frozen before any test read, but not yet applied to test.
+- AC #3: aggregate test results are not yet committed.
+- DoD #3: the sweep's output has not been inspected yet.
+- DoD #4: the post-stop commands are not yet recorded as run.
+
+DoD #5 is Yai's to attest. The task stays In Progress.
 <!-- SECTION:NOTES:END -->
