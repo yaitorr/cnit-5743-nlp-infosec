@@ -12,7 +12,15 @@ from functools import partial
 from types import SimpleNamespace
 
 import pytest
-from paired_world import SOURCES, SYNTHETIC_ID, committed, held_world, paired
+from paired_world import (
+    SOURCES,
+    SYNTHETIC_ID,
+    committed,
+    community_world,
+    held_world,
+    join_shared_positives,
+    paired,
+)
 from subset_world import (
     CARVE_OUT,
     CONFIG,
@@ -228,7 +236,8 @@ def test_run_writes_the_result_and_reports_a_test_that_cannot_run(monkeypatch, t
     err = capsys.readouterr().err
     first = {t.slice: t for t in result.tests if t.outcome is Outcome.FIRST_FLAG}
     assert first[Slice.FULL].testable and not first[Slice.FLAGGED].testable
-    assert "flagged first_flag: not testable" in err
+    flagged = first[Slice.FLAGGED].both_caught_groups
+    assert f"flagged first_flag: not testable ({flagged} groups)" in err
     assert "full first_flag:" in err and "full first_flag: not testable" not in err
     assert not SYNTHETIC_ID.search(err)
 
@@ -269,6 +278,31 @@ def test_run_reports_each_tests_value_without_the_held_groups(monkeypatch, tmp_p
         t for t in result.tests if (t.slice, t.outcome) == (Slice.FULL, Outcome.FALSE_FLAG)
     ]
     assert f"{false_flag.without_held:+.4f}" != f"{false_flag.difference.estimate:+.4f}"
+
+
+def test_run_says_when_the_left_out_first_flag_cannot_run(monkeypatch, tmp_path, capsys):
+    """Shared-catch positive groups past 14 join the community: the main first-flag test runs,
+    the left-out one does not, and the line says so with its group count."""
+    sample, inputs, _ = community_world()
+    monkeypatch.setattr(script, "bootstrap", partial(script.bootstrap, rounds=50))
+    script.run(join_shared_positives(sample, inputs, keep=14), SOURCES, tmp_path / "u.json")
+    err = capsys.readouterr().err
+    line = next(x for x in err.splitlines() if " full first_flag: " in x)
+    assert line.endswith("; without held: not testable (14 groups)")
+
+
+def test_run_prints_each_full_slice_design_effect(monkeypatch, tmp_path, capsys):
+    sample, *_ = held_world()
+    monkeypatch.setattr(script, "bootstrap", partial(script.bootstrap, rounds=100))
+    script.run(sample, SOURCES, tmp_path / "u.json")
+    result = read_uncertainty(tmp_path / "u.json")
+    err = capsys.readouterr().err
+    for p in result.points:
+        if p.count is not None and p.slice is Slice.FULL and p.design_effect is not None:
+            assert (
+                f"{p.configuration.detector} {p.estimand} at {p.max_fpr:.0%} on the full slice: "
+                f"design effect {p.design_effect:.2f} over the resampled conversations"
+            ) in err
 
 
 def test_the_preflight_report_says_when_a_sampling_group_is_too_few(capsys):

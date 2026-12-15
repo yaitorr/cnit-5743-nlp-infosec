@@ -39,6 +39,7 @@ from grooming_eval.evaluation import (
     COMPARISON,
     Configuration,
     Sampling,
+    Slice,
     SweepFile,
     SweepInput,
     parse_sweep,
@@ -226,6 +227,20 @@ def run(sample: PairedSample, sources: Sources, output: Path) -> None:
         say(
             f"{test.slice} {test.outcome}: {d.estimate:+.4f} "
             f"[{d.low:+.4f}, {d.high:+.4f}] {test.verdict}{without}"
+        )
+    for point in result.points:
+        if point.count is None or point.slice is not Slice.FULL:
+            continue
+        if point.design_effect is not None:
+            effect = f"{point.design_effect:.2f}"
+        elif point.resampled_undefined_rounds:
+            effect = f"undefined in {point.resampled_undefined_rounds} rounds"
+        else:
+            effect = "none (no width)"
+        over = " over the resampled conversations" if point.resampled_count else ""
+        say(
+            f"{point.configuration.detector} {point.estimand} at {point.max_fpr:.0%} on the full "
+            f"slice: design effect {effect}{over}"
         )
     say(f"written to {output.name}")
 

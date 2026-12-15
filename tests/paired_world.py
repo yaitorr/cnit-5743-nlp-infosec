@@ -10,6 +10,7 @@ import itertools
 import math
 import random
 import re
+from collections import Counter
 from dataclasses import replace
 
 from subset_world import META
@@ -217,4 +218,49 @@ def held_world(**kwargs):
         **{"groups": 60, "size": 2, "fpr": 0.3, "d1_recall": 0.4, "d1_fpr": 0.15, "merged": 20}
         | {"seed": 11}
         | kwargs
+    )
+
+
+def community_world():
+    """80 author groups of 2 per sampling group; the first 20 test-negative groups and the first
+    20 validation groups are one community (40 + 40 conversations), so test negatives and
+    validation negatives have 160^2 / (40^2 + 60 * 4) = 13.9 effective groups, 60 once it is
+    held; its validation negatives include some of the highest, so leaving it out moves the
+    thresholds. Test negatives score like validation, so where thresholds fall decides what is
+    flagged; d1 catches fewer positives, 0 to 2 messages sooner at random; every third test
+    conversation has one author."""
+    return paired(
+        groups=80,
+        size=2,
+        d1_recall=0.5,
+        jitter=True,
+        graded=True,
+        merged=20,
+        merged_validation=20,
+        one_author_every=3,
+        seed=11,
+    )
+
+
+def community_number(sample):
+    ((number, _),) = Counter(
+        sample.groups[r.id] for r in sample.sentinel.test if not r.label
+    ).most_common(1)
+    return number
+
+
+def join_shared_positives(sample, inputs, keep):
+    """``sample`` with the shared-catch positive groups past the first ``keep`` joined to the
+    community: their positives are then held fixed and left out."""
+    number = community_number(sample)
+    both = [
+        s.id
+        for s, d in zip(inputs["sentinel"].test, inputs["d1"].test, strict=True)
+        if s.label and max(s.scores) > 1 and max(d.scores) > 1
+    ]
+    shared_groups = sorted({sample.groups[c] for c in both})
+    assert len(shared_groups) > keep
+    joined = set(shared_groups[keep:])
+    return replace(
+        sample, groups={c: number if g in joined else g for c, g in sample.groups.items()}
     )

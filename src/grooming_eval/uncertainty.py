@@ -1,5 +1,5 @@
 """Uncertainty for the Sentinel versus d1 comparison: author-group bootstrap intervals and paired
-tests at the reported points (TASK-37; decisions 152, 153, 155 and 158 to 161).
+tests at the reported points (TASK-37; decisions 152, 153, 155 and 158 to 162).
 
 What this module adds, and what it reuses:
 
@@ -396,6 +396,29 @@ class Interval:
         return self.high - self.low
 
 
+def expected_design_effect(
+    *,
+    fixed: Interval | None,
+    count: tuple[int, int] | None,
+    resampled_fixed: Interval | None,
+    resampled_count: tuple[int, int] | None,
+) -> float | None:
+    """``(width(fixed) / width(Wilson))^2`` over the same conversations: how much author
+    clustering alone inflates the variance over independent conversations (decision-152 item 4).
+    Where groups are held fixed (``resampled_count`` given), both are over the resampled
+    conversations only (decision-161 item 1), and it is ``None`` when the resampled interval is
+    undefined (decision-162). ``None`` too when not a rate or when the Wilson interval has no
+    width."""
+    if fixed is None:
+        return None
+    if resampled_count is not None:
+        if resampled_fixed is None:
+            return None
+        fixed, count = resampled_fixed, resampled_count
+    low, high = Rate(*count).wilson(z=Z)
+    return (fixed.width / (high - low)) ** 2 if high > low else None
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class PointInterval:
     """One estimand for one detector at one reported point, at level ``1 - ALPHA``.
@@ -405,12 +428,18 @@ class PointInterval:
     from which ``wilson`` is computed, never stored (decision-152 item 1). ``p_anchor`` is set
     for ``F_LATENCY`` only.
 
-    Where author groups are held fixed (decisions 159 to 161): ``without_held`` is the estimate
+    Where author groups are held fixed (decisions 159 to 162): ``without_held`` is the estimate
     with them left out, thresholds re-chosen without them, and for a rate ``without_held_count``
     is the ``(k, n)`` it is; ``resampled_count`` is ``count`` over the resampled conversations
     only, at the observed thresholds, and ``resampled_fixed`` the fixed-threshold interval over
-    the same conversations, which the design effect is taken from. All are ``None`` when nothing
-    is held.
+    the same conversations, which the design effect is taken from. ``resampled_fixed`` is
+    ``None`` when that rate was undefined (no resampled positives or negatives drawn) in
+    ``resampled_undefined_rounds`` of the rounds, and the design effect with it (decision-162).
+    All are ``None`` when nothing is held.
+
+    ``design_effect`` is stored, and checked against the widths it comes from
+    (``expected_design_effect``), so that no reader recomputes it from the fields over every
+    conversation.
     """
 
     configuration: Configuration
@@ -424,7 +453,9 @@ class PointInterval:
     without_held: float | None
     without_held_count: tuple[int, int] | None
     resampled_count: tuple[int, int] | None
+    resampled_undefined_rounds: int | None
     resampled_fixed: Interval | None
+    design_effect: float | None
 
     def __post_init__(self) -> None:
         is_rate = self.estimand in RATES
@@ -434,15 +465,27 @@ class PointInterval:
             raise ValueError(f"{self.estimand}: fixed and count go with rates only")
         if self.max_fpr not in REPORTED_FPRS:
             raise ValueError(f"{self.max_fpr} is not a reported target")
-        rate_parts = (self.without_held_count, self.resampled_count, self.resampled_fixed)
-        held = self.without_held is not None
-        if any((part is not None) != (held and is_rate) for part in rate_parts):
+        held_rate = self.without_held is not None and is_rate
+        parts = (self.without_held_count, self.resampled_count, self.resampled_undefined_rounds)
+        if any((part is not None) != held_rate for part in parts) or (
+            self.resampled_fixed is not None and not held_rate
+        ):
             raise ValueError(
                 f"{self.estimand}: a left-out count, resampled count and resampled interval go "
                 "with rates where groups are held fixed (decisions 160 and 161)"
             )
-        if held and is_rate:
+        if held_rate:
             self._check_rate_parts()
+        expected = expected_design_effect(
+            fixed=self.fixed,
+            count=self.count,
+            resampled_fixed=self.resampled_fixed,
+            resampled_count=self.resampled_count,
+        )
+        if (expected is None) != (self.design_effect is None) or (
+            expected is not None and not math.isclose(expected, self.design_effect)
+        ):
+            raise ValueError(f"a design effect of {self.design_effect}, not {expected}")
 
     def _check_rate_parts(self) -> None:
         k, n = self.without_held_count
@@ -452,30 +495,23 @@ class PointInterval:
             0 <= part <= whole for part, whole in zip(self.resampled_count, self.count, strict=True)
         ):
             raise ValueError("the resampled conversations are part of the counted ones")
+        if self.resampled_undefined_rounds < 0:
+            raise ValueError(f"{self.resampled_undefined_rounds} rounds cannot be undefined")
+        if (self.resampled_undefined_rounds > 0) != (self.resampled_fixed is None):
+            raise ValueError(
+                "a resampled interval exactly when the resampled rate is defined in every round "
+                "(decision-162)"
+            )
         k, n = self.resampled_count
-        if not (n > 0 and math.isclose(self.resampled_fixed.estimate, k / n)):
+        if self.resampled_fixed is not None and not (
+            n > 0 and math.isclose(self.resampled_fixed.estimate, k / n)
+        ):
             raise ValueError("the resampled interval is not around the resampled count's rate")
 
     @property
     def wilson(self) -> tuple[float, float] | None:
         """The per-conversation interval at the same level, from ``count``."""
         return None if self.count is None else Rate(*self.count).wilson(z=Z)
-
-    @property
-    def design_effect(self) -> float | None:
-        """``(width(fixed) / width(Wilson))^2`` over the same conversations: how much author
-        clustering alone inflates the variance over independent conversations (decision-152 item
-        4). Where groups are held fixed, both are over the resampled conversations only
-        (``resampled_fixed`` and ``resampled_count``, decision-161 item 1). ``None`` when not a
-        rate or when the Wilson interval has no width."""
-        if self.fixed is None:
-            return None
-        if self.resampled_fixed is not None:
-            interval, count = self.resampled_fixed, self.resampled_count
-        else:
-            interval, count = self.fixed, self.count
-        low, high = Rate(*count).wilson(z=Z)
-        return (interval.width / (high - low)) ** 2 if high > low else None
 
     @property
     def threshold_noise(self) -> float | None:
@@ -686,17 +722,32 @@ class ComparisonUncertainty:
         self._check_held_counts()
 
     def _check_held_counts(self) -> None:
-        """On the full slice, what the rates leave out is what the diagnostic says is held."""
+        """The rates' denominators agree: every detector and target counts the same
+        conversations on a slice; with groups held, the left-out and resampled counts are over
+        the same conversations, the full slice leaves out what the diagnostic says is held, and
+        the flagged slice no more than that."""
         held = {d.group: d.held_fixed_conversations for d in self.groups.by_group}
+        denominators: dict[tuple[Slice, Estimand], set[tuple]] = {}
         for p in self.points:
-            if p.resampled_count is None or p.slice is not Slice.FULL:
+            if p.count is None:
                 continue
-            group = Group.TEST_POSITIVES if p.estimand is Estimand.RECALL else Group.TEST_NEGATIVES
-            if (left := p.count[1] - p.resampled_count[1]) != held[group]:
+            parts = (p.count[1], p.resampled_count and p.resampled_count[1])
+            denominators.setdefault((p.slice, p.estimand), set()).add(parts)
+            if p.resampled_count is None:
+                continue
+            if p.without_held_count[1] != p.resampled_count[1]:
                 raise ValueError(
-                    f"{p.estimand} on the full slice leaves out {left} conversations, but "
+                    f"{p.estimand}: left-out and resampled counts over other conversations"
+                )
+            group = Group.TEST_POSITIVES if p.estimand is Estimand.RECALL else Group.TEST_NEGATIVES
+            left = p.count[1] - p.resampled_count[1]
+            if left != held[group] if p.slice is Slice.FULL else left > held[group]:
+                raise ValueError(
+                    f"{p.estimand} on the {p.slice} slice leaves out {left} conversations, but "
                     f"{held[group]} {group} are held fixed"
                 )
+        if any(len(seen) > 1 for seen in denominators.values()):
+            raise ValueError("detectors or targets count different conversations on one slice")
 
 
 # --- Computation ---
@@ -780,6 +831,13 @@ def bootstrap(
                     key = PointKey(name, max_fpr, slice_, estimand, anchor)
                     is_rate = estimand in RATES
                     parts = left_out is not None and is_rate
+                    resampled_key = key._replace(fixed=True, resampled=True)
+                    undefined = rounds - len(replicates.get(resampled_key, ())) if parts else None
+                    fixed = interval(key._replace(fixed=True), 1 - ALPHA) if is_rate else None
+                    resampled_fixed = (
+                        interval(resampled_key, 1 - ALPHA) if parts and not undefined else None
+                    )
+                    resampled_count = left_out.resampled_counts[key] if parts else None
                     points.append(
                         PointInterval(
                             configuration=entry.configuration,
@@ -788,18 +846,19 @@ def bootstrap(
                             estimand=estimand,
                             p_anchor=anchor,
                             interval=interval(key, 1 - ALPHA),
-                            fixed=interval(key._replace(fixed=True), 1 - ALPHA)
-                            if is_rate
-                            else None,
+                            fixed=fixed,
                             count=facts.counts[key] if is_rate else None,
                             without_held=None if left_out is None else left_out.values[key],
                             without_held_count=left_out.counts[key] if parts else None,
-                            resampled_count=left_out.resampled_counts[key] if parts else None,
-                            resampled_fixed=interval(
-                                key._replace(fixed=True, resampled=True), 1 - ALPHA
-                            )
-                            if parts
-                            else None,
+                            resampled_count=resampled_count,
+                            resampled_undefined_rounds=undefined,
+                            resampled_fixed=resampled_fixed,
+                            design_effect=expected_design_effect(
+                                fixed=fixed,
+                                count=facts.counts[key] if is_rate else None,
+                                resampled_fixed=resampled_fixed,
+                                resampled_count=resampled_count,
+                            ),
                         )
                     )
     tests = []
@@ -1092,7 +1151,7 @@ class _Data:
                     values |= self._rates(key._replace(fixed=True), at_fixed, test)[0]
                 if resampled is not None:
                     key = key._replace(fixed=True, resampled=True)
-                    values |= self._rates(key, at_fixed, resampled)[0]
+                    values |= self._defined_rates(key, at_fixed, resampled)
         for slice_ in Slice:
             values |= self._paired(
                 slice_, thresholds, test, values, first_flag=slice_ in first_flag_on
@@ -1177,6 +1236,22 @@ class _Data:
             key._replace(estimand=Estimand.FALSE_POSITIVE_RATE): fp / n_neg,
         }
         return values, (tp, n_pos, fp, n_neg)
+
+    def _defined_rates(
+        self, key: PointKey, flags: np.ndarray, weights: np.ndarray
+    ) -> dict[Key, float]:
+        """Recall and false-positive rate under ``key`` where each has a denominator; a missing
+        one is undefined in this round (decision-162), not an error."""
+        positives, negatives = self._masks(key.slice)
+        flagged = flags > 0
+        values = {}
+        for estimand, members in (
+            (Estimand.RECALL, positives),
+            (Estimand.FALSE_POSITIVE_RATE, negatives),
+        ):
+            if n := int(weights[members].sum()):
+                values[key._replace(estimand=estimand)] = int(weights[members & flagged].sum()) / n
+        return values
 
     def _point(self, key: PointKey, flags: np.ndarray, weights: np.ndarray) -> dict[Key, float]:
         values, (tp, n_pos, fp, n_neg) = self._rates(key, flags, weights)
@@ -1456,7 +1531,9 @@ def read_uncertainty(path: Path) -> ComparisonUncertainty:
                 without_held=p["without_held"],
                 without_held_count=pair(p["without_held_count"]),
                 resampled_count=pair(p["resampled_count"]),
+                resampled_undefined_rounds=p["resampled_undefined_rounds"],
                 resampled_fixed=interval(p["resampled_fixed"]),
+                design_effect=p["design_effect"],
             )
             for p in document["points"]
         ),
