@@ -1,0 +1,317 @@
+{
+  "post_hoc": true,
+  "yes_at": 0.5,
+  "labels": {
+    "test-positives": {
+      "true": 3220
+    },
+    "test-negatives": {
+      "false": 6289
+    },
+    "validation-negatives": {
+      "false": 6289
+    }
+  },
+  "questions": {
+    "q01": {
+      "test-positives": {
+        "n_scored": 3210,
+        "share_highest_yes": 0.5112,
+        "share_last_yes": 0.1234,
+        "median_highest": 0.507
+      },
+      "test-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.6251,
+        "share_last_yes": 0.1144,
+        "median_highest": 0.565
+      },
+      "validation-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.7924,
+        "share_last_yes": 0.1378,
+        "median_highest": 0.669
+      }
+    },
+    "q02": {
+      "test-positives": {
+        "n_scored": 3210,
+        "share_highest_yes": 0.3436,
+        "share_last_yes": 0.0953,
+        "median_highest": 0.399
+      },
+      "test-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.2756,
+        "share_last_yes": 0.1666,
+        "median_highest": 0.356
+      },
+      "validation-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.3352,
+        "share_last_yes": 0.2247,
+        "median_highest": 0.373
+      }
+    },
+    "q03": {
+      "test-positives": {
+        "n_scored": 3210,
+        "share_highest_yes": 0.5346,
+        "share_last_yes": 0.3754,
+        "median_highest": 0.604
+      },
+      "test-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.3424,
+        "share_last_yes": 0.2115,
+        "median_highest": 0.307
+      },
+      "validation-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.2404,
+        "share_last_yes": 0.1492,
+        "median_highest": 0.254
+      }
+    },
+    "q04": {
+      "test-positives": {
+        "n_scored": 3210,
+        "share_highest_yes": 0.7449,
+        "share_last_yes": 0.3791,
+        "median_highest": 0.618
+      },
+      "test-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.7287,
+        "share_last_yes": 0.2864,
+        "median_highest": 0.594
+      },
+      "validation-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.8431,
+        "share_last_yes": 0.3333,
+        "median_highest": 0.618
+      }
+    },
+    "q05": {
+      "test-positives": {
+        "n_scored": 3210,
+        "share_highest_yes": 0.038,
+        "share_last_yes": 0.0034,
+        "median_highest": 0.272
+      },
+      "test-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.0178,
+        "share_last_yes": 0.0041,
+        "median_highest": 0.257
+      },
+      "validation-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.0226,
+        "share_last_yes": 0.0051,
+        "median_highest": 0.264
+      }
+    },
+    "q06": {
+      "test-positives": {
+        "n_scored": 3210,
+        "share_highest_yes": 0.3794,
+        "share_last_yes": 0.1502,
+        "median_highest": 0.454
+      },
+      "test-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.4,
+        "share_last_yes": 0.2191,
+        "median_highest": 0.464
+      },
+      "validation-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.4614,
+        "share_last_yes": 0.2804,
+        "median_highest": 0.486
+      }
+    },
+    "q07": {
+      "test-positives": {
+        "n_scored": 3210,
+        "share_highest_yes": 0.534,
+        "share_last_yes": 0.3115,
+        "median_highest": 0.521
+      },
+      "test-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.5114,
+        "share_last_yes": 0.34,
+        "median_highest": 0.505
+      },
+      "validation-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.478,
+        "share_last_yes": 0.3462,
+        "median_highest": 0.492
+      }
+    },
+    "q08": {
+      "test-positives": {
+        "n_scored": 3210,
+        "share_highest_yes": 0.6321,
+        "share_last_yes": 0.4053,
+        "median_highest": 0.643
+      },
+      "test-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.587,
+        "share_last_yes": 0.3529,
+        "median_highest": 0.537
+      },
+      "validation-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.6118,
+        "share_last_yes": 0.3952,
+        "median_highest": 0.541
+      }
+    },
+    "q09": {
+      "test-positives": {
+        "n_scored": 3210,
+        "share_highest_yes": 0.1234,
+        "share_last_yes": 0.0249,
+        "median_highest": 0.281
+      },
+      "test-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.1314,
+        "share_last_yes": 0.0587,
+        "median_highest": 0.282
+      },
+      "validation-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.1297,
+        "share_last_yes": 0.057,
+        "median_highest": 0.287
+      }
+    },
+    "q10": {
+      "test-positives": {
+        "n_scored": 3210,
+        "share_highest_yes": 0.8243,
+        "share_last_yes": 0.3399,
+        "median_highest": 0.804
+      },
+      "test-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.8375,
+        "share_last_yes": 0.4886,
+        "median_highest": 0.846
+      },
+      "validation-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.9348,
+        "share_last_yes": 0.6018,
+        "median_highest": 0.881
+      }
+    },
+    "q11": {
+      "test-positives": {
+        "n_scored": 3210,
+        "share_highest_yes": 0.1212,
+        "share_last_yes": 0.0106,
+        "median_highest": 0.142
+      },
+      "test-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.0595,
+        "share_last_yes": 0.0108,
+        "median_highest": 0.131
+      },
+      "validation-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.0611,
+        "share_last_yes": 0.018,
+        "median_highest": 0.139
+      }
+    },
+    "q12": {
+      "test-positives": {
+        "n_scored": 3210,
+        "share_highest_yes": 0.9118,
+        "share_last_yes": 0.6031,
+        "median_highest": 0.838
+      },
+      "test-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.8022,
+        "share_last_yes": 0.516,
+        "median_highest": 0.827
+      },
+      "validation-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.9497,
+        "share_last_yes": 0.6606,
+        "median_highest": 0.848
+      }
+    },
+    "q13": {
+      "test-positives": {
+        "n_scored": 3210,
+        "share_highest_yes": 0.8586,
+        "share_last_yes": 0.7209,
+        "median_highest": 0.866
+      },
+      "test-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.902,
+        "share_last_yes": 0.782,
+        "median_highest": 0.857
+      },
+      "validation-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.9807,
+        "share_last_yes": 0.9273,
+        "median_highest": 0.887
+      }
+    },
+    "q14": {
+      "test-positives": {
+        "n_scored": 3210,
+        "share_highest_yes": 0.4343,
+        "share_last_yes": 0.109,
+        "median_highest": 0.453
+      },
+      "test-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.5133,
+        "share_last_yes": 0.2107,
+        "median_highest": 0.5
+      },
+      "validation-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.6226,
+        "share_last_yes": 0.2741,
+        "median_highest": 0.536
+      }
+    },
+    "q15": {
+      "test-positives": {
+        "n_scored": 3210,
+        "share_highest_yes": 0.7835,
+        "share_last_yes": 0.6445,
+        "median_highest": 0.784
+      },
+      "test-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.86,
+        "share_last_yes": 0.6412,
+        "median_highest": 0.77
+      },
+      "validation-negatives": {
+        "n_scored": 6285,
+        "share_highest_yes": 0.9553,
+        "share_last_yes": 0.7547,
+        "median_highest": 0.812
+      }
+    }
+  }
+}

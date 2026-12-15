@@ -1052,8 +1052,12 @@ def _(
             f"{_age['test-positives'].percent()} of grooming conversations and "
             f"{_age['test-negatives'].percent()} of harmless ones. Removing the age discount "
             "(the no-booster variation) raises the share caught slightly and lowers false "
-            "alarms, but still catches less than random flagging. Why d1 scores harmless chats "
-            "higher is not measured here.",
+            "alarms, but still catches less than random flagging.",
+            "- **Where it fails (a check run after the test read).** The questions about "
+            "personal-information probing and requests to meet answer yes more often on grooming "
+            "chats, as they should, so the pipeline is sound. The three questions that drive "
+            "alerts (explicit sexualization, secrecy, coercion) answer yes about as often, or "
+            "more often, on harmless chats, which in PAN-2012 include sexual chat between adults.",
             "- **Thresholds and sample differ from Sentinel's.** d1 costs far more to run, so it "
             "read a fixed random subset (TASK-35), capped at 50 messages, and its thresholds were "
             f"set on that subset's {_validation.realized - _validation.unreadable:,} held-out "
