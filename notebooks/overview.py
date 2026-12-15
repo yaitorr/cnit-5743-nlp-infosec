@@ -1042,16 +1042,18 @@ def _(
         ]
         _age = {g["group"]: Rate(g["n_yes"], g["n_scored"]) for g in d1_age_share["groups"]}
         _notes = [
-            f"- **d1 ranks harmless chats above grooming here.** At the {target_name(_main)} "
+            f"- **d1, as configured, catches less than random flagging.** At the "
+            f"{target_name(_main)} "
             f"target it catches {_caught.percent()} of grooming conversations, less than the "
             f"{_false_alarms.percent()} that flagging at random at the same false-alarm rate "
             "would catch. None of the three variations of the rule changes that (table below), "
             "at any target or on either slice.",
-            "- **The age evidence cannot separate them.** d1's age question says yes, at its last "
-            f"answer, in {_age['test-positives'].percent()} of grooming conversations and "
-            f"{_age['test-negatives'].percent()} of harmless ones, so its discount scales both "
-            "sides alike, and removing it (the no-booster variation) does not help. Why d1 "
-            "scores harmless chats higher is not measured here.",
+            "- **The age evidence.** d1's age question says yes, at its last answer, in "
+            f"{_age['test-positives'].percent()} of grooming conversations and "
+            f"{_age['test-negatives'].percent()} of harmless ones. Removing the age discount "
+            "(the no-booster variation) raises the share caught slightly and lowers false "
+            "alarms, but still catches less than random flagging. Why d1 scores harmless chats "
+            "higher is not measured here.",
             "- **Thresholds and sample differ from Sentinel's.** d1 costs far more to run, so it "
             "read a fixed random subset (TASK-35), capped at 50 messages, and its thresholds were "
             f"set on that subset's {_validation.realized - _validation.unreadable:,} held-out "
@@ -1182,8 +1184,9 @@ def _(
     )
     _later = pending(
         "TASK-42 and TASK-17, if time allows",
-        "The same costs for d1, adjusted from its subset to the whole test split, and how well "
-        "each detector's scores are calibrated.",
+        "d1's review-cost curve (its precision and false alarms per catch, adjusted to the whole "
+        "test split, are in d1's section above), and how well each detector's scores are "
+        "calibrated.",
     )
     if sentinel is None:
         _out = mo.vstack([_heading, _later])

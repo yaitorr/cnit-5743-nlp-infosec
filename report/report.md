@@ -240,7 +240,7 @@ To keep test results honest, we set every threshold on held-out training convers
 
 For each conversation we feed a detector one message at a time and record the first message at which its score crosses a threshold. Each threshold is fixed on the validation set's harmless conversations for a target false-positive rate (5% preferred, 1% alongside). It is chosen before test results are seen and then applied unchanged to test. Because no validation author has a conversation on the index side, a target met on validation is a target for newcomers. We call a catch "early" if it comes within 15 messages, and we report latency-weighted F1 [@vogt2021early], which discounts a catch the later it comes, with half credit at message 15 (and at message 90, Vogt et al.'s anchor, for comparison). Rates carry 95% Wilson intervals.
 
-d1 costs far more to run than Sentinel: about 1,700 machine-hours for the full test split. We therefore compare the two detectors on a fixed random subset: a random share of the test grooming conversations and of the harmless test and validation conversations. d1's run stopped at a clock time fixed before any score was seen, after 3,220 of the 3,737 grooming conversations (86%) and 6,289 of each harmless group, 4 of which were too long for d1 to read; what it read is still a random sample. Each conversation is read up to its 50th message, with both thresholds set on the same harmless validation conversations. Sentinel is also reported on the whole test split, and a three-step check shows how representative the subset is.
+d1 costs far more to run than Sentinel: about 1,700 machine-hours for the full test split. We therefore compare the two detectors on a fixed random subset: a random share of the test grooming conversations and of the harmless test and validation conversations. d1's run stopped at a clock time fixed before any score was seen, after 3,220 of the 3,737 grooming conversations (86%) and 6,289 of each harmless group, of which 3 test and 1 validation conversation were too long for d1 to read; what it read is still a random sample. Each conversation is read up to its 50th message, with both thresholds set on the same harmless validation conversations. Sentinel is also reported on the whole test split, and a three-step check shows how representative the subset is.
 
 **Figure 2**
 
@@ -274,11 +274,11 @@ Thresholds did not carry over evenly from validation to test. Most harmless vali
 
 #### d1 on the Subset
 
-d1 does not separate grooming from harmless conversations on PAN-2012. At the 5% target it catches 1.6% of grooming conversations (51 of 3,220; 95% interval 1.2% to 2.1%) while flagging 4.0% of harmless ones (250 of 6,286), fewer than flagging at random at the same false-alarm rate would catch; 1.3% are caught by message 15. At the 1% target it catches 0.2% (6) and flags 0.8% (50). None of the three ablations does better: without the age discount it catches 2.0% while flagging 3.5%. The age question explains why the discount cannot help: d1 answers it yes in 12.3% of grooming conversations and 11.4% of harmless ones, so the discount scales both sides alike. Why d1 scores harmless conversations higher is not measured. Because d1's thresholds are set on the subset, these rows are not comparable one for one with Sentinel's on the full split above.
+With our question set and alert rule, d1 does not separate grooming from harmless conversations on PAN-2012. At the 5% target it catches 1.6% of grooming conversations (51 of 3,220; 95% interval 1.2% to 2.1%) while flagging 4.0% of harmless ones (250 of 6,286), fewer than flagging at random at the same false-alarm rate would catch; 1.3% are caught by message 15. At the 1% target it catches 0.2% (6) and flags 0.8% (50). None of the three ablations catches more than random flagging would: removing the age discount moves recall from 1.6% to 2.0% and false alarms from 4.0% to 3.5%. d1's age question answers yes, at its last answer, in 12.3% of grooming conversations and 11.4% of harmless test ones. Why d1 scores harmless conversations higher is not measured. Because d1's thresholds are set on the subset, these rows are not comparable one for one with Sentinel's on the full split above. On the same subset, with thresholds set the same way, Sentinel catches 22.9% of grooming conversations (738 of 3,220) at 2.7% false alarms (169 of 6,286), 10.3% by message 15.
 
-<!-- Sources: results/d1_pan2012_sweep.json (alert rule, max, subset, p_anchor 15) and results/d1_pan2012_age_share.json ([TASK-13]); subset and clock stop [decision-78], [decision-106]. -->
+<!-- Sources: results/d1_pan2012_sweep.json (alert rule, max, subset, p_anchor 15) and results/d1_pan2012_age_share.json ([TASK-13]); Sentinel's subset row: results/sentinel_pan2012_subset_sweep.json ([TASK-39]); Sentinel's first reviews at test prevalence, 33.5 per 1,000: results/sentinel_pan2012_sweep.json; subset and clock stop [decision-78], [decision-106]. -->
 
-**🔴 Sentinel against d1 on the subset ([TASK-39], [TASK-37]): recall, false alarms, share caught by message 15, latency-weighted F1 at both targets; the paired test (McNemar) for the difference; one sentence on the full-versus-subset check. That sentence should say step 1 failed one cell at 95% per cell and passed under a Bonferroni correction chosen afterwards, which [decision-151] records, and that the check's intervals are wider than the comparison's 95% ones.**
+**🔴 The paired comparison on the subset ([TASK-37]): recall, false alarms, share caught by message 15, latency-weighted F1 at both targets; the paired test (McNemar) for the difference; one sentence on the full-versus-subset check. That sentence should say step 1 failed one cell at 95% per cell and passed under a Bonferroni correction chosen afterwards, which [decision-151] records, and that the check's intervals are wider than the comparison's 95% ones.**
 
 #### What Sentinel's Catches Rest On
 
@@ -381,7 +381,7 @@ conversations at the 5% target. That brings the total to about 40 reviews per 1,
 reached, but it depends on how common grooming is: at a platform's prevalence it would be much lower.
 
 **d1.** At its 5% target d1 asks for about 39 first reviews per 1,000 conversations at the test
-split's prevalence, about as many as Sentinel, but confirms almost none: its precision, adjusted from
+split's prevalence, against Sentinel's 33.5 counted the same way, but confirms almost none: its precision, adjusted from
 the subset to the test split's mix, is about 1.0%, or about 100 unnecessary reviews per catch, twice
 the 50 we accept. Two analyses were not run: calibrating the combined score to a probability, and
 a cascade with Sentinel as a first screen (see "Limitations and Future Work").
@@ -526,8 +526,8 @@ so this remains an open question.
 **Recommendation: Sentinel for now, with its index under policy.** We set out to recommend privacy
 first: a design that keeps no store of children's abuse conversations, which meant d1. d1's results,
 with our question set and alert rule on PAN-2012's decoy conversations, make that recommendation empty
-there. Configured this way, d1 catches fewer grooming conversations than flagging at random would, while Sentinel catches 22.9% of the same conversations at its 5% target (see "How Early:
-Results"), so a platform following it would catch almost nothing. We therefore recommend Sentinel, with
+there. Configured this way, d1 catches fewer grooming conversations than flagging at random would, while Sentinel catches 22.9% of the same conversations at its 5% target (see "d1 on the
+Subset"), so a platform following it would catch almost nothing. We therefore recommend Sentinel, with
 its index controlled by the policy this report already sets out: every stored chat carries a deletion
 date, the index is rebuilt with overturned cases removed, reviewers see only the case assigned to them,
 and where the platform can, the index is saved without its text. These controls reduce, but do not
@@ -671,8 +671,8 @@ should [@lyu2024faithful].
   stored data happens to contain [@lyu2024faithful].
 - *d1.* d1 is closer to a self-explanatory model: the alert score is computed from its answers by our
   own published rule, so that step is faithful by construction. Whether each answer reflects what is in
-  the conversation is a question of accuracy. On PAN-2012 the score built from them ranked harmless
-  conversations above grooming, so a faithful rule over its answers does not yet give a reviewer a
+  the conversation is a question of accuracy. On PAN-2012 the score built from them caught fewer grooming
+  conversations than random flagging would at every target, so a faithful rule over its answers does not yet give a reviewer a
   signal to trust.
 - *Neither meets the higher bar.* Lenat and Marcus [-@lenat2023generative] set that bar for trustworthy AI:
   it can recount its line of reasoning, with the source of each step known. They note that language models are

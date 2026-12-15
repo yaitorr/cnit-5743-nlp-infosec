@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-15T12:17:01Z'
+updated_date: '2026-12-15T12:20:07Z'
 due_date: '2026-12-14'
 labels:
   - d1
@@ -239,4 +239,6 @@ Reproduce. d1 revision 02b55d7076f15129e59ab3f94783f32c4b088674, MPS float16, ba
 Still open: DoD #3 (inspected as rows and aggregates; a results-page view is not built yet) and DoD #5 (Yai's to attest).
 
 2026-12-15 Results page (Claude Code, at Yai's direction): Yai chose to add d1's section to the results page in TASK-13 rather than wait for TASK-42; TASK-42 refines it. It shows the reported points (MAIN at 5% and 1%) in Sentinel's layout, the three ablations, and q01's share per group. On subset rows, precision and false alarms per catch show the population estimate labelled 'adjusted' (decision-115), greyed when it rests on fewer than 10 catches; the review-cost and calibration placeholder now names TASK-42 and TASK-17. The editorial reviewer's findings were applied: the notes state only what was measured (d1 ranks harmless chats above grooming; q01 fires about equally in both groups) and leave the cause unmeasured, and they say d1's thresholds and sample differ from Sentinel's. Rendered at desktop width and 375 px. Left for others: report.md still says d1 was not run (lines ~163, 376, 518, 645-659); decision-149 rests on 'TASK-13 did not run', now false; both are Yai's and David's call.
+
+2026-12-15 Report and recommendation (Claude Code, at Yai's direction): Yai asked to carry d1's results into the report draft and the video slides (898018e), including David's sections (privacy, policy recommendations, trustworthy computing), and to replace decision-149. decision-156 was proposed by Yai, approved by David in PR 63 with two wording edits, and accepted (7aa7aca); decision-149 is superseded. The brief was checked: it names no preferred detector, so no brief edit. Review fixes from the second alignment and editorial reviews: the d1 claims are scoped to our question set and alert rule, the ablation and age-question wording states only what was measured, Sentinel's subset row (22.9% at 2.7%) is in 'd1 on the Subset', and review costs compare like with like (39 vs 33.5 first reviews per 1,000). d1's reported points (MAIN at 5% and 1%) follow decision-54. DoD #5 for David's sections is David's to attest.
 <!-- SECTION:NOTES:END -->
