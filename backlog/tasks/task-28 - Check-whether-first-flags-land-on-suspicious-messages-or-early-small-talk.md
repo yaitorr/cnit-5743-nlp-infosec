@@ -1,10 +1,11 @@
 ---
 id: TASK-28
 title: Check whether first flags land on suspicious messages or early small talk
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@yaitorr'
 created_date: '2026-12-07T10:23:23Z'
-updated_date: '2026-12-15T13:57:12Z'
+updated_date: '2026-12-15T23:48:09Z'
 labels:
   - metrics
   - track-tech
