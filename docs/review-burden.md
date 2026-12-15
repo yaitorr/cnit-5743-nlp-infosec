@@ -247,7 +247,7 @@ about 95% of conversations.
   flagged by message 1, 2, 3 and so on. Section 3's m = 15 says where on this curve "early" ends.
 
 Lowering the threshold catches more grooming but sends more harmless conversations to review. Raising it
-does the opposite. d1 has not been run yet, so this section proposes thresholds worth testing, and
+does the opposite. This section was written before d1 ran, so it proposes thresholds worth testing, and
 [TASK-15] and [TASK-17] measure what happens at each.
 
 **Inputs**

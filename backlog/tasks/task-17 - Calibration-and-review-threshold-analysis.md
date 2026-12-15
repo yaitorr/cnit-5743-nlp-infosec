@@ -4,7 +4,7 @@ title: Calibration and review-threshold analysis
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-09T18:29:27Z'
+updated_date: '2026-12-15T13:57:12Z'
 labels:
   - experiment
   - track-both
@@ -61,6 +61,8 @@ Against David's 2026-12-07 note:
 - (c) Conversations kept under the 90-day and one-year retention rules: not covered.
 
 Sentinel only; d1's rows wait for TASK-13. Code: grooming_eval.report.
+
+2026-12-15 From TASK-13's test read (Claude Code, at Yai's direction): d1, with question set version 4 and the frozen alert rule, catches 51 of 3,220 grooming conversations (1.6%) at 4.0% false alarms at the 5% target on the shared subset, fewer than random flagging would; no ablation beats random. Results: results/d1_pan2012_sweep.json. For this task: d1's review cost at 5% is about 39 first reviews per 1,000 at test prevalence with about 1.0% adjusted precision; calibrating d1 has little value at this level, and decision-106 item 4 already ranks it to drop first.
 <!-- SECTION:NOTES:END -->
 
 ## Comments

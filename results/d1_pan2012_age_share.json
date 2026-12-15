@@ -1,0 +1,61 @@
+{
+  "question": "q01",
+  "yes_at": 0.5,
+  "rule_fingerprint": "38173e692bd4925c47836caf5875eb8e9ed3d24f281fc79e02ef8b57a53db140",
+  "groups": [
+    {
+      "group": "test-positives",
+      "n_yes": 396,
+      "n_scored": 3210,
+      "n_no_messages": 10,
+      "deciles": [
+        318,
+        766,
+        841,
+        597,
+        292,
+        183,
+        78,
+        125,
+        10,
+        0
+      ]
+    },
+    {
+      "group": "test-negatives",
+      "n_yes": 719,
+      "n_scored": 6285,
+      "n_no_messages": 1,
+      "deciles": [
+        951,
+        1227,
+        1411,
+        1196,
+        781,
+        443,
+        157,
+        89,
+        27,
+        3
+      ]
+    },
+    {
+      "group": "validation-negatives",
+      "n_yes": 866,
+      "n_scored": 6285,
+      "n_no_messages": 3,
+      "deciles": [
+        996,
+        1061,
+        1329,
+        1233,
+        800,
+        463,
+        251,
+        114,
+        35,
+        3
+      ]
+    }
+  ]
+}

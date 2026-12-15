@@ -1,0 +1,9 @@
+{
+  "attested_by": "yaitorr",
+  "attested_on": "2026-12-15",
+  "check_sample_sha256": "a85a78bbb85335e838b03f264510d16fe10be9968a13970f74d4336041a21433",
+  "rule_commit": "3545e7a",
+  "rule_fingerprint": "38173e692bd4925c47836caf5875eb8e9ed3d24f281fc79e02ef8b57a53db140",
+  "sample_check": "reported",
+  "schema": 1
+}

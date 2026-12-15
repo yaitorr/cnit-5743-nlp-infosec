@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 from d1_world import (
     Opened,
+    check_sample_bytes,
     held_lock,
     order_of,
     poison,
@@ -58,6 +59,7 @@ from grooming_eval.d1_run import (
 from grooming_eval.data import Split
 from grooming_eval.data.eval_subset import Group
 from grooming_eval.detectors.d1 import D1Detector, transcript
+from grooming_eval.subset_check import check_from_document
 from scripts import load_script
 
 POS, NEG, VAL = Group.TEST_POSITIVES, Group.TEST_NEGATIVES, Group.VALIDATION_NEGATIVES
@@ -99,7 +101,7 @@ def saved(out, root, records=RECORDS, order=ORDER):
     return write_run(out, records, order, root=root)
 
 
-CHECK_TEXT = b'{"verdict": "within intervals"}\n'
+CHECK_TEXT = check_sample_bytes()  # a passing step-1 check (decision-134)
 CHECK_SHA256 = hashlib.sha256(CHECK_TEXT).hexdigest()
 
 
@@ -108,15 +110,15 @@ def check_of(gate_path: Path) -> Path:
     return gate_path.parent / "check_sample.json"
 
 
-def gate_file(path, *, fingerprint=None, sample_check="reported") -> Path:
+def gate_file(path, *, fingerprint=None, sample_check="reported", check=CHECK_TEXT) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
-    check_of(path).write_bytes(CHECK_TEXT)
+    check_of(path).write_bytes(check)
     write_gate_file(
         GateFile(
             rule_fingerprint=fingerprint or MAIN.fingerprint(),
             rule_commit="abc1234",
             sample_check=sample_check,
-            check_sample_sha256=CHECK_SHA256,
+            check_sample_sha256=hashlib.sha256(check).hexdigest(),
             attested_by="yaitorr",
             attested_on=date(2026, 12, 14),
         ),
@@ -553,8 +555,8 @@ def test_the_gate_refuses_another_rules_fingerprint(out, root):
 def test_the_gate_refuses_a_changed_or_missing_check_document(out, root):
     expect = saved(out, root)
     path = gate_file(root / "results" / "gate.json")
-    check_of(path).write_bytes(CHECK_TEXT.replace(b"within", b"beyond"))
-    with pytest.raises(GateClosed, match="check document") as changed:
+    check_of(path).write_bytes(CHECK_TEXT + b" ")  # still a passing check, other bytes
+    with pytest.raises(GateClosed, match="does not hash") as changed:
         open_gate(
             out,
             ORDER,
@@ -576,6 +578,73 @@ def test_the_gate_refuses_a_changed_or_missing_check_document(out, root):
             check_sample=check_of(path),
             now=clock(AFTER),
         )
+
+
+def tampered_pass() -> bytes:
+    """A failing check whose stored verdict was edited to a pass: ``check_from_document``
+    recomputes the verdict from the counts and refuses it."""
+    document = json.loads(check_sample_bytes(passed=False))
+    document["passed"] = True
+    return json.dumps(document).encode()
+
+
+def overflowing() -> bytes:
+    """A count too large for the Wilson interval's floating point: an ``OverflowError``."""
+    document = json.loads(check_sample_bytes())
+    document["points"][0]["sample_n_negatives"] = 10**400
+    return json.dumps(document).encode()
+
+
+def test_the_synthetic_check_documents_read_back_as_built():
+    assert check_from_document(json.loads(check_sample_bytes())).passed is True
+    assert check_from_document(json.loads(check_sample_bytes(passed=False))).passed is False
+
+
+NOT_A_PASS = [
+    (check_sample_bytes(passed=False), "records a failed check"),
+    (check_sample_bytes(whole=True), "not step 1's sample check"),
+    (tampered_pass(), "not a readable check"),
+    (overflowing(), "not a readable check"),
+    (b'{"verdict": "within intervals"}\n', "not a readable check"),
+    (b"not json", "not a readable check"),
+]
+
+
+@pytest.mark.parametrize(("check", "reason"), NOT_A_PASS)
+def test_the_gate_refuses_a_check_document_that_does_not_record_a_pass(out, root, check, reason):
+    """decision-134: a document that is not a passing step-1 check keeps the gate closed, even
+    when the gate file hashed exactly that document."""
+    expect = saved(out, root)
+    path = gate_file(root / "results" / "gate.json", check=check)
+    with pytest.raises(GateClosed, match=reason):
+        open_gate(
+            out,
+            ORDER,
+            expect=expect,
+            rule=MAIN,
+            gate_file=path,
+            check_sample=check_of(path),
+            now=clock(AFTER),
+        )
+
+
+def test_a_failing_rerun_over_a_gated_check_names_the_failure_and_the_hash(out, root):
+    """The gate file hashed a passing check, then a failing rerun replaced it: the gate names
+    every condition that fails, so both the failed check and the changed hash."""
+    expect = saved(out, root)
+    path = gate_file(root / "results" / "gate.json")
+    check_of(path).write_bytes(check_sample_bytes(passed=False))
+    with pytest.raises(GateClosed, match="records a failed check") as closed:
+        open_gate(
+            out,
+            ORDER,
+            expect=expect,
+            rule=MAIN,
+            gate_file=path,
+            check_sample=check_of(path),
+            now=clock(AFTER),
+        )
+    assert "does not hash" in str(closed.value)
 
 
 def test_the_gate_refuses_an_unreported_sample_check(out, root):

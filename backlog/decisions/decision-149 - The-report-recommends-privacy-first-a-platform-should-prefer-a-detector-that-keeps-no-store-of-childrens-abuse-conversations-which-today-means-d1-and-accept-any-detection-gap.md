@@ -1,11 +1,13 @@
 ---
+superseded_by: decision-156
+updated_date: '2026-12-15T12:16:52Z'
 id: decision-149
 title: >-
   The report recommends privacy first: a platform should prefer a detector that
   keeps no store of children's abuse conversations, which today means d1, and
   accept any detection gap
 date: '2026-12-14T16:25:42Z'
-status: accepted
+status: superseded
 ---
 ## Context
 

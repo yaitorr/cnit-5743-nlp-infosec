@@ -1,11 +1,11 @@
 ---
 id: TASK-13
 title: Run d1 on PAN-2012
-status: In Progress
+status: Done
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-15T10:22:34Z'
+updated_date: '2026-12-15T14:33:52Z'
 due_date: '2026-12-14'
 labels:
   - d1
@@ -66,7 +66,13 @@ documentation:
     A-scored-d1-record-with-no-non-empty-message-is-left-out-of-the-alert-alone-checks-medians-and-the-age-share-and-counted-beside-them-and-stays-in-thresholds-and-the-sweep-as-never-flagged.md
   - >-
     backlog/decisions/decision-154 -
-    The-alert-rules-one-weight-revision-raises-q14-to-1.18-the-smallest-weight-at-which-coercion-alerts-alone-at-the-5-percent-threshold-with-certain-age-by-more-than-the-near-tolerance-q06-and-q09-stay-at-1.0.md
+    The-alert-rules-one-weight-revision-raises-q14-to-1.19-the-smallest-weight-at-which-coercion-alerts-alone-at-the-5-percent-threshold-with-certain-age-by-more-than-its-rules-near-tolerance-q06-and-q09-stay-at-1.0.md
+  - >-
+    backlog/decisions/decision-156 -
+    For-now-the-report-recommends-Sentinel-with-its-index-controlled-by-stated-policy-since-d1-with-our-question-set-and-alert-rule-did-not-detect-grooming-on-PAN-2012.md
+  - >-
+    backlog/decisions/decision-157 -
+    The-test-read-gate-opens-only-on-a-committed-step-1-check-that-passed-a-failing-check-with-attested-investigation-no-longer-opens-it.md
 priority: high
 type: task
 ordinal: 13000
@@ -81,8 +87,8 @@ First early-detection results for the typed-question decision model, on the same
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Per-question probabilities saved for every evaluated prefix (private results only)
-- [ ] #2 The alert rule from TASK-25 is applied unchanged, and it was fixed before any test result was seen
-- [ ] #3 Same split and threshold-setting protocol as Sentinel; aggregate results committed under results/
+- [x] #2 The alert rule from TASK-25 is applied unchanged, and it was fixed before any test result was seen
+- [x] #3 Same split and threshold-setting protocol as Sentinel; aggregate results committed under results/
 - [x] #4 A stopped d1 run resumes where it left off, losing at most the conversation in progress: each finished conversation's per-question answers (prefixes 1 to 50) are saved under results/private/ before the next starts, a restart rebuilds TASK-35's order and skips saved ids, and a test on synthetic data stops a run and checks the resumed output matches an uninterrupted one
 <!-- AC:END -->
 
@@ -90,9 +96,9 @@ First early-detection results for the typed-question decision model, on the same
 <!-- DOD:BEGIN -->
 - [x] #1 If code changed: ruff check and pytest pass
 - [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
-- [ ] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
-- [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
-- [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
+- [x] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
+- [x] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
+- [x] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -212,4 +218,40 @@ Open until the test-read steps run (gate, open, sweep, age-share), on a branch f
 - DoD #4: the post-stop commands are not yet recorded as run.
 
 DoD #5 is Yai's to attest. The task stays In Progress.
+
+2026-12-15 Gate fix (Claude Code, at @yaitorr's direction), on yai/task-13-test-read: the gate now opens only on a check document that records a passing step-1 check, as decision-134 assumed. d1_results.require_passing_check reads it with subset_check.check_from_document, which recomputes the verdict from the counts. The gate command checks it before writing a gate file and hashes the same bytes it checked. open_gate re-checks it at every open and is the enforcement point. The committed results/sentinel_pan2012_check_sample.json passes. Quality and architectural reviews: findings fixed (read once, every unmet condition named, overflow and recursion caught, no path in messages, a whole SubsetCheck and a hand-edited verdict refused, mutants killed). Open for Yai: record the condition as a decision amending decision-130 (decision-134 assumes it, 130 does not state it); whether the gate should also tie the document to this run (realized_ids_sha256, the sweeps' digests) or leave that to the attestation; moving the reader into subset_check, shared with run_subset, as a TASK-39 follow-up. A change to the check document's format closes an attested gate until step 1 is rerun.
+
+2026-12-15 Test read (Claude Code, at @yaitorr's direction), on yai/task-13-test-read (PR 63).
+
+Gate (bfbd692), attested by Yai: rule frozen at 3545e7a (decision-154, fingerprint 38173e692bd4...), TASK-39's passing step-1 check (SHA-256 a85a78bb...). open combined 15,798 records once: 3 test negatives and 1 validation negative unreadable, 0 failed. sweep and age-share wrote results/d1_pan2012_sweep.json and results/d1_pan2012_age_share.json (42ff9c2); aggregates only, hygiene test passes.
+
+Ticked:
+- AC #2: the rule applied is MAIN at the fingerprint the gate pins, frozen before any test record was read.
+- AC #3: thresholds come from the realized validation negatives (decisions 75 and 78), as for Sentinel; aggregates are committed under results/.
+- DoD #4: reproduce steps are recorded below.
+
+Result: d1 does not separate the groups. MAIN at 5%: recall 51/3,220 (1.6%) at FPR 250/6,286 (4.0%); at 1%: 6/3,220 at 50/6,286. AUC over each conversation's highest score is 0.42; labels were checked. The ablations do not change this (no-booster at 5%: 2.0%).
+
+Reproduce. d1 revision 02b55d7076f15129e59ab3f94783f32c4b088674, MPS float16, batch size 1, question set version 4, TASK-35's salted-hash subset order, prefixes capped at 50. The run used scripts/supervise_d1_pan2012.sh (scripts/run_d1_pan2012.py run, 2-hour sessions, decision-126) at commit c88fdfe, then 2d57ea7, stopping at STOP_AT (2026-12-14 noon EST). Then, with --data at the PAN-2012 folder and --out at the run folder:
+1. uv run python scripts/d1_pan2012_results.py check --out <run> --data <data>
+2. uv run python scripts/d1_pan2012_results.py gate --attested-by <handle> --rule-commit <commit>
+3. uv run python scripts/d1_pan2012_results.py open --out <run> --data <data>
+4. uv run python scripts/d1_pan2012_results.py sweep --data <data>
+5. uv run python scripts/d1_pan2012_results.py age-share --data <data>
+
+Still open: DoD #3 (inspected as rows and aggregates; a results-page view is not built yet) and DoD #5 (Yai's to attest).
+
+2026-12-15 Results page (Claude Code, at Yai's direction): Yai chose to add d1's section to the results page in TASK-13 rather than wait for TASK-42; TASK-42 refines it. It shows the reported points (MAIN at 5% and 1%) in Sentinel's layout, the three ablations, and q01's share per group. On subset rows, precision and false alarms per catch show the population estimate labelled 'adjusted' (decision-115), greyed when it rests on fewer than 10 catches; the review-cost and calibration placeholder now names TASK-42 and TASK-17. The editorial reviewer's findings were applied: the notes state only what was measured (d1 ranks harmless chats above grooming; q01 fires about equally in both groups) and leave the cause unmeasured, and they say d1's thresholds and sample differ from Sentinel's. Rendered at desktop width and 375 px. Left for others: report.md still says d1 was not run (lines ~163, 376, 518, 645-659); decision-149 rests on 'TASK-13 did not run', now false; both are Yai's and David's call.
+
+2026-12-15 Report and recommendation (Claude Code, at Yai's direction): Yai asked to carry d1's results into the report draft and the video slides (898018e), including David's sections (privacy, policy recommendations, trustworthy computing), and to replace decision-149. decision-156 was proposed by Yai, approved by David in PR 63 with two wording edits, and accepted (7aa7aca); decision-149 is superseded. The brief was checked: it names no preferred detector, so no brief edit. Review fixes from the second alignment and editorial reviews: the d1 claims are scoped to our question set and alert rule, the ablation and age-question wording states only what was measured, Sentinel's subset row (22.9% at 2.7%) is in 'd1 on the Subset', and review costs compare like with like (39 vs 33.5 first reviews per 1,000). d1's reported points (MAIN at 5% and 1%) follow decision-54. DoD #5 for David's sections is David's to attest.
+
+2026-12-15 Post-hoc per-question diagnostic (Claude Code, at Yai's direction, after the second alignment review): d1's pipeline never met a grooming conversation before the test read (d1's validation holds negatives only), so a below-chance result could be a fault. scripts/d1_pan2012_question_share.py writes results/d1_pan2012_question_share.json (aggregates only; the rule is unchanged). Labels match groups and every row has 15 answers. Questions whose content should differ do, in the right direction (q03 53% vs 34% of harmless test, q12 91% vs 80%, q11 12% vs 6%), which rules out a direction or alignment fault. The alert-driving questions do not separate (q06 38% vs 40%, q09 12% vs 13%, q14 43% vs 51%), and q01 fires more on harmless chats (51% vs 63% at any prefix). Shares are of conversations whose highest P(yes) reaches 0.5. Run: cd scripts && uv run python d1_pan2012_question_share.py --data <PAN-2012 folder>. The agent read results/private/d1_pan2012_answers.jsonl.gz and data/pan2012 (the order) to compute it; nothing raw was printed.
+
+2026-12-15 DoD #5: attested by Yai (@yaitorr) in the session on 2026-12-15, that Yai can explain the decisions without help; ticked by Claude Code at Yai's instruction. David's sections of the report (privacy, policy recommendations, trustworthy computing) remain his to attest. Final checks: ruff clean; scripts/test_envs.py A ok, B ok (1,972 passed in A).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+d1 ran on PAN-2012's shared subset under the frozen alert rule (question set version 4; q14 raised once to 1.19, decision-154), and its test answers were read only through a gate that opens on a passing step-1 check (decision-157, amending 118 and 130). Result: at the 5% target d1 catches 51 of 3,220 grooming conversations (1.6%) at 4.0% false alarms, fewer than random flagging would; no ablation beats random; Sentinel catches 22.9% at 2.7% on the same subset. A post-hoc per-question check rules out a pipeline fault: questions that should separate do (q03, q11, q12), while the alert-driving ones (q06, q09, q14) fire as often on PAN-2012's adult sexual chat as on grooming. Committed aggregates: the gate file, the sweep, q01's age share and the per-question share. The results page, report draft and video slides carry the result; the report's recommendation changed to Sentinel under stated controls (decision-156, approved by David, superseding decision-149). Dependent tasks were noted, and TASK-15 and TASK-42 gained criteria for the per-question finding. Follow-ups: TASK-37's paired comparison once this merges; TASK-42's page refinements; d1 figures in the report. Code and text written by Claude Code at Yai's direction.
+<!-- SECTION:FINAL_SUMMARY:END -->

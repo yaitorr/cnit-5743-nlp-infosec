@@ -196,14 +196,14 @@
 | Shows reviewers | Up to 5 stored messages per score | Probabilities only |
 
 - Reading a saved Sentinel index takes no attack
-- **Privacy first:** prefer a design that keeps no store of children's conversations, and accept the detection gap as the price ([decision-149])
+- **For now, Sentinel with its index under policy:** d1, as we configured it, did not detect grooming on PAN-2012; privacy first stays the goal ([decision-156])
 
 ### Script
 
-**David:** Our privacy question is what each design has to keep about children's chats. A saved Sentinel index keeps the raw text of every example message in plain text, right beside the embeddings. On a platform, that's its users' messages, children's included, and whoever gets the file gets the chats, with no attack needed. By default, every score also returns up to five stored messages, so a reviewer would see messages from people unrelated to the case. d1 keeps nothing itself, but it re-reads the whole conversation every time it's asked. So we put privacy first: a platform should prefer a design that keeps no store of children's conversations, and accept any gap in detection as the price. Whether embeddings alone can be read back as text is an open question.
+**David:** Our privacy question is what each design has to keep about children's chats. A saved Sentinel index keeps the raw text of every example message in plain text, right beside the embeddings. On a platform, that's its users' messages, children's included, and whoever gets the file gets the chats, with no attack needed. By default, every score also returns up to five stored messages, so a reviewer would see messages from people unrelated to the case. d1 keeps nothing itself, but it re-reads the whole conversation every time it's asked. We set out to put privacy first, but d1, with our questions and alert rule, caught less grooming than random flagging would. So for now we recommend Sentinel, with its index under the deletion, rebuild and review controls, which reduce but don't remove the risk of keeping a store of children's abuse conversations. Whether embeddings alone can be read back as text is an open question. **🔵 David: reword in your own voice ([decision-156]).**
 
 > [!WARNING]
-> **This slide needs:** [TASK-24]'s privacy comparison, which builds the argument on these facts. The verdict is privacy first ([decision-149]); the size of the detection gap is not measured until [TASK-13] lands. [TASK-16] (the inversion test) stays unrun and is named as a limitation (David's call, 2026-12-14).
+> **This slide needs:** [TASK-24]'s privacy comparison, which builds the argument on these facts. The verdict is Sentinel for now, with its index under policy ([decision-156], which supersedes [decision-149]); [TASK-13] measured the gap: d1 catches 1.6% at the 5% target against Sentinel's 22.9% on the same subset. [TASK-16] (the inversion test) stays unrun and is named as a limitation (David's call, 2026-12-14).
 
 > [!NOTE]
 > **Be ready to answer:**
@@ -294,11 +294,11 @@
 - Every stored chat has a deletion date: 90 days for chats not flagged or cleared at review
 - Keep only the moderation record, and don't share it
 - Follow the stricter of the two users' state privacy laws
-- Prefer detectors that keep no store of children's conversations
+- Use the detector that detected grooming, and keep its index under these rules
 
 ### Script
 
-**David:** Our recommendations: every stored chat gets a deletion date. If it isn't flagged, or a reviewer clears it, its text is gone ninety days later. Only the moderation record stays: the flag, the score and the reviewer's decision, without the text, so repeated reviews can still show a pattern. Where the two users live in different states, the stricter privacy law applies. And platforms should prefer detectors that keep no store of children's conversations; where one keeps an example library, as Sentinel does by default, strip the text from it. Stripping it leaves the inversion question open.
+**David:** Our recommendations: every stored chat gets a deletion date. If it isn't flagged, or a reviewer clears it, its text is gone ninety days later. Only the moderation record stays: the flag, the score and the reviewer's decision, without the text, so repeated reviews can still show a pattern. Where the two users live in different states, the stricter privacy law applies. For now that detector is Sentinel, so its example library follows the same deletion dates, drops overturned cases, and where feasible has its text stripped. **🔵 David: reword in your own voice ([decision-156]).** Stripping it leaves the inversion question open.
 
 > [!NOTE]
 > **Be ready to answer:**
@@ -374,6 +374,7 @@ Weld, H., Huang, G., Lee, J., Zhang, T., Wang, K., Guo, X., Long, S., Poon, J., 
 [decision-139]: <../../backlog/decisions/decision-139 - TASK-38-says-recall-holds-without-harmful-only-overlap-only-when-in-every-band-skewness-can-flag-with-positives-of-both-kinds-each-rate-lies-inside-the-others-Wilson-95-interval.md>
 [decision-141]: <../../backlog/decisions/decision-141 - TASK-38-counts-a-test-chat-as-by-a-known-author-when-any-of-its-authors-also-wrote-any-conversation-on-Sentinels-index-side-harmful-or-benign.md>
 [decision-149]: <../../backlog/decisions/decision-149 - The-report-recommends-privacy-first-a-platform-should-prefer-a-detector-that-keeps-no-store-of-childrens-abuse-conversations-which-today-means-d1-and-accept-any-detection-gap.md>
+[decision-156]: <../../backlog/decisions/decision-156 - For-now-the-report-recommends-Sentinel-with-its-index-controlled-by-stated-policy-since-d1-with-our-question-set-and-alert-rule-did-not-detect-grooming-on-PAN-2012.md>
 [TASK-13]: <../../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
 [TASK-16]: <../../backlog/tasks/task-16 - Embedding-inversion-test-on-Sentinels-index.md>

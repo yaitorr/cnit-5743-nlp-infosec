@@ -8,6 +8,7 @@ test can show a test record was never read.
 
 import fcntl
 import gzip
+import json
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
@@ -17,7 +18,16 @@ from grooming_eval.alert_rule import QUESTION_IDS
 from grooming_eval.d1_run import D1Record, Status, record_path, record_to_json
 from grooming_eval.data import Split
 from grooming_eval.data.eval_subset import Group
+from grooming_eval.evaluation import Configuration, Slice
 from grooming_eval.private_io import write_records
+from grooming_eval.subset_check import (
+    Inputs,
+    PointCheck,
+    SampleCheck,
+    SubsetCheck,
+    bonferroni_z,
+    check_document,
+)
 
 QIDS = QUESTION_IDS
 BACKGROUND = 0.1  # every answer of a plain row; q01 (age) is 0 unless set
@@ -162,3 +172,47 @@ class Opened:
 
     def ids(self) -> set[str]:
         return {name.removesuffix(d1_run.SUFFIX) for name in self.names}
+
+
+def check_sample_bytes(*, passed: bool = True, whole: bool = False) -> bytes:
+    """A step-1 check document as TASK-39 commits it (schema 2, written as ``write_check``
+    writes): one reported cell where every positive was reached. It passes when the sample's
+    false-positive rate matches the full split's; ``passed=False`` puts the full split's rate
+    outside the sample's interval, as a failing rerun would (decision-124). ``whole=True`` wraps
+    it in the whole check, steps 2 and 3 included, which is not step 1's document. Counts only."""
+    config = Configuration(detector="sentinel", score="clipped", aggregator="skewness")
+    point = PointCheck(
+        configuration=config,
+        max_fpr=0.05,
+        slice=Slice.FULL,
+        reported=True,
+        all_positives_reached=True,
+        full_tp=8,
+        full_n_positives=10,
+        full_fp=5,
+        full_n_negatives=100,
+        sample_tp=8,
+        sample_n_positives=10,
+        sample_fp=5 if passed else 30,
+        sample_n_negatives=100,
+        full_precision=8 / 13,
+        sample_precision=8 / 13 if passed else 8 / 38,
+        z=bonferroni_z(1),
+    )
+    check: SampleCheck | SubsetCheck = SampleCheck(
+        inputs=Inputs(
+            full_sha256="0" * 64,
+            sample_sha256="1" * 64,
+            capped_sha256=None,
+            comparison_sha256=None,
+            realized={Group.TEST_POSITIVES: 10},
+            realized_ids_sha256={Group.TEST_POSITIVES: "2" * 64},
+        ),
+        differences=(),
+        points=(point,),
+        below_floor=False,
+    )
+    if whole:
+        check = SubsetCheck(sample=check, cap_change=(), threshold_change=(), excluded={})
+    # write_check's encoding, without its path
+    return (json.dumps(check_document(check), indent=2, allow_nan=False) + "\n").encode()
