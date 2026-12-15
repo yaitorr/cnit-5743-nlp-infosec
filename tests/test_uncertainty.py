@@ -46,6 +46,7 @@ from grooming_eval.metrics import (
 from grooming_eval.uncertainty import (
     ALPHA,
     FAMILY,
+    MIN_EFFECTIVE_GROUPS,
     MIN_SHARED_GROUPS,
     P_ANCHORS,
     REPORTED_FPRS,
@@ -67,7 +68,9 @@ from grooming_eval.uncertainty import (
     author_group_of,
     bootstrap,
     diagnose_groups,
+    effective_groups,
     first_flag_runs,
+    held_fixed_groups,
     mcnemar_exact,
     preflight,
     read_uncertainty,
@@ -708,6 +711,7 @@ def test_a_point_with_fields_that_do_not_go_with_its_estimand_is_refused():
             interval=interval,
             fixed=interval,
             count=(5, 10),
+            left_out=None,
         )
     with pytest.raises(ValueError, match="rates only"):
         PointInterval(
@@ -719,6 +723,7 @@ def test_a_point_with_fields_that_do_not_go_with_its_estimand_is_refused():
             interval=interval,
             fixed=interval,
             count=None,
+            left_out=None,
         )
 
 
@@ -731,6 +736,7 @@ def test_a_paired_test_at_another_level_is_refused():
             mcnemar=McNemar(b=1, c=1, p=1.0),
             both_caught=None,
             both_caught_groups=None,
+            left_out=None,
         )
 
 
@@ -758,6 +764,7 @@ def test_a_first_flag_test_below_the_cutoff_with_an_interval_or_above_without_is
             mcnemar=None,
             both_caught=groups * 2,
             both_caught_groups=groups,
+            left_out=None,
         )
 
 
@@ -770,6 +777,7 @@ def test_only_a_first_flag_test_can_be_not_testable():
             mcnemar=McNemar(b=1, c=1, p=1.0),
             both_caught=None,
             both_caught_groups=None,
+            left_out=None,
         )
 
 
@@ -905,6 +913,7 @@ def test_a_verdict_never_reads_a_test_that_cannot_run_as_no_difference():
             mcnemar=None,
             both_caught=groups,
             both_caught_groups=groups,
+            left_out=None,
         )
 
     def at(low, high):
@@ -919,3 +928,161 @@ def test_a_verdict_never_reads_a_test_that_cannot_run_as_no_difference():
 
 def test_the_pre_registered_settings():
     assert (ALPHA, TESTED_FPR, REPORTED_FPRS) == (0.05, 0.05, (0.05, 0.01))
+
+
+# --- Author groups held fixed (decision-159) ---
+
+
+def sized(**sampling_groups):
+    """Author groups and members from sizes: ``test_negatives=[3, 1, 1]`` gives author groups
+    numbered from 0 in order, with that many conversations each; a name is reused by passing a
+    ``(number, size)`` pair instead of a size."""
+    groups, members, number = {}, {g: [] for g in Group}, iter(range(10**6))
+    for name, sizes in sampling_groups.items():
+        group = Group(name.replace("_", "-"))
+        for size in sizes:
+            n, size = size if isinstance(size, tuple) else (next(number), size)
+            for k in range(size):
+                cid = f"{name}-{n}-{k}"
+                groups[cid] = n
+                members[group].append(cid)
+    return groups, members
+
+
+def test_a_group_that_dominates_its_sampling_group_is_held_fixed_and_the_rest_resampled():
+    # 40 + 40 singletons: 6400 / (1600 + 40) = 3.9 effective; without it, 40.
+    groups, members = sized(test_negatives=[40] + [1] * 40, test_positives=[1] * 40)
+    assert held_fixed_groups(groups, members) == {0}
+    negatives = diagnose_groups(groups, members).by_group[1]
+    assert negatives.group is Group.TEST_NEGATIVES
+    assert negatives.effective_groups == pytest.approx(80**2 / (40**2 + 40))
+    assert (negatives.held_fixed, negatives.resampled_effective_groups) == (40, 40.0)
+    assert negatives.enough
+
+
+@pytest.mark.parametrize(
+    ("negatives", "held"),
+    [
+        # 4.3 effective; without the 50, 5.9; without one 20 as well, 5.8, lower; without both,
+        # 30 singletons, 30.0. Stopping when one more hold lowers the rest would hold only the 50.
+        ([20, 50, 20] + [1] * 30, {0, 1, 2}),
+        # Without the 50, the 3 and 40 singletons are 1849 / 49 = 37.7: the 3 is not held.
+        ([50, 3] + [1] * 40, {0}),
+        # 80^2 / 260 = 24.6; without one 10, 70^2 / 160 = 30.6: the first by number is held.
+        ([10, 10] + [1] * 60, {0}),
+        # Already 30 singletons: nothing held.
+        ([1] * 30, set()),
+    ],
+)
+def test_the_fewest_largest_groups_that_reach_30_are_held(negatives, held):
+    groups, members = sized(test_negatives=negatives, test_positives=[1] * 40)
+    assert held_fixed_groups(groups, members) == held
+    assert diagnose_groups(groups, members).by_group[1].enough
+
+
+def test_equal_sized_groups_are_never_held_so_a_small_sampling_group_stays_short():
+    groups, members = sized(test_negatives=[2] * 20, test_positives=[1] * 40)
+    assert held_fixed_groups(groups, members) == frozenset()
+    negatives = diagnose_groups(groups, members).by_group[1]
+    assert (negatives.held_fixed, negatives.resampled_effective_groups) == (0, 20.0)
+    assert not negatives.enough
+
+
+def test_a_group_held_in_one_sampling_group_is_held_in_every_one_it_reaches():
+    """The held group also holds one validation negative, as on the real data; and the 30
+    validation singletons drop to 29 once it is held, so that sampling group falls short: the
+    diagnostic is taken after every hold, not one sampling group at a time."""
+    groups, members = sized(
+        test_negatives=[40] + [1] * 40, validation_negatives=[(0, 1)] + [1] * 29
+    )
+    assert held_fixed_groups(groups, members) == {0}
+    diagnostic = diagnose_groups(groups, members)
+    validation = diagnostic.by_group[2]
+    assert validation.group is Group.VALIDATION_NEGATIVES
+    assert (validation.effective_groups, validation.held_fixed) == (30.0, 1)
+    assert validation.resampled_effective_groups == 29.0 and not diagnostic.enough
+
+
+@pytest.fixture(scope="module")
+def community():
+    """60 author groups of 2 per sampling group, the first 20 test-negative groups one community
+    of 40: 8.2 effective test-negative groups, 40 once it is held fixed."""
+    sample, inputs, sampling = paired(groups=60, size=2, fpr=0.3, merged=20, seed=11)
+    return sample, inputs, bootstrap(sample, sources=SOURCES, seed=3, rounds=300)
+
+
+def test_without_holding_the_community_the_world_would_be_too_few(community):
+    sample, *_ = community
+    sizes = Counter(sample.groups[r.id] for r in sample.sentinel.test if not r.label)
+    assert effective_groups(sizes.values()) < MIN_EFFECTIVE_GROUPS
+
+
+def test_a_held_group_is_in_every_round_once(community):
+    sample, *_ = community
+    data = _Data.of(sample)
+    held = np.isin(data.group_of, data.held)
+    assert held.sum() == 40
+    rng = np.random.default_rng(0)
+    for _ in range(20):
+        weights = data.draw(rng)
+        assert (weights[held] == 1).all()
+        assert weights[~held].sum() == (~held).sum()  # the rest still draw as many as they hold
+
+
+def test_the_diagnostic_and_result_say_what_was_held(community):
+    _, _, result = community
+    negatives = result.groups.by_group[1]
+    assert negatives.group is Group.TEST_NEGATIVES
+    assert negatives.held_fixed == 40
+    assert negatives.effective_groups < MIN_EFFECTIVE_GROUPS <= negatives.resampled_effective_groups
+    assert all(p.left_out is not None for p in result.points)
+    assert all(t.left_out is not None for t in result.tests if t.testable)
+
+
+def test_the_left_out_false_positive_rate_counts_only_conversations_outside_the_community(
+    community,
+):
+    """By hand: validation holds no community conversation, so the thresholds do not move, and
+    the left-out rate is the flagged negatives outside the community over the negatives there."""
+    sample, inputs, result = community
+    community_group = Counter(
+        sample.groups[r.id] for r in sample.sentinel.test if not r.label
+    ).most_common(1)[0][0]
+    for name, configuration in (("sentinel", SENTINEL), ("d1", D1)):
+        outside = [
+            r for r in inputs[name].test if not r.label and sample.groups[r.id] != community_group
+        ]
+        for max_fpr in REPORTED_FPRS:
+            threshold = threshold_at_fpr([r.scores for r in inputs[name].validation], max_fpr)
+            flagged = sum(max(r.scores) >= threshold.threshold for r in outside)
+            (point,) = [
+                p
+                for p in result.points
+                if (p.configuration, p.max_fpr, p.slice, p.estimand)
+                == (configuration, max_fpr, Slice.FULL, Estimand.FALSE_POSITIVE_RATE)
+            ]
+            assert point.left_out == pytest.approx(flagged / len(outside))
+
+
+def test_with_nothing_held_there_is_no_left_out_estimate(clustered):
+    *_, result = clustered
+    assert not result.groups.any_held_fixed
+    assert all(p.left_out is None for p in result.points)
+    assert all(t.left_out is None for t in result.tests)
+
+
+def test_a_result_with_held_groups_reads_back_equal(community, tmp_path):
+    *_, result = community
+    write_uncertainty(result, tmp_path / "u.json")
+    assert read_uncertainty(tmp_path / "u.json") == result
+
+
+@pytest.mark.parametrize("held", [True, False])
+def test_a_left_out_estimate_that_does_not_match_what_was_held_is_refused(
+    community, clustered, held
+):
+    result = community[2] if held else clustered[3]
+    first, *rest = result.points
+    changed = replace(first, left_out=None if held else 0.5)
+    with pytest.raises(ValueError, match="decision-159"):
+        replace(result, points=(changed, *rest))

@@ -176,7 +176,12 @@ def report_preflight(sample: PairedSample, sentinel: SweepFile, d1: SweepFile) -
     for d in observed.groups.by_group:
         say(
             f"{d.group}: {d.conversations} conversations in {d.groups} author groups, "
-            f"{d.effective_groups:.1f} effective, largest {d.largest}"
+            f"{d.effective_groups:.1f} effective, largest {d.largest}; "
+            + (
+                f"{d.held_fixed} held fixed, the rest {d.resampled_effective_groups:.1f} effective"
+                if d.held_fixed
+                else "none held fixed"
+            )
             + ("" if d.enough else " (too few for the bootstrap)")
         )
     say(f"{observed.groups.strata} strata; {observed.groups.spanning} groups span sampling groups")

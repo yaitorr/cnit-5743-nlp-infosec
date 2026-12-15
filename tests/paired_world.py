@@ -59,6 +59,7 @@ def world(
     graded=False,
     one_author_every=0,
     spanning=0,
+    merged=0,
     odd_validation=False,
     seed=0,
 ):
@@ -74,8 +75,9 @@ def world(
     changes which are flagged; otherwise they score 0 or 2, far from any threshold. Every
     ``one_author_every``-th test conversation has one author, so it is in the full slice only.
     The first ``spanning`` test-positive groups share their author group with a validation group,
-    so those author groups span two sampling groups. ``odd_validation`` adds a validation
-    negative with no score and one whose every score is -inf.
+    so those author groups span two sampling groups. The first ``merged`` test-negative groups
+    are one author group, a community that dominates its sampling group. ``odd_validation`` adds
+    a validation negative with no score and one whose every score is -inf.
     """
     rng = random.Random(seed)
     d1_recall = recall if d1_recall is None else d1_recall
@@ -122,7 +124,7 @@ def world(
         d1_flagged = flagged if d1_fpr == fpr else flags(d1_fpr)
         for k in range(size):
             cid = f"n{g}-{k}"
-            group_of[cid] = ("n", g)
+            group_of[cid] = ("n", 0 if g < merged else g)
             realized.append((Group.TEST_NEGATIVES, cid))
             several = authors()
             graded_scores = (rng.random(),) * LENGTH

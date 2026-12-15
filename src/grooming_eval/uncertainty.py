@@ -27,7 +27,7 @@ copying each drawn conversation that many times would give, without copying anyt
 import json
 import math
 from collections import Counter
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from enum import StrEnum
 from pathlib import Path
@@ -141,7 +141,10 @@ class GroupDiagnostic:
 
     Sizes count this sampling group's conversations. ``effective_groups`` is ``(sum of sizes)^2 /
     sum of sizes^2``: the number of equal-sized groups that would carry as much information, so a
-    few large groups count as few, however many small ones there are.
+    few large groups count as few, however many small ones there are. ``held_fixed`` counts this
+    sampling group's conversations in author groups ``held_fixed_groups`` holds fixed, and
+    ``resampled_effective_groups`` is the effective number of the rest, the ones the bootstrap
+    resamples: the bar of decision-152 item 2 applies to it (decision-159).
     """
 
     group: Group
@@ -150,17 +153,26 @@ class GroupDiagnostic:
     effective_groups: float
     largest: int
     histogram: tuple[int, ...]  # one count per SIZE_BINS entry
+    held_fixed: int
+    resampled_effective_groups: float
+
+    def __post_init__(self) -> None:
+        if not 0 <= self.held_fixed <= self.conversations:
+            raise ValueError(f"{self.held_fixed} of {self.conversations} conversations held fixed")
+        if (self.held_fixed == 0) != (self.resampled_effective_groups == self.effective_groups):
+            raise ValueError("the resampled groups are all the groups exactly when none is held")
 
     @property
     def enough(self) -> bool:
-        return self.effective_groups >= MIN_EFFECTIVE_GROUPS
+        return self.resampled_effective_groups >= MIN_EFFECTIVE_GROUPS
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class GroupsDiagnostic:
     """The committed diagnostic of decision-153 item 3: one ``GroupDiagnostic`` per sampling group
     in ``Group`` order, how many strata there are (distinct sets of sampling groups an author
-    group reaches) and how many author groups reach more than one sampling group."""
+    group reaches) and how many author groups reach more than one sampling group, both among the
+    author groups the bootstrap resamples (not held fixed, decision-159)."""
 
     by_group: tuple[GroupDiagnostic, ...]
     strata: int
@@ -174,6 +186,50 @@ class GroupsDiagnostic:
     def enough(self) -> bool:
         return all(d.enough for d in self.by_group)
 
+    @property
+    def any_held_fixed(self) -> bool:
+        return any(d.held_fixed for d in self.by_group)
+
+
+def effective_groups(sizes: Iterable[int]) -> float:
+    """``(sum of sizes)^2 / sum of sizes^2``, 0.0 for no groups."""
+    sizes = list(sizes)
+    squares = sum(size * size for size in sizes)
+    return sum(sizes) ** 2 / squares if squares else 0.0
+
+
+def held_fixed_groups(
+    groups: Mapping[str, int], members: Mapping[Group, Sequence[str]]
+) -> frozenset[int]:
+    """The author groups the bootstrap holds fixed (decision-159): in each sampling group, the
+    fewest of its largest groups (ties by group number) whose removal leaves the rest with
+    ``MIN_EFFECTIVE_GROUPS`` effective groups, or none if no number of them does. A sampling
+    group that is short because it is small, not because a few groups dominate it, so holds
+    nothing and stays short, and decision-152 item 2 sends the method back to the assignee.
+
+    A group held in one sampling group is held in every one it reaches, which changes their
+    rest, so the passes repeat until none adds a group.
+    """
+    held: set[int] = set()
+    added = True
+    while added:
+        added = False
+        for group in Group:
+            sizes = Counter(groups[c] for c in members[group] if groups[c] not in held)
+            ranked = sorted(sizes.items(), key=lambda item: (-item[1], item[0]))
+            k = next(
+                (
+                    k
+                    for k in range(len(ranked))
+                    if effective_groups(size for _, size in ranked[k:]) >= MIN_EFFECTIVE_GROUPS
+                ),
+                0,
+            )
+            if k:
+                held.update(number for number, _ in ranked[:k])
+                added = True
+    return frozenset(held)
+
 
 def diagnose_groups(
     groups: Mapping[str, int], members: Mapping[Group, Sequence[str]]
@@ -182,25 +238,28 @@ def diagnose_groups(
     conversations ``members``. Raises ``ValueError`` when a member has no author group."""
     if missing := sum(cid not in groups for ids in members.values() for cid in ids):
         raise ValueError(f"{missing} conversations have no author group")
+    held = held_fixed_groups(groups, members)
     by_group = []
     for group in Group:
         sizes = Counter(groups[cid] for cid in members[group])
-        n = sum(sizes.values())
-        squares = sum(size * size for size in sizes.values())
         by_group.append(
             GroupDiagnostic(
                 group=group,
-                conversations=n,
+                conversations=sum(sizes.values()),
                 groups=len(sizes),
-                effective_groups=n * n / squares if squares else 0.0,
+                effective_groups=effective_groups(sizes.values()),
                 largest=max(sizes.values(), default=0),
                 histogram=tuple(
                     sum(low <= size and (high is None or size <= high) for size in sizes.values())
                     for low, high in SIZE_BINS
                 ),
+                held_fixed=sum(size for number, size in sizes.items() if number in held),
+                resampled_effective_groups=effective_groups(
+                    size for number, size in sizes.items() if number not in held
+                ),
             )
         )
-    strata = _strata(groups, members)
+    strata = _strata(groups, members, held)
     return GroupsDiagnostic(
         by_group=tuple(by_group),
         strata=len(strata),
@@ -326,7 +385,8 @@ class PointInterval:
     ``interval`` re-chooses the threshold in every round. For a rate (``RATES``), ``fixed`` keeps
     the threshold where the comparison sweep put it, and ``count`` is the observed ``(k, n)``,
     from which ``wilson`` is computed, never stored (decision-152 item 1). ``p_anchor`` is set
-    for ``F_LATENCY`` only.
+    for ``F_LATENCY`` only. ``left_out`` is the estimate with the held-fixed author groups left
+    out, thresholds re-chosen without them; ``None`` when none is held (decision-159 item 4).
     """
 
     configuration: Configuration
@@ -337,6 +397,7 @@ class PointInterval:
     interval: Interval
     fixed: Interval | None
     count: tuple[int, int] | None
+    left_out: float | None
 
     def __post_init__(self) -> None:
         is_rate = self.estimand in RATES
@@ -394,7 +455,9 @@ class PairedTest:
     favours whom. ``mcnemar`` goes with ``CAUGHT`` and ``FALSE_FLAG``. ``both_caught`` and
     ``both_caught_groups``, the positives the ``FIRST_FLAG`` mean is over and the author groups
     they come from, go with ``FIRST_FLAG``, whose ``difference`` is ``None`` exactly when those
-    groups number fewer than ``MIN_SHARED_GROUPS``: not testable (decision-158).
+    groups number fewer than ``MIN_SHARED_GROUPS``: not testable (decision-158). ``left_out`` is
+    the difference with the held-fixed author groups left out, a point estimate with no verdict;
+    ``None`` when none is held or the test does not run (decision-159 item 4).
     """
 
     slice: Slice
@@ -403,6 +466,7 @@ class PairedTest:
     mcnemar: McNemar | None
     both_caught: int | None
     both_caught_groups: int | None
+    left_out: float | None
 
     def __post_init__(self) -> None:
         first_flag = self.outcome is Outcome.FIRST_FLAG
@@ -423,6 +487,8 @@ class PairedTest:
                 f"{self.outcome}: only a first-flag test below {MIN_SHARED_GROUPS} shared-catch "
                 "author groups is not testable, and it has no interval (decision-158)"
             )
+        if self.difference is None and self.left_out is not None:
+            raise ValueError(f"{self.outcome}: a test that does not run has no left-out estimate")
         if self.difference is not None and not math.isclose(self.difference.level, TEST_LEVEL):
             raise ValueError(f"a paired test at level {self.difference.level}, not {TEST_LEVEL}")
 
@@ -514,6 +580,15 @@ class ComparisonUncertainty:
             raise ValueError("the points are not every reported point once, in order")
         if any(not math.isclose(p.interval.level, 1 - ALPHA) for p in self.points):
             raise ValueError(f"a point interval not at level {1 - ALPHA}")
+        held = self.groups.any_held_fixed
+        left_out = [p.left_out for p in self.points] + [
+            t.left_out for t in self.tests if t.testable
+        ]
+        if any((value is not None) != held for value in left_out):
+            raise ValueError(
+                "every estimate has a left-out estimate exactly when an author group is held "
+                "fixed (decision-159)"
+            )
 
 
 # --- Computation ---
@@ -542,6 +617,9 @@ def bootstrap(
     (``threshold_from_maxima``). The same draws, at the observed thresholds, give the
     fixed-threshold intervals.
 
+    Author groups ``held_fixed_groups`` names are in every round once, not drawn; every estimate
+    is also given with them left out, thresholds re-chosen without them (decision-159).
+
     On a slice where the positives both detectors catch come from fewer than
     ``MIN_SHARED_GROUPS`` author groups, the first-flag difference is not computed in any round
     and its test is not testable (decision-158).
@@ -557,11 +635,18 @@ def bootstrap(
     data = _Data.of(sample)
     if not data.diagnostic.enough:
         raise ValueError(
-            "too few effective author groups for the bootstrap (decision-152 item 2): "
-            f"{[round(d.effective_groups, 1) for d in data.diagnostic.by_group]}"
+            "too few effective author groups for the bootstrap (decision-152 item 2), after "
+            "holding the largest fixed (decision-159): "
+            f"{[round(d.resampled_effective_groups, 1) for d in data.diagnostic.by_group]}"
         )
     rng = np.random.default_rng(seed)
     thresholds, facts, testable, observed = _observed(data)
+    left_out: dict[Key, float] | None = None
+    if data.diagnostic.any_held_fixed:
+        weights = data.without_held
+        left_out = data.replicate(
+            weights, data.thresholds(weights), fixed=None, first_flag_on=testable
+        )
     replicates: dict[Key, list[float]] = {}
     for _ in range(rounds):
         weights = data.draw(rng)
@@ -595,6 +680,7 @@ def bootstrap(
                             if is_rate
                             else None,
                             count=facts.counts[key] if is_rate else None,
+                            left_out=None if left_out is None else left_out[key],
                         )
                     )
     tests = [
@@ -609,6 +695,9 @@ def bootstrap(
             both_caught_groups=facts.both_caught_groups[slice_]
             if outcome is Outcome.FIRST_FLAG
             else None,
+            left_out=None
+            if left_out is None or (outcome is Outcome.FIRST_FLAG and slice_ not in testable)
+            else left_out[TestKey(slice_, outcome)],
         )
         for slice_, outcome in TESTS
     ]
@@ -756,13 +845,15 @@ class _Detector:
 
 
 def _strata(
-    groups: Mapping[str, int], members: Mapping[Group, Sequence[str]]
+    groups: Mapping[str, int], members: Mapping[Group, Sequence[str]], held: frozenset[int]
 ) -> dict[frozenset[Group], list[int]]:
-    """Author groups by the set of sampling groups they reach (decision-153 item 1)."""
+    """The resampled author groups (all but ``held``) by the set of sampling groups they reach
+    (decision-153 item 1)."""
     reached: dict[int, set[Group]] = {}
     for group, ids in members.items():
         for cid in ids:
-            reached.setdefault(groups[cid], set()).add(group)
+            if (number := groups[cid]) not in held:
+                reached.setdefault(number, set()).add(group)
     strata: dict[frozenset[Group], list[int]] = {}
     for number, sampled in sorted(reached.items()):
         strata.setdefault(frozenset(sampled), []).append(number)
@@ -779,7 +870,8 @@ class _Data:
     in_slice: dict[Slice, np.ndarray]  # test only
     populations: Mapping[Slice, Population]
     group_of: np.ndarray  # every conversation's author-group index
-    strata: list[np.ndarray]  # author-group indices of each stratum
+    strata: list[np.ndarray]  # author-group indices of each resampled stratum
+    held: np.ndarray  # author-group indices held fixed (decision-159)
     diagnostic: GroupsDiagnostic
 
     @classmethod
@@ -798,6 +890,7 @@ class _Data:
         }
         numbers = sorted({sample.groups[cid] for cid in (*validation, *test)})
         index = {number: i for i, number in enumerate(numbers)}
+        held = held_fixed_groups(sample.groups, members)
         return cls(
             detectors={name: _Detector.of(r, validation, test) for name, r in records.items()},
             n_validation=len(validation),
@@ -809,8 +902,9 @@ class _Data:
             group_of=np.array([index[sample.groups[cid]] for cid in (*validation, *test)]),
             strata=[
                 np.array([index[n] for n in stratum])
-                for stratum in _strata(sample.groups, members).values()
+                for stratum in _strata(sample.groups, members, held).values()
             ],
+            held=np.array(sorted(index[n] for n in held), dtype=np.int64),
             diagnostic=diagnose_groups(sample.groups, members),
         )
 
@@ -819,9 +913,17 @@ class _Data:
         return np.ones(len(self.group_of), dtype=np.int64)
 
     def draw(self, rng: np.random.Generator) -> np.ndarray:
-        """Each conversation's weight in one round: how often its author group was drawn."""
+        """Each conversation's weight in one round: how often its author group was drawn, and 1
+        for a group held fixed (decision-159)."""
         picks = np.concatenate([s[rng.integers(0, len(s), len(s))] for s in self.strata])
-        return np.bincount(picks, minlength=len(self.group_of))[self.group_of]
+        drawn = np.bincount(picks, minlength=len(self.group_of))
+        drawn[self.held] = 1
+        return drawn[self.group_of]
+
+    @property
+    def without_held(self) -> np.ndarray:
+        """Weights that leave the held-fixed author groups out (decision-159 item 4)."""
+        return np.where(np.isin(self.group_of, self.held), 0, 1)
 
     def thresholds(self, weights: np.ndarray) -> Thresholds:
         """Each detector's threshold at each reported target, on the drawn validation negatives."""
@@ -1151,6 +1253,7 @@ def read_uncertainty(path: Path) -> ComparisonUncertainty:
                 interval=interval(p["interval"]),
                 fixed=interval(p["fixed"]),
                 count=None if p["count"] is None else tuple(p["count"]),
+                left_out=p["left_out"],
             )
             for p in document["points"]
         ),
@@ -1162,6 +1265,7 @@ def read_uncertainty(path: Path) -> ComparisonUncertainty:
                 mcnemar=None if t["mcnemar"] is None else McNemar(**t["mcnemar"]),
                 both_caught=t["both_caught"],
                 both_caught_groups=t["both_caught_groups"],
+                left_out=t["left_out"],
             )
             for t in document["tests"]
         ),
