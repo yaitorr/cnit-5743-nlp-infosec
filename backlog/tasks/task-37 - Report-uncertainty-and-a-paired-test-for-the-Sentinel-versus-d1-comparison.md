@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-08T15:09:29Z'
-updated_date: '2026-12-15T16:39:23Z'
+updated_date: '2026-12-15T16:52:18Z'
 labels:
   - experiment
   - track-tech
@@ -38,6 +38,9 @@ documentation:
   - >-
     backlog/decisions/decision-162 -
     A-design-effect-whose-resampled-rate-is-undefined-in-some-round-is-reported-as-undefined-with-that-number-of-rounds-and-the-run-goes-on.md
+  - >-
+    backlog/decisions/decision-163 -
+    A-bootstrap-round-weights-its-scored-conversations-back-to-the-known-population-sizes-even-when-the-round-draws-more-of-a-label-than-the-population-holds.md
 priority: medium
 ordinal: 31000
 ---
