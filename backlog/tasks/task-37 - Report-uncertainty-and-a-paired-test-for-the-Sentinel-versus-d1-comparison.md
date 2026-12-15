@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-08T15:09:29Z'
-updated_date: '2026-12-15T17:17:57Z'
+updated_date: '2026-12-15T17:19:14Z'
 labels:
   - experiment
   - track-tech
@@ -47,6 +47,9 @@ documentation:
   - >-
     backlog/decisions/decision-165 -
     Clustering-by-author-does-not-enter-the-subset-checks-step-1-so-decision-152s-consequence-that-docs-evaluation-subset.md-reports-a-measured-design-effect-there-is-withdrawn.md
+  - >-
+    backlog/decisions/decision-166 -
+    TASK-37-reports-the-first-flag-difference-with-d1s-flags-moved-up-to-Sentinels-skewness-floor-as-a-sensitivity-with-a-95-bootstrap-interval-and-no-verdict.md
 priority: medium
 ordinal: 31000
 ---
