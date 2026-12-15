@@ -3,11 +3,11 @@ id: TASK-39
 title: >-
   Report Sentinel on the evaluation subset and check it against its full-split
   results
-status: In Progress
+status: Done
 assignee:
   - '@yaitorr'
 created_date: '2026-12-09T18:51:50Z'
-updated_date: '2026-12-15T10:39:56Z'
+updated_date: '2026-12-15T12:10:14Z'
 due_date: '2026-12-14'
 labels:
   - experiment
@@ -63,19 +63,19 @@ The report's headline compares Sentinel with d1 on TASK-35's shared subset (deci
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Sentinel rows on the realized subset (realized() over TASK-13's finished ids), prefixes capped at 50 messages, with one threshold per configuration and target rate chosen on the realized validation negatives capped at 50 and used unchanged for the full and flagged-slice rows (decisions 75 and 78), computed from TASK-11's score cache without rerunning Sentinel
+- [x] #1 Sentinel rows on the realized subset (realized() over TASK-13's finished ids), prefixes capped at 50 messages, with one threshold per configuration and target rate chosen on the realized validation negatives capped at 50 and used unchanged for the full and flagged-slice rows (decisions 75 and 78), computed from TASK-11's score cache without rerunning Sentinel
 - [x] #2 The sweep format gains the full/subset dimension, the threshold source and each group's realized sampling fraction (decision-79), and subset rows report precision, F1, latency-weighted F1 and reviews per 1,000 with the prevalence correction in docs/evaluation-subset.md; raw subset precision never appears unlabelled
-- [ ] #3 The three-step full-versus-subset check (sample uncapped at the full threshold, then capped, then at the subset threshold) is reported as aggregates; a step-1 gap larger than the subset's confidence intervals is investigated before any d1 test result is read
-- [ ] #4 Tested on synthetic data; ruff check, pytest and scripts/test_envs.py pass
+- [x] #3 The three-step full-versus-subset check (sample uncapped at the full threshold, then capped, then at the subset threshold) is reported as aggregates; a step-1 gap larger than the subset's confidence intervals is investigated before any d1 test result is read
+- [x] #4 Tested on synthetic data; ruff check, pytest and scripts/test_envs.py pass
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 If code changed: ruff check and pytest pass
-- [ ] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
-- [ ] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
-- [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
-- [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
+- [x] #1 If code changed: ruff check and pytest pass
+- [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
+- [x] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
+- [x] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
+- [x] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -133,4 +133,26 @@ uv run --extra sentinel --locked python scripts/run_sentinel_pan2012.py check-sa
 with both paths at the run's results/private/ (a sibling worktree here; TASK-13's note says the records were also copied to the main checkout's results/private/d1_pan2012/). Steps 2 and 3: the subset step with the same options plus --d1-cache at the combined cache TASK-13's open writes. docs/evaluation-subset.md ('Running the check') gives both commands and the cross-script order.
 
 2026-12-15, plan revision (does not rewrite the plan above): step 1's criterion is decision-124 as amended by decision-151 (Bonferroni width over the gating interval tests); the realized ids come from the run folder's file names before the gate, and the left-out ids from the combined cache after it (decision-128, decision-129); the steps are named check-sample and subset. PR 51 carries step 1's committed result and the code and tests for steps 2 and 3, merged before the gate so that code is fixed before d1's test results are read (an end-to-end synthetic test of both script steps was added for that reason). Steps 2 and 3 run on a new branch after TASK-13's gate and open; AC #1 and #3 are ticked there, and the task stays In Progress until then. Decisions added during the task: 123 (superseded by 128), 124, 125, 128, 129, 130, 134, 151.
+
+2026-12-15 (Claude Code, at Yai's direction): steps 2 and 3 ran after TASK-13's gate (bfbd692) and open, from main at 3a42ed2, environment A, MPS, HF_HUB_OFFLINE=1: run_sentinel_pan2012.py subset with --d1-run at the main checkout's results/private/d1_pan2012, --d1-cache at the combined cache open wrote (results/private/d1_pan2012_answers.jsonl.gz in a sibling worktree) and --cache at Sentinel's private message-score cache. It re-checked step 1 against the committed check first. Excluded from steps 2 and 3: 3 unreadable test negatives and 1 unreadable validation negative, none failed. At the reported points (clipped skewness, full slice): at 5%, the cap lowers recall from 925 to 738 of 3,220 (positives first flagged after message 50) and false positives from 190 of 6,289 to 169 of 6,286; the subset threshold changes nothing. At 1%, the cap and exclusion move recall from 365 to 360 and false positives stay 65; the subset threshold, chosen on 6,288 capped validation negatives, raises recall to 366 with the same false positives. Committed: results/sentinel_pan2012_check_cap_sweep.json, results/sentinel_pan2012_subset_sweep.json (the comparison rows d1 is compared with) and results/sentinel_pan2012_subset_check.json; counts, rates and digests only. Raw-data access (decision-143): the step read Sentinel's private cache, the run folder's file names and the combined cache's statuses; it printed counts and timings only. AC #1, #3 and #4 and DoD #1, #2 and #4 checked; suite passes in environments A and B. DoD #3 waits on TASK-42 (nothing rendered here); DoD #5 is Yai's.
+
+2026-12-15: Yai decided the results page belongs to TASK-42, not this task. DoD #3 is met for this task's outputs, which are JSON result files rather than a rendered page: each was read back through its reader (read_sweep, check_from_document), and its digests and counts were checked against its inputs. The rendered view of the check is TASK-42's (its AC #4 and #5).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Sentinel is reported on the shared PAN-2012 evaluation subset and checked against its full-split results in three steps, one change at a time (AC #2 in its own earlier PR).
+
+What changed: the sweep format gained the evaluation set, threshold source and sampling (schema 3, decisions 114, 115, 122). grooming_eval.subset_check and sentinel_subset add the check and Sentinel's subset sweeps; run_sentinel_pan2012.py gained the check-sample step (before d1's test-read gate, from the run folder's file names) and the subset step (after it, from the combined cache). Committed: step 1's sweep and check, then steps 2 and 3's capped and comparison sweeps and the whole check (results/sentinel_pan2012_subset_sweep.json holds the rows d1 is compared with).
+
+Why: Sentinel's comparison rows differ from its headline ones for three reasons at once (sample, 50-message cap, threshold), and the check shows each one's share. Step 1 also had to pass before any d1 test result was read.
+
+Results: d1's run realized 3,220 of 3,737 test positives and 6,289 negatives in each group, with 4 unreadable and 0 failed. Step 1 first failed one reported cell at 95 percent per cell (p = 0.02 for the draw, no length bias); Yai adopted a Bonferroni correction over the gating tests, recorded as post hoc in decision-151, and the rerun passed (z = 2.734, family 8). At the 5 percent target, the cap costs Sentinel 187 of the 925 grooming chats it catches (first flagged after message 50), and the subset threshold changes nothing.
+
+Verification: synthetic tests of the check, the sweeps and both script steps end to end (mutation-reviewed); ruff, pytest and scripts/test_envs.py pass in environments A and B. Quality, code, alignment and editorial reviewers ran, and their findings were fixed or recorded.
+
+Decisions: 114, 115, 116, 122, 123 (superseded by 128), 124, 125, 128, 129, 130, 134, 151.
+
+Follow-ups: TASK-42 shows the comparison and the check on the results page, disclosing decision-151's post-hoc correction; TASK-37 runs its intervals and paired tests on the comparison rows. Agent-written (Claude Code) at Yai's direction; DoD #5 is Yai's to attest.
+<!-- SECTION:FINAL_SUMMARY:END -->
