@@ -160,13 +160,14 @@ noise. Sexualization stays at 1.0: d1 answers it yes on about 8% of harmless val
 conversations, so letting it alert alone would mostly add false alerts. Without evidence of a minor,
 no explicit form alerts alone, as the age discount intends. Three ablations test the hand-set
 choices: giving direct age and location questions some weight, dropping the age discount, and raising
-media progression to 0.3 for age-banded platforms. d1 has run on PAN-2012, but its test results have
-not yet been read, so the rule's results are not measured.
+media progression to 0.3 for age-banded platforms. On PAN-2012's test conversations the rule catches
+fewer grooming conversations than flagging at random would, and none of the three ablations changes
+that (see "How Early: Results").
 
 <!-- Sources: question set [TASK-12] (decisions [decision-60], [decision-61], [decision-62], [decision-63],
 [decision-107] version 4); alert rule docs/alert-rule.md ([TASK-25]; [decision-26], [decision-27], [decision-65],
 [decision-66], [decision-68], [decision-69], [decision-83]); the alert-alone check and its one revision
-[decision-119], [decision-154]; test results not yet read: [TASK-13]. -->
+[decision-119], [decision-154]; test results: [TASK-13] (results/d1_pan2012_sweep.json). -->
 
 In Milestone 2 we predicted where each approach would do well and where it would fall short. The experiment tests three of those predictions:
 
@@ -239,7 +240,7 @@ To keep test results honest, we set every threshold on held-out training convers
 
 For each conversation we feed a detector one message at a time and record the first message at which its score crosses a threshold. Each threshold is fixed on the validation set's harmless conversations for a target false-positive rate (5% preferred, 1% alongside). It is chosen before test results are seen and then applied unchanged to test. Because no validation author has a conversation on the index side, a target met on validation is a target for newcomers. We call a catch "early" if it comes within 15 messages, and we report latency-weighted F1 [@vogt2021early], which discounts a catch the later it comes, with half credit at message 15 (and at message 90, Vogt et al.'s anchor, for comparison). Rates carry 95% Wilson intervals.
 
-d1 costs far more to run than Sentinel: about 1,700 machine-hours for the full test split. We therefore compare the two detectors on a fixed random subset: every test grooming conversation plus up to 7,300 harmless test and 7,300 harmless validation conversations **🔴 (d1's run stopped on the clock with 3,220 of the 3,737 grooming conversations, 86%, and 6,289 of each harmless group; say "the same share of" rather than "every", as the brief does, [TASK-13])**, each read up to its 50th message, with both thresholds set on the same harmless validation conversations. Sentinel is also reported on the whole test split, and a three-step check shows how representative the subset is.
+d1 costs far more to run than Sentinel: about 1,700 machine-hours for the full test split. We therefore compare the two detectors on a fixed random subset: a random share of the test grooming conversations and of the harmless test and validation conversations. d1's run stopped at a clock time fixed before any score was seen, after 3,220 of the 3,737 grooming conversations (86%) and 6,289 of each harmless group, 4 of which were too long for d1 to read; what it read is still a random sample. Each conversation is read up to its 50th message, with both thresholds set on the same harmless validation conversations. Sentinel is also reported on the whole test split, and a three-step check shows how representative the subset is.
 
 **Figure 2**
 
@@ -259,7 +260,7 @@ At the 5% target, Sentinel catches 29.2% of grooming conversations (1,093 of 3,7
 
 *How Early Each Detector Catches Grooming*
 
-*Insert [`sentinel-how-early`](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-how-early.svg) here.* **🔴 After [TASK-13]: add d1's lines (share of grooming, top, and harmless, bottom, flagged by each message, at the 5% and 1% targets, with Sentinel's no-minimum variant; grey lines at messages 10 and 15).**
+*Insert [`sentinel-how-early`](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-how-early.svg) here.* **🔴 [TASK-13] has run: add d1's lines (share of grooming, top, and harmless, bottom, flagged by each message, at the 5% and 1% targets, with Sentinel's no-minimum variant; grey lines at messages 10 and 15).**
 
 Two checks rule out easy explanations. First, the 10-message minimum is not what holds recall down. A variant with no minimum (the mean of each conversation's three highest message scores) catches about the same share at 5% (30.9%) and is not much earlier (12.1% by message 15). Second, the low recall is largely a matter of length. On conversations with at least 6 messages and two authors, the same threshold catches 63.0% of grooming (1,088 of 1,727), but it also flags 10.8% of harmless conversations.
 
@@ -271,7 +272,13 @@ Thresholds did not carry over evenly from validation to test. Most harmless vali
 
 *Insert [`sentinel-false-alarms-by-author`](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-false-alarms-by-author.svg) here.* Conversations with at least 6 messages and two authors, at the 5% target. Bars are 95% Wilson intervals.
 
-**🔴 d1, and Sentinel against d1 on the subset ([TASK-13], [TASK-39], [TASK-37]): recall, false alarms, share caught by message 15, latency-weighted F1 at both targets; the paired test (McNemar) for the difference; one sentence on the full-versus-subset check. That sentence should say step 1 failed one cell at 95% per cell and passed under a Bonferroni correction chosen afterwards, which [decision-151] records, and that the check's intervals are wider than the comparison's 95% ones.**
+#### d1 on the Subset
+
+d1 does not separate grooming from harmless conversations on PAN-2012. At the 5% target it catches 1.6% of grooming conversations (51 of 3,220; 95% interval 1.2% to 2.1%) while flagging 4.0% of harmless ones (250 of 6,286), fewer than flagging at random at the same false-alarm rate would catch; 1.3% are caught by message 15. At the 1% target it catches 0.2% (6) and flags 0.8% (50). None of the three ablations does better: without the age discount it catches 2.0% while flagging 3.5%. The age question explains why the discount cannot help: d1 answers it yes in 12.3% of grooming conversations and 11.4% of harmless ones, so the discount scales both sides alike. Why d1 scores harmless conversations higher is not measured. Because d1's thresholds are set on the subset, these rows are not comparable one for one with Sentinel's on the full split above.
+
+<!-- Sources: results/d1_pan2012_sweep.json (alert rule, max, subset, p_anchor 15) and results/d1_pan2012_age_share.json ([TASK-13]); subset and clock stop [decision-78], [decision-106]. -->
+
+**🔴 Sentinel against d1 on the subset ([TASK-39], [TASK-37]): recall, false alarms, share caught by message 15, latency-weighted F1 at both targets; the paired test (McNemar) for the difference; one sentence on the full-versus-subset check. That sentence should say step 1 failed one cell at 95% per cell and passed under a Bonferroni correction chosen afterwards, which [decision-151] records, and that the check's intervals are wider than the comparison's 95% ones.**
 
 #### What Sentinel's Catches Rest On
 
@@ -373,8 +380,10 @@ conversations at the 5% target. That brings the total to about 40 reviews per 1,
 4.7 reviewer-hours at 5 to 7 minutes each. Precision on the test split is 21.0%, higher than earlier detectors
 reached, but it depends on how common grooming is: at a platform's prevalence it would be much lower.
 
-**Not measured.** d1 was not run on PAN-2012 by the report deadline, so its curve is missing from the
-same axes. Two other analyses were not run either: calibrating the combined score to a probability, and
+**d1.** At its 5% target d1 asks for about 39 first reviews per 1,000 conversations at the test
+split's prevalence, about as many as Sentinel, but confirms almost none: its precision, adjusted from
+the subset to the test split's mix, is about 1.0%, or about 100 unnecessary reviews per catch, twice
+the 50 we accept. Two analyses were not run: calibrating the combined score to a probability, and
 a cascade with Sentinel as a first screen (see "Limitations and Future Work").
 
 <!-- Sources: budget [decision-57], k [decision-52], targets [decision-54], early = message 15 [decision-53],
@@ -382,14 +391,14 @@ second review [decision-92], review time [TASK-22] (docs/review-burden.md). Tabl
 15" column: results/sentinel_pan2012_sweep.json, clipped skewness, full split, p_anchor 15; the "rare" column is
 1,000 x test false-alarm rate (figure sentinel-review-cost). Median 5 messages: results/pan2012_structure.json.
 Point 3 is Claude's arithmetic on the sweep (Delta FPR 0.0058, Delta recall 0.049 between 2.5% and 5%), using
-the equation in docs/review-burden.md: kept by David 2026-12-14, values provisional. Pending: [TASK-13], [TASK-17],
+the equation in docs/review-burden.md: kept by David 2026-12-14, values provisional. d1's reviews and adjusted precision: results/d1_pan2012_sweep.json ([TASK-13]; population estimate, [decision-115]). Pending: [TASK-17],
 [TASK-18]. -->
 
 **Figure 6**
 
 *Grooming Caught Against First Reviews per 1,000 Conversations Where Grooming Is Rare*
 
-*Insert [`sentinel-review-cost`](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-review-cost.svg) here.* **🔴 After [TASK-13]: add d1's curve, and give d1's point on it here.**
+*Insert [`sentinel-review-cost`](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-review-cost.svg) here.* **🔴 [TASK-13] has run: add d1's curve, and give d1's point on it here.**
 
 ### Bias and Subjectivity: Who Is Wrongly Flagged
 
@@ -516,8 +525,10 @@ so this remains an open question.
 
 **Recommendation: privacy first.** A platform should prefer a design that keeps no store of children's
 abuse conversations, which today means d1, and accept any gap in detection as the price of not keeping
-one. We make this recommendation without d1's detection results, which did not arrive by the deadline,
-so the size of that gap is not measured. Sentinel-style matching still has a place in research, on decoy
+one. d1's results now measure that gap on PAN-2012, and it is the whole of detection: d1 catches fewer
+grooming conversations than flagging at random would (see "How Early: Results"). **🔵 Whether the
+recommendation stands, is restated or is replaced now that the gap is measured is for Yai and David
+([decision-149] rests on d1's results not arriving).** Sentinel-style matching still has a place in research, on decoy
 or consented data such as PAN-2012, but not as a production index of real victims' conversations. A
 platform that uses it anyway should at least save its index without text, rebuild it on the 90-day
 schedule with overturned cases removed, and never show reviewers other people's conversations.
@@ -526,7 +537,7 @@ schedule with overturned cases removed, and never show reviewers other people's 
 [decision-131] (neighbour text is a privacy finding), [decision-133] (inputs differ in kind), [decision-90]
 (90-day deletion incl. indexes), [decision-95] (prefer no example corpus; overturned cases out of training),
 COPPA reading from docs/policy-analysis.md section 3, legal status from the TASK-24 outline (checked 2026-12-09).
-[TASK-24] itself is To Do: this section is its draft. Pending: [TASK-13], [TASK-16]. Recommendation B (privacy first): [decision-149]. -->
+[TASK-24] itself is To Do: this section is its draft. d1's results: [TASK-13]. Pending: [TASK-16]. Recommendation B (privacy first): [decision-149]. -->
 
 ### The Dataset Gap and the Dataset We Would Build
 
@@ -644,7 +655,7 @@ them, apply to its answers.
 | Accountability (accountable and transparent) | Decides nothing. Every flag goes to a person. | Same. | Every flag is reviewed. A second, independent review comes before any report. The moderation record is kept. |
 | Fairness (fair, with harmful bias managed) | Harmless chats by authors new to the index are flagged far more often (see "Bias and Subjectivity"). Game chat: not measured. | Not measured. | Reviewers carry the false-alarm cost. Reviewer bias: not measured. |
 | Privacy (privacy-enhanced) | A saved index keeps every stored message in plaintext, and by default exposes it to reviewers (see "Privacy: What Each Design Keeps"). | Keeps nothing, but needs the conversation's text so far on every call. | Deletion dates on every stored chat (see "Policy Recommendations"). |
-| Robustness (valid and reliable; secure and resilient) | Catches 29.2% of grooming at the preferred target, about one in ten by message 15 (see "What a Review Threshold Costs"). Evasion not tested. | Not measured. Runs its own code when loaded; we read it before use and pinned it. | A second review guards against one reviewer's mistake. Agreement between reviewers: not measured. |
+| Robustness (valid and reliable; secure and resilient) | Catches 29.2% of grooming at the preferred target, about one in ten by message 15 (see "What a Review Threshold Costs"). Evasion not tested. | Catches 1.6% of grooming at the 5% target on the subset, fewer than flagging at random would (see "How Early: Results"). Evasion not tested. Runs its own code when loaded; we read it before use and pinned it. | A second review guards against one reviewer's mistake. Agreement between reviewers: not measured. |
 
 **Explanations a reviewer can trust.** An explanation is *faithful* when it reflects how the model
 actually reached its output, and *plausible* when it merely convinces a person. The two often come
@@ -656,7 +667,9 @@ should [@lyu2024faithful].
   stored data happens to contain [@lyu2024faithful].
 - *d1.* d1 is closer to a self-explanatory model: the alert score is computed from its answers by our
   own published rule, so that step is faithful by construction. Whether each answer reflects what is in
-  the conversation is a question of accuracy, which the d1 run would have measured.
+  the conversation is a question of accuracy. On PAN-2012 the score built from them ranked harmless
+  conversations above grooming, so a faithful rule over its answers does not yet give a reviewer a
+  signal to trust.
 - *Neither meets the higher bar.* Lenat and Marcus [-@lenat2023generative] set that bar for trustworthy AI:
   it can recount its line of reasoning, with the source of each step known. They note that language models are
   trained to be plausible, not necessarily correct. Our design therefore puts that bar on the people.
@@ -732,7 +745,7 @@ guilt.
 <!-- Sources: docs/trustworthy-computing.md ([TASK-32], [decision-89]); review rules [decision-28], [decision-92];
 cleared person [decision-93]; undo and training [decision-95]; Lawshe and NCMEC API from docs/policy-analysis.md
 section 2a ([TASK-30]); Lawshe checked against the opinion (Doc. 45, 2025-02-28) on 2026-12-14: the facts are the complaint's allegations, accepted at the pleading stage. Sentinel row numbers: [TASK-11];
-new-author result: [TASK-38]. Not measured: [TASK-13], [TASK-15], [TASK-23]. -->
+new-author result: [TASK-38]. d1's robustness: [TASK-13]. Not measured: [TASK-15], [TASK-23]. -->
 
 ## Policy Recommendations
 
@@ -845,6 +858,7 @@ with pinpoints, and listed through `nocite` in the front matter.*
 [decision-139]: <../backlog/decisions/decision-139 - TASK-38-says-recall-holds-without-harmful-only-overlap-only-when-in-every-band-skewness-can-flag-with-positives-of-both-kinds-each-rate-lies-inside-the-others-Wilson-95-interval.md>
 [decision-140]: <../backlog/decisions/decision-140 - TASK-38-explains-the-validation-to-test-false-positive-gap-by-reweighting-tests-harmless-chats-to-validations-length-band-mix-and-reporting-an-unclamped-share-explained.md>
 [decision-141]: <../backlog/decisions/decision-141 - TASK-38-counts-a-test-chat-as-by-a-known-author-when-any-of-its-authors-also-wrote-any-conversation-on-Sentinels-index-side-harmful-or-benign.md>
+[decision-149]: <../backlog/decisions/decision-149 - The-report-recommends-privacy-first-a-platform-should-prefer-a-detector-that-keeps-no-store-of-childrens-abuse-conversations-which-today-means-d1-and-accept-any-detection-gap.md>
 [decision-151]: <../backlog/decisions/decision-151 - Step-1-of-the-Sentinel-full-versus-subset-check-bounds-its-family-wise-error-with-a-Bonferroni-correction-over-the-interval-tests-that-gate-adopted-after-a-chance-failure.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
