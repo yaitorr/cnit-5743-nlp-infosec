@@ -4,6 +4,25 @@ The final report and the 10-minute video's slides ([TASK-34]) are drafted here, 
 in pull requests like the code. The draft's format is [TASK-34]'s choice. The exported PDF goes to
 `dist/`, not here.
 
+## The video
+
+[`video/slides.md`](video/slides.md) is the working copy of the video's slides and script, one `##`
+heading per slide, reviewed here and moved into PowerPoint when the deck is built.
+
+## Markers in the drafts
+
+Bold markers in `report.md` and `video/slides.md` flag what is missing: 🔴 a result that does not exist
+yet, 🟡 something to check, 🔵 a call for the authors to make. They come out before export.
+
+## Keeping the drafts current
+
+Until a draft moves into Office, a task that lands or changes a result it cites, or a decision that
+changes something it claims, updates the draft or flags it; the editorial reviewer checks this. When a
+draft moves into PowerPoint or Word for good, add a line at its top, "Moved into PowerPoint (or Word) on
+YYYY-MM-DD; the Office file is now the working copy", and stop updating it ([decision-146]).
+
+## Results page
+
 The [results page](http://www.yaitorr.me/cnit-5743-nlp-infosec/) carries the full tables, intervals
 and method notes behind each figure. The report can point readers there for detail it has no room for.
 
@@ -129,7 +148,7 @@ chat ([decision-73]); shorter exact repeats are counted but kept ([decision-81])
 used to tune: every threshold is set on validation's harmless chats and applied unchanged to test,
 on the whole split for Sentinel and on the shared subset, read to message 50, for both detectors
 ([decision-77], [decision-78]). The subset's sizes are the planned ones; what a run realizes is in
-its sweep. d1 has nothing to build. Counts come from `results/pan2012_structure.json`, the carve-out
+its sweep (for the 2026-12-14 run, `results/sentinel_pan2012_check_sample.json`). d1 has nothing to build. Counts come from `results/pan2012_structure.json`, the carve-out
 and leakage counts in `results/sentinel_pan2012_sweep.json`, and
 `results/pan2012_eval_subset_counts.json`.
 
@@ -158,6 +177,85 @@ of date. Each diagram is 1,200 pixels wide with 12- to 18-pixel text, twice as m
 pixel as a figure. Stretched across a 13.33-inch slide its text reads at about 10 to 14 points;
 across a 6.5-inch page, at about 5 to 7, so in a document it needs the full page width.
 
+## The draft
+
+`report.md` is the report's draft, in Markdown. Each section names its owner. [TASK-34] chose
+Markdown in the repository; [decision-147] builds it to PDF or to Word with the same script, one
+format per run:
+
+```bash
+uv run --no-project scripts/build_report.py              # PDF
+uv run --no-project scripts/build_report.py --to docx    # Word
+```
+
+Each writes `dist/<today>_baughm16-ytorresv_CNIT-57400_final-report.pdf` (or `.docx`), named as
+`AGENTS.md` sets out for work by both authors. The script is standard library only, like
+`doctor.py`, so it needs no project environment, only the tools below. A build that fails writes nothing. Open the result and look at
+it before you share it: a build that succeeds can still be laid out wrong.
+
+- **PDF:** pandoc and LuaLaTeX, in APA 7's student-paper style as far as a pandoc template goes:
+  a Times face at 12 points, double spacing, 1-inch margins, the page number top right, and
+  centred bold first-level headings. The title block is pandoc's, not an APA title page.
+- **Word:** styled by `reference.docx`, which holds only styles (APA 7, Times New Roman 12, double
+  spacing), for final formatting by hand. It lands in the git-ignored `dist/`, so it cannot be
+  committed by accident.
+
+The draft has one `#` heading, the title, right after the front matter and before any other block,
+and its sections start at `##`. Both exports shift headings up one level, so the title becomes the
+document's title and the sections APA level-1 headings. Keep the title first, or the export loses
+it. Once a draft moves into Word ([decision-146]), the Word file is the working copy: build the
+`.docx` once to start it.
+
+Both share their settings in [`pandoc/`](pandoc/): `common.yaml` for both formats, stacked with
+`pdf.yaml` or `docx.yaml`. `apa.csl` is the Citation Style Language project's APA 7 style, pinned
+at [`3c6698d`](https://github.com/citation-style-language/styles/blob/3c6698d791a83016d699f50cbbea857f6ee3d2f8/apa.csl)
+(CC BY-SA 3.0); replace the whole file to update it, and the pin in the top-level README.
+
+### Tools
+
+Install once:
+
+```bash
+brew install pandoc librsvg   # librsvg gives rsvg-convert, which places SVG figures in the PDF
+curl -sL "https://yihui.org/tinytex/install-bin-unix.sh" | sh   # TinyTeX, for the PDF only
+```
+
+On Windows, `winget install JohnMacFarlane.Pandoc`, and TinyTeX from its
+[installation page](https://yihui.org/tinytex/). The Word export needs only pandoc. Tested with
+pandoc 3.10 and TinyTeX 2026; the defaults files need pandoc 3.0 or newer.
+
+### Placing figures
+
+Place a figure with an image link relative to this directory, for example
+`![Caption](diagrams/data-flow.svg){width=100%}`. Diagrams are committed; a figure's SVG exists
+only after `build_figures.py` has run on your machine (see [Building the figures](#building-the-figures)).
+A diagram needs the full page width to stay readable.
+
+### References
+
+References follow **APA 7** and live in one place, the project's
+[`references.bib`](../docs/references/references.bib), beside the notes on each source in
+[`docs/references/`](../docs/references/README.md). Never type a reference into `report.md`. pandoc's
+citeproc formats the in-text citations and the reference list, placed where `::: {#refs}` sits,
+with the APA 7 style in [`pandoc/apa.csl`](pandoc/apa.csl). Every source the draft cites is
+in it; add new ones as the report cites them.
+
+- **Cite** with `@key` for a narrative citation (`@vogt2021early` gives "Vogt et al. (2021)") or
+  `[@key]` for a parenthetical one ("(Vogt et al., 2021)"). A bare `@` in prose starts a citation,
+  so write `\@` for a literal at sign.
+- **Two authors in running text** take "and", which the style does not produce: write
+  `Hovy and Yang [-@hovy2021importance]`, where `-@` prints the year alone. The same form gives a
+  possessive, `Ringenberg et al.'s [-@ringenberg2022scoping]`.
+- **Laws and cases** are cited in running text, with their pinpoints ("18 U.S.C. § 2256(8)"), and
+  listed through `nocite` in the front matter of `report.md`; add a new one there too.
+- **Add a source** from the publisher's own BibTeX, adapted as the comment at the top of
+  `references.bib` says, with its notes in `docs/references/README.md`.
+- A mistyped key stops the build, and the warning names it; `tests/test_references.py` catches
+  it in CI too, where nothing builds the report. A citation typed by hand, "(Song et al., 2025)",
+  is caught by neither, so cite every source by key.
+- **Check the result** in the reference list against the
+  [APA 7 reference examples](https://apastyle.apa.org/style-grammar-guidelines/references/examples).
+
 ## What may go here
 
 The repository is public. Like the rest of it, this directory holds no chat text, quoted or
@@ -181,6 +279,8 @@ paraphrased, no single conversation's scores, and no figure drawn from `results/
 [decision-141]: <../backlog/decisions/decision-141 - TASK-38-counts-a-test-chat-as-by-a-known-author-when-any-of-its-authors-also-wrote-any-conversation-on-Sentinels-index-side-harmful-or-benign.md>
 [decision-144]: <../backlog/decisions/decision-144 - Each-report-figure-names-the-committed-result-it-is-drawn-from-with-the-reader-that-loads-it-so-a-figure-from-a-new-result-file-needs-only-a-new-FIGURES-entry.md>
 [decision-145]: <../backlog/decisions/decision-145 - The-reports-explanatory-diagrams-are-plain-SVG-drawn-in-grooming_eval.diagrams-from-committed-results-git-keeps-each-SVG-and-the-Pages-workflow-renders-a-PNG-and-publishes-both-beside-the-report-figures.md>
+[decision-146]: <../backlog/decisions/decision-146 - The-editorial-reviewer-keeps-the-reports-working-drafts-in-report-current-until-each-is-moved-into-Office-after-which-the-Office-file-is-the-working-copy.md>
+[decision-147]: <../backlog/decisions/decision-147 - The-report-builds-to-PDF-through-LuaLaTeX-or-to-Word-through-reference.docx-with-one-uv-script-citing-from-the-projects-single-APA-7-bibliography-in-docs-references.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
 [TASK-34]: <../backlog/tasks/task-34 - Write-the-final-report-and-record-the-10-minute-video.md>

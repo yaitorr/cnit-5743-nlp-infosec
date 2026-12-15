@@ -1,6 +1,6 @@
 ---
 name: editorial-reviewer
-description: "Adversarial reviewer, before the pull request, of what a task changed but did not carry into reader-facing documents: brief edits, results-page prose, docs, unrecorded decisions, unlinked task or decision references, and drift from the plan. Use for tasks that touch notebooks, committed results, docs, or a project-wide decision, and for every task that ran the alignment reviewer, as AGENTS.md requires."
+description: "Adversarial reviewer, before the pull request, of what a task changed but did not carry into reader-facing documents: brief edits, results-page prose, docs, the report's working drafts in report/, unrecorded decisions, unlinked task or decision references, and drift from the plan. Use for tasks that touch notebooks, committed results, docs, or a project-wide decision, and for every task that ran the alignment reviewer, as AGENTS.md requires."
 tools: Read, Grep, Glob, Bash
 model: opus
 effort: high

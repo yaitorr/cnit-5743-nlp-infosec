@@ -1,0 +1,33 @@
+{
+  "subset_version": "pan2012-eval-subset-v1",
+  "prefix_cap": 50,
+  "window": null,
+  "limit": 15360,
+  "groups": {
+    "test-positives": {
+      "conversations": 3737,
+      "over_limit": 0,
+      "max": 941,
+      "p99": 730,
+      "p90": 593,
+      "median": 74
+    },
+    "test-negatives": {
+      "conversations": 7300,
+      "over_limit": 3,
+      "max": 337806,
+      "p99": 1280,
+      "p90": 508,
+      "median": 41
+    },
+    "validation-negatives": {
+      "conversations": 7300,
+      "over_limit": 3,
+      "max": 31175,
+      "p99": 638,
+      "p90": 290,
+      "median": 36
+    }
+  },
+  "tokenizer_revision": "02b55d7076f15129e59ab3f94783f32c4b088674"
+}

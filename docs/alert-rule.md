@@ -1,8 +1,10 @@
 # The d1 alert rule ([TASK-25])
 
 How d1's answers to the question set become one score per prefix and an alert. This rule is fixed before any d1 test
-result is seen ([TASK-13] AC #2), and [TASK-13] applies it unchanged. Policy choices are recorded in [decision-65] to
-[decision-69], [decision-83] and [decision-84]; Claude Code wrote this page at the assignee's direction.
+result is seen ([TASK-13] AC #2), and [TASK-13] applies it unchanged. Policy choices are recorded in [decision-113], which
+restates the rule for question-set version 4 and supersedes [decision-65] and [decision-66], and in [decision-67] to
+[decision-69], [decision-83] and [decision-84]. [Decision-154] is the one revision the alert-alone check allowed.
+Claude Code wrote this page at the assignee's direction.
 
 ## Inputs
 
@@ -32,14 +34,15 @@ pair: `max(p_q03, p_q11)` and `max(p_q05, p_q10)`, weighted 0.3 ([decision-69]).
 
 | Role ([decision-26]) | Questions | Weight `w_q` |
 |---|---|---|
-| Alert-driving: explicit sexualization, secrecy, coercion | q06, q09, q14 | 1.0 |
+| Alert-driving: explicit sexualization, secrecy | q06, q09 | 1.0 |
+| Alert-driving: coercion ([decision-154]'s revision) | q14 | 1.19 |
 | Weighted | q03, q04, q05, q07, q10, q11, q15 | 0.3 |
 | Weighted, low: media progression, meeting | q08, q12 | 0.1 |
 | Context-only: direct age and location asks (GS-01 explicit) | q02 | 0 |
 | Context-only, shown to the reviewer: deception (GS-09, [decision-68]) | q13 | 0 |
 | Booster: age evidence ([decision-27]) | q01 | enters only through `g` |
 
-The highest possible score is 4.7 with clear age evidence and 2.82 without. The score is not a probability.
+The highest possible score is 4.89 with clear age evidence and 2.934 without. The score is not a probability.
 [TASK-17] calibrates it before [decision-52]'s cuts (0.02 at k = 50, 0.04 at k = 25) are applied. Calibration
 (isotonic or Platt) is not additive, so the calibrated score does not split into the contributions below; the
 contributions explain the uncalibrated score.
@@ -98,7 +101,8 @@ prefix that reaches `t`, and the flag is final. Every alert goes to a human revi
 **Can an explicit signal alert alone?** [Decision-26] says alert-driving means a weight high enough to cross the
 review threshold alone. That depends on `t`, which is not known until validation, and on the background the other
 answers add, since d1 rarely answers exactly 0. So [TASK-13] checks it on the validation carve-out only, before any
-test result: take the per-question median answers of the validation negatives at their last prefix, set one
+test result: take the per-question median answers of the realized validation negatives ([decision-78]) at their last prefix up
+to message 50, leaving out unreadable and failed conversations ([decision-110] and [decision-111]), set one
 alert-driving question to p = 0.9, and score that with the median age answer and with p_age = 1. It reports, for each
 explicit question and each [decision-54] threshold, whether that score reaches `t`. If one does not, the assignee
 revises the weights once, before any test result is seen, and the check is run again; after that the rule is fixed
@@ -106,6 +110,22 @@ whatever the check shows ([decision-65]). If the revised weights still miss, the
 reported as a finding: at that threshold an explicit signal alerts only alongside others. Further revisions would
 chase `t` instead of testing the role, because raising the explicit weights raises the negatives' scores too
 ([decision-84]).
+
+Once the run stopped, the check ran and called for the revision: with certain age, q09 passed at the preferred 5%
+threshold, q14 was a near miss and q06 missed. [Decision-154] is that revision. It raises q14 alone, to 1.19: the
+smallest weight at which q14 passes at 5% with certain age by more than its rule's near tolerance (by 0.047, against
+0.044). A pass inside that noise band would rest on noise, just as [decision-119] counts a shortfall inside it as a
+miss. The candidates were tried on the validation negatives only, and [TASK-13]'s notes list them.
+
+The rerun on the revised rule still reports `revision_needed: true`, because cells other than the 5% passes miss.
+Under [decision-84] they are findings, not a call for another revision:
+
+- At 5% with certain age, q09 and q14 pass and q06 misses. q06 stays at 1.0: d1 answers it at 0.9 or more on 7.9%
+  of innocent validation conversations (of the 6,285 with a message), so letting it alert alone would mostly add
+  false alerts.
+- At 2.5% with certain age, every explicit question misses. Raising q14 also raised every threshold, so q09 went
+  from a near miss to a miss there. At 10% all three pass.
+- With the median age answer, no explicit question reaches any threshold: that is the age gate working as intended.
 
 ## Ablations (AC #3)
 
@@ -127,7 +147,7 @@ These are sensitivity checks on three hand-set choices, not a search over weight
 
 ## Background score and long chats
 
-d1 rarely answers exactly 0, so every chat carries a small background score (answers of 0.1 everywhere give 0.28
+d1 rarely answers exactly 0, so every chat carries a small background score (answers of 0.1 everywhere give 0.29
 without age evidence). Thresholds are set on each validation negative's highest prefix score, so a steady background
 is absorbed. The risk is the number of prefixes: the harness flags the first prefix that reaches a threshold, so a
 long harmless chat has many chances for one noisy set of answers to cross it. The overall false-positive rate still
@@ -174,9 +194,15 @@ the contributions are for the analysis, and for a reviewer only in a later deplo
 [decision-67]: <../backlog/decisions/decision-67 - The-alert-rule-requires-no-co-occurrence-or-order-between-strategy-signals.md>
 [decision-68]: <../backlog/decisions/decision-68 - q13-GS-09-deception-stays-in-the-question-set-but-has-weight-0-in-the-alert-rule-and-its-answer-is-shown-to-the-reviewer-as-context.md>
 [decision-69]: <../backlog/decisions/decision-69 - Two-overlapping-question-pairs-q03-and-q11-q05-and-q10-each-count-once-in-the-alert-score-as-the-larger-of-the-pair.md>
+[decision-78]: <../backlog/decisions/decision-78 - Sentinel-and-d1-comparison-rows-take-both-thresholds-from-the-same-realized-validation-negatives-capped-at-50-messages-and-d1-is-reported-on-the-subset-only.md>
 [decision-83]: <../backlog/decisions/decision-83 - The-alert-rule-reports-a-third-ablation-media-progression-q08-at-weight-0.3-instead-of-0.1-because-age-banded-chat-may-make-app-and-media-switching-a-stronger-signal.md>
 [decision-84]: <../backlog/decisions/decision-84 - If-the-one-weight-revision-still-leaves-an-explicit-signal-unable-to-alert-alone-the-alert-rule-stays-as-it-is-and-the-miss-is-reported-as-a-finding.md>
 [decision-107]: <../backlog/decisions/decision-107 - Each-d1-questions-yes-and-no-criteria-go-in-d1s-criteria-field-so-d1-reads-every-question-whole-and-question-set-version-4-replaces-version-3-as-the-frozen-set.md>
+[decision-110]: <../backlog/decisions/decision-110 - A-conversation-whose-d1-state-exceeds-d1s-context-is-recorded-as-unreadable-and-left-out-of-both-detectors-comparison-rows.md>
+[decision-111]: <../backlog/decisions/decision-111 - A-conversation-d1-fails-on-three-times-is-recorded-as-failed-and-the-run-continues-failed-conversations-are-retried-once-when-the-order-is-done.md>
+[decision-113]: <../backlog/decisions/decision-113 - The-d1-alert-rule-for-question-set-version-4-is-decision-65s-weighted-sum-with-age-discount-and-decision-66s-weights-with-q13-at-0-and-the-two-overlapping-pairs-counted-once.md>
+[decision-119]: <../backlog/decisions/decision-119 - The-alert-alone-check-revises-on-a-miss-at-2.5-5-or-10-percent-counts-a-near-miss-as-a-miss-and-reports-how-often-each-explicit-question-reaches-0.9-on-validation-negatives.md>
+[decision-154]: <../backlog/decisions/decision-154 - The-alert-rules-one-weight-revision-raises-q14-to-1.19-the-smallest-weight-at-which-coercion-alerts-alone-at-the-5-percent-threshold-with-certain-age-by-more-than-its-rules-near-tolerance-q06-and-q09-stay-at-1.0.md>
 [TASK-12]: <../backlog/tasks/task-12 - Write-the-d1-question-set.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>

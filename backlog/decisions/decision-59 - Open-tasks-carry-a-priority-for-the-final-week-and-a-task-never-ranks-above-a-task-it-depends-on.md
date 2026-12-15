@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-08T10:31:15Z'
+updated_date: '2026-12-14T19:44:03Z'
 id: decision-59
 title: >-
   Open tasks carry a priority for the final week, and a task never ranks above a
@@ -57,6 +57,12 @@ Further proposed brief edits, for the team to approve in the pull request that c
 
 3. Section "Milestones", Milestone 3. Now: "Alongside: the bias experiments (false positives on PAN-2012 and CONDA) and the embedding-inversion test." Contradiction: the inversion test is now a stretch goal, and the privacy work the report commits to is what a saved Sentinel index keeps. New wording: "Alongside: the bias experiments (false positives on PAN-2012 and CONDA), the privacy check of Sentinel's saved index, and the embedding-inversion test as a stretch goal."
 4. Section "Suggested roles", Yai's list. Now: "The embedding-inversion privacy test." Contradiction: same as edit 3. New wording: "The privacy check of what a saved Sentinel index keeps, and the embedding-inversion test as a stretch goal."
+
+Further proposed brief edit, from TASK-34 (carried in the pull request for TASK-34; decision-55):
+
+5. Section "What we'll measure", bridge box. Now: "Calibration results tell a platform what a review threshold costs." Contradiction: this decision made calibration optional. New wording: "Results at the operating points we ran tell a platform what a review threshold costs: how many conversations humans must review and how many cases slip through; calibration sharpens this if time allows."
+
+Edit 5 was approved by David in the review of pull request #42 and published in the brief on 2026-12-14.
 <!-- SECTION:CONSEQUENCES:END -->
 
 ## Alternatives

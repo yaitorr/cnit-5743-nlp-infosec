@@ -61,6 +61,17 @@ def replacing(path: Path) -> Iterator[Path]:
         partial.unlink(missing_ok=True)
 
 
+def write_committed(text: str, path: Path, *, what: str) -> None:
+    """Write ``text`` to ``path``, a file meant to be committed (a sweep, a check): refused under
+    a private directory anywhere on the path (``results/private`` or ``artifacts``, so the check
+    holds outside this checkout too), and written through ``replacing``. ``what`` names the file in
+    the refusal."""
+    if any(is_private(path, root=ancestor) for ancestor in path.absolute().parents):
+        raise ValueError(f"{path} is in a private directory; the {what} is meant to be committed")
+    with replacing(path) as partial:
+        partial.write_text(text, encoding="utf-8")
+
+
 def write_records(
     records: Iterable[Mapping[str, object]],
     path: Path,
@@ -108,3 +119,16 @@ def read_records(
 
 def _json_line(value: object) -> str:
     return json.dumps(value, allow_nan=False) + "\n"
+
+
+def differing(recorded: Mapping[str, object], expect: Mapping[str, object]) -> dict:
+    """``{key: (recorded, expected)}`` for every key of ``expect`` the record lacks or holds
+    otherwise. ``expect`` is compared as JSON reads it back, so a tuple matches the list a file
+    holds; a missing key never matches, even an expected ``None``."""
+    missing = object()
+    expected = json.loads(json.dumps(dict(expect)))
+    return {
+        k: (recorded.get(k), v)
+        for k, v in sorted(expected.items())
+        if recorded.get(k, missing) != v
+    }

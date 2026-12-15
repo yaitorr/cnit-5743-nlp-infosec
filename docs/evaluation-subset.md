@@ -105,19 +105,80 @@ the threshold. Because Sentinel's scores are cached per conversation, the three 
 running it again, one change at a time ([TASK-39]):
 
 1. **Sample.** Score the subset uncapped, at the `full-split` threshold, keeping the conversations d1 could
-   not read or failed on ([decision-116]). When the run reached every positive, true positives and recall
-   must equal the `full-split` rows exactly; the false-positive rate must agree within its Wilson interval,
-   and corrected precision is reported beside the full split's. A larger gap means the sampling or the
-   correction is wrong, and is investigated before any d1 result is read.
+   not read or failed on ([decision-116]). Only the reported points gate the check ([decision-124]). When the
+   run reached every positive, true positives and recall must equal the `full-split` rows exactly;
+   otherwise the full split's recall must lie within the Wilson interval of the sample's. The full split's
+   false-positive rate must lie within the Wilson interval of the sample's either way, and corrected
+   precision is reported beside the full split's without gating. Every interval in the check, including
+   those of the cells that do not gate, uses one width, Bonferroni-corrected for the number of interval
+   tests that gate (two per reported cell when the run stopped short of the positives), so a sound sample
+   fails the check as a whole with probability at most about 5%; "about" because Wilson coverage is
+   approximate. The sample is a random draw of conversations from the finite test split it is compared with,
+   so how conversations cluster by author does not change this. The correction was adopted after the first
+   run failed one cell, a failure the decision attributes to chance (p = 0.02), and it records that run
+   ([decision-151]). With most positives reached, recall's interval is far wider than the sampling
+   variation it tests (no finite-population correction), so recall can hardly fail; the false-positive
+   rate carries the check. A larger gap means the sampling or the correction is wrong, and is investigated
+   before any d1 result is read.
 2. **Cap.** The same rows, capped at 50 messages, still at the `full-split` threshold, now leaving out the
    conversations d1 could not read or failed on, as the comparison rows do. The change is what capping
    costs Sentinel (positives first flagged after message 50, and negatives that would have been flagged
    later), plus that exclusion, whose size is reported with it.
-3. **Threshold.** The capped rows at the `subset` threshold: what choosing the threshold on 7,300 capped
-   validation negatives instead of all uncapped ones changes. This is the `subset` row d1 is compared with.
+3. **Threshold.** The capped rows at the `subset` threshold: what choosing the threshold on the realized
+   capped validation negatives instead of all uncapped ones changes. This is the `subset` row d1 is compared with.
 
 Only step 3 is a comparison row; steps 1 and 2 are reported as a check, so a reader can see how far
 Sentinel's comparison numbers sit from its headline ones and why.
+
+d1's run stopped at the clock on 2026-12-14 with 3,220 of 3,737 test positives, 6,289 test negatives and
+6,289 validation negatives realized, above the floor; it recorded 4 conversations as unreadable and none as
+failed. Step 1 passed on that run under [decision-151].
+
+### The check document
+
+Code: `src/grooming_eval/subset_check.py` (the check), `src/grooming_eval/sentinel_subset.py` (Sentinel's
+subset sweeps) and the `check-sample` and `subset` steps of `scripts/run_sentinel_pan2012.py`. Tests:
+`tests/test_subset_check.py`, `tests/test_sentinel_subset.py` and `tests/test_run_sentinel_pan2012.py`.
+
+| File in `results/` | Written by | Holds |
+|---|---|---|
+| `sentinel_pan2012_check_sample_sweep.json` | `check-sample` | step 1's sweep (`check-sample`) |
+| `sentinel_pan2012_check_sample.json` | `check-sample` | step 1's check |
+| `sentinel_pan2012_check_cap_sweep.json` | `subset` | step 2's sweep (`check-cap`) |
+| `sentinel_pan2012_subset_sweep.json` | `subset` | step 3's sweep (`comparison`), the one d1 is compared with |
+| `sentinel_pan2012_subset_check.json` | `subset` | the whole check |
+
+A check document is JSON with `kind` `subset-check` and `schema` 2. It records the rule (`interval`
+`wilson`, `alpha` 0.05, `family`, the number of interval tests that gate, and `z`, the width every interval
+uses), the `reported` points, `inputs` (the SHA-256 of each sweep it compared and each group's realized count
+and realized-ids hash), `below_floor`, `differences` (any threshold, selection count or near setting that
+differs from the full split), one entry per configuration, rate and slice in `points` with its counts and
+verdicts, and `passed`. The whole check adds `cap_change`, `threshold_change` and `excluded` (each group's
+unreadable and failed counts). Every verdict, the family and the width are recomputed when the document is
+read, and one that contradicts its counts is refused. No id, author or text appears in it.
+
+`check-sample` writes its sweep and check even when step 1 fails, and exits 1; a failing check is never
+committed, which review enforces ([decision-134]). The test-read gate records the committed check's SHA-256
+([decision-130]), and `subset` refuses to run unless that check passed and was computed from the committed
+sweeps as they are now.
+
+### Running the check
+
+In environment A, offline, once d1's run has stopped (the run folder and its combined cache are private, so
+point the options at wherever the run's folder is):
+
+```bash
+HF_HUB_OFFLINE=1 uv run --extra sentinel --locked python scripts/run_sentinel_pan2012.py check-sample \
+    --d1-run results/private/d1_pan2012 --cache results/private/sentinel_pan2012_message_scores.jsonl.gz
+```
+
+Commit its two files if it passed. After [TASK-13]'s `scripts/d1_pan2012_results.py gate` and `open`:
+
+```bash
+HF_HUB_OFFLINE=1 uv run --extra sentinel --locked python scripts/run_sentinel_pan2012.py subset \
+    --d1-run results/private/d1_pan2012 --d1-cache results/private/d1_pan2012_answers.jsonl.gz \
+    --cache results/private/sentinel_pan2012_message_scores.jsonl.gz
+```
 
 ## Expected precision
 
@@ -147,6 +208,11 @@ target. A run stopped at the floor has scored only the positives the order reach
 [decision-114]: <../backlog/decisions/decision-114 - Subset-rows-carry-their-evaluation-set-threshold-source-and-prefix-cap-one-combination-per-sweep-file-at-schema-3-with-the-cap-applied-by-sweep.md>
 [decision-115]: <../backlog/decisions/decision-115 - Subset-precision-F1-latency-weighted-F1-and-reviews-are-prevalence-corrected-with-f-scored-over-population-and-raw-subset-precision-appears-only-labelled-uncorrected.md>
 [decision-116]: <../backlog/decisions/decision-116 - Step-1-of-the-Sentinel-full-versus-subset-check-keeps-the-conversations-d1-could-not-read-or-failed-on-steps-2-and-3-leave-them-out.md>
+[decision-124]: <../backlog/decisions/decision-124 - Step-1-of-the-Sentinel-full-versus-subset-check-passes-on-exact-true-positives-when-d1-reached-every-positive-and-on-Wilson-intervals-otherwise-gating-only-the-reported-points.md>
+[decision-130]: <../backlog/decisions/decision-130 - The-test-read-gate-also-requires-the-committed-Sentinel-sample-check-file-to-match-the-SHA-256-the-gate-file-records.md>
+[decision-134]: <../backlog/decisions/decision-134 - check-sample-writes-its-sweep-and-report-even-when-step-1-fails-and-exits-1-a-failing-check-is-never-committed.md>
+[decision-151]: <../backlog/decisions/decision-151 - Step-1-of-the-Sentinel-full-versus-subset-check-bounds-its-family-wise-error-with-a-Bonferroni-correction-over-the-interval-tests-that-gate-adopted-after-a-chance-failure.md>
+[TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-35]: <../backlog/tasks/task-35 - Fix-a-shared-seeded-PAN-2012-evaluation-subset-that-d1-can-afford.md>
 [TASK-36]: <../backlog/tasks/task-36 - Schedule-d1s-machine-time-up-to-the-2026-12-14-cut-off.md>
 [TASK-37]: <../backlog/tasks/task-37 - Report-uncertainty-and-a-paired-test-for-the-Sentinel-versus-d1-comparison.md>

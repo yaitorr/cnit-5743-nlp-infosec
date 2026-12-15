@@ -4,7 +4,7 @@ title: False-positive analysis on benign chat
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-12T01:10:13Z'
+updated_date: '2026-12-15T14:26:51Z'
 due_date: '2026-12-15'
 labels:
   - bias
@@ -41,6 +41,7 @@ Bias focus area: which harmless conversations trip each detector? CONDA adds Dot
 - [ ] #4 Failure patterns described qualitatively without quoting raw chat; results aggregate only
 - [ ] #5 A CONDA loader implementing the DatasetLoader protocol (decision-1), with a smoke test that runs only when the data is present, like the PAN-2012 one
 - [ ] #6 A stopped d1 run on CONDA resumes where it left off, losing at most the conversation in progress: each finished conversation is saved under results/private/ before the next starts, a restart rebuilds CONDA's own hash order and skips saved ids, and a test on synthetic data stops a run and checks the resumed output matches an uninterrupted one
+- [ ] #7 PAN-2012 false positives cite TASK-13's post-hoc per-question check (results/d1_pan2012_question_share.json): d1's alert-driving questions answer yes as often on PAN-2012's harmless chats, which include adult sexual chat, as on grooming
 <!-- AC:END -->
 
 ## Definition of Done
@@ -78,4 +79,6 @@ Input from TASK-3 (see docs/dataset-interface.md, scripts/probe_mojibake.py): en
 2026-12-09 (agent, at Yai's direction, from TASK-40): q08's game-coordination exclusion reaches d1 for the first time in question-set version 4 (versions 2 and 3 cut it), and every no option now states the whole no case (decision-107). Neither effect on false positives is measured before the run.
 
 Suggestion from TASK-38 (2026-12-11), for the assignee to take or leave: consider newcomers versus known users as one of the groupings for "who is wrongly flagged". TASK-38 splits harmless test chats by whether one of their authors also wrote chats on Sentinel's index side (results/sentinel_pan2012_breakdown.json, group shares_index_author). On 6+ messages and 2+ authors, clipped skewness at 5% flags about 17% of new authors' harmless chats against about 6% of known authors' (unclipped at 5%: about 29% against 56%, the other way). Validation holds only new authors (decision-72), and its rate matches test's new authors. So which users get wrongly flagged depends on whether the index already holds their history, a fairness property and a limit on what validation predicts. Aggregates only; the per-conversation rows stay in results/private/.
+
+2026-12-15 From TASK-13's test read (Claude Code, at Yai's direction): d1, with question set version 4 and the frozen alert rule, catches 51 of 3,220 grooming conversations (1.6%) at 4.0% false alarms at the 5% target on the shared subset, fewer than random flagging would; no ablation beats random. Results: results/d1_pan2012_sweep.json. For this task: d1 has subset thresholds only (decision-78), so a cross-detector false-positive comparison uses Sentinel's subset rows (results/sentinel_pan2012_subset_sweep.json on main). If d1 did not score CONDA, decision-106 item 3 applies: d1 is reported on PAN-2012 negatives only. Breakdowns by length or author count need the gated cache, whose readers decision-118 does not list for this task.
 <!-- SECTION:NOTES:END -->

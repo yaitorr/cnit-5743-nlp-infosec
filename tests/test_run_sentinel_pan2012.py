@@ -7,19 +7,40 @@ a test chat, a sentence repeated across splits, empty chats). Needs Sentinel and
 encoder: skipped without them (environment A and B run it, ``scripts/test_envs.py``).
 """
 
+import contextlib
 import gzip
+import hashlib
+import io
 import json
 import math
 import shutil
 from dataclasses import replace
+from datetime import UTC, datetime
+from pathlib import Path
+from types import MappingProxyType, SimpleNamespace
 
 import pytest
 import sentinel_env
+from d1_world import held_lock, write_run
+from d1_world import record as d1_record
+from d1_world import run_dir as d1_run_dir
 from synthetic_pan2012 import Corpus, RawConversation, write_corpus
 
-from grooming_eval.data import Split
+from grooming_eval import d1_results
+from grooming_eval.d1_run import Status, combine_records
+from grooming_eval.data import Split, eval_subset
+from grooming_eval.data.eval_subset import Group
 from grooming_eval.data.validation import SALT
-from grooming_eval.evaluation import GRID, Slice, read_sweep
+from grooming_eval.evaluation import (
+    CHECK_CAP,
+    CHECK_SAMPLE,
+    COMPARISON,
+    GRID,
+    Slice,
+    in_flagged_slice,
+    read_sweep,
+    write_sweep,
+)
 from grooming_eval.sentinel_run import (
     CLIP_CUT_OFF,
     INDEX_RECORD,
@@ -35,6 +56,8 @@ from grooming_eval.sentinel_run import (
     scored,
     texts_sha256,
 )
+from grooming_eval.sentinel_subset import subset_order
+from grooming_eval.subset_check import check_from_document
 from grooming_eval.synthetic_topics import COOKING, WEATHER
 from scripts import load_script
 
@@ -321,7 +344,7 @@ def test_each_configuration_judges_near_by_its_own_scores_jump(script):
     at_cut = replace(zeros, id="at-cut", log_ratios=(CLIP_CUT_OFF,))
     just_above_zero = math.nextafter(0.0, 1.0)
     for setting in configurations():
-        near = setting.near([zeros, at_cut]).build(1e-6)
+        near = setting.near([zeros, at_cut], cap=None).build(1e-6)
         clipped = setting.configuration.score == "clipped"
         assert near(scored(zeros, setting), just_above_zero) is not clipped, setting
         if clipped:
@@ -414,3 +437,281 @@ def test_the_index_is_only_written_to_a_private_directory(run, script, tmp_path)
     options = ["--data", str(paths["data"]), "--index-dir", str(tmp_path / "index")]
     with pytest.raises(ValueError, match="private"):
         script.main(["index", *options], root=root)
+
+
+# --- TASK-39's steps on the same checkout (decisions 128, 134 and 151) --------------------------
+# d1's run is written straight to a run folder (d1_world): stopped short of every positive as the
+# real one was, with one test negative d1 could not read and one validation negative it failed on.
+# Targets shrink so the synthetic corpus can fill them, and the stop time is moved into the past so
+# the run counts as stopped whatever the machine's clock says. Everything else is the script's own
+# code, through ``main``. The patches hold from ``subset_run``'s first use to the module's end, so
+# these tests come last.
+
+SMALL_TARGETS = MappingProxyType(
+    {Group.TEST_POSITIVES: None, Group.TEST_NEGATIVES: 12, Group.VALIDATION_NEGATIVES: 20}
+)
+LONG_AGO = datetime(2000, 1, 1, tzinfo=UTC)
+GROUP_OF = {
+    (Split.TEST, True): Group.TEST_POSITIVES,
+    (Split.TEST, False): Group.TEST_NEGATIVES,
+    (Split.VALIDATION, False): Group.VALIDATION_NEGATIVES,
+}
+NEG, VAL = Group.TEST_NEGATIVES, Group.VALIDATION_NEGATIVES
+
+
+def counts_of(records):
+    """The counts file TASK-35 would write for these records: each group's population, whole and
+    in the flagged slice (by the sweep's own rule)."""
+    groups = {g.value: {"full": 0, "flagged": 0} for g in Group}
+    for r in records:
+        if (group := GROUP_OF.get((r.split, r.label))) is not None:
+            groups[group.value]["full"] += 1
+            scored_ = SimpleNamespace(
+                scores=r.log_ratios, has_multiple_authors=r.has_multiple_authors
+            )
+            groups[group.value]["flagged"] += in_flagged_slice(scored_)
+    return {
+        "subset_version": eval_subset.SUBSET_VERSION,
+        "prefix_cap": eval_subset.PREFIX_CAP,
+        "floor": eval_subset.FLOOR,
+        "groups": {
+            g: {"population": {s: {"conversations": n} for s, n in c.items()}}
+            for g, c in groups.items()
+        },
+    }
+
+
+def subset_options(paths, step):
+    common = [
+        "--cache", str(paths["cache"]),
+        "--full", str(paths["output"]),
+        "--d1-run", str(paths["d1_run"]),
+        "--eval-counts", str(paths["counts"]),
+        "--check-sample-sweep", str(paths["check_sample_sweep"]),
+        "--check-sample", str(paths["check_sample"]),
+    ]  # fmt: skip
+    if step == "check-sample":
+        return common
+    return [
+        *common,
+        "--check-cap-sweep", str(paths["check_cap_sweep"]),
+        "--comparison-sweep", str(paths["comparison_sweep"]),
+        "--subset-check", str(paths["subset_check"]),
+        "--d1-cache", str(paths["d1_cache"]),
+    ]  # fmt: skip
+
+
+def outputs_in(folder):
+    """Every output path of both steps, in ``folder``."""
+    names = ("check_sample_sweep", "check_sample", "check_cap_sweep", "comparison_sweep")
+    return {name: folder / f"{name}.json" for name in (*names, "subset_check")}
+
+
+@pytest.fixture(scope="module")
+def subset_run(run, cache, script):
+    """Step 1 on the stopped run, then d1's combined cache as the gate would write it, then steps
+    2 and 3. Returns the paths, the realized order, the left-out ids and what both steps printed."""
+    root, paths = run
+    _, records = cache
+    results = root / "results"
+    paths = (
+        paths
+        | outputs_in(results)
+        | {
+            "d1_run": d1_run_dir(root),
+            "counts": results / "counts.json",
+            "d1_cache": results / "private" / "combined.jsonl.gz",
+        }
+    )
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(eval_subset, "TARGETS", SMALL_TARGETS)
+        patch.setattr(d1_results, "STOP_AT", LONG_AGO)
+        paths["counts"].write_text(json.dumps(counts_of(records)), encoding="utf-8")
+        order = subset_order(records)
+        realized = order[: len(order) * 3 // 4]  # stopped short, as the real run did
+        unreadable = next(cid for g, cid in realized if g is NEG)
+        failed = next(cid for g, cid in realized if g is VAL)
+        status = {unreadable: Status.UNREADABLE, failed: Status.FAILED}
+        saved = [
+            d1_record(cid, g, status=status.get(cid, Status.SCORED), attempts=1 + (cid == failed))
+            for g, cid in realized
+        ]
+        expect = write_run(paths["d1_run"], saved, order, root=root)
+        printed = io.StringIO()
+        with contextlib.redirect_stderr(printed), contextlib.redirect_stdout(printed):
+            assert (
+                script.main(["check-sample", *subset_options(paths, "check-sample")], root=root)
+                == 0
+            )
+            combine_records(paths["d1_run"], paths["d1_cache"], order, expect=expect, root=root)
+            assert script.main(["subset", *subset_options(paths, "subset")], root=root) == 0
+        yield paths, realized, {"unreadable": unreadable, "failed": failed}, printed.getvalue()
+
+
+@pytest.fixture
+def subset_patched(subset_run, monkeypatch):
+    """The module's patches again, for a test that runs a step itself."""
+    monkeypatch.setattr(eval_subset, "TARGETS", SMALL_TARGETS)
+    monkeypatch.setattr(d1_results, "STOP_AT", LONG_AGO)
+    return subset_run
+
+
+def check_at(path):
+    return check_from_document(json.loads(path.read_text(encoding="utf-8")))
+
+
+def sha256_of(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def no_inputs_read(script, monkeypatch):
+    """Make reaching Sentinel's cache, which comes before any sweep, fail loudly."""
+
+    def reached(*_):
+        raise AssertionError("the step went on to read the cache and sweep")
+
+    monkeypatch.setattr(script, "cached_sweep_inputs", reached)
+
+
+def test_step_1_keeps_what_d1_could_not_read_and_passes_short_of_the_positives(subset_run):
+    paths, realized, _, _ = subset_run
+    sample = read_sweep(paths["check_sample_sweep"])
+    assert sample.evaluation == CHECK_SAMPLE
+    groups = sample.sampling.groups
+    assert sum(c.realized for c in groups.values()) == len(realized)
+    assert all((c.unreadable, c.failed) == (0, 0) for c in groups.values())  # decision-116
+    positives = groups[Group.TEST_POSITIVES]
+    assert positives.realized < positives.population  # so recall is judged on intervals
+    check = check_at(paths["check_sample"])
+    assert check.passed
+    assert check.family == 2 * sum(p.reported for p in check.points)  # two tests a cell
+    assert check.inputs.sample_sha256 == sha256_of(paths["check_sample_sweep"])
+    assert check.inputs.full_sha256 == sha256_of(paths["output"])
+
+
+def test_steps_2_and_3_leave_out_what_d1_could_not_read_or_failed_on(subset_run):
+    paths, realized, _, _ = subset_run
+    capped, comparison = read_sweep(paths["check_cap_sweep"]), read_sweep(paths["comparison_sweep"])
+    assert (capped.evaluation, comparison.evaluation) == (CHECK_CAP, COMPARISON)
+    assert capped.sampling == comparison.sampling  # one sampling, so one left-out list
+    whole = check_at(paths["subset_check"])
+    assert whole.excluded[NEG] == (1, 0) and whole.excluded[VAL] == (0, 1)
+    # The unreadable negative leaves the test rows, not only the counts...
+    for change in whole.cap_change:
+        if change.slice is Slice.FULL:
+            assert change.n_negatives_after == change.n_negatives_before - 1
+            assert change.n_positives_after == change.n_positives_before
+    # ...and the failed one leaves the validation negatives step 3's thresholds come from.
+    kept_validation = sum(g is VAL for g, _ in realized) - 1
+    assert {r.selection_n_negatives for r in comparison.rows} == {kept_validation}
+    assert whole.sample.inputs.capped_sha256 == sha256_of(paths["check_cap_sweep"])
+    assert whole.sample.inputs.comparison_sha256 == sha256_of(paths["comparison_sweep"])
+
+
+def test_nothing_written_or_printed_names_a_conversation_or_author(subset_run):
+    paths, _, _, printed = subset_run
+    for name in outputs_in(Path()):
+        assert "syn-" not in paths[name].read_text(encoding="utf-8"), name
+    assert "syn-" not in printed
+
+
+def test_a_provisional_step_1_on_a_live_run_writes_nothing(subset_patched, script, run, tmp_path):
+    paths, _, _, _ = subset_patched
+    options = subset_options(paths | outputs_in(tmp_path), "check-sample")
+    with held_lock(paths["d1_run"]):
+        assert script.main(["check-sample", *options, "--provisional"], root=run[0]) == 0
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("how", ["lock held", "before the stop time"])
+def test_step_1_refuses_a_run_that_has_not_stopped(
+    subset_patched, script, run, tmp_path, monkeypatch, how
+):
+    paths, _, _, _ = subset_patched
+    options = subset_options(paths | outputs_in(tmp_path), "check-sample")
+    with contextlib.ExitStack() as stack:
+        if how == "lock held":
+            stack.enter_context(held_lock(paths["d1_run"]))
+        else:  # no lock, but not every id saved and the clock not yet at the stop time
+            monkeypatch.setattr(d1_results, "STOP_AT", datetime(9999, 1, 1, tzinfo=UTC))
+        with pytest.raises(SystemExit, match="not stopped"):
+            script.main(["check-sample", *options], root=run[0])
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.fixture
+def failing_full(subset_patched, tmp_path):
+    """The full split with the reported points' thresholds moved, so step 1 differs on a setting
+    (decision-124 point 3) while every digest stays consistent."""
+    paths = subset_patched[0]
+    full = read_sweep(paths["output"])
+    reported = {(r.configuration, r.max_fpr) for r in full.meta.reported}
+    rows = tuple(
+        replace(r, threshold=r.threshold + 1) if (r.configuration, r.max_fpr) in reported else r
+        for r in full.rows
+    )
+    path = tmp_path / "full" / "sweep.json"
+    path.parent.mkdir()
+    write_sweep(replace(full, rows=rows), path)
+    return path
+
+
+def test_a_failing_step_1_is_written_and_exits_1(
+    subset_patched, script, run, tmp_path, failing_full
+):
+    """decision-134: on record, and a failure the shell sees."""
+    paths = subset_patched[0] | outputs_in(tmp_path) | {"output": failing_full}
+    with pytest.raises(SystemExit) as stopped:
+        script.main(["check-sample", *subset_options(paths, "check-sample")], root=run[0])
+    assert stopped.value.code == 1
+    check = check_at(paths["check_sample"])
+    assert check.passed is False and check.differences
+    assert check.inputs.sample_sha256 == sha256_of(paths["check_sample_sweep"])
+
+
+def test_steps_2_and_3_refuse_a_failing_step_1_before_any_sweep(
+    subset_patched, script, run, tmp_path, failing_full, monkeypatch
+):
+    paths = subset_patched[0] | outputs_in(tmp_path) | {"output": failing_full}
+    with pytest.raises(SystemExit):
+        script.main(["check-sample", *subset_options(paths, "check-sample")], root=run[0])
+    no_inputs_read(script, monkeypatch)
+    with pytest.raises(SystemExit, match="step 1 does not pass"):
+        script.main(["subset", *subset_options(paths, "subset")], root=run[0])
+    for name in ("check_cap_sweep", "comparison_sweep", "subset_check"):
+        assert not paths[name].exists(), name
+
+
+@pytest.mark.parametrize("which", ["output", "check_sample_sweep"])
+def test_steps_2_and_3_refuse_sweeps_the_committed_check_did_not_see(
+    subset_patched, script, run, tmp_path, which, monkeypatch
+):
+    """A sweep that differs by one byte from the one step 1's report hashed is refused before
+    the cache is read or any sweep runs, and nothing is written (decision-130)."""
+    paths = subset_patched[0]
+    altered = tmp_path / "altered.json"
+    altered.write_bytes(paths[which].read_bytes() + b"\n")
+    outputs = {k: tmp_path / f"{k}.json" for k in ("check_cap_sweep", "comparison_sweep")}
+    elsewhere = paths | {which: altered, "subset_check": tmp_path / "check.json"} | outputs
+    no_inputs_read(script, monkeypatch)
+    with pytest.raises(SystemExit, match="not the one the committed check saw"):
+        script.main(["subset", *subset_options(elsewhere, "subset")], root=run[0])
+    assert list(tmp_path.iterdir()) == [altered]
+
+
+def test_steps_2_and_3_refuse_a_missing_combined_cache_and_write_nothing(
+    subset_patched, script, run, tmp_path
+):
+    paths = subset_patched[0]
+    outputs = {k: tmp_path / f"{k}.json" for k in ("check_cap_sweep", "comparison_sweep")}
+    elsewhere = (
+        paths
+        | outputs
+        | {
+            "subset_check": tmp_path / "check.json",
+            "d1_cache": tmp_path / "private" / "missing.jsonl.gz",
+        }
+    )
+    with pytest.raises((FileNotFoundError, ValueError)):
+        script.main(["subset", *subset_options(elsewhere, "subset")], root=run[0])
+    assert list(tmp_path.iterdir()) == []

@@ -17,7 +17,13 @@ import pytest
 from detector_contract import assert_no_lookahead, assert_positive_scores_higher
 from fakes import make_messages as messages
 
-from grooming_eval.detectors.d1 import CONTEXT_POSITIONS, QUESTION_ROOM, D1Detector, transcript
+from grooming_eval.detectors.d1 import (
+    CONTEXT_POSITIONS,
+    QUESTION_ROOM,
+    D1Detector,
+    StateTooLong,
+    transcript,
+)
 from grooming_eval.harness import first_flag
 from grooming_eval.synthetic_topics import HELD_OUT_COOKING, HELD_OUT_WEATHER
 
@@ -26,7 +32,8 @@ from grooming_eval.synthetic_topics import HELD_OUT_COOKING, HELD_OUT_WEATHER
 
 class StubModel:
     """Answers like ``system_one_batch``: each question's P(yes) is how often "flag" occurs.
-    Its tokenizer, used by the length check, counts whitespace-separated words."""
+    Its tokenizer, used by the length check, counts whitespace-separated words; ``usage`` reports
+    that count per question, as d1 reports what it read."""
 
     def __init__(self):
         self.batches = []
@@ -37,10 +44,12 @@ class StubModel:
 
     def system_one_batch(self, requests):
         self.batches.append(list(requests))
-        return [
-            {"answers": {name: {"type": "noul", "noul": state.count("flag")} for name in questions}}
-            for state, questions in requests
-        ]
+        results = []
+        for state, questions in requests:
+            answers = {name: {"type": "noul", "noul": state.count("flag")} for name in questions}
+            usage = {"input_tokens": len(str(state).split()) * len(questions), "output_tokens": 0}
+            results.append({"answers": answers, "usage": usage})
+        return results
 
 
 QUESTIONS = {"q": {"type": "noul", "instructions": "Is there a flag?"}}
@@ -167,6 +176,28 @@ class NoTokenizerModel(StubModel):
 def test_the_length_check_can_be_turned_off():
     detector = stub_detector(model=NoTokenizerModel(), max_state_tokens=None)
     assert detector.prefix_scores(messages(["a", "b"])) == [0.0, 0.0]
+    assert [r.state_tokens for r in detector.prefix_results(messages(["a", "b"]))] == [None, None]
+
+
+def test_prefix_results_pair_each_states_counts_with_its_answers_across_batches():
+    """decision-109: state_tokens is the guard's count, input_tokens d1's usage, per prefix."""
+    detector = stub_detector(batch_size=2)
+    texts = ["a flag", "b", "c d flag", "e"]
+    results = detector.prefix_results(messages(texts))
+    states = [" ".join(texts[:n]) for n in range(1, len(texts) + 1)]
+    assert [r.answers for r in results] == detector.prefix_answers(messages(texts))
+    assert [r.state_tokens for r in results] == [detector.state_tokens(s) for s in states]
+    assert [r.input_tokens for r in results] == [len(s.split()) * len(QUESTIONS) for s in states]
+
+
+def test_a_state_too_long_is_a_typed_error_with_counts_and_no_text():
+    detector = stub_detector(max_state_tokens=3)
+    with pytest.raises(StateTooLong) as caught:
+        detector.prefix_results(messages(["zq-one", "two", "three", "four"]))
+    error = caught.value
+    assert (error.position, error.tokens, error.limit) == (4, 4, 3)
+    assert isinstance(error, ValueError)  # callers that caught ValueError still do
+    assert "zq-one" not in str(error)
 
 
 def test_transcript_numbers_speakers_by_first_appearance_and_hides_author_ids():

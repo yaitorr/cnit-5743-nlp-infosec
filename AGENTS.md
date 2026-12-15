@@ -136,7 +136,10 @@ defend every part of it, whoever typed the code.
     the Backlog item, never published), results-page prose, docs, a decision that was settled but not
     recorded, and unlinked task or decision references. Comparing the diff with the plan also shows drift:
     scope that grew, and decisions that landed during the task. Notebook text a reader sees is its to judge;
-    comments and docstrings are the code reviewer's. Like the alignment reviewer, it settles and edits nothing.
+    comments and docstrings are the code reviewer's. It also checks that the report's working drafts stay current (those
+    listed in `report/README.md`): a result that lands or changes, or a decision that changes something a draft
+    claims, is carried into the draft or flagged, until a note at the draft's top says it has moved into
+    PowerPoint or Word ([decision-146]). Like the alignment reviewer, it settles and edits nothing.
 - The reviewers never see raw chat data: give them code, plans and aggregate outputs only (see Data
   handling).
 
@@ -174,7 +177,9 @@ If `backlog` is not found or is too old, follow Step 1 of `ONBOARDING.md` to ins
 ## Conventions
 
 - Python 3.12, `uv` for everything, `ruff` for lint/format, `pytest` for tests.
-- Deliverable exports go in `dist/` named `YYYY-MM-DD_ytorresv_CNIT-57400_<work>.<ext>`.
+- Deliverable exports go in `dist/` named `YYYY-MM-DD_<ids>_CNIT-57400_<work>.<ext>`, where `<ids>` is
+  `baughm16-ytorresv` for work by both authors (the final report and video) and `ytorresv` otherwise
+  ([decision-148]).
 - **Link every decision or task you mention** in markdown outside `backlog/`, so a reader can open it in one
   click. Write it as a reference link, `[decision-54]` or `[TASK-13]`, then run
   `uv run --no-project scripts/link_backlog_refs.py`, which rebuilds the generated block of definitions at
@@ -217,5 +222,7 @@ Do not edit Backlog task, draft, document, decision, or milestone markdown files
 [decision-55]: <backlog/decisions/decision-55 - Brief-drift-is-a-reviewer-finding-and-a-brief-change-needs-a-team-members-approval-in-the-pull-request-that-carries-it.md>
 [decision-104]: <backlog/decisions/decision-104 - The-results-page-uses-marimo-components-that-work-without-a-kernel-such-as-tabs-and-tables-and-still-no-control-whose-value-recomputes-other-cells.md>
 [decision-143]: <backlog/decisions/decision-143 - The-alignment-reviewer-runs-once-at-plan-time-an-editorial-reviewer-checks-the-pull-request-the-reviewers-that-weigh-a-change-against-the-whole-project-run-at-high-effort-and-agents-disclose-raw-data-access.md>
+[decision-146]: <backlog/decisions/decision-146 - The-editorial-reviewer-keeps-the-reports-working-drafts-in-report-current-until-each-is-moved-into-Office-after-which-the-Office-file-is-the-working-copy.md>
+[decision-148]: <backlog/decisions/decision-148 - Joint-deliverables-are-named-with-both-authors-Purdue-IDs-baughm16-ytorresv-single-author-work-keeps-ytorresv.md>
 [TASK-26]: <backlog/tasks/task-26 - Spike-B-evaluate-gates-2-and-3-for-the-single-environment.md>
 [TASK-27]: <backlog/tasks/task-27 - Consolidate-into-the-single-environment.md>

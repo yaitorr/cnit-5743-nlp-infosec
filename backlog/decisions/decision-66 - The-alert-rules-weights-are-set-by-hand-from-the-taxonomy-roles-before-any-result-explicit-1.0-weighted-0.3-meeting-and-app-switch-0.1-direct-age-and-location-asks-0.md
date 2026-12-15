@@ -1,11 +1,13 @@
 ---
+superseded_by: decision-113
+updated_date: '2026-12-10T03:00:31Z'
 id: decision-66
 title: >-
   The alert rule's weights are set by hand from the taxonomy roles before any
   result: explicit 1.0, weighted 0.3, meeting and app switch 0.1, direct age and
   location asks 0
 date: '2026-12-07T13:44:29Z'
-status: accepted
+status: superseded
 ---
 ## Context
 

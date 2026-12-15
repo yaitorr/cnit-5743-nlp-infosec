@@ -13,8 +13,12 @@ from grooming_eval.metrics.latency import (
     latency_penalty,
     p_from_anchor,
     population_estimate,
+    population_estimate_from_counts,
+    reviews_per_thousand,
     speed,
+    speed_from_counts,
     threshold_at_fpr,
+    threshold_from_maxima,
 )
 
 __all__ = [
@@ -30,6 +34,10 @@ __all__ = [
     "latency_penalty",
     "p_from_anchor",
     "population_estimate",
+    "population_estimate_from_counts",
+    "reviews_per_thousand",
     "speed",
+    "speed_from_counts",
     "threshold_at_fpr",
+    "threshold_from_maxima",
 ]

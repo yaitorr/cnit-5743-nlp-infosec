@@ -44,9 +44,10 @@ from grooming_eval.metrics import (
     latency_f1,
     p_from_anchor,
     population_estimate,
+    reviews_per_thousand,
     threshold_at_fpr,
 )
-from grooming_eval.private_io import is_private, replacing
+from grooming_eval.private_io import write_committed
 
 SWEEP_SCHEMA = 3  # 2: rows name their near rule (decision-97); 3: the evaluation set (decision-114)
 
@@ -595,7 +596,7 @@ def sweep(
         validation = [_capped(r, cap) for r in validation]
     negatives = selection_negatives(validation)
     if sampling is not None:
-        _check_identity(evaluation, sampling, validation, test)
+        check_sampled_records(evaluation, sampling, validation, test)
     # Which records each slice holds does not depend on the threshold: decided once.
     in_slice = {s: [i for i, r in enumerate(test) if SLICES[s](r)] for s in grid.slices}
     for slice_, members in in_slice.items():
@@ -707,7 +708,7 @@ def _capped(record: ScoredConversation, cap: int | None) -> ScoredConversation:
     return replace(record, scores=record.scores[:cap])
 
 
-def _check_identity(
+def check_sampled_records(
     evaluation: Evaluation,
     sampling: Sampling,
     validation: Sequence[ScoredConversation],
@@ -805,19 +806,24 @@ def first_reviews_per_thousand(row: SweepRow) -> float:
     """Conversations flagged per 1,000 in the slice's population, each a first human review
     (decision-92): ``1000 · (tp / f_pos + fp / f_neg) / (N_pos + N_neg)``. On a full row this
     equals ``report.first_reviews(row)`` per 1,000, up to rounding in the last bit."""
-    f_neg, f_pos = _fractions(row)
-    return _per_thousand(row.tp / f_pos + row.fp / f_neg, row)
+    return _reviews(row)[0]
 
 
 def second_reviews_per_thousand(row: SweepRow) -> float:
     """Second, independent reviews per 1,000 (decision-92), one per grooming conversation caught:
     ``1000 · (tp / f_pos) / (N_pos + N_neg)``."""
-    _, f_pos = _fractions(row)
-    return _per_thousand(row.tp / f_pos, row)
+    return _reviews(row)[1]
 
 
-def _per_thousand(reviews: Fraction, row: SweepRow) -> float:
-    return float(1000 * reviews / (row.population.negatives + row.population.positives))
+def _reviews(row: SweepRow) -> tuple[float, float]:
+    return reviews_per_thousand(
+        tp=row.tp,
+        fp=row.fp,
+        fn=row.fn,
+        tn=row.tn,
+        negatives=row.population.negatives,
+        positives=row.population.positives,
+    )
 
 
 ID_LIKE_KEYS = frozenset({"id", "ids", "conversation_id", "conversation_ids", "author", "authors"})
@@ -1146,8 +1152,16 @@ def write_sweep(sweep_file: SweepFile, path: Path) -> None:
     "positives"}}, "groups": {group: {...}}}`` keyed by the enums' values; ``left_out`` is never
     written (decision-122). Everything but ``meta``'s
     dicts is frozen, so ``SweepFile``'s own checks from when it was built still hold."""
-    if any(is_private(path, root=ancestor) for ancestor in path.absolute().parents):
-        raise ValueError(f"{path} is in a private directory; the sweep is meant to be committed")
+    write_committed(
+        sweep_text(sweep_file), path, what="sweep"
+    )  # encoded before anything is written
+
+
+def sweep_text(sweep_file: SweepFile) -> str:
+    """The text ``write_sweep`` writes for ``sweep_file``: part of ``write_sweep``'s contract is
+    that a file it wrote, read back with ``read_sweep``, gives this text byte for byte, so a digest
+    of it (TASK-39's check) is the digest of the file. Re-checks ``meta`` and refuses NaN, as
+    ``write_sweep`` says."""
     check_meta(sweep_file.meta)
     sampling = sweep_file.sampling
     document = {
@@ -1156,12 +1170,12 @@ def write_sweep(sweep_file: SweepFile, path: Path) -> None:
         "evaluation": asdict(sweep_file.evaluation),
         "sampling": None if sampling is None else _sampling_json(sampling),
         "meta": asdict(sweep_file.meta),
-        "rows": [asdict(row) | {"threshold": _number(row.threshold)} for row in sweep_file.rows],
+        "rows": [
+            asdict(row) | {"threshold": json_number(row.threshold)} for row in sweep_file.rows
+        ],
         "curves": [asdict(curve) for curve in sweep_file.curves],
     }
-    text = json.dumps(document, indent=2, allow_nan=False)  # raises before anything is written
-    with replacing(path) as partial:
-        partial.write_text(text + "\n", encoding="utf-8")
+    return json.dumps(document, indent=2, allow_nan=False) + "\n"
 
 
 def read_sweep(path: Path) -> SweepFile:
@@ -1217,7 +1231,7 @@ def parse_sweep(document: Mapping[str, object], *, source: str = "sweep") -> Swe
     )
 
 
-def _number(value: float) -> float | str:
+def json_number(value: float) -> float | str:
     """A threshold can be infinite (``threshold_at_fpr``); JSON has no infinity, so it is written
     as ``"inf"`` or ``"-inf"``, which ``float`` reads back. NaN stays a float and is refused."""
     return str(value) if math.isinf(value) else value
