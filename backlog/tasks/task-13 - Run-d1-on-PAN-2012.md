@@ -1,11 +1,11 @@
 ---
 id: TASK-13
 title: Run d1 on PAN-2012
-status: In Progress
+status: Done
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-15T14:28:31Z'
+updated_date: '2026-12-15T14:33:52Z'
 due_date: '2026-12-14'
 labels:
   - d1
@@ -98,7 +98,7 @@ First early-detection results for the typed-question decision model, on the same
 - [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
 - [x] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
 - [x] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
-- [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
+- [x] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -246,4 +246,12 @@ Still open: DoD #3 (inspected as rows and aggregates; a results-page view is not
 2026-12-15 Report and recommendation (Claude Code, at Yai's direction): Yai asked to carry d1's results into the report draft and the video slides (898018e), including David's sections (privacy, policy recommendations, trustworthy computing), and to replace decision-149. decision-156 was proposed by Yai, approved by David in PR 63 with two wording edits, and accepted (7aa7aca); decision-149 is superseded. The brief was checked: it names no preferred detector, so no brief edit. Review fixes from the second alignment and editorial reviews: the d1 claims are scoped to our question set and alert rule, the ablation and age-question wording states only what was measured, Sentinel's subset row (22.9% at 2.7%) is in 'd1 on the Subset', and review costs compare like with like (39 vs 33.5 first reviews per 1,000). d1's reported points (MAIN at 5% and 1%) follow decision-54. DoD #5 for David's sections is David's to attest.
 
 2026-12-15 Post-hoc per-question diagnostic (Claude Code, at Yai's direction, after the second alignment review): d1's pipeline never met a grooming conversation before the test read (d1's validation holds negatives only), so a below-chance result could be a fault. scripts/d1_pan2012_question_share.py writes results/d1_pan2012_question_share.json (aggregates only; the rule is unchanged). Labels match groups and every row has 15 answers. Questions whose content should differ do, in the right direction (q03 53% vs 34% of harmless test, q12 91% vs 80%, q11 12% vs 6%), which rules out a direction or alignment fault. The alert-driving questions do not separate (q06 38% vs 40%, q09 12% vs 13%, q14 43% vs 51%), and q01 fires more on harmless chats (51% vs 63% at any prefix). Shares are of conversations whose highest P(yes) reaches 0.5. Run: cd scripts && uv run python d1_pan2012_question_share.py --data <PAN-2012 folder>. The agent read results/private/d1_pan2012_answers.jsonl.gz and data/pan2012 (the order) to compute it; nothing raw was printed.
+
+2026-12-15 DoD #5: attested by Yai (@yaitorr) in the session on 2026-12-15, that Yai can explain the decisions without help; ticked by Claude Code at Yai's instruction. David's sections of the report (privacy, policy recommendations, trustworthy computing) remain his to attest. Final checks: ruff clean; scripts/test_envs.py A ok, B ok (1,972 passed in A).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+d1 ran on PAN-2012's shared subset under the frozen alert rule (question set version 4; q14 raised once to 1.19, decision-154), and its test answers were read only through a gate that opens on a passing step-1 check (decision-157, amending 118 and 130). Result: at the 5% target d1 catches 51 of 3,220 grooming conversations (1.6%) at 4.0% false alarms, fewer than random flagging would; no ablation beats random; Sentinel catches 22.9% at 2.7% on the same subset. A post-hoc per-question check rules out a pipeline fault: questions that should separate do (q03, q11, q12), while the alert-driving ones (q06, q09, q14) fire as often on PAN-2012's adult sexual chat as on grooming. Committed aggregates: the gate file, the sweep, q01's age share and the per-question share. The results page, report draft and video slides carry the result; the report's recommendation changed to Sentinel under stated controls (decision-156, approved by David, superseding decision-149). Dependent tasks were noted, and TASK-15 and TASK-42 gained criteria for the per-question finding. Follow-ups: TASK-37's paired comparison once this merges; TASK-42's page refinements; d1 figures in the report. Code and text written by Claude Code at Yai's direction.
+<!-- SECTION:FINAL_SUMMARY:END -->
