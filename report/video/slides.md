@@ -28,7 +28,7 @@
 > [!WARNING]
 > **Missing across the whole deck**
 > - **🔴 The d1 half of the instructor's point that ambiguous cases are the hard ones** (slide 6, [TASK-13] and [TASK-43]). Her other points are answered below.
-> - **🔴 d1's results ([TASK-13]; the PAN-2012 run stops at noon EST on 2026-12-14, [decision-106]).** Slides 5–7 and 10 show Sentinel only, and slide 6 is a placeholder. Under rule 2 of [decision-106], a run below its planned floor is still reported with its size if it has at least 24 machine-hours; with less, d1 appears as design and cost only. Either way the slide stays.
+> - **🔴 d1 on the remaining slides ([TASK-13] has run).** Slide 6 now compares the two; slide 10 still needs d1's curve, and slide 13's d1 row its ablation result.
 > - **🔴 False positives on PAN-2012's harmless chats and on CONDA ([TASK-15], [TASK-23]), and the first-flag check ([TASK-28]).** Slides 6 and 7 hold their places.
 > - **🔴 The privacy write-up ([TASK-24]) and trustworthy computing ([TASK-32]: a December 8 draft on its branch, needs updating).** Slides 8 and 11 are drafted from what is merged and from the decisions behind them.
 
@@ -37,7 +37,7 @@
 
 | Feedback point | Milestone | Where | Status |
 |---|---|---|---|
-| Intent is very hard to recognise: fine for clear cases, very hard in the middle | 1 | Slides 5, 6 | Sentinel half spoken; **🔴 d1 half needs [TASK-13] (and [TASK-43] if it runs)** |
+| Intent is very hard to recognise: fine for clear cases, very hard in the middle | 1 | Slides 5, 6 | Sentinel half spoken; d1 half partly: slide 6 says d1 catches only 25 chats Sentinel misses. **🔵 Yai: enough, or wait for [TASK-43]?** |
 | A false positive costs nearly as much as a false negative; what role should AI have in "innocent until proven guilty"? | 1 | Slide 11, also 7 and 10 | Spoken |
 | Offenders stay only a few turns, then move to another medium; a clue, but hard to trace | 1 | Slides 5, 13 | Spoken; **🔴 d1's ablation weighting app moves higher ([decision-83]) needs [TASK-13]** |
 | Perverted-Justice decoys don't represent how minors converse (see Ringenberg's work) | 3 | Slides 4, 13 | Spoken, citing Ringenberg, Seigfried-Spellar & Rayz (2021) |
@@ -151,12 +151,13 @@
 ![Sentinel minus d1 on the same chats: grooming caught, harmless flagged, and the first flag](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-paired-differences.png)
 
 - Same chats, paired: Sentinel catches **21 points more grooming**; all six differences fixed in advance hold up
+- On longer chats, Sentinel raises **more false alarms**
 - When both catch a chat, d1 flags it **8 to 12 messages sooner**, on only 26 chats
 - **🔴 Do first flags land on suspicious messages or on opening small talk? ([TASK-28], on the grooming chats that have marked lines)**
 
 ### Script
 
-**Yai:** d1 is too slow to read every test chat, so we compared the two on a random share of grooming and harmless chats, each read up to message fifty. On the same chats, Sentinel catches twenty-one points more grooming, and d1 catches only twenty-five chats Sentinel misses. All six comparisons we fixed in advance hold up. One goes d1's way: on the twenty-six grooming chats both catch, d1 flags eight to twelve messages sooner. That's a handful of chats. An early flag only counts if it's for the right reason. Among the grooming chats where PAN-2012 marks suspicious lines, **🔴 ___** percent of d1's first flags and **🔴 ___** percent of Sentinel's land at or after the first marked line.
+**Yai:** d1 is too slow to read every test chat, so we compared the two on a random share of chats, each read up to message fifty. On the same chats, Sentinel catches twenty-one points more grooming, and d1 catches only twenty-five chats Sentinel misses. All six comparisons we fixed in advance hold up. Two go d1's way: on longer chats, Sentinel raises more false alarms, and on the twenty-six chats both catch, d1 flags eight to twelve messages sooner. An early flag only counts if it's for the right reason. Among the grooming chats where PAN-2012 marks suspicious lines, **🔴 ___** percent of d1's first flags and **🔴 ___** percent of Sentinel's land at or after the first marked line.
 
 > [!WARNING]
 > **This slide needs:** [TASK-28]'s check. Only 834 of the 3,737 test grooming chats have marked lines, and the subset has proportionally fewer, so say how many chats the check covers.
@@ -165,8 +166,8 @@
 > **Be ready to answer:**
 > - Why "a random share": d1's run stopped at a clock time fixed in advance, after 86% of the grooming chats ([TASK-13]).
 > - Why resample authors: one author's chats tend to be flagged or cleared together. Ignoring that makes the variance of d1's recall look 4.4 times smaller than it is ([TASK-37]).
-> - Why "eight to twelve": twelve is the raw gap; eight is what remains after moving d1's earlier flags up to message ten, the first message Sentinel can score ([decision-166]).
-> - Why the 26 don't generalize: they are the chats d1's rule happened to catch, from only 21 authors, not a random sample.
+> - Why "eight to twelve": twelve is the raw gap; eight is what remains after moving d1's earlier flags up to message ten, the first message Sentinel can score, a check we added after seeing the result, outside the six tests ([decision-166]).
+> - Why the 26 don't generalize: they are the chats d1's rule happened to catch, from only 21 author groups, not a random sample.
 > - Why six tests at 99.17%: a Bonferroni correction, so the six together carry at most a 5% chance of a false finding. McNemar's test is reported as a check ([decision-152]).
 
 ## Who is wrongly flagged
@@ -190,7 +191,7 @@
 > **Be ready to answer:**
 > - What "known" means: an author also wrote chats on the index side. It comes from how PAN-2012 was split, not from account age ([decision-141]).
 > - Why the gap almost vanishes over all chats (2.8% against 2.4%): most chats are too short to flag.
-> - Why the intervals are somewhat too narrow: an author's chats tend to be flagged together. On the comparison subset, resampling authors made the variance of Sentinel's false-alarm rate 1.7 times as large ([TASK-37]).
+> - Why the intervals are somewhat too narrow: an author's chats tend to be flagged together. On the comparison subset, resampling authors made the variance of Sentinel's false-alarm rate on long chats 2.5 times as large, and more where one big community is held fixed ([TASK-37]).
 > - The threat model's evasion hypothesis, aging accounts, which PAN-2012 can't test ([TASK-38]'s note to [TASK-32]).
 
 ## What each design keeps

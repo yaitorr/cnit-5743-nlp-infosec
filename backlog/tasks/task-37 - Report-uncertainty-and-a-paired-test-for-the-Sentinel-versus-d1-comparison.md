@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-08T15:09:29Z'
-updated_date: '2026-12-15T17:47:32Z'
+updated_date: '2026-12-15T17:54:04Z'
 labels:
   - experiment
   - track-tech
@@ -118,13 +118,11 @@ Proposal from TASK-38 (2026-12-12), for the assignee to accept or decline; the a
 
 2026-12-15 (Claude Code, at Yai's direction): the run and what landed. Decisions 159 to 166 were settled with Yai during step 4: the held community (159, 160), the design effect over the resampled conversations (161), an undefined design effect recorded rather than stopping the run (162), a round weighted to the known population sizes even when its scored count exceeds it, found by the first real run (163), no private per-conversation outputs (164), clustering kept out of the subset check's step 1 (165), and the first-flag gap with d1's flags moved up to Sentinel's floor as a sensitivity (166).
 
-Reproduce: uv run --project envs/spike-b python scripts/comparison_uncertainty.py (environment B; about 62 s). 20,000 rounds, seed 37, numpy's PCG64; the numpy version and bit generator are recorded in results/pan2012_comparison_uncertainty.json, and docs/evaluation-subset.md ('Uncertainty of the comparison') gives the command and the preflight. The rerun after decision-166 reproduced every earlier number.
+Reproduce: uv run --project envs/spike-b --locked python scripts/comparison_uncertainty.py run --data data/pan2012 --cache results/private/sentinel_pan2012_message_scores.jsonl.gz --d1-run results/private/d1_pan2012 --d1-cache results/private/d1_pan2012_answers.jsonl.gz (environment B; about 62 s). 20,000 rounds, seed 37, numpy's PCG64; the numpy version and bit generator are recorded in results/pan2012_comparison_uncertainty.json, and docs/evaluation-subset.md ('Uncertainty of the comparison') gives the command and the preflight. The rerun after decision-166 reproduced every earlier number.
 
-Result: all six paired tests are beyond chance at 99.17%. Sentinel catches 21.3 points more grooming on all test chats [17.6, 25.1] and 47.0 on the flagged slice; it flags 1.3 points fewer harmless chats overall [-2.7, -0.3] and 4.4 more on the flagged slice [1.3, 6.7]; d1 flags the 26 shared catches (21 author groups, the same on both slices) 12.2 messages earlier [6.6, 18.5], 8.2 [4.3, 12.8] with d1 held to message 10. Design effects at 5%: Sentinel recall 3.33, false alarms 1.66; d1 recall 4.42, false alarms 1.29.
+Result: all six paired tests are beyond chance at 99.17%. Sentinel catches 21.3 points more grooming on all test chats [17.6, 25.1] and 47.0 on the flagged slice [43.3, 51.3]; it flags 1.3 points fewer harmless chats overall [-2.7, -0.3] and 4.4 more on the flagged slice [1.3, 6.7]; d1 flags the 26 shared catches (21 author groups, the same on both slices) 12.2 messages earlier [6.6, 18.5], 8.2 [4.3, 12.8] with d1 held to message 10. Design effects at 5%: Sentinel recall 3.33, false alarms 1.66; d1 recall 4.42, false alarms 1.29.
 
-Page, figures and drafts: the results page's comparison section, three figures (comparison-caught-against-random, d1-question-yes-share, comparison-paired-differences) in grooming_eval.figures and report/README.md, and the report's and slides' passages (Yai asked for these to replace the placeholders). Rendered pages checked at desktop and 375 px.
+Page, figures and drafts: the results page's comparison section; three figures in grooming_eval.figures and report/README.md, added at Yai's request (comparison-caught-against-random, comparison-paired-differences, and d1-question-yes-share, which draws TASK-13's post-hoc check); and the report's and slides' passages, which Yai asked to replace the placeholders. This scope grew during the task at Yai's direction. Rendered pages checked at desktop and 375 px.
 
-Authorship: Claude Code wrote the code, tests, page, figures and drafts at Yai's direction; Yai set the design in decisions 152 to 166. Reviews: architectural, quality (with mutation testing), code and editorial, and their findings were applied. DoD #5 (the owner can explain the decisions without help) is Yai's to attest to; Claude Code does not tick it.
-
-Correction to the note above: the reproduce command is the one in docs/evaluation-subset.md, 'Uncertainty of the comparison': uv run --project envs/spike-b --locked python scripts/comparison_uncertainty.py run with --data, --cache, --d1-run and --d1-cache pointing at the local data and private caches.
+Authorship: Claude Code wrote the code, tests, page, figures and drafts at Yai's direction; Yai set the design in decisions 152 to 166. Reviews: architectural, quality (with mutation testing), code and two editorial passes; their findings were applied, except where a finding is left to Yai (TASK-43's framing on slide 6, and an owner for d1's lines on sentinel-how-early and sentinel-review-cost). DoD #5 (the owner can explain the decisions without help) is Yai's to attest to; Claude Code does not tick it.
 <!-- SECTION:NOTES:END -->

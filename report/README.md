@@ -63,8 +63,8 @@ Each dot is one threshold Sentinel could run at: across, the first reviews it wo
 conversations on a platform where grooming is rare (a person reads every flag, and nearly every flag
 there is a false alarm); up, the share of grooming it catches. Targets that chose the same threshold
 share a dot ("5% = 10% target"). A key above the plot names the shaded band, [decision-57]'s plausible
-review budget of 10 to 50 per 1,000; the labelled line is its working value, 25. When d1's results
-land ([TASK-13]), it is a second curve on the same axes.
+review budget of 10 to 50 per 1,000; the labelled line is its working value, 25. d1's curve on the
+same axes is still to come (below).
 
 The second reviews before a report to NCMEC ([decision-92]) and the load at the test split's own, much
 higher, prevalence are on the results page's table, not in the figure.
@@ -101,7 +101,8 @@ chats the two rates are close (2.8% and 2.4%). The length mix explains almost no
 validation and test as a whole (18.0% to 10.8%, [decision-140]), but authorship is not controlled for
 length here. It is an association, not a cause, and "known" comes from how PAN-2012 was split, not
 from account age. The intervals treat chats as independent although an author's chats tend to be
-flagged or cleared together, so they are somewhat too narrow ([TASK-37]).
+flagged or cleared together, so they are too narrow: on the comparison subset, resampling authors made
+this rate's variance 2.5 times as large ([TASK-37]).
 
 ### d1 against random flagging
 
@@ -126,7 +127,8 @@ diagonal. d1's points sit on or below it, Sentinel's well above.
 prefix, with 95% Wilson intervals, sorted by how much more often it says yes on grooming. ★ marks the
 three questions that drive alerts ([decision-113]): they say yes as often on harmless chats, or more
 often. It is a check run after the test read ([TASK-13]) and changes nothing in the frozen rule. The
-intervals treat chats as independent, so they are somewhat too narrow.
+intervals treat chats as independent, so they are too narrow. The check is [TASK-13]'s; [TASK-37] added the
+figure.
 
 ### Sentinel against d1, paired
 
@@ -145,8 +147,9 @@ score, with a 95% interval. It shows how much of the first-flag gap that floor e
 ### Figures still to come
 
 A figure for a result that has not landed (false positives on harmless chat, [TASK-15]) is added to
-`grooming_eval.figures.FIGURES` and to this section with that result. A test fails if a figure in
-`FIGURES` has no SVG, PNG and spec link here.
+`grooming_eval.figures.FIGURES` and to this section with that result. Two figures still lack d1, whose
+results have landed: its lines on `sentinel-how-early` and its curve on `sentinel-review-cost`; no task
+owns them yet. A test fails if a figure in `FIGURES` has no SVG, PNG and spec link here.
 
 ## Building the figures
 
