@@ -914,7 +914,7 @@ Decisions [decision-90] (90 days), [decision-91] (record kept, not shared), [dec
 - *2012 data and adult decoys. No real children's writing.*
 - *Segments, not whole chats. Single-author chats.*
 - *Hand-set weights. One platform's view.*
-- *d1 not run on game chat; the consensual-adult case not measured ([decision-171]). CONDA is one game's
+- *d1 not run on game chat; the consensual-adult case not measured ([decision-171], follow-up [TASK-47]). CONDA is one game's
   public chat among players of unknown age, so it stands for game chat, not for children's chat.*
 - *Say what happened to [TASK-16] (inversion), [TASK-17] (calibration) and [TASK-18] (cascade).*
 
@@ -961,3 +961,4 @@ with pinpoints, and listed through `nocite` in the front matter.*
 [TASK-35]: <../backlog/tasks/task-35 - Fix-a-shared-seeded-PAN-2012-evaluation-subset-that-d1-can-afford.md>
 [TASK-38]: <../backlog/tasks/task-38 - Break-down-Sentinels-catches-and-misses-by-verbatim-overlap-with-its-index-length-and-author-count.md>
 [TASK-39]: <../backlog/tasks/task-39 - Report-Sentinel-on-the-evaluation-subset-and-check-it-against-its-full-split-results.md>
+[TASK-47]: <../backlog/tasks/task-47 - Measure-false-flags-on-consensual-adult-chat-in-PAN-2012s-harmless-set.md>

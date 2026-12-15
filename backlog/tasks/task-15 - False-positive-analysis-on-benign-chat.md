@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-15T22:25:16Z'
+updated_date: '2026-12-15T22:37:17Z'
 due_date: '2026-12-15'
 labels:
   - bias
@@ -141,4 +141,6 @@ Suggestion from TASK-38 (2026-12-11), for the assignee to take or leave: conside
 2026-12-15, correction (editorial review): the earlier note's by-length comparison set CONDA's clipped-1% counts (49/1,392, 8/160) against PAN-2012's clipped-5% rates, and its conclusion ('mostly author mix: within 3+ authors the rates overlap') was wrong. At the same setting (clipped skewness 5%, flagged slice), CONDA vs PAN-2012 3+ authors: 10-49 messages 73/1,392 = 5.2% (4.2-6.5) vs 321/8,887 = 3.6% (3.2-4.0); 50+ 30/160 = 18.8% (13.5-25.5) vs 762/6,177 = 12.3% (11.5-13.2). Clipped 1% also higher for CONDA in both bands; unclipped 5% far lower. Pooled rates match only because 41% of PAN-2012's 3+ chats are 50+ against 10% of CONDA's matches. Slang: high-slang matches flagged least at the clipped settings, most without the clip (10+ messages: 139/322 vs 208/610); slang not crossed with length. Two-author PAN-2012 chats stay flagged about three times as often as 3+ within each length band. Report, slides, results page and decision-171's brief edits carry the corrected reading. Results page: new section with two page-only charts (figures.conda_beside_pan2012, conda_false_flags_by_slang; dataviz consultation at Yai's request) and tables; checked at desktop and 375 px. Plan steps 2, 4 and 6 cite the criteria by their old numbers (#2 is now #6, #3-#5 and #7 moved up one).
 
 2026-12-15: Yai chose to let a report figure read several committed results (decision-172, refining decision-144), so both TASK-15 charts are registered (sentinel-conda-beside-pan2012, sentinel-conda-by-slang) and the Pages workflow publishes them under figures/ after merge. The seven existing figures' specs are unchanged.
+
+2026-12-15: follow-up for the consensual-adult hard case created as TASK-47 (Low priority, Yai's call: a platform built for children should see little consensual adult chat). Unassigned.
 <!-- SECTION:NOTES:END -->
