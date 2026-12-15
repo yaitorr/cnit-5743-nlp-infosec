@@ -40,9 +40,11 @@ from grooming_eval import questions
 from grooming_eval.alert_rule import MAIN, RULES, AlertRule
 from grooming_eval.d1_eval import AGE_YES, AloneCheck, age_share, alert_alone_check, sweep_inputs
 from grooming_eval.d1_results import (
+    AGE_SHARE_FILE,
     CHECK_SAMPLE,
     COMBINED_CACHE,
     GATE_FILE,
+    SWEEP_FILE,
     TEST_GROUPS,
     GateFile,
     combine_pan2012,
@@ -70,8 +72,8 @@ from grooming_eval.private_io import REPO_ROOT
 
 RESULTS = REPO_ROOT / "results"
 CHECK_OUT = RESULTS / "d1_alert_alone_check.json"
-SWEEP_OUT = RESULTS / "d1_pan2012_sweep.json"
-AGE_SHARE_OUT = RESULTS / "d1_pan2012_age_share.json"
+SWEEP_OUT = SWEEP_FILE
+AGE_SHARE_OUT = AGE_SHARE_FILE
 COUNTS = RESULTS / "pan2012_eval_subset_counts.json"
 
 REPORTED = tuple(

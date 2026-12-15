@@ -157,7 +157,7 @@ def _(mo):
 
     from grooming_eval.data.base import MIN_MESSAGES
     from grooming_eval.detectors.sentinel import DEFAULT_MIN_SIZE_OF_SCORES as SKEWNESS_FLOOR
-    from grooming_eval.evaluation import EARLY_ANCHOR, Slice
+    from grooming_eval.evaluation import EARLY_ANCHOR, EvaluationSet, Slice
     from grooming_eval.report import (
         AGGREGATOR_NAMES,
         MIN_N,
@@ -197,9 +197,35 @@ def _(mo):
 
         rate: Rate
 
+    RULE_NAMES = {
+        "alert-rule": "The alert rule",
+        "q02-promoted": "GS-01 explicit promoted (q02 at 0.3)",
+        "no-booster": "No age booster",
+        "q08-raised": "Media progression raised (q08 at 0.3)",
+    }
+    """d1's rules (docs/alert-rule.md): the reported one and its three ablations."""
+
     def configuration_name(configuration):
+        if configuration.detector == "d1":
+            return RULE_NAMES[configuration.score]
         name = f"{SCORE_NAMES[configuration.score]}, {AGGREGATOR_NAMES[configuration.aggregator]}"
         return name[0].upper() + name[1:]
+
+    def false_alarms_per_catch(row):
+        """False alarms per catch; on a subset row, adjusted to the whole test split's mix from the
+        precision estimate, (1 - p) / p, since the subset's own ratio shows its prevalence."""
+        if not row.tp:
+            return Over("–", 0)
+        if row.evaluation.evaluation_set is EvaluationSet.FULL_SPLIT:
+            return Over(f"{row.fp / row.tp:.2f}", row.tp)
+        return Over(f"{(1 - row.precision) / row.precision:.0f} (adjusted)", row.tp)
+
+    def precision_cell(row):
+        """Precision as counted on a full-split row; on a subset row, the population estimate the
+        sweep carries (decision-115), since the subset's own counts show its prevalence."""
+        if row.evaluation.evaluation_set is EvaluationSet.FULL_SPLIT:
+            return precision(row)
+        return Over(f"{100 * row.precision:.1f}% (adjusted)", row.tp)
 
     def threshold_text(threshold):
         if flags_any_positive_score(threshold):
@@ -294,10 +320,8 @@ def _(mo):
                         "Target": target,
                         "False alarms, validation": validation_false_alarms(row),
                         "False alarms, test": false_alarms(row),
-                        "Precision": precision(row),
-                        "False alarms per catch": Over(
-                            f"{row.fp / row.tp:.2f}" if row.tp else "–", row.tp
-                        ),
+                        "Precision": precision_cell(row),
+                        "False alarms per catch": false_alarms_per_catch(row),
                     }
                 )
             tabs[SLICE_NAMES[slice_]] = mo.vstack(
@@ -319,8 +343,11 @@ def _(mo):
                             "False alarms, validation": "Share of this tab's held-out harmless "
                             "conversations the threshold flags. The threshold was chosen on all "
                             "of them, so on longer chats this can exceed the target.",
+                            "Precision": "Grooming conversations among those flagged. A "
+                            "detector run on a subset shows an estimate adjusted to the whole "
+                            "test split's mix of grooming and harmless chats, without an interval.",
                             "False alarms per catch": "False alarms raised for each grooming "
-                            "conversation caught.",
+                            "conversation caught; on a subset, adjusted the same way as precision.",
                         },
                     ),
                 ]
@@ -918,17 +945,153 @@ def _(
 
 
 @app.cell
-def _(mo, pending):
-    mo.vstack(
-        [
-            mo.md("### d1-omni-600M (question answering)"),
-            pending(
-                "TASK-13",
-                "The same metrics for d1, at thresholds chosen on the same held-out conversations, "
-                "so the two detectors can be compared row by row.",
-            ),
-        ]
+def _(results_dir):
+    import json as _json
+
+    from grooming_eval.d1_results import AGE_SHARE_FILE as _AGE_SHARE_FILE
+    from grooming_eval.d1_results import SWEEP_FILE as _SWEEP_FILE
+    from grooming_eval.evaluation import read_sweep as _read_sweep
+
+    _path = results_dir / _SWEEP_FILE.name
+    d1 = _read_sweep(_path) if _path.exists() else None
+    _age_path = results_dir / _AGE_SHARE_FILE.name
+    d1_age_share = _json.loads(_age_path.read_text("utf-8")) if _age_path.exists() else None
+    return d1, d1_age_share
+
+
+@app.cell
+def _(
+    EARLY_ANCHOR,
+    Rate,
+    Slice,
+    caught,
+    configuration_name,
+    d1,
+    d1_age_share,
+    false_alarms,
+    greying_note,
+    mo,
+    operating_tabs,
+    pending,
+    results_table,
+    share_caught_by,
+    target_name,
+):
+    _intro = mo.md(
+        """
+        ### d1-omni-600M (question answering)
+
+        d1 is a small language model that answers yes-or-no questions about a conversation. At
+        each message it answers the project's 15 questions, and an alert rule set by
+        hand from a grooming taxonomy combines the answers into one score
+        ([the alert rule](https://github.com/yaitorr/cnit-5743-nlp-infosec/blob/main/docs/alert-rule.md)).
+        The rule was frozen, with its one allowed revision (decision-154), before any test result
+        was read.
+        """
     )
+    if d1 is None:
+        _body = pending(
+            "TASK-13",
+            "The same metrics for d1, at thresholds chosen on the same held-out conversations, "
+            "so the two detectors can be compared row by row.",
+        )
+    else:
+        (_config,) = dict.fromkeys(p.configuration for p in d1.meta.reported)
+        _targets = [p.max_fpr for p in d1.meta.reported]
+        _main = max(_targets)
+        _row = d1.row(_config, max_fpr=_main, p_anchor=EARLY_ANCHOR, slice_=Slice.FULL)
+        _curve = d1.curve(_config, max_fpr=_main, slice_=Slice.FULL)
+        _caught, _false_alarms = caught(_row), false_alarms(_row)
+        from grooming_eval.data.eval_subset import Group as _Group
+
+        _positives = d1.sampling.groups[_Group.TEST_POSITIVES]
+        _negatives = d1.sampling.groups[_Group.TEST_NEGATIVES]
+        _validation = d1.sampling.groups[_Group.VALIDATION_NEGATIVES]
+        _tiles = mo.hstack(
+            [
+                mo.stat(_caught.percent(), label="Grooming caught", caption=_caught.counts()),
+                mo.stat(
+                    share_caught_by(_curve, EARLY_ANCHOR).percent(),
+                    label=f"Caught by message {EARLY_ANCHOR}",
+                    caption="the project's 'early'",
+                ),
+                mo.stat(
+                    _false_alarms.percent(),
+                    label="False alarms",
+                    caption=_false_alarms.counts() + " harmless",
+                ),
+            ],
+            justify="start",
+            wrap=True,
+            gap=0,
+        )
+        _ablations = [
+            {
+                "Rule": configuration_name(c),
+                **{
+                    f"Caught at {target_name(f)}": caught(
+                        d1.row(c, max_fpr=f, p_anchor=EARLY_ANCHOR, slice_=Slice.FULL)
+                    )
+                    for f in sorted(_targets, reverse=True)
+                },
+                f"False alarms at {target_name(_main)}": false_alarms(
+                    d1.row(c, max_fpr=_main, p_anchor=EARLY_ANCHOR, slice_=Slice.FULL)
+                ),
+            }
+            for c in dict.fromkeys(r.configuration for r in d1.rows)
+        ]
+        _age = {g["group"]: Rate(g["n_yes"], g["n_scored"]) for g in d1_age_share["groups"]}
+        _notes = [
+            f"- **d1 ranks harmless chats above grooming here.** At the {target_name(_main)} "
+            f"target it catches {_caught.percent()} of grooming conversations, less than the "
+            f"{_false_alarms.percent()} that flagging at random at the same false-alarm rate "
+            "would catch. None of the three variations of the rule changes that (table below), "
+            "at any target or on either slice.",
+            "- **The age evidence cannot separate them.** d1's age question says yes, at its last "
+            f"answer, in {_age['test-positives'].percent()} of grooming conversations and "
+            f"{_age['test-negatives'].percent()} of harmless ones, so its discount scales both "
+            "sides alike, and removing it (the no-booster variation) does not help. Why d1 "
+            "scores harmless chats higher is not measured here.",
+            "- **Thresholds and sample differ from Sentinel's.** d1 costs far more to run, so it "
+            "read a fixed random subset (TASK-35), capped at 50 messages, and its thresholds were "
+            f"set on that subset's {_validation.realized - _validation.unreadable:,} held-out "
+            "harmless conversations (decision-78). The run stopped at a fixed clock time, chosen "
+            "before any score was seen (decision-106), after "
+            f"{_positives.realized:,} of the {_positives.population:,} grooming test "
+            f"conversations ({100 * _positives.realized / _positives.population:.0f}%) and "
+            f"{_negatives.realized - _negatives.unreadable:,} harmless ones; what it read is "
+            "still a random sample. These rows are therefore not comparable row by row with "
+            "Sentinel's above.",
+            "- **Rates within one label** need no correction. Precision and false alarms per "
+            "catch are adjusted to the whole test split's mix, assuming the conversations left "
+            "out behave like those scored (decision-115), and carry no interval.",
+            "- **Comparing the two detectors** on the same conversations, with intervals and a "
+            "paired test, is TASK-37's.",
+            "- Intervals are 95% Wilson intervals, holding the threshold fixed. "
+            + greying_note(d1),
+        ]
+        _body = mo.callout(
+            mo.vstack(
+                [
+                    mo.md(
+                        "#### Reported operating points\n\n"
+                        f"{configuration_name(_config)} at the "
+                        + " and ".join(target_name(f) for f in _targets)
+                        + " targets, named before the test results were seen (TASK-13). At "
+                        "the "
+                        f"{target_name(_main)} target, on all test chats in the subset:"
+                    ),
+                    _tiles,
+                    operating_tabs(d1, _config, _targets),
+                    mo.md("\n".join(_notes)),
+                    mo.md("**The rule and its three variations, on all test chats**"),
+                    results_table(_ablations),
+                ],
+                gap=1,
+            ),
+            kind="info",
+        )
+    mo.vstack([_intro, _body])
     return
 
 
@@ -1018,8 +1181,9 @@ def _(
         """
     )
     _later = pending(
-        "TASK-13 and TASK-17, if time allows",
-        "The same costs for d1, and how well each detector's scores are calibrated.",
+        "TASK-42 and TASK-17, if time allows",
+        "The same costs for d1, adjusted from its subset to the whole test split, and how well "
+        "each detector's scores are calibrated.",
     )
     if sentinel is None:
         _out = mo.vstack([_heading, _later])

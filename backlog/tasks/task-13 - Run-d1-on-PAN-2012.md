@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-15T11:22:37Z'
+updated_date: '2026-12-15T11:42:53Z'
 due_date: '2026-12-14'
 labels:
   - d1
@@ -66,7 +66,7 @@ documentation:
     A-scored-d1-record-with-no-non-empty-message-is-left-out-of-the-alert-alone-checks-medians-and-the-age-share-and-counted-beside-them-and-stays-in-thresholds-and-the-sweep-as-never-flagged.md
   - >-
     backlog/decisions/decision-154 -
-    The-alert-rules-one-weight-revision-raises-q14-to-1.18-the-smallest-weight-at-which-coercion-alerts-alone-at-the-5-percent-threshold-with-certain-age-by-more-than-the-near-tolerance-q06-and-q09-stay-at-1.0.md
+    The-alert-rules-one-weight-revision-raises-q14-to-1.19-the-smallest-weight-at-which-coercion-alerts-alone-at-the-5-percent-threshold-with-certain-age-by-more-than-its-rules-near-tolerance-q06-and-q09-stay-at-1.0.md
 priority: high
 type: task
 ordinal: 13000
@@ -90,7 +90,7 @@ First early-detection results for the typed-question decision model, on the same
 <!-- DOD:BEGIN -->
 - [x] #1 If code changed: ruff check and pytest pass
 - [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
-- [ ] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
+- [x] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
 - [x] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
@@ -234,4 +234,6 @@ Reproduce. d1 revision 02b55d7076f15129e59ab3f94783f32c4b088674, MPS float16, ba
 5. uv run python scripts/d1_pan2012_results.py age-share --data <data>
 
 Still open: DoD #3 (inspected as rows and aggregates; a results-page view is not built yet) and DoD #5 (Yai's to attest).
+
+2026-12-15 Results page (Claude Code, at Yai's direction): Yai chose to add d1's section to the results page in TASK-13 rather than wait for TASK-42; TASK-42 refines it. It shows the reported points (MAIN at 5% and 1%) in Sentinel's layout, the three ablations, and q01's share per group. On subset rows, precision and false alarms per catch show the population estimate labelled 'adjusted' (decision-115), greyed when it rests on fewer than 10 catches; the review-cost and calibration placeholder now names TASK-42 and TASK-17. The editorial reviewer's findings were applied: the notes state only what was measured (d1 ranks harmless chats above grooming; q01 fires about equally in both groups) and leave the cause unmeasured, and they say d1's thresholds and sample differ from Sentinel's. Rendered at desktop width and 375 px. Left for others: report.md still says d1 was not run (lines ~163, 376, 518, 645-659); decision-149 rests on 'TASK-13 did not run', now false; both are Yai's and David's call.
 <!-- SECTION:NOTES:END -->

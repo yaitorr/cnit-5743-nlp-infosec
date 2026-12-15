@@ -52,6 +52,9 @@ STOP_AT: Final = datetime(2026, 12, 14, 12, tzinfo=ZoneInfo("America/New_York"))
 """The PAN-2012 run's clock stop (decision-106). ``scripts/run_d1_pan2012.py`` uses this one."""
 
 GATE_FILE: Final = REPO_ROOT / "results" / "d1_pan2012_test_gate.json"
+SWEEP_FILE: Final = REPO_ROOT / "results" / "d1_pan2012_sweep.json"
+AGE_SHARE_FILE: Final = REPO_ROOT / "results" / "d1_pan2012_age_share.json"
+"""The committed test read: the sweep and q01's share per group. The results page reads both."""
 GATE_SCHEMA: Final = 1
 CHECK_SAMPLE: Final = REPO_ROOT / "results" / "sentinel_pan2012_check_sample.json"
 """TASK-39's committed step-1 check document; it records the SHA-256 of both Sentinel sweeps, so
