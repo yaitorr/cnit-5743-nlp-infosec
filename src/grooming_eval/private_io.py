@@ -61,6 +61,17 @@ def replacing(path: Path) -> Iterator[Path]:
         partial.unlink(missing_ok=True)
 
 
+def write_committed(text: str, path: Path, *, what: str) -> None:
+    """Write ``text`` to ``path``, a file meant to be committed (a sweep, a check): refused under
+    a private directory anywhere on the path (``results/private`` or ``artifacts``, so the check
+    holds outside this checkout too), and written through ``replacing``. ``what`` names the file in
+    the refusal."""
+    if any(is_private(path, root=ancestor) for ancestor in path.absolute().parents):
+        raise ValueError(f"{path} is in a private directory; the {what} is meant to be committed")
+    with replacing(path) as partial:
+        partial.write_text(text, encoding="utf-8")
+
+
 def write_records(
     records: Iterable[Mapping[str, object]],
     path: Path,
