@@ -1,5 +1,5 @@
 """Uncertainty for the Sentinel versus d1 comparison: author-group bootstrap intervals and paired
-tests at the reported points (TASK-37; decisions 152, 153, 155 and 158 to 163).
+tests at the reported points (TASK-37; decisions 152, 153, 155 and 158 to 166).
 
 What this module adds, and what it reuses:
 
@@ -42,6 +42,7 @@ import numpy as np
 from grooming_eval.data import Conversation, Split
 from grooming_eval.data.eval_subset import Group
 from grooming_eval.data.validation import author_groups
+from grooming_eval.detectors.sentinel import DEFAULT_MIN_SIZE_OF_SCORES
 from grooming_eval.evaluation import (
     COMPARISON,
     GRIDS,
@@ -80,6 +81,10 @@ ROUNDS = 20_000
 MIN_EFFECTIVE_GROUPS = 30
 """The bootstrap runs only if every sampling group has at least this many effective author groups
 (decision-152 item 2); otherwise the method goes back to the task's assignee."""
+
+SENTINEL_FLOOR = DEFAULT_MIN_SIZE_OF_SCORES
+"""The first message at which Sentinel's skewness can flag: it needs this many message scores.
+The first-flag sensitivity moves every earlier d1 flag up to it (decision-166)."""
 
 MIN_SHARED_GROUPS = 15
 """The first-flag test runs on a slice only if the positives both detectors catch at
@@ -557,6 +562,10 @@ class PairedTest:
     ``without_held_both_caught`` and ``without_held_both_caught_groups`` count its shared
     catches, and the difference is ``None`` below ``MIN_SHARED_GROUPS`` of them (decision-160
     item 3). All three are ``None`` when nothing is held.
+
+    ``floor_adjusted`` goes with a ``FIRST_FLAG`` test that runs: the same difference with every
+    d1 first flag before ``SENTINEL_FLOOR`` moved up to it, at level ``1 - ALPHA``, with no verdict
+    (decision-166). It can only be smaller than the difference.
     """
 
     slice: Slice
@@ -568,6 +577,7 @@ class PairedTest:
     without_held: float | None
     without_held_both_caught: int | None
     without_held_both_caught_groups: int | None
+    floor_adjusted: Interval | None
 
     def __post_init__(self) -> None:
         first_flag = self.outcome is Outcome.FIRST_FLAG
@@ -584,6 +594,7 @@ class PairedTest:
             )
         if self.difference is not None and not math.isclose(self.difference.level, TEST_LEVEL):
             raise ValueError(f"a paired test at level {self.difference.level}, not {TEST_LEVEL}")
+        self._check_floor_adjusted(first_flag)
         counts = (self.without_held_both_caught, self.without_held_both_caught_groups)
         if not first_flag:
             if counts != (None, None):
@@ -602,6 +613,22 @@ class PairedTest:
                     f"own shared catches come from {MIN_SHARED_GROUPS} author groups or more "
                     "(decisions 160 and 161)"
                 )
+
+    def _check_floor_adjusted(self, first_flag: bool) -> None:
+        adjusted = self.floor_adjusted
+        if (adjusted is not None) != (first_flag and self.difference is not None):
+            raise ValueError(
+                f"{self.outcome}: a floor-adjusted difference exactly where a first-flag test "
+                "runs (decision-166)"
+            )
+        if adjusted is None:
+            return
+        if not math.isclose(adjusted.level, 1 - ALPHA):
+            raise ValueError(
+                f"a floor-adjusted interval at level {adjusted.level}, not {1 - ALPHA}"
+            )
+        if adjusted.estimate > self.difference.estimate + 1e-9:
+            raise ValueError("moving d1's flags later cannot widen Sentinel's lead")
 
     @property
     def testable(self) -> bool:
@@ -658,6 +685,7 @@ class ComparisonUncertainty:
     alpha: float
     family: int
     min_shared_groups: int
+    sentinel_floor: int
     rounds: int
     seed: int
     numpy_version: str
@@ -677,6 +705,10 @@ class ComparisonUncertainty:
             raise ValueError(
                 f"a first-flag cutoff of {self.min_shared_groups} author groups, not "
                 f"decision-158's {MIN_SHARED_GROUPS}"
+            )
+        if self.sentinel_floor != SENTINEL_FLOOR:
+            raise ValueError(
+                f"a first-flag floor of {self.sentinel_floor}, not skewness's {SENTINEL_FLOOR}"
             )
         if tuple((t.slice, t.outcome) for t in self.tests) != TESTS:
             raise ValueError("the paired tests are not the pre-registered family")
@@ -793,6 +825,11 @@ def bootstrap(
     """
     if rounds < 1:
         raise ValueError(f"rounds must be at least 1, got {rounds}")
+    if (aggregator := sample.sentinel.configuration.aggregator) != "skewness":
+        raise ValueError(
+            f"Sentinel aggregates with {aggregator}; the first-flag floor is skewness's "
+            "(decision-166)"
+        )
     data = _Data.of(sample)
     if not data.diagnostic.enough:
         raise ValueError(
@@ -866,13 +903,12 @@ def bootstrap(
         key = TestKey(slice_, outcome)
         first_flag = outcome is Outcome.FIRST_FLAG
         counted = left_out is not None and first_flag
+        runs = not first_flag or slice_ in testable
         tests.append(
             PairedTest(
                 slice=slice_,
                 outcome=outcome,
-                difference=interval(key, TEST_LEVEL)
-                if not first_flag or slice_ in testable
-                else None,
+                difference=interval(key, TEST_LEVEL) if runs else None,
                 mcnemar=facts.mcnemar.get((slice_, outcome)),
                 both_caught=facts.both_caught[slice_] if first_flag else None,
                 both_caught_groups=facts.both_caught_groups[slice_] if first_flag else None,
@@ -880,6 +916,9 @@ def bootstrap(
                 without_held_both_caught=left_out.both_caught[slice_] if counted else None,
                 without_held_both_caught_groups=left_out.both_caught_groups[slice_]
                 if counted
+                else None,
+                floor_adjusted=interval(key._replace(floor_adjusted=True), 1 - ALPHA)
+                if first_flag and runs
                 else None,
             )
         )
@@ -891,6 +930,7 @@ def bootstrap(
         alpha=ALPHA,
         family=FAMILY,
         min_shared_groups=MIN_SHARED_GROUPS,
+        sentinel_floor=SENTINEL_FLOOR,
         rounds=rounds,
         seed=seed,
         numpy_version=np.__version__,
@@ -950,6 +990,7 @@ class TestKey(NamedTuple):
 
     slice: Slice
     outcome: Outcome
+    floor_adjusted: bool = False  # d1's first flags moved up to SENTINEL_FLOOR (decision-166)
 
 
 TestKey.__test__ = False  # its name starts with Test; pytest must not collect it
@@ -1309,10 +1350,13 @@ class _Data:
         n_both = int(weights[both].sum())
         if not n_both:
             raise ValueError(f"no positive caught by both detectors on the {slice_} slice")
-        difference = sentinel[both].astype(np.int64) - d1[both]
-        result[TestKey(slice_, Outcome.FIRST_FLAG)] = float(
-            (weights[both] * difference).sum() / n_both
-        )
+        sentinel, d1 = sentinel[both].astype(np.int64), d1[both].astype(np.int64)
+        key = TestKey(slice_, Outcome.FIRST_FLAG)
+        for floored in (False, True):
+            difference = sentinel - (np.maximum(d1, SENTINEL_FLOOR) if floored else d1)
+            result[key._replace(floor_adjusted=floored)] = float(
+                (weights[both] * difference).sum() / n_both
+            )
         return result
 
 
@@ -1509,6 +1553,7 @@ def read_uncertainty(path: Path) -> ComparisonUncertainty:
         alpha=document["alpha"],
         family=document["family"],
         min_shared_groups=document["min_shared_groups"],
+        sentinel_floor=document["sentinel_floor"],
         rounds=document["rounds"],
         seed=document["seed"],
         numpy_version=document["numpy_version"],
@@ -1554,6 +1599,7 @@ def read_uncertainty(path: Path) -> ComparisonUncertainty:
                 without_held=t["without_held"],
                 without_held_both_caught=t["without_held_both_caught"],
                 without_held_both_caught_groups=t["without_held_both_caught_groups"],
+                floor_adjusted=interval(t["floor_adjusted"]),
             )
             for t in document["tests"]
         ),

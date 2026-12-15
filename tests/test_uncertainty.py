@@ -34,6 +34,7 @@ from scipy.stats import binomtest
 
 from grooming_eval.data import Conversation, Message, Split
 from grooming_eval.data.eval_subset import PREFIX_CAP, Group
+from grooming_eval.detectors.sentinel import DEFAULT_MIN_SIZE_OF_SCORES
 from grooming_eval.evaluation import (
     COMPARISON,
     GRIDS,
@@ -66,6 +67,7 @@ from grooming_eval.uncertainty import (
     MIN_SHARED_GROUPS,
     P_ANCHORS,
     REPORTED_FPRS,
+    SENTINEL_FLOOR,
     TEST_LEVEL,
     TESTED_FPR,
     TESTS,
@@ -805,10 +807,16 @@ def test_a_paired_test_at_another_level_is_refused():
             without_held=None,
             without_held_both_caught=None,
             without_held_both_caught_groups=None,
+            floor_adjusted=None,
         )
 
 
 FIFTY_FIFTY = Interval(estimate=0.0, low=-1.0, high=1.0, level=TEST_LEVEL, mc_error=0.0)
+
+
+def floor_at(difference):
+    """A floor-adjusted interval below ``difference``, at its own level (decision-166)."""
+    return replace(difference, estimate=difference.low, level=1 - ALPHA)
 
 
 def test_decision_158s_cutoff_is_15_author_groups():
@@ -835,6 +843,7 @@ def test_a_first_flag_test_below_the_cutoff_with_an_interval_or_above_without_is
             without_held=None,
             without_held_both_caught=None,
             without_held_both_caught_groups=None,
+            floor_adjusted=None,
         )
 
 
@@ -850,6 +859,7 @@ def test_only_a_first_flag_test_can_be_not_testable():
             without_held=None,
             without_held_both_caught=None,
             without_held_both_caught_groups=None,
+            floor_adjusted=None,
         )
 
 
@@ -978,6 +988,7 @@ def test_a_verdict_never_reads_a_test_that_cannot_run_as_no_difference():
     assert all(bool(v) for v in Verdict)
 
     def first_flag(difference, groups=20):
+        floored = None if difference is None else floor_at(difference)
         return PairedTest(
             slice=Slice.FULL,
             outcome=Outcome.FIRST_FLAG,
@@ -988,6 +999,7 @@ def test_a_verdict_never_reads_a_test_that_cannot_run_as_no_difference():
             without_held=None,
             without_held_both_caught=None,
             without_held_both_caught_groups=None,
+            floor_adjusted=floored,
         )
 
     def at(low, high):
@@ -1704,6 +1716,7 @@ FIRST_FLAG_HELD = {
     "without_held": 1.0,
     "without_held_both_caught": 30,
     "without_held_both_caught_groups": 20,
+    "floor_adjusted": floor_at(FIFTY_FIFTY),
 }
 
 
@@ -1716,7 +1729,8 @@ FIRST_FLAG_HELD = {
         ({"without_held": None}, "decisions 160 and 161"),
         # decision-161 item 3: none beside a main test that does not run, whatever its own count.
         (
-            {"difference": None, "both_caught": 14, "both_caught_groups": 14},
+            {"difference": None, "both_caught": 14, "both_caught_groups": 14}
+            | {"floor_adjusted": None},
             "decisions 160 and 161",
         ),
         (
@@ -1732,10 +1746,81 @@ def test_a_first_flag_without_held_value_that_breaks_decisions_160_and_161_is_re
         PairedTest(**FIRST_FLAG_HELD | change)
 
 
+@pytest.mark.parametrize(
+    ("change", "match"),
+    [
+        ({"floor_adjusted": None}, "decision-166"),
+        ({"floor_adjusted": FIFTY_FIFTY}, "level"),
+        ({"floor_adjusted": replace(floor_at(FIFTY_FIFTY), estimate=0.5)}, "cannot widen"),
+        (
+            {"difference": None, "both_caught": 14, "both_caught_groups": 14}
+            | {"without_held": None},
+            "decision-166",
+        ),
+    ],
+)
+def test_a_floor_adjusted_difference_that_breaks_decision_166_is_refused(change, match):
+    with pytest.raises(ValueError, match=match):
+        PairedTest(**FIRST_FLAG_HELD | change)
+
+
+def test_a_floor_adjusted_difference_on_another_outcome_is_refused():
+    with pytest.raises(ValueError, match="decision-166"):
+        PairedTest(
+            **FIRST_FLAG_HELD
+            | {"outcome": Outcome.CAUGHT, "mcnemar": McNemar(b=1, c=1, p=1.0)}
+            | {"both_caught": None, "both_caught_groups": None, "without_held": 0.0}
+            | {"without_held_both_caught": None, "without_held_both_caught_groups": None}
+        )
+
+
+@pytest.mark.parametrize("floor", [4, 10])
+def test_the_floor_adjusted_difference_moves_d1s_early_flags_up_to_the_floor(monkeypatch, floor):
+    """By hand, on the community world's shared catches: Sentinel's first flag minus d1's moved
+    up to ``floor``. At 4, some d1 flags move and some do not; at skewness's own 10, past every
+    synthetic flag, all do. It is never above the difference itself."""
+    import grooming_eval.uncertainty as module
+
+    monkeypatch.setattr(module, "SENTINEL_FLOOR", floor)
+    sample, inputs, _ = community_world()
+    result = bootstrap(sample, sources=SOURCES, seed=3, rounds=50)
+    pairs = [
+        (first_message_flagged(s), first_message_flagged(d))
+        for s, d in zip(inputs["sentinel"].test, inputs["d1"].test, strict=True)
+        if s.label and max(s.scores) > 1 and max(d.scores) > 1
+    ]
+    if floor == 4:
+        assert {d < floor for _, d in pairs} == {True, False}
+    t = paired_test(result, Slice.FULL, Outcome.FIRST_FLAG)
+    expected = sum(s - max(d, floor) for s, d in pairs) / len(pairs)
+    assert t.floor_adjusted.estimate == pytest.approx(expected)
+    assert t.floor_adjusted.low <= expected <= t.floor_adjusted.high
+    assert t.floor_adjusted.estimate < t.difference.estimate
+    assert t.floor_adjusted.level == pytest.approx(1 - ALPHA)
+
+
+def test_the_floor_is_skewnesss_minimum_of_message_scores():
+    assert SENTINEL_FLOOR == DEFAULT_MIN_SIZE_OF_SCORES == 10
+
+
+def test_a_sentinel_without_skewness_is_refused(community):
+    sample, *_ = community
+    other = replace(
+        sample,
+        sentinel=replace(
+            sample.sentinel,
+            configuration=replace(sample.sentinel.configuration, aggregator="top3-mean"),
+        ),
+    )
+    with pytest.raises(ValueError, match="decision-166"):
+        bootstrap(other, sources=SOURCES, seed=0, rounds=5)
+
+
 def test_a_first_flag_test_that_does_not_run_keeps_its_left_out_counts_and_no_value():
     test = PairedTest(
         **FIRST_FLAG_HELD
         | {"difference": None, "both_caught": 14, "both_caught_groups": 14, "without_held": None}
+        | {"floor_adjusted": None}
     )
     assert test.has_without_held and test.without_held is None
 
@@ -1752,4 +1837,5 @@ def test_shared_catch_counts_on_another_outcome_are_refused():
             without_held=0.0,
             without_held_both_caught=3,
             without_held_both_caught_groups=3,
+            floor_adjusted=None,
         )

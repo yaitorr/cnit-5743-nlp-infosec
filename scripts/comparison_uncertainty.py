@@ -225,9 +225,12 @@ def run(sample: PairedSample, sources: Sources, output: Path) -> None:
             )
         else:
             without = ""
+        floor = ""
+        if (f := test.floor_adjusted) is not None:
+            floor = f"; {f.estimate:+.4f} [{f.low:+.4f}, {f.high:+.4f}] with d1 at the floor"
         say(
             f"{test.slice} {test.outcome}: {d.estimate:+.4f} "
-            f"[{d.low:+.4f}, {d.high:+.4f}] {test.verdict}{without}"
+            f"[{d.low:+.4f}, {d.high:+.4f}] {test.verdict}{without}{floor}"
         )
     for point in result.points:
         if point.count is not None and point.slice is Slice.FULL:

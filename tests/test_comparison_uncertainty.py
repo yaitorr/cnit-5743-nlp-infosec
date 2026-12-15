@@ -283,13 +283,23 @@ def test_run_reports_each_tests_value_without_the_held_groups(monkeypatch, tmp_p
 
 def test_run_says_when_the_left_out_first_flag_cannot_run(monkeypatch, tmp_path, capsys):
     """Shared-catch positive groups past 14 join the community: the main first-flag test runs,
-    the left-out one does not, and the line says so with its group count."""
+    the left-out one does not, and the line says so with its group count, then gives the
+    floor-adjusted difference (decision-166)."""
     sample, inputs, _ = community_world()
     monkeypatch.setattr(script, "bootstrap", partial(script.bootstrap, rounds=50))
     script.run(join_shared_positives(sample, inputs, keep=14), SOURCES, tmp_path / "u.json")
     err = capsys.readouterr().err
     line = next(x for x in err.splitlines() if " full first_flag: " in x)
-    assert line.endswith("; without held: not testable (14 groups)")
+    (test,) = [
+        t
+        for t in read_uncertainty(tmp_path / "u.json").tests
+        if (t.slice, t.outcome) == (Slice.FULL, Outcome.FIRST_FLAG)
+    ]
+    f = test.floor_adjusted
+    assert line.endswith(
+        "; without held: not testable (14 groups); "
+        f"{f.estimate:+.4f} [{f.low:+.4f}, {f.high:+.4f}] with d1 at the floor"
+    )
 
 
 def test_run_prints_each_full_slice_design_effect(monkeypatch, tmp_path, capsys):
