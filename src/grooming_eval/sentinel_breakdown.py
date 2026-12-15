@@ -118,6 +118,22 @@ class LengthBand(StrEnum):
     LONG = "50+"  # at or beyond the comparison subset's prefix cap
 
 
+class AuthorCount(StrEnum):
+    """How many distinct authors wrote a conversation's messages (TASK-15). Two and three or more
+    are kept apart because CONDA's matches almost all have three or more players and PAN-2012's
+    harmless chats mostly two, so a comparison between them is made within one count."""
+
+    NONE = "0"  # no message left after the loader's cleaning
+    ONE = "1"
+    TWO = "2"
+    THREE_OR_MORE = "3+"
+
+
+def author_count(conversation: Conversation) -> AuthorCount:
+    """The count of ``conversation``'s distinct ``Message.author`` values."""
+    return tuple(AuthorCount)[min(len({m.author for m in conversation.messages}), 3)]
+
+
 CANNOT_FLAG: Final = frozenset({LengthBand.EMPTY, LengthBand.UNDER_SLICE, LengthBand.UNDER_FLOOR})
 """Bands a skewness configuration cannot flag at a positive threshold, by construction."""
 
@@ -566,7 +582,7 @@ class BreakdownFile:
     def rate(self, point: str, split: Split, slice_: Slice, label: bool, **group: str) -> Rate:
         """The flagged share of one group, for example harmless test chats by new authors:
         ``rate(HEADLINE, Split.TEST, Slice.FLAGGED, False, shares_index_author="no")``."""
-        return _only(
+        return only_one(
             [
                 c.rate
                 for c in self.cells
@@ -577,13 +593,13 @@ class BreakdownFile:
         )
 
     def recall_at(self, point: str, slice_: Slice) -> RecallWithoutOverlap:
-        return _only(
+        return only_one(
             [r for r in self.recall if (r.point, r.slice) == (point, slice_)],
             f"recall without overlap for {point} on the {slice_} slice",
         )
 
     def gap_at(self, point: str, slice_: Slice) -> GapByMix:
-        return _only(
+        return only_one(
             [g for g in self.gaps if (g.point, g.slice) == (point, slice_)],
             f"false-positive gap for {point} on the {slice_} slice",
         )
@@ -661,14 +677,17 @@ def check_aggregate(value: object) -> None:
     _check(value, key=None, in_group=False)
 
 
-def write_breakdown(value: Mapping[str, object], path: Path, *, root: Path = REPO_ROOT) -> None:
+def write_breakdown(
+    value: Mapping[str, object], path: Path, *, root: Path = REPO_ROOT, what: str = "breakdown"
+) -> None:
     """Write ``value`` as indented JSON with sorted keys and a trailing newline, so the same
     value gives the same bytes. Refuses a path ``private_io.is_private`` marks
-    (``results/private/`` or ``artifacts/`` under ``root``, symlinks followed) and anything
-    ``check_aggregate`` refuses, before writing anything; written through
-    ``private_io.replacing``, so a failure leaves no file."""
+    (``results/private/`` or ``artifacts/`` under ``root``, symlinks followed), naming the file
+    as ``what``, and anything ``check_aggregate`` refuses, before writing anything; written
+    through ``private_io.replacing``, so a failure leaves no file. ``sentinel_conda`` writes its
+    committed file through here too."""
     if is_private(path, root=root):
-        raise ValueError(f"{path} is private; the breakdown file is committed")
+        raise ValueError(f"{path} is private; the {what} file is committed")
     check_aggregate(value)
     text = json.dumps(value, indent=2, sort_keys=True, allow_nan=False, ensure_ascii=False)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -772,7 +791,8 @@ def _rate_from(value: Mapping[str, int]) -> Rate:
     return Rate(k=value["k"], n=value["n"])
 
 
-def _only[T](found: list[T], what: str) -> T:
+def only_one[T](found: list[T], what: str) -> T:
+    """``found``'s one item; raises ``LookupError`` if it holds none or several."""
     if len(found) != 1:
         raise LookupError(f"expected one {what}, found {len(found)}")
     return found[0]
@@ -824,6 +844,7 @@ __all__ = [
     "HEADLINE",
     "NUMBER_LIST_KEYS",
     "UNCLIPPED_SKEWNESS",
+    "AuthorCount",
     "BreakdownFile",
     "Cell",
     "ConversationFacts",
@@ -833,12 +854,14 @@ __all__ = [
     "LengthBand",
     "Overlap",
     "RecallWithoutOverlap",
+    "author_count",
     "breakdown_document",
     "check_aggregate",
     "facts",
     "gap_by_mix",
     "index_sides",
     "length_band",
+    "only_one",
     "overlap_of",
     "point_key",
     "read_breakdown",

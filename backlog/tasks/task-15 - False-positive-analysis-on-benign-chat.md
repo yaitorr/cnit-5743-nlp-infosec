@@ -1,10 +1,11 @@
 ---
 id: TASK-15
 title: False-positive analysis on benign chat
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-15T14:26:51Z'
+updated_date: '2026-12-15T21:02:34Z'
 due_date: '2026-12-15'
 labels:
   - bias
@@ -22,6 +23,12 @@ documentation:
   - >-
     backlog/decisions/decision-6 -
     Mojibake-is-recorded-as-a-shortcut-not-repaired-by-the-cleaner.md
+  - >-
+    backlog/decisions/decision-168 -
+    CONDA-is-scored-by-Sentinel-only-one-conversation-per-match-at-PAN-2012s-full-split-thresholds-and-grouped-by-fixed-slang-bands-chosen-before-any-score.md
+  - >-
+    backlog/decisions/decision-169 -
+    CONDA-counts-are-also-given-on-PAN-2012s-flagged-slice-and-the-PAN-2012-breakdown-gains-an-author_count-dimension-of-0-1-2-and-3-authors-beside-its-one-or-several-authors.md
 priority: high
 type: task
 ordinal: 15000
@@ -53,6 +60,21 @@ Bias focus area: which harmless conversations trip each detector? CONDA adds Dot
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Scope B, time-boxed, with A (PAN-2012 only) as the written fallback (report/report.md fallback marker). Chosen by Yai 2026-12-15 after an alignment review.
+1. Download CONDA into data/conda/ (local only) from its public release; record it in data/README.md (AC #1). Confirm the schema (speaker ids, slang slot labels, splits) from CONDA's documentation, not the data.
+2. CONDA loader implementing DatasetLoader (decision-1): one conversation per whole match (Yai's choice: CONDA's own short conversation ids would sit below Sentinel's 10-message scoring floor), every conversation non-grooming, TEST only, all CONDA splits. Contract test on a synthetic fixture; smoke test that runs only when the data is present (AC #5). Carry the per-token slang labels without widening the shared Conversation record (architectural review).
+3. Before any CONDA score is read, record a decision: the unit, splits, threshold, groupings, and CONDA's gate under decision-118; no decision-77 salt, since every CONDA conversation is scored.
+4. Run Sentinel over all CONDA matches with the PAN-2012 index, read at Sentinel's full-split, uncapped thresholds (decision-75; Yai's choice, no d1 row on CONDA to match). flag_rate_by_k (decision-51) overall, by share of slang tokens (AC #3, grouping stated; check group sizes from counts first) and by length band. Per-match rows to results/private/; one aggregate CONDA file in results/ with Wilson intervals computed when read (decision-152).
+5. Add 'two' to Sentinel's author-count breakdown (one / two / three or more) and rerun scripts/break_down_sentinel_pan2012.py over the existing private cache (Yai's choice; the suspected shortcut is exactly-two-author chats).
+6. Findings (AC #2, #4, #7), citing existing files rather than copying them: TASK-37's paired false-flag test and intervals (results/pan2012_comparison_uncertainty.json) for Sentinel vs d1 on PAN-2012; the full vs flagged slice gap for both detectors; Sentinel's breakdowns; d1's question check worded per decision-167 (q03, q05, q11 separate; alert-driving q06, q09, q14 do not) and decision-156 (why d1 scores harmless chats higher is not measured). Every row names its evaluation set (decision-78).
+7. Records: rewrite acceptance criteria to this scope; a decision for the cuts that amends decision-106 item 3 (d1 on CONDA) and decision-6 (cleaner ablation), with the decision-55 brief edits (who gets wrongly flagged, d1's open question, where we stand); David told, and his agreement recorded. Hand-off to TASK-23 and the report's bias section; consensual-adult hard case stated as not measured, with a Low follow-up proposed.
+Cut: AC #6 (resumable d1 CONDA run; moot), d1 on CONDA and the game-exclusion check (q02/q08/q12/q14), finer d1 breakdowns (the slice gap is reported instead), the mojibake cleaner ablation, a merged results file, and the results page (no task covers it; named as a gap).
+Reviews: architectural (loader seam), quality (tests), code, editorial before the PR; scripts/test_envs.py for environment A.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
@@ -81,4 +103,22 @@ Input from TASK-3 (see docs/dataset-interface.md, scripts/probe_mojibake.py): en
 Suggestion from TASK-38 (2026-12-11), for the assignee to take or leave: consider newcomers versus known users as one of the groupings for "who is wrongly flagged". TASK-38 splits harmless test chats by whether one of their authors also wrote chats on Sentinel's index side (results/sentinel_pan2012_breakdown.json, group shares_index_author). On 6+ messages and 2+ authors, clipped skewness at 5% flags about 17% of new authors' harmless chats against about 6% of known authors' (unclipped at 5%: about 29% against 56%, the other way). Validation holds only new authors (decision-72), and its rate matches test's new authors. So which users get wrongly flagged depends on whether the index already holds their history, a fairness property and a limit on what validation predicts. Aggregates only; the per-conversation rows stay in results/private/.
 
 2026-12-15 From TASK-13's test read (Claude Code, at Yai's direction): d1, with question set version 4 and the frozen alert rule, catches 51 of 3,220 grooming conversations (1.6%) at 4.0% false alarms at the 5% target on the shared subset, fewer than random flagging would; no ablation beats random. Results: results/d1_pan2012_sweep.json. For this task: d1 has subset thresholds only (decision-78), so a cross-detector false-positive comparison uses Sentinel's subset rows (results/sentinel_pan2012_subset_sweep.json on main). If d1 did not score CONDA, decision-106 item 3 applies: d1 is reported on PAN-2012 negatives only. Breakdowns by length or author count need the gated cache, whose readers decision-118 does not list for this task.
+
+2026-12-15 (Claude Code, at Yai's direction): plan drafted by Claude Code and checked by the alignment reviewer before it went to Yai. Yai chose scope B (Sentinel on CONDA, d1 not), whole-match conversations, full-split uncapped threshold, and the three-way author count. CONDA not yet downloaded.
+
+2026-12-15 (Claude Code, at Yai's direction): CONDA downloaded to data/conda/ from usydnlp/CONDA at commit 3fb90675; provenance, checksums and terms (no license stated) in data/README.md. Counts only: 44,869 utterances, 1,921 matches, median 18 utterances per match (10th to 90th percentile 7 to 47), 81% with at least 10, 7.9% over 50; 1,864 matches have 3 or more player slots. A match's utterances are split across the train, valid and test files (1,888 matches span files), so the loader joins all three. Test utterances carry no slot labels. Listed order is not chat order, and 1,206 matches have tied chatTime values, so the loader needs a stated tie-break. playerId is empty on 12 utterances; playerSlot never is.
+
+2026-12-15 (Yai's choices, written by Claude Code), CONDA loader design, from counts only: (1) Order: lines in a match sorted by CONDA's integer Id, which also serves as Message.line. Id order agrees with chatTime order in all 1,921 matches and breaks every tie (2,875 same-second groups, 9,091 lines; all but one group mix players). CONDA does not document Id; this check is the evidence. (2) Author: '<matchId>:<playerSlot>'. playerSlot (0-9) is never empty; playerId is empty or 0 on 24 lines, disagrees with the slot 13 times within a match, and cross-match identity serves no question here (CONDA is not on Sentinel's index side). (3) Slang: a separate per-match function in the CONDA module returns the share of labelled tokens tagged S and the labelled-token count it rests on; Conversation is unchanged. Slang bands to be fixed from group sizes before any Sentinel score on CONDA is read.
+
+2026-12-15 (Yai's choices at the loader-contract checkpoint, written by Claude Code; contract and tests by Claude Code at Yai's direction, reviewed by the quality and architectural reviewers): (1) CONDA serves TRAIN empty, as the contract allows; data/splits.py and data/validation.py will raise on an empty train, where it is always a mistake. (2) Sentinel's score cache gets a required 'dataset' key in its provenance, checked on read, with existing PAN-2012 caches read as pan2012, so a CONDA cache can never be read as PAN-2012 test negatives. (3) A match's slang share counts every labelled row in the train and valid files, including the one row (of 9 blank rows) dropped as blank: a property of the annotated chat, independent of the cleaner. (4) Slang stays a method, Conda.slang(), like Pan2012.predators(), so it reads the same root as conversations(); this replaces 'a separate per-match function' in the earlier note. Also from counts: every matchId, Id and playerSlot is a canonical integer; each match's Ids are contiguous, so a gap in Message.line means a blank row dropped, as for PAN-2012; the default cleaner blanks no row that was not already blank. For the findings step (architectural review): 1,864 of 1,921 CONDA matches have 3+ player slots against mostly two-author PAN-2012 negatives, so compare CONDA and PAN-2012 within author-count bands. These choices go into the CONDA decision (plan step 3) with the slang bands.
+
+2026-12-15 (Claude Code at Yai's direction; implementation by Claude Code, reviewed by the code, quality and architectural reviewers): CONDA loader implemented (src/grooming_eval/data/conda.py); carve_out refuses an empty train; Sentinel's score cache records its dataset (write_cache/read_cache take a required dataset=, sweep_meta refuses a mismatch and keeps it out of settings). Yai chose to bump the cache to schema 2: schema 2 must name a dataset, schema 1 must not and reads as pan2012 (the one existing cache), so code that predates the tag refuses a tagged cache. The existing PAN-2012 cache is unchanged, so cache_sha256 in results/sentinel_pan2012_breakdown.json stays valid. Suite passes in environments A and B. Open for the Sentinel-on-CONDA step (architectural review): a CONDA cache's carve-out and leakage provenance would describe PAN-2012's split, CONDA's own source (commit, sha256s) is recorded nowhere in it, and the sweep path takes thresholds from VALIDATION rows a CONDA cache lacks, so the threshold must come from PAN-2012's cache or committed sweep and be recorded with the CONDA aggregate. These choices go into the CONDA decision (plan step 3).
+
+2026-12-15 (Yai's choices, written by Claude Code), slang grouping for AC #3, fixed before any Sentinel score on CONDA existed (counts from Conda.slang() and the loader only): bands by share of labelled words tagged S: low under 10%, middle 10% to under 20%, high 20% and over; a match needs at least 10 labelled words to be banded, else 'too few labels' (139 matches, 5 of them with no labels). Sizes, all matches / matches with 10+ messages: low 676 / 610, middle 698 / 613, high 408 / 322, too few labels 139 / 7. Corpus share 11.2%; per-match median 12.7%. Slang-heavy matches are shorter (79% of high-band matches have 10+ messages, against 90% of low-band), and Sentinel cannot flag before message 10, so each band's false-flag rate is reported over all matches and over matches with 10+ messages, as PAN-2012's full split and flagged slice. Rejected: 0/5/15% cuts (unbalanced, 221 matches in the low band), tertiles (cut points chosen by the data), no minimum or 20 words (noisy shares, or 392 matches set aside), length-band crossing (cells under 100).
+
+2026-12-15: decision-168 records the CONDA design (loader, slang bands, thresholds, gate, cache schema 2 and provenance, outputs), accepted by Yai; created by Claude Code at Yai's direction before any Sentinel score on CONDA existed. Next: the Sentinel-on-CONDA script (plan step 4).
+
+2026-12-15 (Yai's choices at the CONDA contract checkpoint, written by Claude Code; contract and tests by Claude Code, reviewed by the architectural and quality reviewers): decision-169 adds PAN-2012's flagged slice as a third CONDA scope and settles the PAN-2012 breakdown rerun (plan step 5): a new author_count dimension (0, 1, 2, 3+), alone and crossed with length band, BREAKDOWN_SCHEMA 2, the old authors dimension kept. Review fixes in the contract: check_cache refuses a CONDA cache not scored under the sweep's index, scorer and pins or from another CONDA copy; the committed file's meta is required (source, sweep and cache sha256, each point's threshold, band constants); cell values are checked against a fixed list; length band and flagged slice are derived from message and author counts. Implementation of sentinel_conda.py is next.
+
+2026-12-15 (Claude Code at Yai's direction): sentinel_conda.py implemented (slang bands, match facts, three-scope counts, CONDA cache provenance and check_cache, committed-file meta, writer and reader); author_count and conda.source implemented. Reviews: the code reviewer's findings were applied (shared only_one and write_breakdown(what=), pins_and_settings factored out of sweep_meta for check_cache, conda_cache_provenance renamed, constants moved up, assert_never on enum matches), except that the flagged slice stays derived from message and author counts as decision-169 says, with a test that it equals evaluation.in_flagged_slice. The quality reviewer's mutation run (44 mutants) left 6 real survivors, now covered by tests. Suite passes in A and B. Next: scripts/run_sentinel_conda.py (score, then tabulate), the first read of CONDA scores.
 <!-- SECTION:NOTES:END -->
