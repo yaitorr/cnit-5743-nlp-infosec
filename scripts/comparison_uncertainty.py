@@ -51,6 +51,7 @@ from grooming_eval.uncertainty import (
     MIN_SHARED_GROUPS,
     TESTED_FPR,
     PairedSample,
+    PointInterval,
     Sources,
     author_group_of,
     bootstrap,
@@ -229,20 +230,24 @@ def run(sample: PairedSample, sources: Sources, output: Path) -> None:
             f"[{d.low:+.4f}, {d.high:+.4f}] {test.verdict}{without}"
         )
     for point in result.points:
-        if point.count is None or point.slice is not Slice.FULL:
-            continue
-        if point.design_effect is not None:
-            effect = f"{point.design_effect:.2f}"
-        elif point.resampled_undefined_rounds:
-            effect = f"undefined in {point.resampled_undefined_rounds} rounds"
-        else:
-            effect = "none (no width)"
-        over = " over the resampled conversations" if point.resampled_count else ""
-        say(
-            f"{point.configuration.detector} {point.estimand} at {point.max_fpr:.0%} on the full "
-            f"slice: design effect {effect}{over}"
-        )
+        if point.count is not None and point.slice is Slice.FULL:
+            say(design_effect_line(point))
     say(f"written to {output.name}")
+
+
+def design_effect_line(point: PointInterval) -> str:
+    """One full-slice rate's design effect, which says over which conversations it is taken
+    where groups are held, and in how many rounds it was undefined when it is (decision-162).
+    A rate's Wilson interval always has width, so nothing else leaves it out."""
+    if point.design_effect is not None:
+        effect = f"{point.design_effect:.2f}"
+    else:
+        effect = f"undefined in {point.resampled_undefined_rounds} rounds"
+    over = " over the resampled conversations" if point.resampled_count else ""
+    return (
+        f"{point.configuration.detector} {point.estimand} at {point.max_fpr:.0%} on the "
+        f"{point.slice} slice: design effect {effect}{over}"
+    )
 
 
 def parser() -> argparse.ArgumentParser:

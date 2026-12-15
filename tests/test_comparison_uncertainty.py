@@ -17,6 +17,7 @@ from paired_world import (
     SYNTHETIC_ID,
     committed,
     community_world,
+    held_rate_point,
     held_world,
     join_shared_positives,
     paired,
@@ -296,13 +297,44 @@ def test_run_prints_each_full_slice_design_effect(monkeypatch, tmp_path, capsys)
     monkeypatch.setattr(script, "bootstrap", partial(script.bootstrap, rounds=100))
     script.run(sample, SOURCES, tmp_path / "u.json")
     result = read_uncertainty(tmp_path / "u.json")
-    err = capsys.readouterr().err
-    for p in result.points:
-        if p.count is not None and p.slice is Slice.FULL and p.design_effect is not None:
-            assert (
-                f"{p.configuration.detector} {p.estimand} at {p.max_fpr:.0%} on the full slice: "
-                f"design effect {p.design_effect:.2f} over the resampled conversations"
-            ) in err
+    lines = [x for x in capsys.readouterr().err.splitlines() if "design effect" in x]
+    expected = [
+        f"{p.configuration.detector} {p.estimand} at {p.max_fpr:.0%} on the full slice: "
+        f"design effect {p.design_effect:.2f} over the resampled conversations"
+        for p in result.points
+        if p.count is not None and p.slice is Slice.FULL
+    ]
+    assert len(lines) == len(expected) == 2 * 2 * 2  # detectors, targets, rates
+    assert all(line.endswith(e) for line, e in zip(lines, expected, strict=True))
+
+
+def test_with_nothing_held_the_design_effect_is_over_every_conversation(
+    monkeypatch, tmp_path, capsys
+):
+    sample, *_ = paired(groups=40, size=1, seed=2)
+    monkeypatch.setattr(script, "bootstrap", partial(script.bootstrap, rounds=100))
+    script.run(sample, SOURCES, tmp_path / "u.json")
+    lines = [x for x in capsys.readouterr().err.splitlines() if "design effect" in x]
+    assert len(lines) == 8
+    assert not any("resampled" in line for line in lines)
+
+
+@pytest.mark.parametrize(
+    ("change", "says"),
+    [
+        (
+            {},
+            f"design effect {held_rate_point().design_effect:.2f} over the resampled conversations",
+        ),
+        (
+            {"resampled_undefined_rounds": 7, "resampled_fixed": None},
+            "design effect undefined in 7 rounds over the resampled conversations",
+        ),
+    ],
+)
+def test_the_design_effect_line_says_when_one_is_undefined(change, says):
+    line = script.design_effect_line(held_rate_point(**change))
+    assert line == f"sentinel recall at 5% on the full slice: {says}"
 
 
 def test_the_preflight_report_says_when_a_sampling_group_is_too_few(capsys):

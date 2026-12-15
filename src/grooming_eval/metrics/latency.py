@@ -218,12 +218,22 @@ def population_estimate(
 
 
 def population_estimate_from_counts(
-    *, tp: int, fp: int, fn: int, tn: int, speed: float | None, negatives: int, positives: int
+    *,
+    tp: int,
+    fp: int,
+    fn: int,
+    tn: int,
+    speed: float | None,
+    negatives: int,
+    positives: int,
+    resampled: bool = False,
 ) -> PopulationEstimate:
     """``population_estimate`` from the counts and speed alone, for callers that have no
-    ``LatencyF1`` (TASK-37's bootstrap rounds). Same arithmetic, same errors."""
-    w_pos = _weight("positives", positives, tp + fn)
-    w_neg = _weight("negatives", negatives, fp + tn)
+    ``LatencyF1`` (TASK-37's bootstrap rounds). Same arithmetic, same errors, except that
+    ``resampled`` counts (a bootstrap round's weights) may exceed the population: the round is
+    still weighted back to the known sizes (decision-163)."""
+    w_pos = _weight("positives", positives, tp + fn, resampled=resampled)
+    w_neg = _weight("negatives", negatives, fp + tn, resampled=resampled)
     tp_w, fp_w, fn_w = tp * w_pos, fp * w_neg, fn * w_pos
     precision = _exact_ratio(tp_w, tp_w + fp_w)
     f1 = _exact_ratio(2 * tp_w, 2 * tp_w + fp_w + fn_w)
@@ -242,19 +252,22 @@ def reviews_per_thousand(
     tn: int,
     negatives: int,
     positives: int,
+    resampled: bool = False,
 ) -> tuple[float, float]:
     """First and second reviews per 1,000 population conversations (decisions 92 and 115):
     ``1000 · (tp / f_pos + fp / f_neg) / (N_pos + N_neg)`` and ``1000 · (tp / f_pos) / (N_pos +
     N_neg)``, with ``f = scored / population`` per label (``tp + fn`` positives and ``fp + tn``
-    negatives scored), in exact fractions rounded once.
+    negatives scored), in exact fractions rounded once. ``resampled`` counts (a bootstrap round's
+    weights) may exceed the population (decision-163).
     ``evaluation``'s row helpers and TASK-37's bootstrap both call it. Raises ``ValueError`` when
-    a label has no scored conversation or a population below its scored count."""
+    a label has no scored conversation or, unless ``resampled``, a population below its scored
+    count."""
     scored_positives, scored_negatives = tp + fn, fp + tn
     for label, scored, population in (
         ("positives", scored_positives, positives),
         ("negatives", scored_negatives, negatives),
     ):
-        if not 0 < scored <= population:
+        if scored <= 0 or (scored > population and not resampled):
             raise ValueError(f"{label}: {scored} scored of a population of {population}")
     f_pos = Fraction(scored_positives, positives)
     f_neg = Fraction(scored_negatives, negatives)
@@ -263,9 +276,10 @@ def reviews_per_thousand(
     return float(1000 * (second + fp / f_neg) / total), float(1000 * second / total)
 
 
-def _weight(label: str, population: int, scored: int) -> Fraction:
-    """How many of the population each scored conversation of one label stands for."""
-    if population < scored:
+def _weight(label: str, population: int, scored: int, *, resampled: bool = False) -> Fraction:
+    """How many of the population each scored conversation of one label stands for; below 1
+    only for ``resampled`` counts (decision-163)."""
+    if population < scored and not resampled:
         raise ValueError(f"{label}: population {population} is below the {scored} scored")
     if scored == 0:
         if population:

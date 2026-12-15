@@ -24,6 +24,7 @@ from paired_world import (
     committed,
     community_number,
     community_world,
+    held_rate_point,
     held_world,
     join_shared_positives,
     paired,
@@ -187,6 +188,42 @@ def test_reviews_per_thousand_by_hand():
 def test_reviews_per_thousand_refuses_a_label_with_nothing_scored():
     with pytest.raises(ValueError, match="positives"):
         reviews_per_thousand(tp=0, fp=0, fn=0, tn=5, negatives=10, positives=3)
+
+
+def test_resampled_counts_above_the_population_are_weighted_back_to_it():
+    """decision-163: a round that weights 15 positives against a population of 10 still counts
+    each as 10/15 of a population conversation; observed counts may not do that."""
+    counts = {"tp": 6, "fp": 5, "fn": 9, "tn": 95, "negatives": 1000, "positives": 10}
+    first, second = reviews_per_thousand(**counts, resampled=True)
+    assert second == pytest.approx(1000 * (6 * 10 / 15) / 1010)
+    assert first == pytest.approx(1000 * (6 * 10 / 15 + 5 * 10) / 1010)
+    estimate = population_estimate_from_counts(**counts, speed=None, resampled=True)
+    assert estimate.precision == pytest.approx(4 / (4 + 50))
+    with pytest.raises(ValueError, match="positives"):
+        reviews_per_thousand(**counts)
+    with pytest.raises(ValueError, match="positives"):
+        population_estimate_from_counts(**counts, speed=None)
+
+
+def test_a_round_drawing_more_positives_than_the_population_holds_runs():
+    """Every positive is sampled (population = sample), in author groups of unequal size (10 of
+    4, 60 of 2: 64 effective, none held), so some round draws more positives than the population
+    holds (decision-163)."""
+    sample, *_ = paired(groups=80, size=2, seed=3)
+    positives = sorted({sample.groups[r.id] for r in sample.sentinel.test if r.label})
+    pairs = {odd: even for even, odd in itertools.batched(positives[:20], 2)}
+    uneven = replace(sample, groups={c: pairs.get(g, g) for c, g in sample.groups.items()})
+    data = _Data.of(uneven)
+    assert not data.diagnostic.any_held_fixed
+    rng = np.random.default_rng(0)
+    population = data.populations[Slice.FULL].positives
+    assert any(
+        data.draw(rng)[data.n_validation :][data._masks(Slice.FULL)[0]].sum() > population
+        for _ in range(50)
+    )
+    result = bootstrap(uneven, sources=SOURCES, seed=0, rounds=200)
+    found = point_interval(result, SENTINEL, TESTED_FPR, Slice.FULL, Estimand.PRECISION)
+    assert found.interval.low <= found.interval.estimate <= found.interval.high
 
 
 # --- McNemar ---
@@ -1381,14 +1418,30 @@ def test_without_held_reports_no_first_flag_where_the_main_test_does_not_run(com
     assert all(first_flag_runs(g) for g in sensitivity.both_caught_groups.values())
 
 
-def test_a_round_with_no_resampled_negatives_on_a_slice_leaves_that_design_effect_undefined():
-    """decision-162: 100 single-conversation groups, 40 test negatives in one held community, and
-    of the 60 others only 2 in the flagged slice. Some round draws neither, so the flagged
-    false-positive rate's design effect is undefined, counted, and the run goes on."""
+@pytest.mark.parametrize(
+    ("label", "estimand", "other"),
+    [
+        (False, Estimand.FALSE_POSITIVE_RATE, Estimand.RECALL),
+        (True, Estimand.RECALL, Estimand.FALSE_POSITIVE_RATE),
+    ],
+)
+def test_a_round_with_no_resampled_conversations_of_a_label_leaves_that_design_effect_undefined(
+    label, estimand, other
+):
+    """decision-162: 100 single-conversation groups per sampling group; 40 test negatives form a
+    held community, and for positives 40 positive groups join it. Of the other 60 of ``label``,
+    only 2 are in the flagged slice, so some rounds draw neither: there that rate's design effect
+    is undefined, with the number of such rounds, the other label's stays defined, and the run
+    goes on."""
     sample, *_ = paired(groups=100, size=1, fpr=0.3, merged=40, seed=6)
     number = community_number(sample)
+    if label:
+        joined = sorted({sample.groups[r.id] for r in sample.sentinel.test if r.label})[:40]
+        sample = replace(
+            sample, groups={c: number if g in joined else g for c, g in sample.groups.items()}
+        )
     singles = sorted(
-        r.id for r in sample.sentinel.test if not r.label and sample.groups[r.id] != number
+        r.id for r in sample.sentinel.test if r.label is label and sample.groups[r.id] != number
     )[2:]
 
     def single_author(entry):
@@ -1400,15 +1453,22 @@ def test_a_round_with_no_resampled_negatives_on_a_slice_leaves_that_design_effec
         )
 
     alone = replace(sample, sentinel=single_author(sample.sentinel), d1=single_author(sample.d1))
+    data = _Data.of(alone)
+    positives, negatives = data._masks(Slice.FLAGGED)
+    members = (positives if label else negatives) & (data.resampled_test > 0)
+    rng = np.random.default_rng(1)
+    undefined = sum(data.draw(rng)[data.n_validation :][members].sum() == 0 for _ in range(200))
+    assert 0 < undefined < 200
     result = bootstrap(alone, sources=SOURCES, seed=1, rounds=200)
-    found = point_interval(
-        result, SENTINEL, TESTED_FPR, Slice.FLAGGED, Estimand.FALSE_POSITIVE_RATE
-    )
-    assert 0 < found.resampled_undefined_rounds < 200
+    found = point_interval(result, SENTINEL, TESTED_FPR, Slice.FLAGGED, estimand)
+    assert found.resampled_undefined_rounds == undefined
     assert (found.resampled_fixed, found.design_effect) == (None, None)
     assert found.fixed is not None  # the main intervals are unaffected
-    full = point_interval(result, SENTINEL, TESTED_FPR, Slice.FULL, Estimand.FALSE_POSITIVE_RATE)
-    assert full.resampled_undefined_rounds == 0 and full.design_effect is not None
+    for kept in (
+        point_interval(result, SENTINEL, TESTED_FPR, Slice.FLAGGED, other),
+        point_interval(result, SENTINEL, TESTED_FPR, Slice.FULL, estimand),
+    ):
+        assert kept.resampled_undefined_rounds == 0 and kept.design_effect is not None
 
 
 def test_a_slice_emptied_by_leaving_the_held_groups_out_stops_the_run_naming_the_sensitivity(
@@ -1553,29 +1613,6 @@ def test_detectors_that_count_other_conversations_on_a_slice_are_refused(cluster
         )
 
 
-def held_rate_point(**change):
-    interval = Interval(estimate=0.5, low=0.4, high=0.6, level=0.95, mc_error=0.0)
-    fields = {
-        "configuration": SENTINEL,
-        "max_fpr": 0.05,
-        "slice": Slice.FULL,
-        "estimand": Estimand.RECALL,
-        "p_anchor": None,
-        "interval": interval,
-        "fixed": interval,
-        "count": (5, 10),
-        "without_held": 0.5,
-        "without_held_count": (4, 8),
-        "resampled_count": (4, 8),
-        "resampled_undefined_rounds": 0,
-        "resampled_fixed": interval,
-    } | change
-    effect = expected_design_effect(
-        **{k: fields[k] for k in ("fixed", "count", "resampled_fixed", "resampled_count")}
-    )
-    return PointInterval(**{"design_effect": effect} | fields)
-
-
 def test_a_held_rate_point_with_its_parts_is_accepted():
     point = held_rate_point()
     low, high = Rate(4, 8).wilson(z=Z)
@@ -1596,11 +1633,32 @@ def test_a_held_rate_point_with_its_parts_is_accepted():
         ({"resampled_count": (4, 11)}, "part of the counted"),
         ({"resampled_count": (3, 8)}, "resampled count's rate"),
         ({"design_effect": 1.0}, "a design effect of"),
+        ({"design_effect": None}, "a design effect of"),
+        (
+            {"resampled_undefined_rounds": 3, "resampled_fixed": None, "design_effect": 1.0},
+            "a design effect of",
+        ),
+        (
+            {"without_held": None, "without_held_count": None, "resampled_count": None}
+            | {"resampled_undefined_rounds": None},
+            "go with rates",
+        ),
+        (
+            {"estimand": Estimand.PRECISION, "fixed": None, "count": None}
+            | {"without_held_count": None, "resampled_count": None}
+            | {"resampled_undefined_rounds": None, "resampled_fixed": None, "design_effect": 1.0},
+            "a design effect of",
+        ),
     ],
 )
 def test_a_held_rate_point_whose_parts_disagree_is_refused(change, match):
     with pytest.raises(ValueError, match=match):
         held_rate_point(**change)
+
+
+def test_a_design_effect_slightly_off_its_widths_is_refused():
+    with pytest.raises(ValueError, match="a design effect of"):
+        held_rate_point(design_effect=held_rate_point().design_effect * 1.01)
 
 
 def test_an_undefined_resampled_rate_has_no_design_effect():

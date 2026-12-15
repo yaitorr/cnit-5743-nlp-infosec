@@ -1,5 +1,5 @@
 """Uncertainty for the Sentinel versus d1 comparison: author-group bootstrap intervals and paired
-tests at the reported points (TASK-37; decisions 152, 153, 155 and 158 to 162).
+tests at the reported points (TASK-37; decisions 152, 153, 155 and 158 to 163).
 
 What this module adds, and what it reuses:
 
@@ -1145,7 +1145,9 @@ class _Data:
             flags = detector.first_flags(threshold)
             for slice_ in Slice:
                 key = PointKey(name, max_fpr, slice_, Estimand.RECALL, None)
-                values |= self._point(key, flags, test)
+                # Only a round has fixed thresholds; its weighted counts may exceed the
+                # population (decision-163).
+                values |= self._point(key, flags, test, resampled=fixed is not None)
                 if fixed is not None:
                     at_fixed = detector.first_flags(fixed[name, max_fpr])
                     values |= self._rates(key._replace(fixed=True), at_fixed, test)[0]
@@ -1253,7 +1255,9 @@ class _Data:
                 values[key._replace(estimand=estimand)] = int(weights[members & flagged].sum()) / n
         return values
 
-    def _point(self, key: PointKey, flags: np.ndarray, weights: np.ndarray) -> dict[Key, float]:
+    def _point(
+        self, key: PointKey, flags: np.ndarray, weights: np.ndarray, *, resampled: bool
+    ) -> dict[Key, float]:
         values, (tp, n_pos, fp, n_neg) = self._rates(key, flags, weights)
         positives, _ = self._masks(key.slice)
         caught = positives & (flags > 0)
@@ -1263,12 +1267,14 @@ class _Data:
         population = self.populations[key.slice]
         totals = {"tp": tp, "fp": fp, "fn": n_pos - tp, "tn": n_neg - fp}
         sizes = {"negatives": population.negatives, "positives": population.positives}
-        first, second = reviews_per_thousand(**totals, **sizes)
+        first, second = reviews_per_thousand(**totals, **sizes, resampled=resampled)
         values[key._replace(estimand=Estimand.FIRST_REVIEWS_PER_THOUSAND)] = first
         values[key._replace(estimand=Estimand.SECOND_REVIEWS_PER_THOUSAND)] = second
         for anchor in P_ANCHORS:
             speed = speed_from_counts(counts, p=p_from_anchor(anchor))
-            estimate = population_estimate_from_counts(**totals, speed=speed, **sizes)
+            estimate = population_estimate_from_counts(
+                **totals, speed=speed, **sizes, resampled=resampled
+            )
             values[key._replace(estimand=Estimand.F_LATENCY, anchor=anchor)] = estimate.f_latency
         # Precision does not depend on speed, so any anchor's estimate gives it.
         values[key._replace(estimand=Estimand.PRECISION)] = estimate.precision

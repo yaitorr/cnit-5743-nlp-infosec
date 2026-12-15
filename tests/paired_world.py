@@ -28,7 +28,16 @@ from grooming_eval.evaluation import (
     sweep_all,
 )
 from grooming_eval.harness import ScoredConversation
-from grooming_eval.uncertainty import REPORTED_FPRS, PairedSample, Sources
+from grooming_eval.uncertainty import (
+    REPORTED_FPRS,
+    Estimand,
+    Interval,
+    PairedSample,
+    PointInterval,
+    Slice,
+    Sources,
+    expected_design_effect,
+)
 
 SENTINEL = Configuration(detector="sentinel", score="clipped", aggregator="skewness")
 D1 = Configuration(detector="d1", score="main", aggregator="max")
@@ -264,3 +273,29 @@ def join_shared_positives(sample, inputs, keep):
     return replace(
         sample, groups={c: number if g in joined else g for c, g in sample.groups.items()}
     )
+
+
+def held_rate_point(**change):
+    """A Sentinel recall point at 5% on the full slice with groups held: 4 of 8 resampled
+    conversations, every interval 0.4 to 0.6, its design effect computed; ``change`` overrides
+    any field."""
+    interval = Interval(estimate=0.5, low=0.4, high=0.6, level=0.95, mc_error=0.0)
+    fields = {
+        "configuration": SENTINEL,
+        "max_fpr": 0.05,
+        "slice": Slice.FULL,
+        "estimand": Estimand.RECALL,
+        "p_anchor": None,
+        "interval": interval,
+        "fixed": interval,
+        "count": (5, 10),
+        "without_held": 0.5,
+        "without_held_count": (4, 8),
+        "resampled_count": (4, 8),
+        "resampled_undefined_rounds": 0,
+        "resampled_fixed": interval,
+    } | change
+    effect = expected_design_effect(
+        **{k: fields[k] for k in ("fixed", "count", "resampled_fixed", "resampled_count")}
+    )
+    return PointInterval(**{"design_effect": effect} | fields)
