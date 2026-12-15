@@ -428,7 +428,7 @@ the equation in docs/review-burden.md: kept by David 2026-12-14, values provisio
 
 ### Bias and Subjectivity: Who Is Wrongly Flagged
 
-*Rates ([TASK-15]): Yai. Figure: `sentinel-false-alarms-by-author`.*
+*Rates ([TASK-15]): Yai. Figures: `sentinel-false-alarms-by-author`, `sentinel-conda-beside-pan2012`; `sentinel-conda-by-slang` if there is room.*
 
 Our bias question is who each detector wrongly flags. PAN-2012's harmless set already includes a hard case, consensual sexual chat between adults, and CONDA adds game chat with trash talk and slang.
 
@@ -455,6 +455,8 @@ we compare them with PAN-2012's harmless chats of three or more authors ([decisi
 - The stricter 1% target gives the same picture (3.5% against 1.7% at 10–49 messages). Without clipping
   the order reverses: game chat is flagged far less (38–40% against 64–77%). Which way game chat fares
   depends on the setting, and at the preferred one it fares worse.
+
+*Insert [`sentinel-conda-beside-pan2012`](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-conda-beside-pan2012.svg) here.* Each row is a length band; the two dots are PAN-2012's harmless chats with three or more authors and CONDA's matches, at the 5% target.
 
 **Slang does not raise the flags at the clipped settings.** CONDA labels words in its training and
 validation files, game slang among them. We grouped matches by their share of labelled words tagged as

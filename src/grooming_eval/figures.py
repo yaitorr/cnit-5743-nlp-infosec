@@ -4,7 +4,7 @@ Each figure is an Altair chart. The results page shows it as a cell's output, as
 guide does, at the page's width (``width="container"``), so it reflows on a phone and has tooltips.
 ``scripts/build_figures.py`` writes the same chart, its plot ``SLIDE`` pixels, to
 ``report/figures/``, so the page, the report and the slides draw from one piece of code. A figure
-is named in ``FIGURES``, with the committed result it reads; the report cites it by that name.
+is named in ``FIGURES``, with the committed results it reads; the report cites it by that name.
 
 Text is sized in pixels for the page. Written at ``SLIDE`` size, a figure is about 700 pixels wide
 with its axes and key; stretched across a 13.33-inch slide, its 12- to 14-pixel text reads at about
@@ -17,7 +17,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any, Final, Literal, Protocol
+from typing import Any, Final, Literal
 
 import altair as alt
 
@@ -46,6 +46,7 @@ from grooming_eval.sentinel_breakdown import (
     LengthBand,
     read_breakdown,
 )
+from grooming_eval.sentinel_conda import FILE as CONDA_FILE
 from grooming_eval.sentinel_conda import (
     HIGH_FROM,
     LOW_BELOW,
@@ -53,6 +54,7 @@ from grooming_eval.sentinel_conda import (
     Grouping,
     Scope,
     SlangBand,
+    read_false_flags,
 )
 from grooming_eval.sentinel_run import CLIPPED_TOP3_MEAN, SWEEP_FILE
 from grooming_eval.uncertainty import (
@@ -454,7 +456,7 @@ def conda_beside_pan2012(
 
     A dumbbell, like ``recall_by_overlap``: over all lengths the two rates can match only
     because PAN-2012's chats run longer, so the comparison is within each band.
-    Page-only: a report figure reads one result file (decision-144), and this one reads two."""
+    It reads two result files, so its figure names two sources (decision-172)."""
     rates = conda_beside_pan2012_rates(breakdown, conda, point)
     rows = {band_name(band): pair for band, pair in rates.items()}
     highest = max(r.wilson()[1] for pair in rows.values() for r in pair)
@@ -918,52 +920,60 @@ def _dot(row: str, group: str, rate: Rate) -> dict:
     }
 
 
-class Draw[R](Protocol):
-    """How a figure is drawn: from one loaded result, at a keyword ``width``."""
+@dataclass(frozen=True, slots=True)
+class Source:
+    """A committed result a figure is drawn from (a path relative to the repository root) and
+    the reader that loads it."""
 
-    def __call__(self, result: R, /, *, width: Width) -> alt.TopLevelMixin: ...
+    path: str
+    read: Callable[[Path], Any]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class Figure[R]:
-    """A figure the report may cite: the committed result it is drawn from (a path relative to
-    the repository root), the reader that loads that file, and the function that draws the
-    loaded result at a keyword ``width``. Each figure names its own source, so a figure drawn
-    from a new result file (d1's, say) needs only a new entry. ``R`` documents that ``read`` and
-    ``draw`` agree; no type checker runs in CI, so the test that draws every figure is the
-    check."""
+class Figure:
+    """A figure the report may cite: the committed results it is drawn from, and the function
+    that draws them at a keyword ``width``. Each figure names its own sources, so a figure drawn
+    from a new result file (d1's, say) needs only a new entry, and one that sets two results side
+    by side names both. Sources reach ``draw`` by position: the test that draws every figure
+    catches a wrong count or type, not two same-typed sources swapped."""
 
-    source: str
-    read: Callable[[Path], R]
-    draw: Draw[R]
+    sources: tuple[Source, ...]
+    draw: Callable[..., alt.TopLevelMixin]
+    """Called with each source's loaded result, in the sources' order, and a keyword ``width``."""
+
+    def __post_init__(self) -> None:
+        if not self.sources:
+            raise ValueError("a figure is drawn from at least one committed result")
 
     def chart(self, root: Path, *, width: Width) -> alt.TopLevelMixin:
-        """The figure drawn from ``root / source`` at ``width``."""
-        return self.draw(self.read(root / self.source), width=width)
+        """The figure drawn from each source under ``root``, at ``width``."""
+        return self.draw(*(s.read(root / s.path) for s in self.sources), width=width)
 
 
-_SWEEP, _BREAKDOWN = f"results/{SWEEP_FILE}", f"results/{BREAKDOWN_FILE}"
-_UNCERTAINTY = f"results/{UNCERTAINTY_FILE.name}"
-_QUESTION_SHARE = f"results/{QUESTION_SHARE_FILE.name}"
+SWEEP = Source(f"results/{SWEEP_FILE}", read_sweep)
+BREAKDOWN = Source(f"results/{BREAKDOWN_FILE}", read_breakdown)
+UNCERTAINTY = Source(f"results/{UNCERTAINTY_FILE.name}", read_uncertainty)
+QUESTION_SHARE = Source(f"results/{QUESTION_SHARE_FILE.name}", read_question_share)
+CONDA_FALSE_FLAGS = Source(f"results/{CONDA_FILE}", read_false_flags)
 
-FIGURES: Mapping[str, Figure[Any]] = MappingProxyType(
+FIGURES: Mapping[str, Figure] = MappingProxyType(
     {
-        "sentinel-how-early": Figure(source=_SWEEP, read=read_sweep, draw=how_early),
-        "sentinel-review-cost": Figure(source=_SWEEP, read=read_sweep, draw=review_cost),
-        "sentinel-recall-by-overlap": Figure(
-            source=_BREAKDOWN, read=read_breakdown, draw=recall_by_overlap
-        ),
+        "sentinel-how-early": Figure(sources=(SWEEP,), draw=how_early),
+        "sentinel-review-cost": Figure(sources=(SWEEP,), draw=review_cost),
+        "sentinel-recall-by-overlap": Figure(sources=(BREAKDOWN,), draw=recall_by_overlap),
         "sentinel-false-alarms-by-author": Figure(
-            source=_BREAKDOWN, read=read_breakdown, draw=false_alarms_by_author
+            sources=(BREAKDOWN,), draw=false_alarms_by_author
         ),
         "comparison-caught-against-random": Figure(
-            source=_UNCERTAINTY, read=read_uncertainty, draw=caught_against_random
+            sources=(UNCERTAINTY,), draw=caught_against_random
         ),
-        "d1-question-yes-share": Figure(
-            source=_QUESTION_SHARE, read=read_question_share, draw=question_yes_share
+        "d1-question-yes-share": Figure(sources=(QUESTION_SHARE,), draw=question_yes_share),
+        "comparison-paired-differences": Figure(sources=(UNCERTAINTY,), draw=paired_differences),
+        "sentinel-conda-beside-pan2012": Figure(
+            sources=(BREAKDOWN, CONDA_FALSE_FLAGS), draw=conda_beside_pan2012
         ),
-        "comparison-paired-differences": Figure(
-            source=_UNCERTAINTY, read=read_uncertainty, draw=paired_differences
+        "sentinel-conda-by-slang": Figure(
+            sources=(CONDA_FALSE_FLAGS,), draw=conda_false_flags_by_slang
         ),
     }
 )

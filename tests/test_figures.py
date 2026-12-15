@@ -28,6 +28,7 @@ from grooming_eval.figures import (  # noqa: E402
     SLANG_NAMES,
     VALIDATION_NAME,
     Figure,
+    Source,
     caught_against_random,
     conda_beside_pan2012,
     conda_false_flags_by_slang,
@@ -79,11 +80,12 @@ def views(chart):
 
 
 @pytest.mark.parametrize("name", sorted(FIGURES))
-def test_every_figure_reads_a_committed_result_not_a_private_one(name):
-    source = (REPO / FIGURES[name].source).resolve()  # no "..", no symlink out of results/
-    assert source.is_relative_to((REPO / "results").resolve())
-    assert not is_private(source, root=REPO)
-    assert source.is_file()
+def test_every_figure_reads_only_committed_results_not_private_ones(name):
+    for source in FIGURES[name].sources:
+        path = (REPO / source.path).resolve()  # no "..", no symlink out of results/
+        assert path.is_relative_to((REPO / "results").resolve())
+        assert not is_private(path, root=REPO)
+        assert path.is_file()
 
 
 @pytest.mark.parametrize("name", sorted(FIGURES))
@@ -901,17 +903,29 @@ def test_the_check_names_a_missing_a_stale_and_an_unregistered_spec(tmp_path, bu
     ]
 
 
-def test_a_figure_is_drawn_from_its_own_source_under_the_root(tmp_path):
-    """The root is where results are read from, so a figure follows its source, not the repo."""
+def test_a_figure_is_drawn_from_its_own_sources_under_the_root_in_order(tmp_path):
+    """The root is where results are read from, so a figure follows its sources, not the repo,
+    and each source's reader loads its own file."""
     calls = []
 
-    def read(path):
-        calls.append(path)
-        return "result"
+    def reader(tag):
+        def read(path):
+            calls.append((tag, path))
+            return tag
 
-    figure = Figure(source="results/x.json", read=read, draw=lambda r, *, width: (r, width))
-    assert figure.chart(tmp_path, width=300) == ("result", 300)
-    assert calls == [tmp_path / "results" / "x.json"]
+        return read
+
+    figure = Figure(
+        sources=(Source("results/x.json", reader("x")), Source("results/y.json", reader("y"))),
+        draw=lambda *results, width: (results, width),
+    )
+    assert figure.chart(tmp_path, width=300) == (("x", "y"), 300)
+    assert calls == [("x", tmp_path / "results" / "x.json"), ("y", tmp_path / "results" / "y.json")]
+
+
+def test_a_figure_with_no_source_is_refused():
+    with pytest.raises(ValueError, match="at least one committed result"):
+        Figure(sources=(), draw=lambda *results, width: None)
 
 
 def test_the_report_readme_links_every_figure():

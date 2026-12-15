@@ -1,0 +1,214 @@
+{
+ "$schema": "https://vega.github.io/schema/vega-lite/v6.4.1.json",
+ "config": {
+  "axis": {
+   "domainColor": "#e7e7e7",
+   "gridColor": "#e7e7e7",
+   "labelColor": "#666666",
+   "labelFontSize": 12,
+   "tickColor": "#e7e7e7",
+   "titleColor": "#191919",
+   "titleFontSize": 14,
+   "titleFontWeight": "normal"
+  },
+  "axisX": {
+   "grid": false
+  },
+  "background": "white",
+  "font": "Helvetica, Arial, sans-serif",
+  "legend": {
+   "labelColor": "#191919",
+   "labelFontSize": 13,
+   "symbolStrokeWidth": 3
+  },
+  "padding": 8,
+  "view": {
+   "continuousHeight": 300,
+   "continuousWidth": 300,
+   "stroke": null
+  }
+ },
+ "data": {
+  "values": [
+   {
+    "counts": "50 / 655",
+    "group": "Under 10% slang",
+    "high": 9.923187396989038,
+    "interval": "5.8\u20139.9",
+    "low": 5.838033672275052,
+    "row": "Under 10% slang",
+    "text": "7.6%",
+    "value": 7.633587786259542
+   },
+   {
+    "counts": "43 / 684",
+    "group": "10\u201320% slang",
+    "high": 8.360926192062998,
+    "interval": "4.7\u20138.4",
+    "low": 4.700435211584802,
+    "row": "10\u201320% slang",
+    "text": "6.3%",
+    "value": 6.286549707602338
+   },
+   {
+    "counts": "10 / 397",
+    "group": "20% or more slang",
+    "high": 4.573997362235694,
+    "interval": "1.4\u20134.6",
+    "low": 1.373855160514198,
+    "row": "20% or more slang",
+    "text": "2.5%",
+    "value": 2.518891687657431
+   }
+  ]
+ },
+ "height": 150,
+ "layer": [
+  {
+   "encoding": {
+    "tooltip": [
+     {
+      "field": "row",
+      "title": "Group",
+      "type": "nominal"
+     },
+     {
+      "field": "value",
+      "format": ".1f",
+      "title": "Rate (%)",
+      "type": "quantitative"
+     },
+     {
+      "field": "interval",
+      "title": "95% interval",
+      "type": "nominal"
+     },
+     {
+      "field": "counts",
+      "title": "Conversations",
+      "type": "nominal"
+     }
+    ],
+    "x": {
+     "field": "low",
+     "type": "quantitative"
+    },
+    "x2": {
+     "field": "high"
+    },
+    "y": {
+     "axis": {
+      "labelPadding": 8
+     },
+     "field": "row",
+     "sort": [
+      "Under 10% slang",
+      "10\u201320% slang",
+      "20% or more slang"
+     ],
+     "title": null,
+     "type": "nominal"
+    }
+   },
+   "mark": {
+    "color": "#257de0",
+    "strokeCap": "round",
+    "strokeWidth": 2,
+    "type": "rule"
+   }
+  },
+  {
+   "encoding": {
+    "tooltip": [
+     {
+      "field": "row",
+      "title": "Group",
+      "type": "nominal"
+     },
+     {
+      "field": "value",
+      "format": ".1f",
+      "title": "Rate (%)",
+      "type": "quantitative"
+     },
+     {
+      "field": "interval",
+      "title": "95% interval",
+      "type": "nominal"
+     },
+     {
+      "field": "counts",
+      "title": "Conversations",
+      "type": "nominal"
+     }
+    ],
+    "x": {
+     "field": "value",
+     "scale": {
+      "domain": [
+       0,
+       13.892462355784652
+      ],
+      "nice": false
+     },
+     "title": "Game matches flagged (%)",
+     "type": "quantitative"
+    },
+    "y": {
+     "axis": {
+      "labelPadding": 8
+     },
+     "field": "row",
+     "sort": [
+      "Under 10% slang",
+      "10\u201320% slang",
+      "20% or more slang"
+     ],
+     "title": null,
+     "type": "nominal"
+    }
+   },
+   "mark": {
+    "color": "#257de0",
+    "opacity": 1,
+    "size": 90,
+    "stroke": "white",
+    "strokeWidth": 2,
+    "type": "circle"
+   }
+  },
+  {
+   "encoding": {
+    "text": {
+     "field": "text",
+     "type": "nominal"
+    },
+    "x": {
+     "field": "high",
+     "type": "quantitative"
+    },
+    "y": {
+     "axis": {
+      "labelPadding": 8
+     },
+     "field": "row",
+     "sort": [
+      "Under 10% slang",
+      "10\u201320% slang",
+      "20% or more slang"
+     ],
+     "title": null,
+     "type": "nominal"
+    }
+   },
+   "mark": {
+    "align": "left",
+    "color": "#191919",
+    "dx": 8,
+    "fontSize": 13,
+    "type": "text"
+   }
+  }
+ ],
+ "width": 640
+}
