@@ -471,7 +471,8 @@ slang pattern may be length.
 flags fewer harmless chats than d1 overall but more among longer chats (see "Sentinel Against d1,
 Conversation by Conversation"). Part of d1's false alarms may
 come from PAN-2012's own hard case: the questions that drive its alerts answer yes about as often on
-harmless chats, which include sexual chat between adults, as on grooming ([TASK-13]). We did not measure
+harmless chats, which include sexual chat between adults, as on grooming ([TASK-13],
+`results/d1_pan2012_question_share.json`). We did not measure
 why d1 scores harmless chats as it does ([decision-156]). d1 was not run on game chat: its time went to
 PAN-2012 ([decision-106], [decision-171]).
 

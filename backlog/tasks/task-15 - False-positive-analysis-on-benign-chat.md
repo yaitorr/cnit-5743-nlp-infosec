@@ -1,11 +1,11 @@
 ---
 id: TASK-15
 title: False-positive analysis on benign chat
-status: In Progress
+status: Done
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-15T22:48:55Z'
+updated_date: '2026-12-15T22:49:50Z'
 due_date: '2026-12-15'
 labels:
   - bias
@@ -51,21 +51,21 @@ Bias focus area: which harmless conversations trip each detector? CONDA adds Dot
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 CONDA obtained and recorded in data/README.md
-- [ ] #2 Slang-heavy versus standard-English comparison with a stated grouping method
-- [ ] #3 Failure patterns described qualitatively without quoting raw chat; results aggregate only
-- [ ] #4 A CONDA loader implementing the DatasetLoader protocol (decision-1), with a smoke test that runs only when the data is present, like the PAN-2012 one
-- [ ] #5 PAN-2012 false positives cite TASK-13's post-hoc per-question check (results/d1_pan2012_question_share.json): d1's alert-driving questions answer yes as often on PAN-2012's harmless chats, which include adult sexual chat, as on grooming
-- [ ] #6 False-positive rates for Sentinel on CONDA and for both detectors on PAN-2012's harmless chats at the operating threshold; d1 on CONDA stated as not measured (decision-171)
+- [x] #1 CONDA obtained and recorded in data/README.md
+- [x] #2 Slang-heavy versus standard-English comparison with a stated grouping method
+- [x] #3 Failure patterns described qualitatively without quoting raw chat; results aggregate only
+- [x] #4 A CONDA loader implementing the DatasetLoader protocol (decision-1), with a smoke test that runs only when the data is present, like the PAN-2012 one
+- [x] #5 PAN-2012 false positives cite TASK-13's post-hoc per-question check (results/d1_pan2012_question_share.json): d1's alert-driving questions answer yes as often on PAN-2012's harmless chats, which include adult sexual chat, as on grooming
+- [x] #6 False-positive rates for Sentinel on CONDA and for both detectors on PAN-2012's harmless chats at the operating threshold; d1 on CONDA stated as not measured (decision-171)
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 If code changed: ruff check and pytest pass
-- [ ] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
-- [ ] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
-- [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
-- [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
+- [x] #1 If code changed: ruff check and pytest pass
+- [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
+- [x] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
+- [x] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
+- [x] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -147,4 +147,12 @@ Suggestion from TASK-38 (2026-12-11), for the assignee to take or leave: conside
 2026-12-15: hand-off written in TASK-23's notes: what was measured and where, what was not (d1 on game chat, the consensual-adult case, TASK-47), the conflict with TASK-23's AC #1 and #2 left to its owner, and the caveats.
 
 2026-12-15: David agreed to the cuts in decision-171 (as reported by Yai; Yai had told him via Teams the same day). The brief edits decision-171 proposes still need a team member's approval in PR #66 (decision-55).
+
+2026-12-15, finalization. Evidence per item: AC #1 data/README.md (CONDA row and provenance: commit, SHA-256 per file). AC #2 slang bands fixed before any score (decision-168), reported in report/report.md, the results page and figure sentinel-conda-by-slang. AC #3 report's bias section and TASK-23 hand-off describe the patterns without chat text; committed results are counts. AC #4 src/grooming_eval/data/conda.py; tests/test_conda_real_data.py ran against the local copy (12 passed, none skipped). AC #5 report cites TASK-13 and results/d1_pan2012_question_share.json in the bias section. AC #6 Sentinel on CONDA and both detectors on PAN-2012 (d1 via TASK-37) in the report; d1 on CONDA stated as not measured (decision-171). DoD #1 ruff and pytest pass in environments A and B (scripts/test_envs.py) and the figure tests. DoD #2 hygiene test passes; per-match rows only under results/private/. DoD #3 page inspected at desktop and 375 px, figures at slide size. DoD #4 reproduction commands in the final summary and PR #66. DoD #5: Yai attested in this session that he can explain the decisions without help; Claude Code ticked it at his instruction, as his attestation, not the agent's.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Sentinel's false flags on harmless chat, with the scope cut to what the deadline allowed (decision-171, agreed with David). CONDA (1,921 Dota 2 matches, one conversation each) is loaded as harmless TEST data that can never set a threshold or build an index, scored by Sentinel with the PAN-2012 index at PAN-2012's thresholds, and counted by slang band, author count and length (decisions 168, 169). The PAN-2012 breakdown gained an author_count dimension (schema 2, nothing rescored). Findings at the preferred setting: game chat is flagged more than PAN-2012's group chats of the same length (5.2% against 3.6% at 10-49 messages, 18.8% against 12.3% at 50+; pooled they look alike only because PAN-2012's chats run longer); two-person chats are flagged about three times as often as group chats; slang-heavy matches are flagged least at the clipped settings but not without the clip. An early version of the length comparison mixed two settings; the editorial review caught it and every place it reached was corrected. Published: results/sentinel_conda_false_flags.json, results/sentinel_pan2012_breakdown.json, a results-page section, figures sentinel-conda-beside-pan2012 and sentinel-conda-by-slang (a figure may now read several results, decision-172), and the report's bias section. Reproduce, after downloading CONDA as data/README.md records: HF_HUB_OFFLINE=1 UV_PROJECT_ENVIRONMENT=.venv-sentinel uv run python scripts/run_sentinel_conda.py score, then the same with tabulate (environment A, where PAN-2012 was scored; check_cache refuses other pins), and HF_HUB_OFFLINE=1 uv run --project envs/spike-b --locked python scripts/break_down_sentinel_pan2012.py --data data/pan2012. Not done: d1 on CONDA and its game exclusions, the cleaner ablation, finer d1 breakdowns; the consensual-adult case is TASK-47 (Low); interpretation is TASK-23, handed off. Risks: CONDA players are of unknown age; intervals treat conversations as independent and are too narrow where an author's chats are flagged together; slang is not crossed with length. The brief edits in decision-171 await a team member's approval in PR #66.
+<!-- SECTION:FINAL_SUMMARY:END -->
