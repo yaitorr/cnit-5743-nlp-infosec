@@ -12,7 +12,7 @@ from functools import partial
 from types import SimpleNamespace
 
 import pytest
-from paired_world import SOURCES, SYNTHETIC_ID, committed, paired
+from paired_world import SOURCES, SYNTHETIC_ID, committed, held_world, paired
 from subset_world import (
     CARVE_OUT,
     CONFIG,
@@ -233,12 +233,6 @@ def test_run_writes_the_result_and_reports_a_test_that_cannot_run(monkeypatch, t
     assert not SYNTHETIC_ID.search(err)
 
 
-def held_world():
-    """The first 20 of 60 test-negative author groups of 2 are one community: 40 conversations
-    held fixed, the rest 40 groups of 2, 40.0 effective."""
-    return paired(groups=60, size=2, fpr=0.3, merged=20, seed=11)
-
-
 def test_the_preflight_report_says_what_is_held_fixed(capsys):
     sample, inputs, sampling = held_world()
     script.report_preflight(
@@ -257,15 +251,35 @@ def test_the_preflight_report_says_what_is_held_fixed(capsys):
 
 
 def test_run_reports_each_tests_value_without_the_held_groups(monkeypatch, tmp_path, capsys):
+    """In ``held_world`` every left-out difference is non-zero, and the false-flag one differs
+    from the main estimate, so printing the estimate or 0 in its place shows."""
     sample, *_ = held_world()
     monkeypatch.setattr(script, "bootstrap", partial(script.bootstrap, rounds=100))
     script.run(sample, SOURCES, tmp_path / "uncertainty.json")
     result = read_uncertainty(tmp_path / "uncertainty.json")
     err = capsys.readouterr().err
+    lines = {
+        (t.slice, t.outcome): next(x for x in err.splitlines() if f" {t.slice} {t.outcome}:" in x)
+        for t in result.tests
+    }
     for t in result.tests:
-        if t.testable:
-            assert f"{t.slice} {t.outcome}:" in err
-            assert f"{t.without_held:+.4f} without held" in err
+        if t.without_held is not None:
+            assert lines[t.slice, t.outcome].endswith(f"; {t.without_held:+.4f} without held")
+    (false_flag,) = [
+        t for t in result.tests if (t.slice, t.outcome) == (Slice.FULL, Outcome.FALSE_FLAG)
+    ]
+    assert f"{false_flag.without_held:+.4f}" != f"{false_flag.difference.estimate:+.4f}"
+
+
+def test_the_preflight_report_says_when_a_sampling_group_is_too_few(capsys):
+    """20 equal author groups of 2: none can be held, so the test negatives stay at 20."""
+    sample, inputs, sampling = paired(groups=20, size=2, seed=4)
+    script.report_preflight(
+        sample, committed(inputs, sampling, "sentinel"), committed(inputs, sampling, "d1")
+    )
+    err = capsys.readouterr().err
+    line = next(x for x in err.splitlines() if " test-negatives: " in x)
+    assert line.endswith("20.0 effective, largest 2; none held fixed (too few for the bootstrap)")
 
 
 def test_the_preflight_report_stops_when_a_committed_row_differs(capsys):

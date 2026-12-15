@@ -16,7 +16,7 @@ from statistics import median
 
 import numpy as np
 import pytest
-from paired_world import D1, LENGTH, SENTINEL, SOURCES, committed, paired, world
+from paired_world import D1, LENGTH, SENTINEL, SOURCES, committed, held_world, paired, world
 from scipy.stats import binomtest
 
 from grooming_eval.data import Conversation, Message, Split
@@ -68,6 +68,7 @@ from grooming_eval.uncertainty import (
     Verdict,
     Z,
     _Data,
+    _observed,
     _percentile,
     _without_held,
     author_group_of,
@@ -717,7 +718,9 @@ def test_a_point_with_fields_that_do_not_go_with_its_estimand_is_refused():
             fixed=interval,
             count=(5, 10),
             without_held=None,
+            without_held_count=None,
             resampled_count=None,
+            resampled_fixed=None,
         )
     with pytest.raises(ValueError, match="rates only"):
         PointInterval(
@@ -730,7 +733,9 @@ def test_a_point_with_fields_that_do_not_go_with_its_estimand_is_refused():
             fixed=interval,
             count=None,
             without_held=None,
+            without_held_count=None,
             resampled_count=None,
+            resampled_fixed=None,
         )
 
 
@@ -1032,7 +1037,8 @@ def test_a_hold_for_one_sampling_group_can_put_another_below_30_and_then_it_hold
         test_positives=[1] * 40,
     )
     assert held_fixed_groups(groups, members) == {0, 1, 2, 3, 4, 5}
-    assert diagnose_groups(groups, members).enough
+    diagnostic = diagnose_groups(groups, members)
+    assert diagnostic.enough and diagnostic.held_fixed_groups == 6
 
 
 def test_the_sampling_group_furthest_below_holds_first_so_order_holds_no_extra_group():
@@ -1050,28 +1056,86 @@ def test_the_sampling_group_furthest_below_holds_first_so_order_holds_no_extra_g
 @pytest.fixture(scope="module")
 def community():
     """80 author groups of 2 per sampling group; the first 20 test-negative groups and the first
-    5 validation groups are one community (40 + 10 conversations), so test negatives have
-    160^2 / (40^2 + 60 * 4) = 13.9 effective groups, 60 once it is held. Test negatives score
+    20 validation groups are one community (40 + 40 conversations), so test negatives and
+    validation negatives have 160^2 / (40^2 + 60 * 4) = 13.9 effective groups, 60 once it is
+    held; its validation negatives include some of the highest, so leaving it out moves the
+    thresholds. Test negatives score
     like validation, so where thresholds fall decides what is flagged; d1 catches fewer
-    positives a message sooner; every third test conversation has one author."""
+    positives, 0 to 2 messages sooner at random; every third test conversation has one author."""
     sample, inputs, sampling = paired(
         groups=80,
         size=2,
         d1_recall=0.5,
-        d1_earlier=1,
+        jitter=True,
         graded=True,
         merged=20,
-        merged_validation=5,
+        merged_validation=20,
         one_author_every=3,
         seed=11,
     )
     return sample, inputs, bootstrap(sample, sources=SOURCES, seed=3, rounds=300)
 
 
+@pytest.fixture(scope="module")
+def held():
+    """``held_world``: every paired difference non-zero, so a left-out value forced to 0 or to the
+    main estimate shows."""
+    sample, inputs, _ = held_world()
+    return sample, inputs, bootstrap(sample, sources=SOURCES, seed=3, rounds=200)
+
+
 def community_number(sample):
-    return Counter(sample.groups[r.id] for r in sample.sentinel.test if not r.label).most_common(1)[
-        0
-    ][0]
+    ((number, _),) = Counter(
+        sample.groups[r.id] for r in sample.sentinel.test if not r.label
+    ).most_common(1)
+    return number
+
+
+def outside(sample, inputs, name):
+    """``name``'s validation and test records outside the community."""
+    number = community_number(sample)
+    entry = inputs[name]
+    return (
+        [r for r in entry.validation if sample.groups[r.id] != number],
+        [r for r in entry.test if sample.groups[r.id] != number],
+    )
+
+
+def flagged_at(record, threshold):
+    # The whole record: LENGTH is under PREFIX_CAP, so capping changes nothing.
+    return max(record.scores, default=-math.inf) >= threshold
+
+
+def counted_by_hand(validation, test, max_fpr, slice_):
+    """The threshold ``validation`` gives at ``max_fpr``, and ``(tp, positives)`` and ``(fp,
+    negatives)`` among ``test`` on ``slice_`` at it."""
+    threshold = threshold_at_fpr([r.scores for r in validation], max_fpr).threshold
+    members = [r for r in test if SLICES[slice_](r)]
+    counts = []
+    for label in (True, False):
+        records = [r for r in members if r.label is label]
+        counts.append((sum(flagged_at(r, threshold) for r in records), len(records)))
+    return threshold, *counts
+
+
+def point_interval(result, configuration, max_fpr, slice_, estimand, anchor=None):
+    (found,) = [
+        p
+        for p in result.points
+        if (p.configuration, p.max_fpr, p.slice, p.estimand, p.p_anchor)
+        == (configuration, max_fpr, slice_, estimand, anchor)
+    ]
+    return found
+
+
+def paired_test(result, slice_, outcome):
+    (found,) = [t for t in result.tests if (t.slice, t.outcome) == (slice_, outcome)]
+    return found
+
+
+def first_message_flagged(record):
+    """Where a synthetic positive scores 2.0 from: above any threshold validation gives."""
+    return next(i for i, x in enumerate(record.scores, start=1) if x > 1)
 
 
 def test_without_holding_the_community_the_world_would_be_too_few(community):
@@ -1080,74 +1144,48 @@ def test_without_holding_the_community_the_world_would_be_too_few(community):
     assert effective_groups(sizes.values()) < MIN_EFFECTIVE_GROUPS
 
 
-def test_a_held_group_is_in_every_round_once(community):
+def test_a_held_group_is_in_every_round_once_and_in_no_stratum(community):
     sample, *_ = community
     data = _Data.of(sample)
-    held = np.isin(data.group_of, data.held)
-    assert held.sum() == 50
+    held_mask = np.isin(data.group_of, data.held)
+    assert held_mask.sum() == 80
+    assert not any(np.isin(stratum, data.held).any() for stratum in data.strata)
     rng = np.random.default_rng(0)
     rounds = [data.draw(rng) for _ in range(20)]
-    assert all((weights[held] == 1).all() for weights in rounds)
-    assert len({weights[~held].tobytes() for weights in rounds}) == 20  # the rest are drawn
+    assert all((weights[held_mask] == 1).all() for weights in rounds)
+    assert len({weights[~held_mask].tobytes() for weights in rounds}) == 20  # the rest are drawn
 
 
 def test_the_diagnostic_and_result_say_what_was_held(community):
     *_, result = community
     assert result.groups.held_fixed_groups == 1
     negatives, validation = result.groups.by_group[1], result.groups.by_group[2]
-    assert (negatives.held_fixed_conversations, validation.held_fixed_conversations) == (40, 10)
+    assert (negatives.held_fixed_conversations, validation.held_fixed_conversations) == (40, 40)
     assert negatives.effective_groups < MIN_EFFECTIVE_GROUPS <= negatives.resampled_effective_groups
     assert result.groups.by_group[0].held_fixed_conversations == 0
 
 
-def without_held_records(sample, inputs, name):
-    community_group = community_number(sample)
-    kept = [r for r in inputs[name].test if sample.groups[r.id] != community_group]
-    validation = [r for r in inputs[name].validation if sample.groups[r.id] != community_group]
-    return kept, validation
-
-
-def by_hand(sample, inputs, name, max_fpr, slice_, *, validation=None, test=None):
-    """Recall and false-positive rate counted by hand at the threshold ``validation`` gives."""
-    threshold = threshold_at_fpr([r.scores for r in validation], max_fpr).threshold
-    members = [r for r in test if SLICES[slice_](r)]
-    negatives = [r for r in members if not r.label]
-    positives = [r for r in members if r.label]
-    fp = sum(max(r.scores, default=-math.inf) >= threshold for r in negatives)
-    tp = sum(max(r.scores, default=-math.inf) >= threshold for r in positives)
-    return threshold, (tp, len(positives)), (fp, len(negatives))
-
-
-def point(result, configuration, max_fpr, slice_, estimand):
-    (found,) = [
-        p
-        for p in result.points
-        if (p.configuration, p.max_fpr, p.slice, p.estimand)
-        == (configuration, max_fpr, slice_, estimand)
-    ]
-    return found
-
-
 @pytest.mark.parametrize("slice_", list(Slice))
-def test_the_without_held_rates_re_choose_thresholds_without_the_community(community, slice_):
+def test_the_without_held_rates_and_counts_re_choose_thresholds_without_the_community(
+    community, slice_
+):
     """By hand, on both slices: the thresholds from the validation negatives outside the
-    community, and the rates over the test conversations outside it. The community holds
+    community, and the counts over the test conversations outside it. The community holds
     validation negatives, so its thresholds move, and keeping the observed ones fails."""
     sample, inputs, result = community
     moved = 0
     for name, configuration in (("sentinel", SENTINEL), ("d1", D1)):
-        kept, validation = without_held_records(sample, inputs, name)
+        validation, test = outside(sample, inputs, name)
         for max_fpr in REPORTED_FPRS:
-            threshold, recall, fpr = by_hand(
-                sample, inputs, name, max_fpr, slice_, validation=validation, test=kept
-            )
+            threshold, recall, fpr = counted_by_hand(validation, test, max_fpr, slice_)
             observed = threshold_at_fpr([r.scores for r in inputs[name].validation], max_fpr)
             moved += threshold != observed.threshold
             for estimand, (k, n) in (
                 (Estimand.RECALL, recall),
                 (Estimand.FALSE_POSITIVE_RATE, fpr),
             ):
-                found = point(result, configuration, max_fpr, slice_, estimand)
+                found = point_interval(result, configuration, max_fpr, slice_, estimand)
+                assert found.without_held_count == (k, n)
                 assert found.without_held == pytest.approx(k / n)
     assert moved
 
@@ -1158,65 +1196,58 @@ def test_a_rates_resampled_count_leaves_the_community_out_at_the_observed_thresh
 ):
     sample, inputs, result = community
     for name, configuration in (("sentinel", SENTINEL), ("d1", D1)):
-        kept, _ = without_held_records(sample, inputs, name)
+        _, test = outside(sample, inputs, name)
         for max_fpr in REPORTED_FPRS:
-            _, recall, fpr = by_hand(
-                sample, inputs, name, max_fpr, slice_, validation=inputs[name].validation, test=kept
-            )
+            _, recall, fpr = counted_by_hand(inputs[name].validation, test, max_fpr, slice_)
             for estimand, count in ((Estimand.RECALL, recall), (Estimand.FALSE_POSITIVE_RATE, fpr)):
-                assert (
-                    point(result, configuration, max_fpr, slice_, estimand).resampled_count == count
-                )
+                found = point_interval(result, configuration, max_fpr, slice_, estimand)
+                assert found.resampled_count == count
+                assert found.resampled_fixed.estimate == pytest.approx(count[0] / count[1])
 
 
-def test_the_design_effect_divides_by_the_resampled_wilson_width(community):
-    """decision-160 item 2: on test negatives, where the community is held, the Wilson width is
-    the resampled conversations', not every conversation's."""
+def test_independent_conversations_with_a_held_group_have_a_design_effect_near_1():
+    """decision-161 item 1, by a known answer: 300 independent test negatives, 100 of them in one
+    held community. Dividing the width over every conversation by the resampled Wilson width
+    would give about (200 / 300)^2 = 0.44; over every conversation both, about 0.67."""
+    sample, *_ = paired(groups=300, size=1, fpr=0.3, merged=100, seed=5)
+    result = bootstrap(sample, sources=SOURCES, seed=1, rounds=2000)
+    assert result.groups.by_group[1].held_fixed_conversations == 100
+    effects = [
+        point_interval(
+            result, c, TESTED_FPR, Slice.FULL, Estimand.FALSE_POSITIVE_RATE
+        ).design_effect
+        for c in (SENTINEL, D1)
+    ]
+    assert all(0.75 < effect < 1.3 for effect in effects)
+
+
+def test_the_design_effect_is_taken_over_the_resampled_conversations(community):
     *_, result = community
-    found = point(result, SENTINEL, TESTED_FPR, Slice.FULL, Estimand.FALSE_POSITIVE_RATE)
+    found = point_interval(result, SENTINEL, TESTED_FPR, Slice.FULL, Estimand.FALSE_POSITIVE_RATE)
     assert found.resampled_count[1] < found.count[1]
     low, high = Rate(*found.resampled_count).wilson(z=Z)
-    assert found.design_effect == pytest.approx((found.fixed.width / (high - low)) ** 2)
+    assert found.design_effect == pytest.approx((found.resampled_fixed.width / (high - low)) ** 2)
 
 
-def test_the_paired_without_held_values_are_the_points_differences(community):
-    *_, result = community
+def test_the_paired_without_held_values_are_the_points_differences(held):
+    *_, result = held
     for t in result.tests:
         if t.outcome is Outcome.FIRST_FLAG:
             continue
         estimand = Estimand.RECALL if t.outcome is Outcome.CAUGHT else Estimand.FALSE_POSITIVE_RATE
         sentinel, d1 = (
-            point(result, c, TESTED_FPR, t.slice, estimand).without_held for c in (SENTINEL, D1)
+            point_interval(result, c, TESTED_FPR, t.slice, estimand).without_held
+            for c in (SENTINEL, D1)
         )
         assert t.without_held == pytest.approx(sentinel - d1)
-    caught = [t for t in result.tests if t.outcome is Outcome.CAUGHT]
-    assert any(t.without_held > 0 for t in caught)  # Sentinel catches more: not trivially 0
+        assert t.without_held != 0  # forcing it to 0 would pass the line above otherwise
+        if t.outcome is Outcome.FALSE_FLAG:  # only negatives are held: recall does not move
+            assert t.without_held != pytest.approx(t.difference.estimate)
 
 
-@pytest.mark.parametrize("slice_", list(Slice))
-def test_the_without_held_first_flag_counts_its_own_shared_catches(community, slice_):
-    """No positive is in the community, so the shared catches are the same positives; d1 flags
-    every one a message sooner, so Sentinel minus d1 is +1 wherever the test runs."""
-    sample, inputs, result = community
-    (t,) = [x for x in result.tests if (x.slice, x.outcome) == (slice_, Outcome.FIRST_FLAG)]
-    both = [
-        s
-        for s, d in zip(inputs["sentinel"].test, inputs["d1"].test, strict=True)
-        if s.label and SLICES[slice_](s) and max(s.scores) > 1 and max(d.scores) > 1
-    ]
-    assert t.without_held_both_caught == len(both) == t.both_caught
-    assert t.without_held_both_caught_groups == len({sample.groups[r.id] for r in both})
-    if first_flag_runs(t.without_held_both_caught_groups):
-        assert t.without_held == pytest.approx(1.0)
-    else:
-        assert t.without_held is None
-
-
-def test_held_positives_can_put_the_without_held_first_flag_below_the_cutoff(community):
-    """Positive groups among the shared catches join the community until 14 groups remain
-    outside it: the observed test still runs (14 + the community = 15 groups), the left-out
-    one is not testable (decision-160 item 3), and its counts say why."""
-    sample, inputs, _ = community
+def join_shared_positives(sample, inputs, keep):
+    """``sample`` with the shared-catch positive groups past the first ``keep`` joined to the
+    community: their positives are then held fixed and left out."""
     number = community_number(sample)
     both = [
         s.id
@@ -1224,15 +1255,87 @@ def test_held_positives_can_put_the_without_held_first_flag_below_the_cutoff(com
         if s.label and max(s.scores) > 1 and max(d.scores) > 1
     ]
     shared_groups = sorted({sample.groups[c] for c in both})
-    assert len(shared_groups) > 14
-    joined = set(shared_groups[14:])
-    groups = {c: number if g in joined else g for c, g in sample.groups.items()}
-    moved = replace(sample, groups=groups)
+    assert len(shared_groups) > keep
+    joined = set(shared_groups[keep:])
+    return replace(
+        sample, groups={c: number if g in joined else g for c, g in sample.groups.items()}
+    )
+
+
+def test_the_without_held_first_flag_is_its_own_mean_over_the_catches_outside(community):
+    """Positive groups past 16 join the community: the left-out first-flag mean is over the
+    shared catches outside it only, by hand, and differs from the main one."""
+    sample, inputs, _ = community
+    moved = join_shared_positives(sample, inputs, keep=16)
     result = bootstrap(moved, sources=SOURCES, seed=3, rounds=50)
-    (t,) = [x for x in result.tests if (x.slice, x.outcome) == (Slice.FULL, Outcome.FIRST_FLAG)]
+    number = community_number(moved)
+    t = paired_test(result, Slice.FULL, Outcome.FIRST_FLAG)
+    gaps = [
+        first_message_flagged(s) - first_message_flagged(d)
+        for s, d in zip(inputs["sentinel"].test, inputs["d1"].test, strict=True)
+        if s.label and moved.groups[s.id] != number and max(s.scores) > 1 and max(d.scores) > 1
+    ]
+    assert (t.without_held_both_caught, t.without_held_both_caught_groups) == (len(gaps), 16)
+    assert t.without_held == pytest.approx(sum(gaps) / len(gaps))
+    assert t.without_held != pytest.approx(t.difference.estimate)
+
+
+def test_held_positives_can_put_the_without_held_first_flag_below_the_cutoff(community):
+    """Positive groups past 14 join the community: the main test runs (14 + the community = 15
+    groups), the left-out one does not (decision-160 item 3), and its counts say why."""
+    sample, inputs, _ = community
+    result = bootstrap(
+        join_shared_positives(sample, inputs, keep=14), sources=SOURCES, seed=3, rounds=50
+    )
+    t = paired_test(result, Slice.FULL, Outcome.FIRST_FLAG)
     assert (t.both_caught_groups, t.without_held_both_caught_groups) == (15, 14)
     assert t.testable and t.without_held is None
     assert t.without_held_both_caught < t.both_caught
+
+
+def test_the_without_held_shared_catches_are_counted_at_their_own_thresholds(community):
+    """Half the shared-catch positive groups score, for both detectors, between the observed 5%
+    threshold and the one without the community: caught at one, not at the other. Counting at
+    the observed thresholds gives another number."""
+    sample, inputs, _ = community
+    validation, _ = outside(sample, inputs, "sentinel")
+    without = threshold_at_fpr([r.scores for r in validation], TESTED_FPR).threshold
+    observed = threshold_at_fpr([r.scores for r in inputs["sentinel"].validation], TESTED_FPR)
+    assert without != observed.threshold
+    between = (without + observed.threshold) / 2
+    shared = sorted(
+        {
+            sample.groups[s.id]
+            for s, d in zip(inputs["sentinel"].test, inputs["d1"].test, strict=True)
+            if s.label and max(s.scores) > 1 and max(d.scores) > 1
+        }
+    )
+    moving = set(shared[::2])
+
+    def moved(entry):
+        test = [
+            replace(r, scores=(between,) * LENGTH)
+            if r.label and sample.groups[r.id] in moving and max(r.scores) > 1
+            else r
+            for r in entry.test
+        ]
+        return replace(entry, test=test)
+
+    changed = replace(sample, sentinel=moved(sample.sentinel), d1=moved(sample.d1))
+    data = _Data.of(changed)
+    sensitivity = _without_held(data, _observed(data))
+    number = community_number(changed)
+
+    def by_hand(threshold):
+        return sum(
+            all(flagged_at(r, threshold) for r in pair)
+            for pair in zip(changed.sentinel.test, changed.d1.test, strict=True)
+            if pair[0].label and changed.groups[pair[0].id] != number
+        )
+
+    d1_validation = [r for r in changed.d1.validation if changed.groups[r.id] != number]
+    assert threshold_at_fpr([r.scores for r in d1_validation], TESTED_FPR).threshold == without
+    assert sensitivity.both_caught[Slice.FULL] == by_hand(without) != by_hand(observed.threshold)
 
 
 def test_a_slice_emptied_by_leaving_the_held_groups_out_stops_the_run_naming_the_sensitivity(
@@ -1242,14 +1345,18 @@ def test_a_slice_emptied_by_leaving_the_held_groups_out_stops_the_run_naming_the
     data = _Data.of(sample)
     negatives = data.group_of[data.n_validation :][~data.positive]
     data.held = np.unique(np.concatenate([data.held, negatives]))
-    with pytest.raises(ValueError, match="left-out sensitivity"):
-        _without_held(data, data.thresholds(data.ones))
+    with pytest.raises(ValueError, match="left-out sensitivity.*no positives or no negatives"):
+        _without_held(data, _observed(data))
 
 
 def test_with_nothing_held_there_is_no_without_held_value(clustered):
     *_, result = clustered
     assert not result.groups.any_held_fixed and result.groups.held_fixed_groups == 0
-    assert all(p.without_held is None and p.resampled_count is None for p in result.points)
+    assert all(
+        (p.without_held, p.without_held_count, p.resampled_count, p.resampled_fixed)
+        == (None, None, None, None)
+        for p in result.points
+    )
     assert all(
         (t.without_held, t.without_held_both_caught, t.without_held_both_caught_groups)
         == (None, None, None)
@@ -1263,51 +1370,98 @@ def test_a_result_with_held_groups_reads_back_equal(community, tmp_path):
     assert read_uncertainty(tmp_path / "u.json") == result
 
 
-def tampered_points(result, change):
+def first_point_changed(result, **change):
     first, *rest = result.points
     return replace(result, points=(replace(first, **change), *rest))
 
 
+def with_tests_changed(result, outcome, **change):
+    return replace(
+        result,
+        tests=tuple(replace(t, **change) if t.outcome is outcome else t for t in result.tests),
+    )
+
+
+NO_RATE_PARTS = {
+    "without_held": None,
+    "without_held_count": None,
+    "resampled_count": None,
+    "resampled_fixed": None,
+}
+
+
 @pytest.mark.parametrize(
-    ("which", "change"),
+    ("which", "change", "match"),
     [
+        ("community", lambda r: first_point_changed(r, **NO_RATE_PARTS), "held fixed"),
+        ("clustered", lambda r: first_point_changed(r, without_held=0.5), "go with rates"),
         (
             "community",
-            lambda r: tampered_points(r, {"without_held": None, "resampled_count": None}),
-        ),
-        (
-            "community",
-            lambda r: tampered_points(r, {"resampled_count": None}),
-        ),
-        ("clustered", lambda r: tampered_points(r, {"without_held": 0.5})),
-        (
-            "community",
-            lambda r: replace(
-                r,
-                tests=tuple(
-                    replace(t, without_held=None) if t.outcome is Outcome.CAUGHT else t
-                    for t in r.tests
-                ),
-            ),
+            lambda r: with_tests_changed(r, Outcome.CAUGHT, without_held=None),
+            "held fixed",
         ),
         (
             "clustered",
-            lambda r: replace(
-                r,
-                tests=tuple(
-                    replace(t, without_held=0.1) if t.outcome is Outcome.CAUGHT else t
-                    for t in r.tests
-                ),
+            lambda r: with_tests_changed(r, Outcome.CAUGHT, without_held=0.1),
+            "held fixed",
+        ),
+        (
+            "community",
+            lambda r: first_point_changed(
+                r, count=(r.points[0].count[0], r.points[0].count[1] + 1)
             ),
+            "leaves out",
         ),
     ],
 )
 def test_a_without_held_value_that_does_not_match_what_was_held_is_refused(
-    community, clustered, which, change
+    community, clustered, which, change, match
 ):
     result = community[2] if which == "community" else clustered[3]
-    with pytest.raises(ValueError, match="held fixed"):
+    with pytest.raises(ValueError, match=match):
         change(result)
+
+
+def held_rate_point(**change):
+    interval = Interval(estimate=0.5, low=0.4, high=0.6, level=0.95, mc_error=0.0)
+    return PointInterval(
+        **{
+            "configuration": SENTINEL,
+            "max_fpr": 0.05,
+            "slice": Slice.FULL,
+            "estimand": Estimand.RECALL,
+            "p_anchor": None,
+            "interval": interval,
+            "fixed": interval,
+            "count": (5, 10),
+            "without_held": 0.5,
+            "without_held_count": (4, 8),
+            "resampled_count": (4, 8),
+            "resampled_fixed": interval,
+        }
+        | change
+    )
+
+
+def test_a_held_rate_point_with_its_parts_is_accepted():
+    assert held_rate_point().design_effect is not None
+
+
+@pytest.mark.parametrize(
+    ("change", "match"),
+    [
+        ({"estimand": Estimand.PRECISION, "fixed": None, "count": None}, "go with rates"),
+        ({"without_held": None}, "go with rates"),
+        ({"resampled_fixed": None}, "go with rates"),
+        ({"without_held": 0.4}, "is not 4 of 8"),
+        ({"resampled_count": (6, 8)}, "part of the counted"),
+        ({"resampled_count": (4, 11)}, "part of the counted"),
+        ({"resampled_count": (3, 8)}, "resampled count's rate"),
+    ],
+)
+def test_a_held_rate_point_whose_parts_disagree_is_refused(change, match):
+    with pytest.raises(ValueError, match=match):
+        held_rate_point(**change)
 
 
 def test_a_result_whose_groups_fall_short_is_refused(clustered):
@@ -1338,35 +1492,50 @@ def test_held_groups_and_held_conversations_go_together(community, clustered):
             replace(result.groups, held_fixed_groups=groups)
 
 
+FIRST_FLAG_HELD = {
+    "slice": Slice.FULL,
+    "outcome": Outcome.FIRST_FLAG,
+    "difference": FIFTY_FIFTY,
+    "mcnemar": None,
+    "both_caught": 30,
+    "both_caught_groups": 20,
+    "without_held": 1.0,
+    "without_held_both_caught": 30,
+    "without_held_both_caught_groups": 20,
+}
+
+
 @pytest.mark.parametrize(
     ("change", "match"),
     [
         ({"without_held_both_caught": None}, "both left-out shared-catch counts"),
         ({"without_held_both_caught": 3, "without_held_both_caught_groups": 4}, "cannot come"),
-        ({"without_held_both_caught_groups": 14, "without_held": 1.0}, "decision-160 item 3"),
-        ({"without_held_both_caught_groups": 15, "without_held": None}, "decision-160 item 3"),
+        ({"without_held_both_caught_groups": 14}, "decisions 160 and 161"),
+        ({"without_held": None}, "decisions 160 and 161"),
+        # decision-161 item 3: none beside a main test that does not run, whatever its own count.
+        (
+            {"difference": None, "both_caught": 14, "both_caught_groups": 14},
+            "decisions 160 and 161",
+        ),
         (
             {"without_held_both_caught": None, "without_held_both_caught_groups": None},
             "needs its shared-catch counts",
         ),
     ],
 )
-def test_a_first_flag_without_held_value_that_breaks_decision_160_is_refused(change, match):
+def test_a_first_flag_without_held_value_that_breaks_decisions_160_and_161_is_refused(
+    change, match
+):
     with pytest.raises(ValueError, match=match):
-        PairedTest(
-            **{
-                "slice": Slice.FULL,
-                "outcome": Outcome.FIRST_FLAG,
-                "difference": FIFTY_FIFTY,
-                "mcnemar": None,
-                "both_caught": 30,
-                "both_caught_groups": 20,
-                "without_held": 1.0,
-                "without_held_both_caught": 30,
-                "without_held_both_caught_groups": 20,
-            }
-            | change
-        )
+        PairedTest(**FIRST_FLAG_HELD | change)
+
+
+def test_a_first_flag_test_that_does_not_run_keeps_its_left_out_counts_and_no_value():
+    test = PairedTest(
+        **FIRST_FLAG_HELD
+        | {"difference": None, "both_caught": 14, "both_caught_groups": 14, "without_held": None}
+    )
+    assert test.has_without_held and test.without_held is None
 
 
 def test_shared_catch_counts_on_another_outcome_are_refused():

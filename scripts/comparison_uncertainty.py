@@ -215,7 +215,14 @@ def run(sample: PairedSample, sources: Sources, output: Path) -> None:
         if (d := test.difference) is None:
             say(f"{test.slice} {test.outcome}: not testable ({test.both_caught_groups} groups)")
             continue
-        without = "" if test.without_held is None else f"; {test.without_held:+.4f} without held"
+        if test.without_held is not None:
+            without = f"; {test.without_held:+.4f} without held"
+        elif test.has_without_held:
+            without = (
+                f"; without held: not testable ({test.without_held_both_caught_groups} groups)"
+            )
+        else:
+            without = ""
         say(
             f"{test.slice} {test.outcome}: {d.estimate:+.4f} "
             f"[{d.low:+.4f}, {d.high:+.4f}] {test.verdict}{without}"

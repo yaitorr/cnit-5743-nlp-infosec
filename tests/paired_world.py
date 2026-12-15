@@ -6,6 +6,7 @@ are perfectly correlated within a group when ``alike`` is set), drawn with a kno
 ``SYNTHETIC_ID`` matches every id ``world`` makes, so a test can check that output shows none.
 """
 
+import itertools
 import math
 import random
 import re
@@ -34,6 +35,7 @@ SOURCES = Sources(
     sentinel_sweep_sha256="a" * 64, d1_sweep_sha256="b" * 64, d1_rule_fingerprint="c" * 64
 )
 LENGTH = 8  # every synthetic conversation: long enough for the flagged slice
+COMMUNITY = ("n", 0)  # the author group ``merged`` and ``merged_validation`` build
 SYNTHETIC_ID = re.compile(r"\b(?:[pnv]\d+-\d+|v-empty|v-minus-inf)\b")
 """Every id ``world`` makes: ``p{g}-{k}``, ``n{g}-{k}``, ``v{g}-{k}`` and the odd validation ids."""
 
@@ -82,6 +84,8 @@ def world(
     the thresholds when it is left out). ``odd_validation`` adds
     a validation negative with no score and one whose every score is -inf.
     """
+    if merged_validation and not merged:
+        raise ValueError("merged_validation joins the community that merged makes")
     rng = random.Random(seed)
     d1_recall = recall if d1_recall is None else d1_recall
     d1_fpr = fpr if d1_fpr is None else d1_fpr
@@ -89,7 +93,7 @@ def world(
     validation = {"sentinel": [], "d1": []}
     group_of = {}
     realized = []
-    counter = iter(range(10**9))
+    counter = itertools.count()
 
     def flags(rate):
         shared = rng.random() < rate
@@ -127,7 +131,7 @@ def world(
         d1_flagged = flagged if d1_fpr == fpr else flags(d1_fpr)
         for k in range(size):
             cid = f"n{g}-{k}"
-            group_of[cid] = ("n", 0 if g < merged else g)
+            group_of[cid] = COMMUNITY if g < merged else ("n", g)
             realized.append((Group.TEST_NEGATIVES, cid))
             several = authors()
             graded_scores = (rng.random(),) * LENGTH
@@ -135,7 +139,12 @@ def world(
                 scores = graded_scores if graded else score(5 if hit else None, 2.0)
                 records[name].append(scored(cid, False, scores, several))
         for k in range(size):
-            key = ("n", 0) if g < merged_validation else ("p", g) if g < spanning else ("v", g)
+            if g < merged_validation:
+                key = COMMUNITY
+            elif g < spanning:
+                key = ("p", g)
+            else:
+                key = ("v", g)
             add_validation(f"v{g}-{k}", (rng.random(),) * LENGTH, key)
     if odd_validation:
         add_validation("v-empty", (), ("v", "empty"))
@@ -197,4 +206,15 @@ def committed(inputs, sampling, name):
         grid=GRIDS[COMPARISON],
         evaluation=COMPARISON,
         sampling=sampling,
+    )
+
+
+def held_world(**kwargs):
+    """The first 20 of 60 test-negative author groups of 2 are one community: 40 conversations
+    held fixed, the rest 40 groups of 2, 40.0 effective. d1 catches fewer positives and flags
+    fewer negatives, so every paired difference is non-zero."""
+    return paired(
+        **{"groups": 60, "size": 2, "fpr": 0.3, "d1_recall": 0.4, "d1_fpr": 0.15, "merged": 20}
+        | {"seed": 11}
+        | kwargs
     )
