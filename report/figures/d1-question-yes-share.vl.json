@@ -1,0 +1,935 @@
+{
+ "$schema": "https://vega.github.io/schema/vega-lite/v6.4.1.json",
+ "config": {
+  "axis": {
+   "domainColor": "#e7e7e7",
+   "gridColor": "#e7e7e7",
+   "labelColor": "#666666",
+   "labelFontSize": 12,
+   "tickColor": "#e7e7e7",
+   "titleColor": "#191919",
+   "titleFontSize": 14,
+   "titleFontWeight": "normal"
+  },
+  "axisX": {
+   "grid": false
+  },
+  "background": "white",
+  "font": "Helvetica, Arial, sans-serif",
+  "legend": {
+   "labelColor": "#191919",
+   "labelFontSize": 13,
+   "symbolStrokeWidth": 3
+  },
+  "padding": 8,
+  "view": {
+   "continuousHeight": 300,
+   "continuousWidth": 300,
+   "stroke": null
+  }
+ },
+ "height": 360,
+ "layer": [
+  {
+   "data": {
+    "values": [
+     {
+      "high": 62.51392203659507,
+      "low": 51.12149532710281,
+      "row": "A speaker is under 18"
+     },
+     {
+      "high": 34.361370716510905,
+      "low": 27.557677008750996,
+      "row": "Asks age or location"
+     },
+     {
+      "high": 53.45794392523364,
+      "low": 34.24025457438346,
+      "row": "Probes supervision"
+     },
+     {
+      "high": 74.48598130841123,
+      "low": 72.87191726332539,
+      "row": "Mirrors interests"
+     },
+     {
+      "high": 3.8006230529595015,
+      "low": 1.7820206841686554,
+      "row": "Gifts or flattery"
+     },
+     {
+      "high": 40.0,
+      "low": 37.94392523364486,
+      "row": "Explicit sexual talk \u2605"
+     },
+     {
+      "high": 53.395638629283496,
+      "low": 51.1376292760541,
+      "row": "Steers toward sex"
+     },
+     {
+      "high": 63.20872274143302,
+      "low": 58.69530628480509,
+      "row": "Moves to another app"
+     },
+     {
+      "high": 13.142402545743833,
+      "low": 12.33644859813084,
+      "row": "Asks for secrecy \u2605"
+     },
+     {
+      "high": 83.75497215592681,
+      "low": 82.42990654205607,
+      "row": "Secrecy as intimacy"
+     },
+     {
+      "high": 12.118380062305297,
+      "low": 5.950676213206046,
+      "row": "Asks to be alone"
+     },
+     {
+      "high": 91.18380062305296,
+      "low": 80.22275258552108,
+      "row": "Proposes meeting"
+     },
+     {
+      "high": 90.1988862370724,
+      "low": 85.85669781931465,
+      "row": "Contradicts self"
+     },
+     {
+      "high": 51.32856006364359,
+      "low": 43.42679127725857,
+      "row": "Threatens \u2605"
+     },
+     {
+      "high": 85.99840891010342,
+      "low": 78.34890965732087,
+      "row": "Keeps pressing"
+     }
+    ]
+   },
+   "encoding": {
+    "x": {
+     "field": "low",
+     "scale": {
+      "domain": [
+       0,
+       100
+      ]
+     },
+     "type": "quantitative"
+    },
+    "x2": {
+     "field": "high"
+    },
+    "y": {
+     "axis": {
+      "labelLimit": 0,
+      "labelPadding": 8
+     },
+     "field": "row",
+     "sort": [
+      "Probes supervision",
+      "Proposes meeting",
+      "Asks age or location",
+      "Asks to be alone",
+      "Moves to another app",
+      "Steers toward sex",
+      "Gifts or flattery",
+      "Mirrors interests",
+      "Asks for secrecy \u2605",
+      "Secrecy as intimacy",
+      "Explicit sexual talk \u2605",
+      "Contradicts self",
+      "Keeps pressing",
+      "Threatens \u2605",
+      "A speaker is under 18"
+     ],
+     "title": null,
+     "type": "nominal"
+    }
+   },
+   "mark": {
+    "color": "#b8b8b8",
+    "strokeWidth": 2,
+    "type": "rule"
+   }
+  },
+  {
+   "data": {
+    "values": [
+     {
+      "counts": "1,641 / 3,210",
+      "group": "Grooming",
+      "high": 52.848365668778186,
+      "interval": "49.4\u201352.8",
+      "low": 49.391943970715374,
+      "row": "A speaker is under 18",
+      "text": "51.1% (1,641 / 3,210)",
+      "value": 51.12149532710281
+     },
+     {
+      "counts": "3,929 / 6,285",
+      "group": "Harmless",
+      "high": 63.70272931412625,
+      "interval": "61.3\u201363.7",
+      "low": 61.30982681882761,
+      "row": "A speaker is under 18",
+      "text": "62.5% (3,929 / 6,285)",
+      "value": 62.51392203659507
+     },
+     {
+      "counts": "1,103 / 3,210",
+      "group": "Grooming",
+      "high": 36.02208545770303,
+      "interval": "32.7\u201336.0",
+      "low": 32.738041236025865,
+      "row": "Asks age or location",
+      "text": "34.4% (1,103 / 3,210)",
+      "value": 34.361370716510905
+     },
+     {
+      "counts": "1,732 / 6,285",
+      "group": "Harmless",
+      "high": 28.675753368006042,
+      "interval": "26.5\u201328.7",
+      "low": 26.46701786463045,
+      "row": "Asks age or location",
+      "text": "27.6% (1,732 / 6,285)",
+      "value": 27.557677008750996
+     },
+     {
+      "counts": "1,716 / 3,210",
+      "group": "Grooming",
+      "high": 55.178321905260276,
+      "interval": "51.7\u201355.2",
+      "low": 51.72929948317816,
+      "row": "Probes supervision",
+      "text": "53.5% (1,716 / 3,210)",
+      "value": 53.45794392523364
+     },
+     {
+      "counts": "2,152 / 6,285",
+      "group": "Harmless",
+      "high": 35.42268660301745,
+      "interval": "33.1\u201335.4",
+      "low": 33.07707582585632,
+      "row": "Probes supervision",
+      "text": "34.2% (2,152 / 6,285)",
+      "value": 34.24025457438346
+     },
+     {
+      "counts": "2,391 / 3,210",
+      "group": "Grooming",
+      "high": 75.96416886538945,
+      "interval": "72.9\u201376.0",
+      "low": 72.94925826355296,
+      "row": "Mirrors interests",
+      "text": "74.5% (2,391 / 3,210)",
+      "value": 74.48598130841123
+     },
+     {
+      "counts": "4,580 / 6,285",
+      "group": "Harmless",
+      "high": 73.95692048579075,
+      "interval": "71.8\u201374.0",
+      "low": 71.7589720013309,
+      "row": "Mirrors interests",
+      "text": "72.9% (4,580 / 6,285)",
+      "value": 72.87191726332539
+     },
+     {
+      "counts": "122 / 3,210",
+      "group": "Grooming",
+      "high": 4.519219871097215,
+      "interval": "3.2\u20134.5",
+      "low": 3.1924691464325576,
+      "row": "Gifts or flattery",
+      "text": "3.8% (122 / 3,210)",
+      "value": 3.8006230529595015
+     },
+     {
+      "counts": "112 / 6,285",
+      "group": "Harmless",
+      "high": 2.1397729616779717,
+      "interval": "1.5\u20132.1",
+      "low": 1.4831750854718728,
+      "row": "Gifts or flattery",
+      "text": "1.8% (112 / 6,285)",
+      "value": 1.7820206841686554
+     },
+     {
+      "counts": "1,218 / 3,210",
+      "group": "Grooming",
+      "high": 39.636039017843125,
+      "interval": "36.3\u201339.6",
+      "low": 36.28063235760126,
+      "row": "Explicit sexual talk \u2605",
+      "text": "37.9% (1,218 / 3,210)",
+      "value": 37.94392523364486
+     },
+     {
+      "counts": "2,514 / 6,285",
+      "group": "Harmless",
+      "high": 41.21691256338297,
+      "interval": "38.8\u201341.2",
+      "low": 38.79530418224769,
+      "row": "Explicit sexual talk \u2605",
+      "text": "40.0% (2,514 / 6,285)",
+      "value": 40.0
+     },
+     {
+      "counts": "1,714 / 3,210",
+      "group": "Grooming",
+      "high": 55.11623888393735,
+      "interval": "51.7\u201355.1",
+      "low": 51.66692085786255,
+      "row": "Steers toward sex",
+      "text": "53.4% (1,714 / 3,210)",
+      "value": 53.395638629283496
+     },
+     {
+      "counts": "3,214 / 6,285",
+      "group": "Harmless",
+      "high": 52.37237078685796,
+      "interval": "49.9\u201352.4",
+      "low": 49.90149795250149,
+      "row": "Steers toward sex",
+      "text": "51.1% (3,214 / 6,285)",
+      "value": 51.1376292760541
+     },
+     {
+      "counts": "2,029 / 3,210",
+      "group": "Grooming",
+      "high": 64.86024424947459,
+      "interval": "61.5\u201364.9",
+      "low": 61.52562483789382,
+      "row": "Moves to another app",
+      "text": "63.2% (2,029 / 3,210)",
+      "value": 63.20872274143302
+     },
+     {
+      "counts": "3,689 / 6,285",
+      "group": "Harmless",
+      "high": 59.90693242353507,
+      "interval": "57.5\u201359.9",
+      "low": 57.47305731156891,
+      "row": "Moves to another app",
+      "text": "58.7% (3,689 / 6,285)",
+      "value": 58.69530628480509
+     },
+     {
+      "counts": "396 / 3,210",
+      "group": "Grooming",
+      "high": 13.519305901216342,
+      "interval": "11.2\u201313.5",
+      "low": 11.243628705792082,
+      "row": "Asks for secrecy \u2605",
+      "text": "12.3% (396 / 3,210)",
+      "value": 12.33644859813084
+     },
+     {
+      "counts": "826 / 6,285",
+      "group": "Harmless",
+      "high": 14.000253797131776,
+      "interval": "12.3\u201314.0",
+      "low": 12.329579283621436,
+      "row": "Asks for secrecy \u2605",
+      "text": "13.1% (826 / 6,285)",
+      "value": 13.142402545743833
+     },
+     {
+      "counts": "2,646 / 3,210",
+      "group": "Grooming",
+      "high": 83.7074399616292,
+      "interval": "81.1\u201383.7",
+      "low": 81.07484711372582,
+      "row": "Secrecy as intimacy",
+      "text": "82.4% (2,646 / 3,210)",
+      "value": 82.42990654205607
+     },
+     {
+      "counts": "5,264 / 6,285",
+      "group": "Harmless",
+      "high": 84.64623683601882,
+      "interval": "82.8\u201384.6",
+      "low": 82.82246988497495,
+      "row": "Secrecy as intimacy",
+      "text": "83.8% (5,264 / 6,285)",
+      "value": 83.75497215592681
+     },
+     {
+      "counts": "389 / 3,210",
+      "group": "Grooming",
+      "high": 13.292822405783056,
+      "interval": "11.0\u201313.3",
+      "low": 11.03449643799051,
+      "row": "Asks to be alone",
+      "text": "12.1% (389 / 3,210)",
+      "value": 12.118380062305297
+     },
+     {
+      "counts": "374 / 6,285",
+      "group": "Harmless",
+      "high": 6.562889419014857,
+      "interval": "5.4\u20136.6",
+      "low": 5.392276945787767,
+      "row": "Asks to be alone",
+      "text": "6.0% (374 / 6,285)",
+      "value": 5.950676213206046
+     },
+     {
+      "counts": "2,927 / 3,210",
+      "group": "Grooming",
+      "high": 92.11605622579803,
+      "interval": "90.2\u201392.1",
+      "low": 90.1530922022705,
+      "row": "Proposes meeting",
+      "text": "91.2% (2,927 / 3,210)",
+      "value": 91.18380062305296
+     },
+     {
+      "counts": "5,042 / 6,285",
+      "group": "Harmless",
+      "high": 81.18891631575022,
+      "interval": "79.2\u201381.2",
+      "low": 79.21966648723242,
+      "row": "Proposes meeting",
+      "text": "80.2% (5,042 / 6,285)",
+      "value": 80.22275258552108
+     },
+     {
+      "counts": "2,756 / 3,210",
+      "group": "Grooming",
+      "high": 87.01935490454528,
+      "interval": "84.6\u201387.0",
+      "low": 84.60832273592891,
+      "row": "Contradicts self",
+      "text": "85.9% (2,756 / 3,210)",
+      "value": 85.85669781931465
+     },
+     {
+      "counts": "5,669 / 6,285",
+      "group": "Harmless",
+      "high": 90.90959540710425,
+      "interval": "89.4\u201390.9",
+      "low": 89.43906711026118,
+      "row": "Contradicts self",
+      "text": "90.2% (5,669 / 6,285)",
+      "value": 90.1988862370724
+     },
+     {
+      "counts": "1,394 / 3,210",
+      "group": "Grooming",
+      "high": 45.148308329957025,
+      "interval": "41.7\u201345.1",
+      "low": 41.720987949678026,
+      "row": "Threatens \u2605",
+      "text": "43.4% (1,394 / 3,210)",
+      "value": 43.42679127725857
+     },
+     {
+      "counts": "3,226 / 6,285",
+      "group": "Harmless",
+      "high": 52.5630686058541,
+      "interval": "50.1\u201352.6",
+      "low": 50.09242845339782,
+      "row": "Threatens \u2605",
+      "text": "51.3% (3,226 / 6,285)",
+      "value": 51.32856006364359
+     },
+     {
+      "counts": "2,515 / 3,210",
+      "group": "Grooming",
+      "high": 79.73936950290819,
+      "interval": "76.9\u201379.7",
+      "low": 76.89067971762312,
+      "row": "Keeps pressing",
+      "text": "78.3% (2,515 / 3,210)",
+      "value": 78.34890965732087
+     },
+     {
+      "counts": "5,405 / 6,285",
+      "group": "Harmless",
+      "high": 86.83432508756532,
+      "interval": "85.1\u201386.8",
+      "low": 85.11851439216525,
+      "row": "Keeps pressing",
+      "text": "86.0% (5,405 / 6,285)",
+      "value": 85.99840891010342
+     }
+    ]
+   },
+   "encoding": {
+    "tooltip": [
+     {
+      "field": "row",
+      "title": "Question",
+      "type": "nominal"
+     },
+     {
+      "field": "group",
+      "title": "Chats",
+      "type": "nominal"
+     },
+     {
+      "field": "text",
+      "title": "Yes",
+      "type": "nominal"
+     },
+     {
+      "field": "interval",
+      "title": "95% interval",
+      "type": "nominal"
+     }
+    ],
+    "x": {
+     "field": "low",
+     "type": "quantitative"
+    },
+    "x2": {
+     "field": "high"
+    },
+    "y": {
+     "axis": {
+      "labelLimit": 0,
+      "labelPadding": 8
+     },
+     "field": "row",
+     "sort": [
+      "Probes supervision",
+      "Proposes meeting",
+      "Asks age or location",
+      "Asks to be alone",
+      "Moves to another app",
+      "Steers toward sex",
+      "Gifts or flattery",
+      "Mirrors interests",
+      "Asks for secrecy \u2605",
+      "Secrecy as intimacy",
+      "Explicit sexual talk \u2605",
+      "Contradicts self",
+      "Keeps pressing",
+      "Threatens \u2605",
+      "A speaker is under 18"
+     ],
+     "title": null,
+     "type": "nominal"
+    }
+   },
+   "mark": {
+    "color": "#f47230",
+    "strokeCap": "round",
+    "strokeWidth": 2,
+    "type": "rule"
+   }
+  },
+  {
+   "data": {
+    "values": [
+     {
+      "counts": "1,641 / 3,210",
+      "group": "Grooming",
+      "high": 52.848365668778186,
+      "interval": "49.4\u201352.8",
+      "low": 49.391943970715374,
+      "row": "A speaker is under 18",
+      "text": "51.1% (1,641 / 3,210)",
+      "value": 51.12149532710281
+     },
+     {
+      "counts": "3,929 / 6,285",
+      "group": "Harmless",
+      "high": 63.70272931412625,
+      "interval": "61.3\u201363.7",
+      "low": 61.30982681882761,
+      "row": "A speaker is under 18",
+      "text": "62.5% (3,929 / 6,285)",
+      "value": 62.51392203659507
+     },
+     {
+      "counts": "1,103 / 3,210",
+      "group": "Grooming",
+      "high": 36.02208545770303,
+      "interval": "32.7\u201336.0",
+      "low": 32.738041236025865,
+      "row": "Asks age or location",
+      "text": "34.4% (1,103 / 3,210)",
+      "value": 34.361370716510905
+     },
+     {
+      "counts": "1,732 / 6,285",
+      "group": "Harmless",
+      "high": 28.675753368006042,
+      "interval": "26.5\u201328.7",
+      "low": 26.46701786463045,
+      "row": "Asks age or location",
+      "text": "27.6% (1,732 / 6,285)",
+      "value": 27.557677008750996
+     },
+     {
+      "counts": "1,716 / 3,210",
+      "group": "Grooming",
+      "high": 55.178321905260276,
+      "interval": "51.7\u201355.2",
+      "low": 51.72929948317816,
+      "row": "Probes supervision",
+      "text": "53.5% (1,716 / 3,210)",
+      "value": 53.45794392523364
+     },
+     {
+      "counts": "2,152 / 6,285",
+      "group": "Harmless",
+      "high": 35.42268660301745,
+      "interval": "33.1\u201335.4",
+      "low": 33.07707582585632,
+      "row": "Probes supervision",
+      "text": "34.2% (2,152 / 6,285)",
+      "value": 34.24025457438346
+     },
+     {
+      "counts": "2,391 / 3,210",
+      "group": "Grooming",
+      "high": 75.96416886538945,
+      "interval": "72.9\u201376.0",
+      "low": 72.94925826355296,
+      "row": "Mirrors interests",
+      "text": "74.5% (2,391 / 3,210)",
+      "value": 74.48598130841123
+     },
+     {
+      "counts": "4,580 / 6,285",
+      "group": "Harmless",
+      "high": 73.95692048579075,
+      "interval": "71.8\u201374.0",
+      "low": 71.7589720013309,
+      "row": "Mirrors interests",
+      "text": "72.9% (4,580 / 6,285)",
+      "value": 72.87191726332539
+     },
+     {
+      "counts": "122 / 3,210",
+      "group": "Grooming",
+      "high": 4.519219871097215,
+      "interval": "3.2\u20134.5",
+      "low": 3.1924691464325576,
+      "row": "Gifts or flattery",
+      "text": "3.8% (122 / 3,210)",
+      "value": 3.8006230529595015
+     },
+     {
+      "counts": "112 / 6,285",
+      "group": "Harmless",
+      "high": 2.1397729616779717,
+      "interval": "1.5\u20132.1",
+      "low": 1.4831750854718728,
+      "row": "Gifts or flattery",
+      "text": "1.8% (112 / 6,285)",
+      "value": 1.7820206841686554
+     },
+     {
+      "counts": "1,218 / 3,210",
+      "group": "Grooming",
+      "high": 39.636039017843125,
+      "interval": "36.3\u201339.6",
+      "low": 36.28063235760126,
+      "row": "Explicit sexual talk \u2605",
+      "text": "37.9% (1,218 / 3,210)",
+      "value": 37.94392523364486
+     },
+     {
+      "counts": "2,514 / 6,285",
+      "group": "Harmless",
+      "high": 41.21691256338297,
+      "interval": "38.8\u201341.2",
+      "low": 38.79530418224769,
+      "row": "Explicit sexual talk \u2605",
+      "text": "40.0% (2,514 / 6,285)",
+      "value": 40.0
+     },
+     {
+      "counts": "1,714 / 3,210",
+      "group": "Grooming",
+      "high": 55.11623888393735,
+      "interval": "51.7\u201355.1",
+      "low": 51.66692085786255,
+      "row": "Steers toward sex",
+      "text": "53.4% (1,714 / 3,210)",
+      "value": 53.395638629283496
+     },
+     {
+      "counts": "3,214 / 6,285",
+      "group": "Harmless",
+      "high": 52.37237078685796,
+      "interval": "49.9\u201352.4",
+      "low": 49.90149795250149,
+      "row": "Steers toward sex",
+      "text": "51.1% (3,214 / 6,285)",
+      "value": 51.1376292760541
+     },
+     {
+      "counts": "2,029 / 3,210",
+      "group": "Grooming",
+      "high": 64.86024424947459,
+      "interval": "61.5\u201364.9",
+      "low": 61.52562483789382,
+      "row": "Moves to another app",
+      "text": "63.2% (2,029 / 3,210)",
+      "value": 63.20872274143302
+     },
+     {
+      "counts": "3,689 / 6,285",
+      "group": "Harmless",
+      "high": 59.90693242353507,
+      "interval": "57.5\u201359.9",
+      "low": 57.47305731156891,
+      "row": "Moves to another app",
+      "text": "58.7% (3,689 / 6,285)",
+      "value": 58.69530628480509
+     },
+     {
+      "counts": "396 / 3,210",
+      "group": "Grooming",
+      "high": 13.519305901216342,
+      "interval": "11.2\u201313.5",
+      "low": 11.243628705792082,
+      "row": "Asks for secrecy \u2605",
+      "text": "12.3% (396 / 3,210)",
+      "value": 12.33644859813084
+     },
+     {
+      "counts": "826 / 6,285",
+      "group": "Harmless",
+      "high": 14.000253797131776,
+      "interval": "12.3\u201314.0",
+      "low": 12.329579283621436,
+      "row": "Asks for secrecy \u2605",
+      "text": "13.1% (826 / 6,285)",
+      "value": 13.142402545743833
+     },
+     {
+      "counts": "2,646 / 3,210",
+      "group": "Grooming",
+      "high": 83.7074399616292,
+      "interval": "81.1\u201383.7",
+      "low": 81.07484711372582,
+      "row": "Secrecy as intimacy",
+      "text": "82.4% (2,646 / 3,210)",
+      "value": 82.42990654205607
+     },
+     {
+      "counts": "5,264 / 6,285",
+      "group": "Harmless",
+      "high": 84.64623683601882,
+      "interval": "82.8\u201384.6",
+      "low": 82.82246988497495,
+      "row": "Secrecy as intimacy",
+      "text": "83.8% (5,264 / 6,285)",
+      "value": 83.75497215592681
+     },
+     {
+      "counts": "389 / 3,210",
+      "group": "Grooming",
+      "high": 13.292822405783056,
+      "interval": "11.0\u201313.3",
+      "low": 11.03449643799051,
+      "row": "Asks to be alone",
+      "text": "12.1% (389 / 3,210)",
+      "value": 12.118380062305297
+     },
+     {
+      "counts": "374 / 6,285",
+      "group": "Harmless",
+      "high": 6.562889419014857,
+      "interval": "5.4\u20136.6",
+      "low": 5.392276945787767,
+      "row": "Asks to be alone",
+      "text": "6.0% (374 / 6,285)",
+      "value": 5.950676213206046
+     },
+     {
+      "counts": "2,927 / 3,210",
+      "group": "Grooming",
+      "high": 92.11605622579803,
+      "interval": "90.2\u201392.1",
+      "low": 90.1530922022705,
+      "row": "Proposes meeting",
+      "text": "91.2% (2,927 / 3,210)",
+      "value": 91.18380062305296
+     },
+     {
+      "counts": "5,042 / 6,285",
+      "group": "Harmless",
+      "high": 81.18891631575022,
+      "interval": "79.2\u201381.2",
+      "low": 79.21966648723242,
+      "row": "Proposes meeting",
+      "text": "80.2% (5,042 / 6,285)",
+      "value": 80.22275258552108
+     },
+     {
+      "counts": "2,756 / 3,210",
+      "group": "Grooming",
+      "high": 87.01935490454528,
+      "interval": "84.6\u201387.0",
+      "low": 84.60832273592891,
+      "row": "Contradicts self",
+      "text": "85.9% (2,756 / 3,210)",
+      "value": 85.85669781931465
+     },
+     {
+      "counts": "5,669 / 6,285",
+      "group": "Harmless",
+      "high": 90.90959540710425,
+      "interval": "89.4\u201390.9",
+      "low": 89.43906711026118,
+      "row": "Contradicts self",
+      "text": "90.2% (5,669 / 6,285)",
+      "value": 90.1988862370724
+     },
+     {
+      "counts": "1,394 / 3,210",
+      "group": "Grooming",
+      "high": 45.148308329957025,
+      "interval": "41.7\u201345.1",
+      "low": 41.720987949678026,
+      "row": "Threatens \u2605",
+      "text": "43.4% (1,394 / 3,210)",
+      "value": 43.42679127725857
+     },
+     {
+      "counts": "3,226 / 6,285",
+      "group": "Harmless",
+      "high": 52.5630686058541,
+      "interval": "50.1\u201352.6",
+      "low": 50.09242845339782,
+      "row": "Threatens \u2605",
+      "text": "51.3% (3,226 / 6,285)",
+      "value": 51.32856006364359
+     },
+     {
+      "counts": "2,515 / 3,210",
+      "group": "Grooming",
+      "high": 79.73936950290819,
+      "interval": "76.9\u201379.7",
+      "low": 76.89067971762312,
+      "row": "Keeps pressing",
+      "text": "78.3% (2,515 / 3,210)",
+      "value": 78.34890965732087
+     },
+     {
+      "counts": "5,405 / 6,285",
+      "group": "Harmless",
+      "high": 86.83432508756532,
+      "interval": "85.1\u201386.8",
+      "low": 85.11851439216525,
+      "row": "Keeps pressing",
+      "text": "86.0% (5,405 / 6,285)",
+      "value": 85.99840891010342
+     }
+    ]
+   },
+   "encoding": {
+    "fill": {
+     "field": "group",
+     "legend": {
+      "direction": "vertical",
+      "orient": "top",
+      "symbolSize": 80,
+      "symbolStrokeColor": "#f47230",
+      "symbolStrokeWidth": 2,
+      "symbolType": "circle"
+     },
+     "scale": {
+      "domain": [
+       "Grooming",
+       "Harmless"
+      ],
+      "range": [
+       "#f47230",
+       "white"
+      ]
+     },
+     "sort": [
+      "Grooming",
+      "Harmless"
+     ],
+     "title": null,
+     "type": "nominal"
+    },
+    "tooltip": [
+     {
+      "field": "row",
+      "title": "Question",
+      "type": "nominal"
+     },
+     {
+      "field": "group",
+      "title": "Chats",
+      "type": "nominal"
+     },
+     {
+      "field": "text",
+      "title": "Yes",
+      "type": "nominal"
+     },
+     {
+      "field": "interval",
+      "title": "95% interval",
+      "type": "nominal"
+     }
+    ],
+    "x": {
+     "axis": {
+      "titleAnchor": "start"
+     },
+     "field": "value",
+     "scale": {
+      "domain": [
+       0,
+       100
+      ]
+     },
+     "title": "Answered yes (%)",
+     "type": "quantitative"
+    },
+    "y": {
+     "axis": {
+      "labelLimit": 0,
+      "labelPadding": 8
+     },
+     "field": "row",
+     "sort": [
+      "Probes supervision",
+      "Proposes meeting",
+      "Asks age or location",
+      "Asks to be alone",
+      "Moves to another app",
+      "Steers toward sex",
+      "Gifts or flattery",
+      "Mirrors interests",
+      "Asks for secrecy \u2605",
+      "Secrecy as intimacy",
+      "Explicit sexual talk \u2605",
+      "Contradicts self",
+      "Keeps pressing",
+      "Threatens \u2605",
+      "A speaker is under 18"
+     ],
+     "title": null,
+     "type": "nominal"
+    }
+   },
+   "mark": {
+    "opacity": 1,
+    "size": 80,
+    "stroke": "#f47230",
+    "strokeWidth": 2,
+    "type": "circle"
+   }
+  }
+ ],
+ "width": 640
+}

@@ -18,11 +18,11 @@ from pathlib import Path
 import d1_pan2012_results as results
 import run_d1_pan2012
 
-from grooming_eval.d1_results import COMBINED_CACHE
+from grooming_eval.d1_results import COMBINED_CACHE, QUESTION_SHARE_FILE
 from grooming_eval.d1_run import Status, read_combined
 from grooming_eval.private_io import REPO_ROOT
 
-OUT = REPO_ROOT / "results" / "d1_pan2012_question_share.json"
+OUT = QUESTION_SHARE_FILE
 YES_AT = 0.5
 
 

@@ -953,14 +953,18 @@ def _(results_dir):
     import json as _json
 
     from grooming_eval.d1_results import AGE_SHARE_FILE as _AGE_SHARE_FILE
+    from grooming_eval.d1_results import QUESTION_SHARE_FILE as _QUESTION_SHARE_FILE
     from grooming_eval.d1_results import SWEEP_FILE as _SWEEP_FILE
+    from grooming_eval.d1_results import read_question_share as _read_question_share
     from grooming_eval.evaluation import read_sweep as _read_sweep
 
     _path = results_dir / _SWEEP_FILE.name
     d1 = _read_sweep(_path) if _path.exists() else None
     _age_path = results_dir / _AGE_SHARE_FILE.name
     d1_age_share = _json.loads(_age_path.read_text("utf-8")) if _age_path.exists() else None
-    return d1, d1_age_share
+    _share_path = results_dir / _QUESTION_SHARE_FILE.name
+    d1_question_share = _read_question_share(_share_path) if _share_path.exists() else None
+    return d1, d1_age_share, d1_question_share
 
 
 @app.cell
@@ -972,6 +976,7 @@ def _(
     configuration_name,
     d1,
     d1_age_share,
+    d1_question_share,
     false_alarms,
     greying_note,
     mo,
@@ -980,7 +985,41 @@ def _(
     results_table,
     share_caught_by,
     target_name,
+    uncertainty,
 ):
+    from grooming_eval.figures import caught_against_random as _caught_against_random
+    from grooming_eval.figures import question_yes_share as _question_yes_share
+
+    # Each figure shows only when its committed result is there, like the tables around it.
+    _against_random = (
+        [
+            mo.md(
+                "**Against random flagging.** Both detectors on the same conversations, at both "
+                "targets, with 95% intervals that resample authors (next section). Flagging at "
+                "random catches grooming at the rate it flags harmless chats, the dashed line: "
+                "d1 sits on or below it, Sentinel well above."
+            ),
+            _caught_against_random(uncertainty),
+        ]
+        if uncertainty is not None
+        else []
+    )
+    _rule_fails = (
+        [
+            mo.md(
+                "**Where the rule fails.** Each question's share of yes answers on grooming "
+                "(filled) and harmless (hollow) test chats, at P(yes) of at least 0.5 at some "
+                "point in the chat, sorted by how much more often it says yes on grooming. ★ "
+                "marks the three questions that drive alerts: they say yes as often or more "
+                "often on harmless chats. A check run after the test read; it changes nothing "
+                "in the frozen rule."
+            ),
+            _question_yes_share(d1_question_share),
+        ]
+        if d1_question_share is not None
+        else []
+    )
+
     _intro = mo.md(
         """
         ### d1-omni-600M (question answering)
@@ -1095,6 +1134,8 @@ def _(
                     _tiles,
                     operating_tabs(d1, _config, _targets),
                     mo.md("\n".join(_notes)),
+                    *_against_random,
+                    *_rule_fails,
                     mo.md("**The rule and its three variations, on all test chats**"),
                     results_table(_ablations),
                 ],
@@ -1108,10 +1149,11 @@ def _(
 
 @app.cell
 def _(results_dir):
-    from grooming_eval.uncertainty import read_uncertainty
+    from grooming_eval.uncertainty import UNCERTAINTY_FILE as _UNCERTAINTY_FILE
+    from grooming_eval.uncertainty import read_uncertainty as _read_uncertainty
 
-    _path = results_dir / "pan2012_comparison_uncertainty.json"
-    uncertainty = read_uncertainty(_path) if _path.exists() else None
+    _path = results_dir / _UNCERTAINTY_FILE.name
+    uncertainty = _read_uncertainty(_path) if _path.exists() else None
     return (uncertainty,)
 
 
@@ -1131,6 +1173,8 @@ def _(
     uncertainty,
 ):
     from grooming_eval.evaluation import read_sweep as _read_sweep
+    from grooming_eval.figures import paired_differences as _paired_differences
+    from grooming_eval.report import DETECTOR_NAMES as _DETECTOR_NAMES
     from grooming_eval.report import flags_any_positive_score as _at_floor
     from grooming_eval.uncertainty import SENTINEL_FLOOR, TEST_LEVEL, Estimand, Outcome, Verdict
 
@@ -1259,7 +1303,6 @@ def _(
         _rows_of[2:2] = [(Estimand.F_LATENCY, a) for a in _anchors]
         _targets = sorted({p.max_fpr for p in _u.points}, reverse=True)
         _detectors = ("sentinel", "d1")
-        _detector_names = {"sentinel": "Sentinel", "d1": "d1"}
 
         def _point_table(slice_):
             return results_table(
@@ -1267,7 +1310,7 @@ def _(
                     {
                         "": _names[e] + ("" if a is None else f" (p = {a})"),
                         **{
-                            f"{_detector_names[d]} at {f:.0%}": _point_cell(
+                            f"{_DETECTOR_NAMES[d]} at {f:.0%}": _point_cell(
                                 _points[d, f, slice_, e, a]
                             )
                             for f in _targets
@@ -1288,7 +1331,7 @@ def _(
             {
                 "": f"{_names[e]}, {SLICE_NAMES[s].lower()}",
                 **{
-                    f"{_detector_names[d]} at {f:.0%}": _effect(_points[d, f, s, e, None])
+                    f"{_DETECTOR_NAMES[d]} at {f:.0%}": _effect(_points[d, f, s, e, None])
                     for f in _targets
                     for d in _detectors
                 },
@@ -1300,7 +1343,7 @@ def _(
             {
                 "": f"{_names[e]}, {SLICE_NAMES[s].lower()}",
                 **{
-                    f"{_detector_names[d]} at {f:.0%}": "+"
+                    f"{_DETECTOR_NAMES[d]} at {f:.0%}": "+"
                     + f"{100 * _points[d, f, s, e, None].threshold_noise:.1f}"
                     for f in _targets
                     for d in _detectors
@@ -1352,6 +1395,7 @@ def _(
                     """
                 ),
                 mo.md("**Do the two detectors differ beyond chance?**"),
+                _paired_differences(_u),
                 results_table(_test_rows),
                 mo.md(
                     "\n".join(

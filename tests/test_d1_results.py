@@ -36,6 +36,7 @@ from grooming_eval.d1_results import (
     left_out_ids,
     open_gate,
     read_gate_file,
+    read_question_share,
     realized_order,
     recorded_provenance,
     run_stopped,
@@ -59,6 +60,8 @@ from grooming_eval.d1_run import (
 from grooming_eval.data import Split
 from grooming_eval.data.eval_subset import Group
 from grooming_eval.detectors.d1 import D1Detector, transcript
+from grooming_eval.questions import load as load_questions
+from grooming_eval.report import Rate
 from grooming_eval.subset_check import check_from_document
 from scripts import load_script
 
@@ -835,3 +838,49 @@ def test_only_the_gate_module_reads_or_combines_the_pan2012_run(name, allowed):
     files = [*SRC.rglob("*.py"), *SCRIPTS.glob("*.py"), *NOTEBOOKS.rglob("*.py")]
     callers = {(p.name, f) for p in files if p.name != "d1_run.py" for f in calls(p, name)}
     assert callers <= allowed
+
+
+def share_document(**change):
+    """A question-share file for the shipped questions: 10 of 3,210 yes in each group."""
+    groups = {"test-positives": {"n_scored": 3210, "share_highest_yes": 0.0031}}
+    document = {"questions": {q.id: dict(groups) for q in load_questions().questions}}
+    document["questions"].update(change)
+    return document
+
+
+def test_read_question_share_recovers_each_count_from_its_rounded_share(tmp_path):
+    path = tmp_path / "share.json"
+    path.write_text(json.dumps(share_document()))
+    shares = read_question_share(path)
+    assert set(shares) == {q.id for q in load_questions().questions}
+    assert shares["q01"]["test-positives"] == Rate(10, 3210)
+
+
+@pytest.mark.parametrize(
+    ("change", "match"),
+    [
+        ({"q99": {}}, "other questions"),
+        ({"q01": {"test-positives": {"n_scored": 3210, "share_highest_yes": 0.00315}}}, "no count"),
+        ({"q01": {"test-positives": {"n_scored": 10_000, "share_highest_yes": 0.001}}}, "no count"),
+        ({"q01": {"test-positives": {"n_scored": 0, "share_highest_yes": 0.0}}}, "no count"),
+    ],
+    ids=["extra question", "share no count rounds to", "group too large", "empty group"],
+)
+def test_read_question_share_refuses_what_it_cannot_read_exactly(tmp_path, change, match):
+    path = tmp_path / "share.json"
+    path.write_text(json.dumps(share_document(**change)))
+    with pytest.raises(ValueError, match=match):
+        read_question_share(path)
+
+
+def test_read_question_share_refuses_a_missing_question(tmp_path):
+    document = share_document()
+    del document["questions"]["q15"]
+    path = tmp_path / "share.json"
+    path.write_text(json.dumps(document))
+    with pytest.raises(ValueError, match="other questions"):
+        read_question_share(path)
+
+
+def test_the_committed_question_share_reads():
+    assert read_question_share()  # the file the page and figure draw

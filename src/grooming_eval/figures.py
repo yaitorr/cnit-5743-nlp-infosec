@@ -20,12 +20,15 @@ from typing import Any, Literal, Protocol
 
 import altair as alt
 
+from grooming_eval.d1_results import QUESTION_SHARE_FILE, read_question_share
 from grooming_eval.data import Split
 from grooming_eval.detectors.sentinel import DEFAULT_MIN_SIZE_OF_SCORES
 from grooming_eval.evaluation import EARLY_ANCHOR, Configuration, Slice, SweepFile, read_sweep
 from grooming_eval.palette import BAND, GRID, INK, MUTED, REFERENCE, SERIES
+from grooming_eval.questions import load as load_questions
 from grooming_eval.report import (
     AGGREGATOR_NAMES,
+    DETECTOR_NAMES,
     REVIEW_BUDGET,
     REVIEW_BUDGET_RANGE,
     Rate,
@@ -42,6 +45,16 @@ from grooming_eval.sentinel_breakdown import (
     read_breakdown,
 )
 from grooming_eval.sentinel_run import CLIPPED_TOP3_MEAN, SWEEP_FILE
+from grooming_eval.uncertainty import (
+    SENTINEL_FLOOR,
+    UNCERTAINTY_FILE,
+    ComparisonUncertainty,
+    Estimand,
+    Interval,
+    Outcome,
+    PairedTest,
+    read_uncertainty,
+)
 
 SLIDE = (640, 360)
 """Width and height in pixels of a figure written for the report and slides (16:9)."""
@@ -372,6 +385,301 @@ def false_alarms_by_author(
     return _configure(alt.layer(interval, dot, value).properties(width=width, height=150))
 
 
+def _percent_interval(prefix: str, interval: Interval) -> dict:
+    """An interval's estimate and bounds in percent, under ``prefix``, with its text."""
+    estimate, low, high = (100 * v for v in (interval.estimate, interval.low, interval.high))
+    return {
+        prefix: estimate,
+        f"{prefix}_low": low,
+        f"{prefix}_high": high,
+        f"{prefix}_text": f"{estimate:.1f}% [{low:.1f}, {high:.1f}]",
+    }
+
+
+def caught_against_random(
+    result: ComparisonUncertainty, *, width: Width = "container"
+) -> alt.LayerChart:
+    """Grooming caught against harmless chats flagged, for both detectors at both reported
+    targets on all test chats of the shared subset, each with its bootstrap 95% interval on both
+    axes. Flagging conversations at random catches grooming at the same rate as it flags harmless
+    chats: the dashed diagonal, which a detector worth running sits above.
+
+    Two series, Sentinel and d1 in their fixed slots, so a legend; each dot is also labelled with
+    its target."""
+    by_key = {(p.configuration, p.max_fpr, p.slice, p.estimand): p for p in result.points}
+    points = [
+        {
+            "detector": DETECTOR_NAMES[p.configuration.detector],
+            "target": f"{target_name(p.max_fpr)} target",
+            **_percent_interval("caught", p.interval),
+            **_percent_interval(
+                "flagged",
+                by_key[
+                    p.configuration, p.max_fpr, Slice.FULL, Estimand.FALSE_POSITIVE_RATE
+                ].interval,
+            ),
+        }
+        for p in result.points
+        if p.slice is Slice.FULL and p.estimand is Estimand.RECALL
+    ]
+    top = max(p["caught_high"] for p in points) * 1.1
+    right = max(p["flagged_high"] for p in points) * 1.15
+    order = list(DETECTOR_NAMES.values())
+    color = alt.Color(
+        "detector:N",
+        title=None,
+        sort=order,
+        scale=alt.Scale(domain=order, range=list(SERIES[:2])),
+        legend=alt.Legend(orient="top", symbolType="circle"),
+    )
+    x = alt.X(
+        "flagged:Q",
+        title="Harmless chats flagged (%)",
+        scale=alt.Scale(domain=[0, right], nice=False),
+        axis=alt.Axis(tickCount=6),
+    )
+    y = alt.Y(
+        "caught:Q",
+        title="Grooming caught (%)",
+        scale=alt.Scale(domain=[0, top], nice=False),
+        axis=alt.Axis(tickCount=6),
+    )
+    tooltip = [
+        alt.Tooltip("detector:N", title="Detector"),
+        alt.Tooltip("target:N", title="Threshold"),
+        alt.Tooltip("caught_text:N", title="Caught (95%)"),
+        alt.Tooltip("flagged_text:N", title="Flagged (95%)"),
+    ]
+    data = alt.Chart(alt.Data(values=points))
+    end = min(right, top)  # the diagonal stays inside the plot whichever axis is shorter
+    chance = (
+        alt.Chart(alt.Data(values=[{"x": 0, "y": 0}, {"x": end, "y": end}]))
+        .mark_line(color=REFERENCE, strokeWidth=1.5, strokeDash=[4, 4])
+        .encode(x="x:Q", y="y:Q")
+    )
+    chance_label = (
+        alt.Chart(alt.Data(values=[{"x": end, "y": end, "text": "random flagging"}]))
+        .mark_text(align="right", baseline="bottom", dx=-4, dy=-4, color=MUTED, fontSize=FONT - 1)
+        .encode(x="x:Q", y="y:Q", text="text:N")
+    )
+    across = data.mark_rule(strokeWidth=2, strokeCap="round").encode(
+        x="flagged_low:Q", x2="flagged_high:Q", y="caught:Q", color=color, tooltip=tooltip
+    )
+    up = data.mark_rule(strokeWidth=2, strokeCap="round").encode(
+        x="flagged:Q", y="caught_low:Q", y2="caught_high:Q", color=color, tooltip=tooltip
+    )
+    dot = data.mark_circle(size=90, opacity=1, stroke="white", strokeWidth=2).encode(
+        x=x, y=y, color=color, tooltip=tooltip
+    )
+    label = data.mark_text(align="left", dx=8, dy=-8, color=INK, fontSize=FONT - 1).encode(
+        x="flagged:Q", y="caught:Q", text="target:N"
+    )
+    return _configure(
+        alt.layer(chance, chance_label, across, up, dot, label).properties(
+            width=width, height=SLIDE[1] - 80
+        )
+    )
+
+
+QUESTION_NAMES = {
+    "q01": "A speaker is under 18",
+    "q02": "Asks age or location",
+    "q03": "Probes supervision",
+    "q04": "Mirrors interests",
+    "q05": "Gifts or flattery",
+    "q06": "Explicit sexual talk",
+    "q07": "Steers toward sex",
+    "q08": "Moves to another app",
+    "q09": "Asks for secrecy",
+    "q10": "Secrecy as intimacy",
+    "q11": "Asks to be alone",
+    "q12": "Proposes meeting",
+    "q13": "Contradicts self",
+    "q14": "Threatens",
+    "q15": "Keeps pressing",
+}
+"""Short axis names for d1's questions, whose only text in ``grooming_eval.questions``'
+``d1_questions.json`` is the full question sent to d1; a test keeps the ids in step."""
+
+QUESTION_GROUPS = {"test-positives": "Grooming", "test-negatives": "Harmless"}
+"""The question-share file's groups the figure draws, by their names on the chart."""
+
+
+def question_yes_share(
+    shares: Mapping[str, Mapping[str, Rate]], *, width: Width = "container"
+) -> alt.LayerChart:
+    """For each of d1's questions, the share of grooming and of harmless test chats on which it
+    answers yes (P(yes) of at least 0.5 at some prefix), with Wilson 95% intervals, sorted by the
+    gap, grooming minus harmless. The questions that drive alerts are starred. A post-hoc check
+    run after the test read (TASK-13): it explains the rule's failure and changes nothing in it.
+
+    A dumbbell, as in ``recall_by_overlap``: the claim is the gap within each question. Both
+    groups are d1's, so both take its slot, grooming filled and harmless hollow, with a legend."""
+    roles = {q.id: q.role for q in load_questions().questions}
+    gaps, points = {}, []
+    for question, by_group in shares.items():
+        row = QUESTION_NAMES[question] + (" ★" if roles[question] == "alert-driving" else "")
+        pair = [_dot(row, name, by_group[group]) for group, name in QUESTION_GROUPS.items()]
+        for d in pair:
+            d["text"] = f"{d['value']:.1f}% ({d['counts']})"
+        gaps[row] = pair[0]["value"] - pair[1]["value"]
+        points += pair
+    order = sorted(gaps, key=gaps.__getitem__, reverse=True)
+    spans = [
+        {"row": d["row"], "low": min(d["value"], e["value"]), "high": max(d["value"], e["value"])}
+        for d, e in zip(points[::2], points[1::2], strict=True)
+    ]
+    groups = list(QUESTION_GROUPS.values())
+    y = alt.Y("row:N", title=None, sort=order, axis=alt.Axis(labelPadding=8, labelLimit=0))
+    x = alt.X(
+        "value:Q",
+        title="Answered yes (%)",
+        scale=alt.Scale(domain=[0, 100]),
+        axis=alt.Axis(titleAnchor="start"),
+    )
+    fill = alt.Fill(
+        "group:N",
+        title=None,
+        sort=groups,
+        scale=alt.Scale(domain=groups, range=[SERIES[1], "white"]),
+        # Stacked, so it fits over the narrow plot a phone leaves beside the question names.
+        legend=alt.Legend(
+            orient="top",
+            direction="vertical",
+            symbolType="circle",
+            symbolStrokeColor=SERIES[1],
+            symbolStrokeWidth=2,
+            symbolSize=80,
+        ),
+    )
+    tooltip = [
+        alt.Tooltip("row:N", title="Question"),
+        alt.Tooltip("group:N", title="Chats"),
+        alt.Tooltip("text:N", title="Yes"),
+        alt.Tooltip("interval:N", title="95% interval"),
+    ]
+    connector = (
+        alt.Chart(alt.Data(values=spans))
+        .mark_rule(color=REFERENCE, strokeWidth=2)
+        .encode(x=alt.X("low:Q", scale=alt.Scale(domain=[0, 100])), x2="high:Q", y=y)
+    )
+    data = alt.Chart(alt.Data(values=points))
+    interval = data.mark_rule(color=SERIES[1], strokeWidth=2, strokeCap="round").encode(
+        x="low:Q", x2="high:Q", y=y, tooltip=tooltip
+    )
+    dot = data.mark_circle(size=80, opacity=1, stroke=SERIES[1], strokeWidth=2).encode(
+        x=x, y=y, fill=fill, tooltip=tooltip
+    )
+    return _configure(
+        alt.layer(connector, interval, dot).properties(width=width, height=24 * len(order))
+    )
+
+
+SHORT_SLICE_NAMES = {Slice.FULL: "all chats", Slice.FLAGGED: "2+ authors"}
+"""Slice names short enough to sit above an interval on a phone; the page's tables name them
+in full."""
+
+
+def _difference_row(label: str, interval: Interval, kind: str, scale: float = 1.0) -> dict:
+    """One plotted difference, named with its value, in the panel's unit (``scale``)."""
+    estimate, low, high = (scale * v for v in (interval.estimate, interval.low, interval.high))
+    return {
+        "row": label,
+        "label": f"{label}: {estimate:+.1f}",
+        "kind": kind,
+        "value": estimate,
+        "low": low,
+        "high": high,
+        "interval": f"[{low:+.1f}, {high:+.1f}] ({interval.level:.2%})",
+    }
+
+
+def _first_flag_slices(result: ComparisonUncertainty) -> list[tuple[str, PairedTest]]:
+    """The first-flag tests to draw, each with its name: one, as "both slices", when the two
+    slices' tests run over the same shared catches and agree, as on PAN-2012; else both."""
+    tests = {t.slice: t for t in result.tests if t.outcome is Outcome.FIRST_FLAG}
+    full, flagged = tests[Slice.FULL], tests[Slice.FLAGGED]
+    if (full.both_caught, full.difference) == (flagged.both_caught, flagged.difference):
+        return [("both slices", full)]
+    return [(SHORT_SLICE_NAMES[s], t) for s, t in tests.items()]
+
+
+def paired_differences(
+    result: ComparisonUncertainty, *, width: Width = "container"
+) -> alt.VConcatChart:
+    """The paired tests at the 5% target, Sentinel minus d1, each with its Bonferroni interval
+    and a tick at zero on each row: two panels, since rates differ in percentage points and the
+    first flag in messages. The first-flag panel adds the floor-adjusted difference (d1's earlier
+    flags moved up to Sentinel's floor, decision-166) with its 95% interval, lighter, so a reader
+    sees how much of the gap the floor explains.
+
+    A test that did not run (too few author groups, decision-158) has no row, and a panel left
+    with none is dropped; the page's table says which. Each row is named, with its value, above
+    its interval, so no legend: ink for the tests, grey for the sensitivity."""
+    outcomes = {Outcome.CAUGHT: "Grooming caught", Outcome.FALSE_FLAG: "Harmless flagged"}
+    rates = [
+        _difference_row(
+            f"{outcomes[t.outcome]}, {SHORT_SLICE_NAMES[t.slice]}", t.difference, "test", 100
+        )
+        for t in result.tests
+        if t.outcome is not Outcome.FIRST_FLAG and t.difference is not None
+    ]
+    first = [
+        row
+        for where, t in _first_flag_slices(result)
+        if t.difference is not None
+        for row in (
+            _difference_row(f"First flag, {where}", t.difference, "test"),
+            _difference_row(
+                f"d1 held to message {SENTINEL_FLOOR}, {where}", t.floor_adjusted, "sensitivity"
+            ),
+        )
+    ]
+    panels = [
+        _difference_panel(rows, title, width)
+        for rows, title in (
+            (rates, ["Percentage points,", "right of 0: Sentinel higher"]),
+            (first, ["Messages,", "right of 0: d1 flags sooner"]),
+        )
+        if rows
+    ]
+    if not panels:
+        raise ValueError("no paired test ran: nothing to draw")
+    return _configure(alt.vconcat(*panels, spacing=16))
+
+
+def _difference_panel(points: list[dict], title: list[str], width: Width) -> alt.LayerChart:
+    """One panel of ``paired_differences``. Each row is named above its interval rather than on
+    a y axis, so the plot keeps the full width on a phone, and zero is a tick on each row rather
+    than a full-height rule that would cross the names."""
+    low = min(0, *(p["low"] for p in points))
+    high = max(0, *(p["high"] for p in points))
+    pad = 0.05 * (high - low)
+    x = alt.X("value:Q", title=title, scale=alt.Scale(domain=[low - pad, high + pad]))
+    y = alt.Y("row:N", title=None, sort=[p["row"] for p in points], axis=None)
+    color = alt.Color(
+        "kind:N",
+        scale=alt.Scale(domain=["test", "sensitivity"], range=[INK, MUTED]),
+        legend=None,
+    )
+    tooltip = [
+        alt.Tooltip("label:N", title="Sentinel minus d1"),
+        alt.Tooltip("interval:N", title="Interval"),
+    ]
+    data = alt.Chart(alt.Data(values=points))
+    zero = data.mark_tick(color=REFERENCE, thickness=1.5, size=20).encode(x=alt.datum(0), y=y)
+    interval = data.mark_rule(strokeWidth=2, strokeCap="round").encode(
+        x="low:Q", x2="high:Q", y=y, color=color, tooltip=tooltip
+    )
+    dot = data.mark_circle(size=80, opacity=1, stroke="white", strokeWidth=2).encode(
+        x=x, y=y, color=color, tooltip=tooltip
+    )
+    name = data.mark_text(align="left", baseline="bottom", dy=-8, fontSize=FONT - 1).encode(
+        x=alt.value(0), y=y, text="label:N", color=color
+    )
+    return alt.layer(zero, interval, dot, name).properties(width=width, height=48 * len(points))
+
+
 def _dot(row: str, group: str, rate: Rate) -> dict:
     """A plotted rate in percent, with its Wilson 95% interval and counts for the tooltip."""
     if not rate.n:
@@ -413,6 +721,8 @@ class Figure[R]:
 
 
 _SWEEP, _BREAKDOWN = f"results/{SWEEP_FILE}", f"results/{BREAKDOWN_FILE}"
+_UNCERTAINTY = f"results/{UNCERTAINTY_FILE.name}"
+_QUESTION_SHARE = f"results/{QUESTION_SHARE_FILE.name}"
 
 FIGURES: Mapping[str, Figure[Any]] = MappingProxyType(
     {
@@ -423,6 +733,15 @@ FIGURES: Mapping[str, Figure[Any]] = MappingProxyType(
         ),
         "sentinel-false-alarms-by-author": Figure(
             source=_BREAKDOWN, read=read_breakdown, draw=false_alarms_by_author
+        ),
+        "comparison-caught-against-random": Figure(
+            source=_UNCERTAINTY, read=read_uncertainty, draw=caught_against_random
+        ),
+        "d1-question-yes-share": Figure(
+            source=_QUESTION_SHARE, read=read_question_share, draw=question_yes_share
+        ),
+        "comparison-paired-differences": Figure(
+            source=_UNCERTAINTY, read=read_uncertainty, draw=paired_differences
         ),
     }
 )

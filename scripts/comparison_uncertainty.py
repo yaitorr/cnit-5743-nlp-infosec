@@ -48,6 +48,7 @@ from grooming_eval.private_io import REPO_ROOT
 from grooming_eval.sentinel_run import sweep_inputs as sentinel_sweep_inputs
 from grooming_eval.sentinel_subset import subset_records
 from grooming_eval.uncertainty import (
+    UNCERTAINTY_FILE,
     MIN_SHARED_GROUPS,
     TESTED_FPR,
     PairedSample,
@@ -61,7 +62,7 @@ from grooming_eval.uncertainty import (
 )
 
 RESULTS = REPO_ROOT / "results"
-OUTPUT = RESULTS / "pan2012_comparison_uncertainty.json"
+OUTPUT = UNCERTAINTY_FILE
 D1_SWEEP = RESULTS / "d1_pan2012_sweep.json"
 
 SEED = 37

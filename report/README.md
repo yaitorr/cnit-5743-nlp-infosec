@@ -103,11 +103,50 @@ length here. It is an association, not a cause, and "known" comes from how PAN-2
 from account age. The intervals treat chats as independent although an author's chats tend to be
 flagged or cleared together, so they are somewhat too narrow ([TASK-37]).
 
+### d1 against random flagging
+
+[SVG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-caught-against-random.svg) ·
+[PNG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-caught-against-random.png) ·
+[spec](figures/comparison-caught-against-random.vl.json)
+
+`comparison-caught-against-random` puts both detectors on the same conversations of PAN-2012's shared
+subset, all test chats, at the 5% and 1% targets: across, the share of harmless chats flagged; up, the
+share of grooming caught. Each bar is a 95% interval from the author-group bootstrap ([TASK-37]). A
+detector that flags chats at random catches grooming at the rate it flags harmless chats, the dashed
+diagonal. d1's points sit on or below it, Sentinel's well above.
+
+### Where d1's rule fails
+
+[SVG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/d1-question-yes-share.svg) ·
+[PNG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/d1-question-yes-share.png) ·
+[spec](figures/d1-question-yes-share.vl.json)
+
+`d1-question-yes-share` explains d1's result. For each of its 15 questions, the share of grooming
+(filled) and harmless (hollow) test chats on which it answers yes, P(yes) of at least 0.5 at some
+prefix, with 95% Wilson intervals, sorted by how much more often it says yes on grooming. ★ marks the
+three questions that drive alerts ([decision-113]): they say yes as often on harmless chats, or more
+often. It is a check run after the test read ([TASK-13]) and changes nothing in the frozen rule. The
+intervals treat chats as independent, so they are somewhat too narrow.
+
+### Sentinel against d1, paired
+
+[SVG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-paired-differences.svg) ·
+[PNG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-paired-differences.png) ·
+[spec](figures/comparison-paired-differences.vl.json)
+
+`comparison-paired-differences` shows the six paired tests at the 5% target, Sentinel minus d1, each
+with its Bonferroni-corrected 99.17% interval ([TASK-37]): rates in percentage points above, first
+flag in messages below, so there is no second axis. Right of zero means Sentinel catches more, flags
+more, or (for the first flag) flags later. On PAN-2012 both slices' first-flag tests run over the same
+26 shared catches, so they are drawn once. The grey row is a sensitivity outside the family
+([decision-166]): d1's earlier flags moved up to message 10, the first message Sentinel's skewness can
+score, with a 95% interval. It shows how much of the first-flag gap that floor explains.
+
 ### Figures still to come
 
-A figure for a result that has not landed (d1 against Sentinel, [TASK-13]; false positives on harmless
-chat, [TASK-15]) is added to `grooming_eval.figures.FIGURES` and to this section with that result. A test
-fails if a figure in `FIGURES` has no SVG, PNG and spec link here.
+A figure for a result that has not landed (false positives on harmless chat, [TASK-15]) is added to
+`grooming_eval.figures.FIGURES` and to this section with that result. A test fails if a figure in
+`FIGURES` has no SVG, PNG and spec link here.
 
 ## Building the figures
 
@@ -273,6 +312,7 @@ paraphrased, no single conversation's scores, and no figure drawn from `results/
 [decision-78]: <../backlog/decisions/decision-78 - Sentinel-and-d1-comparison-rows-take-both-thresholds-from-the-same-realized-validation-negatives-capped-at-50-messages-and-d1-is-reported-on-the-subset-only.md>
 [decision-81]: <../backlog/decisions/decision-81 - Leakage-counts-short-chats-only-as-exact-repeats-the-near-threshold-tolerance-is-set-per-configuration-the-sweeps-meta-is-typed-and-a-cache-is-read-only-under-its-expected-provenance.md>
 [decision-92]: <../backlog/decisions/decision-92 - Every-flag-gets-human-review-and-a-report-to-NCMEC-needs-a-second-independent-review-first-except-where-a-child-is-in-imminent-danger.md>
+[decision-113]: <../backlog/decisions/decision-113 - The-d1-alert-rule-for-question-set-version-4-is-decision-65s-weighted-sum-with-age-discount-and-decision-66s-weights-with-q13-at-0-and-the-two-overlapping-pairs-counted-once.md>
 [decision-135]: <../backlog/decisions/decision-135 - TASK-38-counts-a-conversation-as-overlapping-Sentinels-index-when-one-of-its-messages-is-verbatim-on-the-harmful-side-and-not-on-the-benign-side-benign-or-both-sides-matches-are-a-separate-context-group.md>
 [decision-139]: <../backlog/decisions/decision-139 - TASK-38-says-recall-holds-without-harmful-only-overlap-only-when-in-every-band-skewness-can-flag-with-positives-of-both-kinds-each-rate-lies-inside-the-others-Wilson-95-interval.md>
 [decision-140]: <../backlog/decisions/decision-140 - TASK-38-explains-the-validation-to-test-false-positive-gap-by-reweighting-tests-harmless-chats-to-validations-length-band-mix-and-reporting-an-unclamped-share-explained.md>
@@ -281,6 +321,7 @@ paraphrased, no single conversation's scores, and no figure drawn from `results/
 [decision-145]: <../backlog/decisions/decision-145 - The-reports-explanatory-diagrams-are-plain-SVG-drawn-in-grooming_eval.diagrams-from-committed-results-git-keeps-each-SVG-and-the-Pages-workflow-renders-a-PNG-and-publishes-both-beside-the-report-figures.md>
 [decision-146]: <../backlog/decisions/decision-146 - The-editorial-reviewer-keeps-the-reports-working-drafts-in-report-current-until-each-is-moved-into-Office-after-which-the-Office-file-is-the-working-copy.md>
 [decision-147]: <../backlog/decisions/decision-147 - The-report-builds-to-PDF-through-LuaLaTeX-or-to-Word-through-reference.docx-with-one-uv-script-citing-from-the-projects-single-APA-7-bibliography-in-docs-references.md>
+[decision-166]: <../backlog/decisions/decision-166 - TASK-37-reports-the-first-flag-difference-with-d1s-flags-moved-up-to-Sentinels-skewness-floor-as-a-sensitivity-with-a-95-bootstrap-interval-and-no-verdict.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
 [TASK-34]: <../backlog/tasks/task-34 - Write-the-final-report-and-record-the-10-minute-video.md>

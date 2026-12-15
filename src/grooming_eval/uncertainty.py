@@ -64,7 +64,7 @@ from grooming_eval.metrics import (
     speed_from_counts,
     threshold_from_maxima,
 )
-from grooming_eval.private_io import write_committed
+from grooming_eval.private_io import REPO_ROOT, write_committed
 from grooming_eval.report import Rate
 from grooming_eval.scores import nan_positions
 
@@ -82,6 +82,8 @@ MIN_EFFECTIVE_GROUPS = 30
 """The bootstrap runs only if every sampling group has at least this many effective author groups
 (decision-152 item 2); otherwise the method goes back to the task's assignee."""
 
+UNCERTAINTY_FILE = REPO_ROOT / "results" / "pan2012_comparison_uncertainty.json"
+"""The committed comparison result: aggregates only (decision-164)."""
 SENTINEL_FLOOR = DEFAULT_MIN_SIZE_OF_SCORES
 """The first message at which Sentinel's skewness can flag: it needs this many message scores.
 The first-flag sensitivity moves every earlier d1 flag up to it (decision-166)."""

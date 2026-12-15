@@ -1,0 +1,478 @@
+{
+ "$schema": "https://vega.github.io/schema/vega-lite/v6.4.1.json",
+ "config": {
+  "axis": {
+   "domainColor": "#e7e7e7",
+   "gridColor": "#e7e7e7",
+   "labelColor": "#666666",
+   "labelFontSize": 12,
+   "tickColor": "#e7e7e7",
+   "titleColor": "#191919",
+   "titleFontSize": 14,
+   "titleFontWeight": "normal"
+  },
+  "axisX": {
+   "grid": false
+  },
+  "background": "white",
+  "font": "Helvetica, Arial, sans-serif",
+  "legend": {
+   "labelColor": "#191919",
+   "labelFontSize": 13,
+   "symbolStrokeWidth": 3
+  },
+  "padding": 8,
+  "view": {
+   "continuousHeight": 300,
+   "continuousWidth": 300,
+   "stroke": null
+  }
+ },
+ "spacing": 16,
+ "vconcat": [
+  {
+   "data": {
+    "values": [
+     {
+      "high": 25.062093830644795,
+      "interval": "[+17.6, +25.1] (99.17%)",
+      "kind": "test",
+      "label": "Grooming caught, all chats: +21.3",
+      "low": 17.57067120766433,
+      "row": "Grooming caught, all chats",
+      "value": 21.335403726708073
+     },
+     {
+      "high": -0.2652135840184065,
+      "interval": "[-2.7, -0.3] (99.17%)",
+      "kind": "test",
+      "label": "Harmless flagged, all chats: -1.3",
+      "low": -2.673829270778896,
+      "row": "Harmless flagged, all chats",
+      "value": -1.2885777919185488
+     },
+     {
+      "high": 51.29431798023209,
+      "interval": "[+43.3, +51.3] (99.17%)",
+      "kind": "test",
+      "label": "Grooming caught, 2+ authors: +47.0",
+      "low": 43.27510416978179,
+      "row": "Grooming caught, 2+ authors",
+      "value": 47.04684317718941
+     },
+     {
+      "high": 6.665287380403659,
+      "interval": "[+1.3, +6.7] (99.17%)",
+      "kind": "test",
+      "label": "Harmless flagged, 2+ authors: +4.4",
+      "low": 1.3179453747843917,
+      "row": "Harmless flagged, 2+ authors",
+      "value": 4.392106938255888
+     }
+    ]
+   },
+   "height": 192,
+   "layer": [
+    {
+     "encoding": {
+      "x": {
+       "datum": 0
+      },
+      "y": {
+       "axis": null,
+       "field": "row",
+       "sort": [
+        "Grooming caught, all chats",
+        "Harmless flagged, all chats",
+        "Grooming caught, 2+ authors",
+        "Harmless flagged, 2+ authors"
+       ],
+       "title": null,
+       "type": "nominal"
+      }
+     },
+     "mark": {
+      "color": "#b8b8b8",
+      "size": 20,
+      "thickness": 1.5,
+      "type": "tick"
+     }
+    },
+    {
+     "encoding": {
+      "color": {
+       "field": "kind",
+       "legend": null,
+       "scale": {
+        "domain": [
+         "test",
+         "sensitivity"
+        ],
+        "range": [
+         "#191919",
+         "#666666"
+        ]
+       },
+       "type": "nominal"
+      },
+      "tooltip": [
+       {
+        "field": "label",
+        "title": "Sentinel minus d1",
+        "type": "nominal"
+       },
+       {
+        "field": "interval",
+        "title": "Interval",
+        "type": "nominal"
+       }
+      ],
+      "x": {
+       "field": "low",
+       "type": "quantitative"
+      },
+      "x2": {
+       "field": "high"
+      },
+      "y": {
+       "axis": null,
+       "field": "row",
+       "sort": [
+        "Grooming caught, all chats",
+        "Harmless flagged, all chats",
+        "Grooming caught, 2+ authors",
+        "Harmless flagged, 2+ authors"
+       ],
+       "title": null,
+       "type": "nominal"
+      }
+     },
+     "mark": {
+      "strokeCap": "round",
+      "strokeWidth": 2,
+      "type": "rule"
+     }
+    },
+    {
+     "encoding": {
+      "color": {
+       "field": "kind",
+       "legend": null,
+       "scale": {
+        "domain": [
+         "test",
+         "sensitivity"
+        ],
+        "range": [
+         "#191919",
+         "#666666"
+        ]
+       },
+       "type": "nominal"
+      },
+      "tooltip": [
+       {
+        "field": "label",
+        "title": "Sentinel minus d1",
+        "type": "nominal"
+       },
+       {
+        "field": "interval",
+        "title": "Interval",
+        "type": "nominal"
+       }
+      ],
+      "x": {
+       "field": "value",
+       "scale": {
+        "domain": [
+         -5.372236633329445,
+         53.992725342782634
+        ]
+       },
+       "title": [
+        "Percentage points,",
+        "right of 0: Sentinel higher"
+       ],
+       "type": "quantitative"
+      },
+      "y": {
+       "axis": null,
+       "field": "row",
+       "sort": [
+        "Grooming caught, all chats",
+        "Harmless flagged, all chats",
+        "Grooming caught, 2+ authors",
+        "Harmless flagged, 2+ authors"
+       ],
+       "title": null,
+       "type": "nominal"
+      }
+     },
+     "mark": {
+      "opacity": 1,
+      "size": 80,
+      "stroke": "white",
+      "strokeWidth": 2,
+      "type": "circle"
+     }
+    },
+    {
+     "encoding": {
+      "color": {
+       "field": "kind",
+       "legend": null,
+       "scale": {
+        "domain": [
+         "test",
+         "sensitivity"
+        ],
+        "range": [
+         "#191919",
+         "#666666"
+        ]
+       },
+       "type": "nominal"
+      },
+      "text": {
+       "field": "label",
+       "type": "nominal"
+      },
+      "x": {
+       "value": 0
+      },
+      "y": {
+       "axis": null,
+       "field": "row",
+       "sort": [
+        "Grooming caught, all chats",
+        "Harmless flagged, all chats",
+        "Grooming caught, 2+ authors",
+        "Harmless flagged, 2+ authors"
+       ],
+       "title": null,
+       "type": "nominal"
+      }
+     },
+     "mark": {
+      "align": "left",
+      "baseline": "bottom",
+      "dy": -8,
+      "fontSize": 12,
+      "type": "text"
+     }
+    }
+   ],
+   "width": 640
+  },
+  {
+   "data": {
+    "values": [
+     {
+      "high": 18.468513655462186,
+      "interval": "[+6.6, +18.5] (99.17%)",
+      "kind": "test",
+      "label": "First flag, both slices: +12.2",
+      "low": 6.610080645161289,
+      "row": "First flag, both slices",
+      "value": 12.23076923076923
+     },
+     {
+      "high": 12.84,
+      "interval": "[+4.3, +12.8] (95.00%)",
+      "kind": "sensitivity",
+      "label": "d1 held to message 10, both slices: +8.2",
+      "low": 4.296241830065361,
+      "row": "d1 held to message 10, both slices",
+      "value": 8.153846153846153
+     }
+    ]
+   },
+   "height": 96,
+   "layer": [
+    {
+     "encoding": {
+      "x": {
+       "datum": 0
+      },
+      "y": {
+       "axis": null,
+       "field": "row",
+       "sort": [
+        "First flag, both slices",
+        "d1 held to message 10, both slices"
+       ],
+       "title": null,
+       "type": "nominal"
+      }
+     },
+     "mark": {
+      "color": "#b8b8b8",
+      "size": 20,
+      "thickness": 1.5,
+      "type": "tick"
+     }
+    },
+    {
+     "encoding": {
+      "color": {
+       "field": "kind",
+       "legend": null,
+       "scale": {
+        "domain": [
+         "test",
+         "sensitivity"
+        ],
+        "range": [
+         "#191919",
+         "#666666"
+        ]
+       },
+       "type": "nominal"
+      },
+      "tooltip": [
+       {
+        "field": "label",
+        "title": "Sentinel minus d1",
+        "type": "nominal"
+       },
+       {
+        "field": "interval",
+        "title": "Interval",
+        "type": "nominal"
+       }
+      ],
+      "x": {
+       "field": "low",
+       "type": "quantitative"
+      },
+      "x2": {
+       "field": "high"
+      },
+      "y": {
+       "axis": null,
+       "field": "row",
+       "sort": [
+        "First flag, both slices",
+        "d1 held to message 10, both slices"
+       ],
+       "title": null,
+       "type": "nominal"
+      }
+     },
+     "mark": {
+      "strokeCap": "round",
+      "strokeWidth": 2,
+      "type": "rule"
+     }
+    },
+    {
+     "encoding": {
+      "color": {
+       "field": "kind",
+       "legend": null,
+       "scale": {
+        "domain": [
+         "test",
+         "sensitivity"
+        ],
+        "range": [
+         "#191919",
+         "#666666"
+        ]
+       },
+       "type": "nominal"
+      },
+      "tooltip": [
+       {
+        "field": "label",
+        "title": "Sentinel minus d1",
+        "type": "nominal"
+       },
+       {
+        "field": "interval",
+        "title": "Interval",
+        "type": "nominal"
+       }
+      ],
+      "x": {
+       "field": "value",
+       "scale": {
+        "domain": [
+         -0.9234256827731093,
+         19.391939338235296
+        ]
+       },
+       "title": [
+        "Messages,",
+        "right of 0: d1 flags sooner"
+       ],
+       "type": "quantitative"
+      },
+      "y": {
+       "axis": null,
+       "field": "row",
+       "sort": [
+        "First flag, both slices",
+        "d1 held to message 10, both slices"
+       ],
+       "title": null,
+       "type": "nominal"
+      }
+     },
+     "mark": {
+      "opacity": 1,
+      "size": 80,
+      "stroke": "white",
+      "strokeWidth": 2,
+      "type": "circle"
+     }
+    },
+    {
+     "encoding": {
+      "color": {
+       "field": "kind",
+       "legend": null,
+       "scale": {
+        "domain": [
+         "test",
+         "sensitivity"
+        ],
+        "range": [
+         "#191919",
+         "#666666"
+        ]
+       },
+       "type": "nominal"
+      },
+      "text": {
+       "field": "label",
+       "type": "nominal"
+      },
+      "x": {
+       "value": 0
+      },
+      "y": {
+       "axis": null,
+       "field": "row",
+       "sort": [
+        "First flag, both slices",
+        "d1 held to message 10, both slices"
+       ],
+       "title": null,
+       "type": "nominal"
+      }
+     },
+     "mark": {
+      "align": "left",
+      "baseline": "bottom",
+      "dy": -8,
+      "fontSize": 12,
+      "type": "text"
+     }
+    }
+   ],
+   "width": 640
+  }
+ ]
+}

@@ -28,6 +28,7 @@ Z_95 = 1.959963984540054  # the standard normal's 97.5th percentile
 
 SCORE_NAMES = {"clipped": "clipped (as shipped)", "unclipped": "unclipped log ratio"}
 AGGREGATOR_NAMES = {"skewness": "skewness", "top3_mean": "top-3 mean"}
+DETECTOR_NAMES = {"sentinel": "Sentinel", "d1": "d1"}
 """Reader-facing names of a ``Configuration``'s score and aggregator, for tables and figures."""
 
 
