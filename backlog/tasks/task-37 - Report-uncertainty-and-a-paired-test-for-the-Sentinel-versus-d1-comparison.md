@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-08T15:09:29Z'
-updated_date: '2026-12-15T15:20:00Z'
+updated_date: '2026-12-15T15:54:22Z'
 labels:
   - experiment
   - track-tech
@@ -29,6 +29,9 @@ documentation:
   - >-
     backlog/decisions/decision-159 -
     TASK-37s-bootstrap-holds-fixed-in-every-round-the-largest-author-groups-of-a-sampling-group-until-the-rest-has-30-effective-groups-and-reports-every-point-estimate-with-those-groups-left-out-as-a-sensitivity.md
+  - >-
+    backlog/decisions/decision-160 -
+    Decision-159s-held-fixed-groups-are-chosen-by-an-order-free-rule-the-design-effect-compares-like-with-like-and-a-left-out-first-flag-difference-follows-decision-158s-cutoff.md
 priority: medium
 ordinal: 31000
 ---
