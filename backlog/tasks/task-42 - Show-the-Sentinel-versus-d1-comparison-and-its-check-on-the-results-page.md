@@ -4,7 +4,7 @@ title: Show the Sentinel versus d1 comparison and its check on the results page
 status: To Do
 assignee: []
 created_date: '2026-12-10T11:54:16Z'
-updated_date: '2026-12-15T13:57:12Z'
+updated_date: '2026-12-15T14:26:51Z'
 labels:
   - track-tech
   - notebook
@@ -28,6 +28,7 @@ The brief's headline compares Sentinel and d1 on the shared evaluation subset, a
 - [ ] #3 The page states the sample (realized counts per group, left-out counts, and the below-floor label of decision-106 when it applies) and refuses to pair two files whose samplings differ
 - [ ] #4 The full-versus-subset check is shown beside the comparison, so a reader sees how far Sentinel's comparison rows sit from its whole-test-set rows and why
 - [ ] #5 Rendered output inspected at desktop width and at 375 px, and the export builds without datasets
+- [ ] #6 d1's section shows TASK-13's post-hoc per-question check (results/d1_pan2012_question_share.json), labelled as run after the test read, so a reader sees which questions separate grooming from harmless chats and which do not
 <!-- AC:END -->
 
 ## Definition of Done

@@ -841,6 +841,8 @@ Decisions [decision-90] (90 days), [decision-91] (record kept, not shared), [dec
 - *Hand-set weights. One platform's view.*
 - *Say what happened to [TASK-16] (inversion), [TASK-17] (calibration) and [TASK-18] (cascade).*
 
+**🔵 Yai's point for this section, to merge in:** d1's weights could not be corrected after the test read. A check run afterwards found that the questions that drive alerts (explicit sexualization, secrecy, coercion) answer yes about as often on PAN-2012's harmless chats, which include sexual chat between adults, as on grooming, while probing for personal information and requests to meet or move apps do separate the two. Reweighting toward those questions might help, but the rule was frozen before the test read, and changing it now would tune it on the test set. Future work could set the weights on held-out grooming and harmless conversations and test them on a set the weights never saw (results/d1_pan2012_question_share.json, [TASK-13]).
+
 **🔵 Yai's point for this section, to merge in:** newcomers may bear more false alarms. Long harmless chats by authors absent from Sentinel's index side are flagged about three times as often as those by authors present there. If this carries over to a platform, newcomers, whose messages are not yet in an index, would be wrongly flagged more often than established users. We did not measure this: "known" here reflects how PAN-2012 was split, not how long anyone used a platform, and the result is not controlled for length.
 
 ## References

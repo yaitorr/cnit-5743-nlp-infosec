@@ -4,7 +4,7 @@ title: False-positive analysis on benign chat
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-15T13:57:12Z'
+updated_date: '2026-12-15T14:26:51Z'
 due_date: '2026-12-15'
 labels:
   - bias
@@ -41,6 +41,7 @@ Bias focus area: which harmless conversations trip each detector? CONDA adds Dot
 - [ ] #4 Failure patterns described qualitatively without quoting raw chat; results aggregate only
 - [ ] #5 A CONDA loader implementing the DatasetLoader protocol (decision-1), with a smoke test that runs only when the data is present, like the PAN-2012 one
 - [ ] #6 A stopped d1 run on CONDA resumes where it left off, losing at most the conversation in progress: each finished conversation is saved under results/private/ before the next starts, a restart rebuilds CONDA's own hash order and skips saved ids, and a test on synthetic data stops a run and checks the resumed output matches an uninterrupted one
+- [ ] #7 PAN-2012 false positives cite TASK-13's post-hoc per-question check (results/d1_pan2012_question_share.json): d1's alert-driving questions answer yes as often on PAN-2012's harmless chats, which include adult sexual chat, as on grooming
 <!-- AC:END -->
 
 ## Definition of Done
