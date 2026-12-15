@@ -987,6 +987,10 @@ def _(
     target_name,
     uncertainty,
 ):
+    from grooming_eval.alert_rule import MAIN as _MAIN
+    from grooming_eval.d1_results import SATURATION as _SATURATION
+    from grooming_eval.d1_results import question_findings as _question_findings
+    from grooming_eval.figures import QUESTION_NAMES as _QUESTION_NAMES
     from grooming_eval.figures import caught_against_random as _caught_against_random
     from grooming_eval.figures import question_yes_share as _question_yes_share
 
@@ -1004,22 +1008,7 @@ def _(
         if uncertainty is not None
         else []
     )
-    _rule_fails = (
-        [
-            mo.md(
-                "**Where the rule fails.** Each question's share of yes answers on grooming "
-                "(filled) and harmless (hollow) test chats, at P(yes) of at least 0.5 at some "
-                "point in the chat, sorted by how much more often it says yes on grooming. ★ "
-                "marks the three questions that drive alerts: they say yes as often or more "
-                "often on harmless chats. A check run after the test read; it changes nothing "
-                "in the frozen rule."
-            ),
-            _question_yes_share(d1_question_share),
-        ]
-        if d1_question_share is not None
-        else []
-    )
-
+    _rule_fails = []
     _intro = mo.md(
         """
         ### d1-omni-600M (question answering)
@@ -1045,6 +1034,95 @@ def _(
         _row = d1.row(_config, max_fpr=_main, p_anchor=EARLY_ANCHOR, slice_=Slice.FULL)
         _curve = d1.curve(_config, max_fpr=_main, slice_=Slice.FULL)
         _caught, _false_alarms = caught(_row), false_alarms(_row)
+        _age = {g["group"]: Rate(g["n_yes"], g["n_scored"]) for g in d1_age_share["groups"]}
+        if d1_question_share is not None:
+            _found = _question_findings(d1_question_share)
+
+            def _share(question, group):
+                return d1_question_share[question][group].percent(digits=0)
+
+            def _listed(questions, describe):
+                return "; ".join(f"{_QUESTION_NAMES[q].lower()}, {describe(q)}" for q in questions)
+
+            def _against_test(q):
+                return (
+                    f"{_share(q, 'test-positives')} of grooming against "
+                    f"{_share(q, 'test-negatives')} of harmless test chats"
+                )
+
+            def _against_both(q):
+                return f"{_against_test(q)} and {_share(q, 'validation-negatives')} of validation"
+
+            _flat = set(_found.alert_not_higher)
+            _bullets = [
+                "- **The questions that drive alerts**: "
+                + _listed(_found.alert_driving, _against_test)
+                + (
+                    ". None says yes more often on grooming: PAN-2012's harmless chats include "
+                    "sexual chat between adults, on which they fire as often."
+                    if _flat == set(_found.alert_driving)
+                    else "."
+                ),
+            ]
+            if _found.separating:
+                _bullets.append(
+                    "- **Separating grooming from both harmless groups**, beyond both "
+                    "intervals, largest gap first: "
+                    + _listed(
+                        sorted(
+                            _found.separating,
+                            key=lambda q: (
+                                d1_question_share[q]["test-positives"].value
+                                - max(
+                                    d1_question_share[q]["test-negatives"].value,
+                                    d1_question_share[q]["validation-negatives"].value,
+                                )
+                            ),
+                            reverse=True,
+                        ),
+                        _against_both,
+                    )
+                    + "."
+                )
+            if _found.test_only:
+                _bullets.append(
+                    "- **Separating it from harmless test chats but not from validation**, "
+                    "where the thresholds are set: "
+                    + _listed(_found.test_only, _against_both)
+                    + "."
+                )
+            if _found.saturated:
+                _bullets.append(
+                    "- **Saying yes on almost everything**, at least "
+                    f"{_SATURATION:.0%} of both harmless groups and no more often on grooming: "
+                    + ", ".join(_QUESTION_NAMES[q].lower() for q in _found.saturated)
+                    + "."
+                )
+            _bullets += [
+                f"- **Validation chats get more yes answers than test chats** on "
+                f"{len(_found.validation_higher)} of {len(d1_question_share)} questions. The "
+                f"thresholds are set on validation, which may be why the {target_name(_main)} "
+                f"target flagged only {_false_alarms.percent()} of harmless test chats.",
+                f'- **Answers swing over a chat.** "{_QUESTION_NAMES[_MAIN.age]}" reaches yes '
+                f"at some point in {_share(_MAIN.age, 'test-negatives')} of harmless test chats "
+                f"but in only {_age['test-negatives'].percent(digits=0)} at its last answer "
+                f"({_share(_MAIN.age, 'test-positives')} and "
+                f"{_age['test-positives'].percent(digits=0)} of grooming chats). The rule alerts "
+                "on the highest score, so the swings may add false alarms; we have not tested "
+                "this.",
+            ]
+            _rule_fails = [
+                mo.md(
+                    "**Where the rule fails.** Each question's share of yes answers (P(yes) of "
+                    "at least 0.5 at some point in the chat) on grooming test chats (filled), "
+                    "harmless test chats (hollow) and, as a grey tick, the harmless validation "
+                    "chats the thresholds are set on; sorted by how much more often it says yes "
+                    "on grooming than on harmless test chats. ★ marks the questions that drive "
+                    "alerts. A check run after the test read, with criteria chosen to describe "
+                    "it; it changes nothing in the frozen rule.\n\n" + "\n".join(_bullets)
+                ),
+                _question_yes_share(d1_question_share),
+            ]
         from grooming_eval.data.eval_subset import Group as _Group
 
         _positives = d1.sampling.groups[_Group.TEST_POSITIVES]
@@ -1083,7 +1161,6 @@ def _(
             }
             for c in dict.fromkeys(r.configuration for r in d1.rows)
         ]
-        _age = {g["group"]: Rate(g["n_yes"], g["n_scored"]) for g in d1_age_share["groups"]}
         _notes = [
             f"- **d1, as configured, catches less than random flagging.** At the "
             f"{target_name(_main)} "
@@ -1096,11 +1173,6 @@ def _(
             f"{_age['test-negatives'].percent()} of harmless ones. Removing the age discount "
             "(the no-booster variation) raises the share caught slightly and lowers false "
             "alarms, but still catches less than random flagging.",
-            "- **Where it fails (a check run after the test read).** The questions about "
-            "personal-information probing and requests to meet answer yes more often on grooming "
-            "chats, as they should, so the pipeline is sound. The three questions that drive "
-            "alerts (explicit sexualization, secrecy, coercion) answer yes about as often, or "
-            "more often, on harmless chats, which in PAN-2012 include sexual chat between adults.",
             "- **Thresholds and sample differ from Sentinel's.** d1 costs far more to run, so it "
             "read a fixed random subset (TASK-35), capped at 50 messages, and its thresholds were "
             f"set on that subset's {_validation.realized - _validation.unreadable:,} held-out "

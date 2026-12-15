@@ -36,6 +36,7 @@ import json
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, fields
 from datetime import date, datetime
+from fractions import Fraction
 from pathlib import Path
 from typing import Final
 from zoneinfo import ZoneInfo
@@ -125,6 +126,60 @@ def read_question_share(path: Path = QUESTION_SHARE_FILE) -> dict[str, dict[str,
                 raise ValueError(f"{question} {group}: no count of {n:,} rounds to {share}")
             shares[question][group] = Rate(k, n)
     return shares
+
+
+SATURATION: Final = Fraction(4, 5)
+"""The share of both harmless groups at or above which a question says yes on almost everything."""
+
+
+@dataclass(frozen=True, slots=True)
+class QuestionFindings:
+    """What the post-hoc question-share check shows, as question ids in the set's order. Each
+    criterion is descriptive and was chosen after the test read (TASK-13); nothing here tests a
+    hypothesis or changes the frozen rule."""
+
+    alert_driving: tuple[str, ...]
+    """The questions that drive alerts."""
+    alert_not_higher: tuple[str, ...]
+    """Of those, the ones that say yes no more often on grooming than on harmless test chats."""
+    separating: tuple[str, ...]
+    """Yes on grooming beyond both harmless groups' Wilson intervals, however small the gap."""
+    test_only: tuple[str, ...]
+    """Beyond harmless test chats' interval, but no more often than on validation chats, where
+    the thresholds are set."""
+    saturated: tuple[str, ...]
+    """Yes on at least ``SATURATION`` of both harmless groups, and no more often on grooming than
+    on harmless test chats."""
+    validation_higher: tuple[str, ...]
+    """Yes more often on harmless validation chats than on harmless test chats."""
+
+
+def question_findings(shares: Mapping[str, Mapping[str, Rate]]) -> QuestionFindings:
+    """``QuestionFindings`` from ``read_question_share``'s shares, which are each question's
+    highest answer over a chat's prefixes."""
+    roles = {q.id: q.role for q in load_questions().questions}
+    pos, test, val = Group.TEST_POSITIVES, Group.TEST_NEGATIVES, Group.VALIDATION_NEGATIVES
+
+    def share(question: str, group: Group) -> Fraction:
+        rate = shares[question][group]
+        return Fraction(rate.k, rate.n)
+
+    def above(question: str, harmless: Group) -> bool:
+        return shares[question][pos].wilson()[0] > shares[question][harmless].wilson()[1]
+
+    alert_driving = tuple(q for q in roles if roles[q] == "alert-driving")
+    return QuestionFindings(
+        alert_driving=alert_driving,
+        alert_not_higher=tuple(q for q in alert_driving if share(q, pos) <= share(q, test)),
+        separating=tuple(q for q in roles if above(q, test) and above(q, val)),
+        test_only=tuple(q for q in roles if above(q, test) and share(q, pos) <= share(q, val)),
+        saturated=tuple(
+            q
+            for q in roles
+            if min(share(q, test), share(q, val)) >= SATURATION and share(q, pos) <= share(q, test)
+        ),
+        validation_higher=tuple(q for q in roles if share(q, val) > share(q, test)),
+    )
 
 
 def write_gate_file(gate: GateFile, path: Path = GATE_FILE) -> None:

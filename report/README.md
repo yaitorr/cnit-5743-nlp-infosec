@@ -124,11 +124,14 @@ diagonal. d1's points sit on or below it, Sentinel's well above.
 
 `d1-question-yes-share` explains d1's result. For each of its 15 questions, the share of grooming
 (filled) and harmless (hollow) test chats on which it answers yes, P(yes) of at least 0.5 at some
-prefix, with 95% Wilson intervals, sorted by how much more often it says yes on grooming. ★ marks the
-three questions that drive alerts ([decision-113]): they say yes as often on harmless chats, or more
-often. It is a check run after the test read ([TASK-13]) and changes nothing in the frozen rule. The
-intervals treat chats as independent, so they are too narrow. The check is [TASK-13]'s; [TASK-37] added the
-figure.
+prefix, with 95% Wilson intervals, sorted by how much more often it says yes on grooming. A grey tick
+gives the share on harmless validation chats, where the thresholds are set: on 12 of 15 questions it
+sits right of the test chats'. Three questions separate grooming from both harmless groups, their
+intervals apart ([decision-167]): probing supervision by most, asking to be alone and gifts or
+flattery by a few points. ★ marks the three questions that drive alerts ([decision-113]): they say
+yes as often on harmless chats, or more often. It is a check run after the test read ([TASK-13])
+and changes nothing in the frozen rule. The intervals treat chats as independent, so they are too
+narrow. The check is [TASK-13]'s; [TASK-37] added the figure.
 
 ### Sentinel against d1, paired
 
@@ -328,6 +331,7 @@ paraphrased, no single conversation's scores, and no figure drawn from `results/
 [decision-146]: <../backlog/decisions/decision-146 - The-editorial-reviewer-keeps-the-reports-working-drafts-in-report-current-until-each-is-moved-into-Office-after-which-the-Office-file-is-the-working-copy.md>
 [decision-147]: <../backlog/decisions/decision-147 - The-report-builds-to-PDF-through-LuaLaTeX-or-to-Word-through-reference.docx-with-one-uv-script-citing-from-the-projects-single-APA-7-bibliography-in-docs-references.md>
 [decision-166]: <../backlog/decisions/decision-166 - TASK-37-reports-the-first-flag-difference-with-d1s-flags-moved-up-to-Sentinels-skewness-floor-as-a-sensitivity-with-a-95-bootstrap-interval-and-no-verdict.md>
+[decision-167]: <../backlog/decisions/decision-167 - d1s-post-hoc-question-check-calls-a-question-separating-when-its-Wilson-interval-on-grooming-clears-both-harmless-groups-intervals-with-no-minimum-gap.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
 [TASK-34]: <../backlog/tasks/task-34 - Write-the-final-report-and-record-the-10-minute-video.md>

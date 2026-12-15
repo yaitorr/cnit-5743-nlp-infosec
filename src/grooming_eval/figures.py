@@ -16,7 +16,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any, Literal, Protocol
+from typing import Any, Final, Literal, Protocol
 
 import altair as alt
 
@@ -501,8 +501,19 @@ QUESTION_NAMES = {
 """Short axis names for d1's questions, whose only text in ``grooming_eval.questions``'
 ``d1_questions.json`` is the full question sent to d1; a test keeps the ids in step."""
 
-QUESTION_GROUPS = {"test-positives": "Grooming", "test-negatives": "Harmless"}
+QUESTION_GROUPS = {"test-positives": "Grooming", "test-negatives": "Harmless, test"}
 """The question-share file's groups the figure draws, by their names on the chart."""
+VALIDATION_GROUP: Final = "validation-negatives"
+"""The question-share file's group of harmless chats the thresholds are set on."""
+VALIDATION_NAME: Final = "Harmless, validation"
+"""That group's name on the chart, where it is drawn as context beside the test groups."""
+
+
+def _share_dot(row: str, name: str, rate: Rate) -> dict:
+    """``_dot`` with the tooltip's text: the share and its counts."""
+    d = _dot(row, name, rate)
+    d["text"] = f"{d['value']:.1f}% ({d['counts']})"
+    return d
 
 
 def question_yes_share(
@@ -514,16 +525,18 @@ def question_yes_share(
     run after the test read (TASK-13): it explains the rule's failure and changes nothing in it.
 
     A dumbbell, as in ``recall_by_overlap``: the claim is the gap within each question. Both
-    groups are d1's, so both take its slot, grooming filled and harmless hollow, with a legend."""
+    test groups are d1's, so both take its slot, grooming filled and harmless hollow, with a legend.
+    A third group, the harmless validation chats the thresholds are set on, is context rather than
+    part of the claim, so it is a short grey tick with its own one-entry key, not a third coloured
+    series."""
     roles = {q.id: q.role for q in load_questions().questions}
-    gaps, points = {}, []
+    gaps, points, context = {}, [], []
     for question, by_group in shares.items():
         row = QUESTION_NAMES[question] + (" ★" if roles[question] == "alert-driving" else "")
-        pair = [_dot(row, name, by_group[group]) for group, name in QUESTION_GROUPS.items()]
-        for d in pair:
-            d["text"] = f"{d['value']:.1f}% ({d['counts']})"
+        pair = [_share_dot(row, name, by_group[group]) for group, name in QUESTION_GROUPS.items()]
         gaps[row] = pair[0]["value"] - pair[1]["value"]
         points += pair
+        context.append(_share_dot(row, VALIDATION_NAME, by_group[VALIDATION_GROUP]))
     order = sorted(gaps, key=gaps.__getitem__, reverse=True)
     spans = [
         {"row": d["row"], "low": min(d["value"], e["value"]), "high": max(d["value"], e["value"])}
@@ -570,8 +583,31 @@ def question_yes_share(
     dot = data.mark_circle(size=80, opacity=1, stroke=SERIES[1], strokeWidth=2).encode(
         x=x, y=y, fill=fill, tooltip=tooltip
     )
+    validation = (
+        alt.Chart(alt.Data(values=context))
+        .mark_tick(thickness=2, size=14)
+        .encode(
+            x="value:Q",
+            y=y,
+            color=alt.Color(
+                "group:N",
+                title=None,
+                scale=alt.Scale(domain=[VALIDATION_NAME], range=[MUTED]),
+                legend=alt.Legend(
+                    orient="bottom",  # below the axis: beside the other key it overflows a phone
+                    symbolType="M0,-1L0,1",  # a vertical stroke, like the tick
+                    symbolStrokeColor=MUTED,
+                    symbolStrokeWidth=2,
+                    symbolSize=120,
+                ),
+            ),
+            tooltip=tooltip,
+        )
+    )
     return _configure(
-        alt.layer(connector, interval, dot).properties(width=width, height=24 * len(order))
+        alt.layer(connector, interval, validation, dot)
+        .resolve_legend(color="independent")
+        .properties(width=width, height=24 * len(order))
     )
 
 

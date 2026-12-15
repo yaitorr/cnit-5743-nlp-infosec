@@ -18,10 +18,12 @@ from grooming_eval.data import Split  # noqa: E402
 from grooming_eval.evaluation import ReportedPoint, Slice, read_sweep  # noqa: E402
 from grooming_eval.figures import (  # noqa: E402
     FIGURES,
+    MUTED,
     QUESTION_GROUPS,
     QUESTION_NAMES,
     REFERENCE,
     SERIES,
+    VALIDATION_NAME,
     Figure,
     caught_against_random,
     false_alarms_by_author,
@@ -524,6 +526,23 @@ def test_question_yes_share_plots_each_groups_rate_with_its_wilson_interval(ques
                 (100 * rate.value, 100 * low, 100 * high)
             )
             assert row["text"] == f"{100 * rate.value:.1f}% ({rate.counts()})"
+
+
+def test_question_yes_share_marks_validation_with_a_grey_tick_and_its_own_key(question_share):
+    chart = question_yes_share(question_share)
+    tick, rows = layer_of(chart, "tick")
+    assert len(rows) == len(QUESTION_NAMES)
+    by = {r["row"].removesuffix(" ★"): r for r in rows}
+    for question, groups in question_share.items():
+        rate = groups["validation-negatives"]
+        assert by[QUESTION_NAMES[question]]["value"] == pytest.approx(100 * rate.value)
+        assert by[QUESTION_NAMES[question]]["group"] == VALIDATION_NAME
+    assert MUTED not in SERIES  # grey, not a series colour
+    assert tick["encoding"]["color"]["scale"] == {"domain": [VALIDATION_NAME], "range": [MUTED]}
+    assert tick["encoding"]["color"]["legend"]["symbolStrokeColor"] == MUTED
+    dot, _ = layer_of(chart, "circle")
+    assert tick["encoding"]["y"] == dot["encoding"]["y"]  # on the dots' sorted rows
+    assert chart.to_dict()["resolve"]["legend"]["color"] == "independent"  # its own key
 
 
 def test_question_yes_share_sorts_questions_by_grooming_minus_harmless(question_share):

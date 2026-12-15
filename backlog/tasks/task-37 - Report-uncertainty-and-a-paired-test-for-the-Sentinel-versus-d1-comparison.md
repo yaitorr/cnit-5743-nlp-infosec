@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-08T15:09:29Z'
-updated_date: '2026-12-15T17:54:04Z'
+updated_date: '2026-12-15T18:55:06Z'
 labels:
   - experiment
   - track-tech
@@ -50,6 +50,9 @@ documentation:
   - >-
     backlog/decisions/decision-166 -
     TASK-37-reports-the-first-flag-difference-with-d1s-flags-moved-up-to-Sentinels-skewness-floor-as-a-sensitivity-with-a-95-bootstrap-interval-and-no-verdict.md
+  - >-
+    backlog/decisions/decision-167 -
+    d1s-post-hoc-question-check-calls-a-question-separating-when-its-Wilson-interval-on-grooming-clears-both-harmless-groups-intervals-with-no-minimum-gap.md
 priority: medium
 ordinal: 31000
 ---
@@ -125,4 +128,6 @@ Result: all six paired tests are beyond chance at 99.17%. Sentinel catches 21.3 
 Page, figures and drafts: the results page's comparison section; three figures in grooming_eval.figures and report/README.md, added at Yai's request (comparison-caught-against-random, comparison-paired-differences, and d1-question-yes-share, which draws TASK-13's post-hoc check); and the report's and slides' passages, which Yai asked to replace the placeholders. This scope grew during the task at Yai's direction. Rendered pages checked at desktop and 375 px.
 
 Authorship: Claude Code wrote the code, tests, page, figures and drafts at Yai's direction; Yai set the design in decisions 152 to 166. Reviews: architectural, quality (with mutation testing), code and two editorial passes; their findings were applied, except where a finding is left to Yai (TASK-43's framing on slide 6, and an owner for d1's lines on sentinel-how-early and sentinel-review-cost). DoD #5 (the owner can explain the decisions without help) is Yai's to attest to; Claude Code does not tick it.
+
+Figure 6 and its narrative, at Yai's direction (2026-12-15), act on points 2-5 of David's comment on PR 63 about d1's per-question yes shares: a grey tick for harmless validation chats, and the page's 'Where the rule fails' bullets computed from grooming_eval.d1_results.question_findings so they follow the committed file. The separating rule is decision-167 (intervals apart, no minimum gap), chosen by Yai after an agent's 10-point proposal; it revises TASK-13's reading that q03, q11 and q12 separate: q03, q05 and q11 separate from both harmless groups, q12 only from harmless test chats. The report's d1 paragraph now gives the narrower reason the check rules out a pipeline fault (swapped labels or misattached answers would erase or reverse the gaps); that wording is a draft for Yai to refine. It also fixes two mislabels (q03's numbers were called personal-information probing; 'meet or move apps' was q12 alone) and the claim that q13 is weighted. A hand-written note on the page that contradicted the computed bullets was removed. David's point 1 (Sentinel and one-author chats) and his alert-rule paragraph's 0.9 cut-off are left for his own follow-up. Scope: this grew TASK-37 again, at Yai's direction. Agent-written (Claude Code), with code, quality and editorial reviews applied; a third editorial pass.
 <!-- SECTION:NOTES:END -->

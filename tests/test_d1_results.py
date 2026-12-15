@@ -35,6 +35,7 @@ from grooming_eval.d1_results import (
     combine_pan2012,
     left_out_ids,
     open_gate,
+    question_findings,
     read_gate_file,
     read_question_share,
     realized_order,
@@ -880,6 +881,83 @@ def test_read_question_share_refuses_a_missing_question(tmp_path):
     path.write_text(json.dumps(document))
     with pytest.raises(ValueError, match="other questions"):
         read_question_share(path)
+
+
+def shares_with(n=1000, **questions):
+    """Shares for the shipped questions over ``n`` chats per group: half say yes in every group,
+    so nothing separates, except the questions given as (grooming, harmless test, validation)."""
+    groups = ("test-positives", "test-negatives", "validation-negatives")
+    return {
+        q.id: {
+            group: Rate(k, n)
+            for group, k in zip(groups, questions.get(q.id, (n // 2,) * 3), strict=True)
+        }
+        for q in load_questions().questions
+    }
+
+
+def test_question_findings_sorts_each_question_by_the_criterion_it_meets():
+    found = question_findings(
+        shares_with(
+            q03=(600, 400, 300),  # beyond both harmless groups' intervals: separates
+            q02=(550, 400, 480),  # beyond both by 7 points, intervals apart: separates too
+            q04=(550, 500, 400),  # beyond validation, within harmless test's interval: neither
+            q08=(600, 400, 600),  # beyond test only; as often on validation counts as no more
+            q12=(600, 400, 650),  # beyond test only; validation says yes more often
+            q10=(850, 900, 950),  # both harmless groups at 80% or more, grooming lower
+            q11=(900, 900, 950),  # grooming as often as harmless test still counts as saturated
+            q13=(950, 940, 950),  # more often on grooming, within the intervals: not saturated
+            q15=(780, 790, 950),  # harmless test just under 80%: not saturated
+        )
+    )
+    assert found.separating == ("q02", "q03")
+    assert found.test_only == ("q08", "q12")
+    assert found.saturated == ("q10", "q11")
+    assert found.validation_higher == ("q02", "q08", "q10", "q11", "q12", "q13", "q15")
+    assert found.alert_driving == ("q06", "q09", "q14")
+    assert found.alert_not_higher == ("q06", "q09", "q14")  # half yes everywhere: as often
+
+
+def test_question_findings_counts_a_share_of_exactly_80_percent_as_saturated():
+    # Compared as fractions, so 4,000 of 5,000 is exactly the threshold, not a float near it.
+    assert question_findings(shares_with(5000, q10=(4000, 4000, 4000))).saturated == ("q10",)
+
+
+def test_question_findings_names_the_alert_questions_that_say_yes_more_on_grooming():
+    found = question_findings(shares_with(q09=(600, 400, 400)))
+    assert found.alert_not_higher == ("q06", "q14")
+
+
+def test_question_findings_keeps_the_question_sets_order_whatever_the_input_order():
+    shares = shares_with(q12=(600, 400, 650), q08=(600, 400, 600))
+    found = question_findings(dict(reversed(shares.items())))
+    assert found.test_only == ("q08", "q12")
+
+
+def test_question_findings_needs_the_intervals_apart_not_only_the_gap():
+    # 10 points apart on 40 chats a group: the Wilson intervals overlap, so nothing separates.
+    found = question_findings(shares_with(40, **{q: (20, 16, 16) for q in ("q03", "q12")}))
+    assert (found.separating, found.test_only) == ((), ())
+
+
+def test_question_findings_needs_the_validation_interval_apart_too():
+    # Above test's interval, but validation is 40 chats: its interval reaches the grooming one.
+    shares = shares_with(q03=(600, 400, 500))
+    shares["q03"]["validation-negatives"] = Rate(19, 40)
+    low, _ = shares["q03"]["test-positives"].wilson()
+    assert shares["q03"]["validation-negatives"].wilson()[1] > low  # the case is what it says
+    assert question_findings(shares).separating == ()
+
+
+def test_the_committed_question_share_gives_the_pages_findings():
+    """Pins the findings the page's wording was read against: it fails on any rerun of the
+    results, as it should, so the wording is reread."""
+    found = question_findings(read_question_share())
+    assert found.separating == ("q03", "q05", "q11")
+    assert found.test_only == ("q12",)
+    assert found.saturated == ("q10", "q13", "q15")
+    assert found.alert_not_higher == found.alert_driving
+    assert len(found.validation_higher) == 12
 
 
 def test_the_committed_question_share_reads():
