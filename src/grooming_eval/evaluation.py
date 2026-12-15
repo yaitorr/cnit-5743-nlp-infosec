@@ -44,6 +44,7 @@ from grooming_eval.metrics import (
     latency_f1,
     p_from_anchor,
     population_estimate,
+    reviews_per_thousand,
     threshold_at_fpr,
 )
 from grooming_eval.private_io import is_private, replacing
@@ -595,7 +596,7 @@ def sweep(
         validation = [_capped(r, cap) for r in validation]
     negatives = selection_negatives(validation)
     if sampling is not None:
-        _check_identity(evaluation, sampling, validation, test)
+        check_sampled_records(evaluation, sampling, validation, test)
     # Which records each slice holds does not depend on the threshold: decided once.
     in_slice = {s: [i for i, r in enumerate(test) if SLICES[s](r)] for s in grid.slices}
     for slice_, members in in_slice.items():
@@ -707,7 +708,7 @@ def _capped(record: ScoredConversation, cap: int | None) -> ScoredConversation:
     return replace(record, scores=record.scores[:cap])
 
 
-def _check_identity(
+def check_sampled_records(
     evaluation: Evaluation,
     sampling: Sampling,
     validation: Sequence[ScoredConversation],
@@ -805,19 +806,24 @@ def first_reviews_per_thousand(row: SweepRow) -> float:
     """Conversations flagged per 1,000 in the slice's population, each a first human review
     (decision-92): ``1000 · (tp / f_pos + fp / f_neg) / (N_pos + N_neg)``. On a full row this
     equals ``report.first_reviews(row)`` per 1,000, up to rounding in the last bit."""
-    f_neg, f_pos = _fractions(row)
-    return _per_thousand(row.tp / f_pos + row.fp / f_neg, row)
+    return _reviews(row)[0]
 
 
 def second_reviews_per_thousand(row: SweepRow) -> float:
     """Second, independent reviews per 1,000 (decision-92), one per grooming conversation caught:
     ``1000 · (tp / f_pos) / (N_pos + N_neg)``."""
-    _, f_pos = _fractions(row)
-    return _per_thousand(row.tp / f_pos, row)
+    return _reviews(row)[1]
 
 
-def _per_thousand(reviews: Fraction, row: SweepRow) -> float:
-    return float(1000 * reviews / (row.population.negatives + row.population.positives))
+def _reviews(row: SweepRow) -> tuple[float, float]:
+    return reviews_per_thousand(
+        tp=row.tp,
+        fp=row.fp,
+        fn=row.fn,
+        tn=row.tn,
+        negatives=row.population.negatives,
+        positives=row.population.positives,
+    )
 
 
 ID_LIKE_KEYS = frozenset({"id", "ids", "conversation_id", "conversation_ids", "author", "authors"})
