@@ -479,7 +479,7 @@ def bootstrap(
     returns to the assignee), and during a round in which a quantity is undefined (no positive
     caught by both detectors, or a slice with no drawn positives or negatives): no round is
     dropped silently, since dropping the rounds where a detector does worst would bias the
-    interval.
+    interval (decision-155).
     """
     if rounds < 1:
         raise ValueError(f"rounds must be at least 1, got {rounds}")

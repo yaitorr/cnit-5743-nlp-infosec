@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-08T15:09:29Z'
-updated_date: '2026-12-14T23:01:47Z'
+updated_date: '2026-12-15T10:03:44Z'
 labels:
   - experiment
   - track-tech
@@ -20,6 +20,9 @@ documentation:
   - >-
     backlog/decisions/decision-153 -
     TASK-37s-bootstrap-stratifies-author-groups-by-the-set-of-sampling-groups-each-touches-forms-groups-only-from-the-conversations-both-detectors-rows-keep-and-computes-with-numpy-as-a-direct-dependency.md
+  - >-
+    backlog/decisions/decision-155 -
+    A-TASK-37-bootstrap-round-in-which-a-quantity-is-undefined-stops-the-run-instead-of-being-dropped.md
 priority: medium
 ordinal: 31000
 ---
@@ -69,4 +72,6 @@ Proposal from TASK-38 (2026-12-12), for the assignee to accept or decline; the a
 2026-12-14: Yai clarified that the only thing holding d1's test results is TASK-13 Track B, which reads them after decision-152 is committed; there is nothing to wait on from David. decision-152 drafted as proposed for Yai's review.
 
 2026-12-14 (Claude Code, at Yai's direction): implemented steps 2 and 3 of the plan. Claude Code wrote the module, the kernels and the tests; Yai set the design (decisions 152 and 153). An architectural review of the contract, then a quality review of the tests and a code review of the module ran; their findings were applied (fixed family and levels, NamedTuple keys, NaN refusal, a weighted round checked against the sample with each conversation repeated, spanning author groups, a flagged slice smaller than the full one). The suite passes in environments A and B. Open: (1) a round in which no positive is caught by both detectors raises rather than being dropped, since dropping the rounds where a detector does worst would bias the interval; Yai to confirm. (2) The real run (plan step 4) needs PR 51 merged and d1's comparison sweep. DoD #5 (Yai can explain the decisions without help) is Yai's to attest; the agent does not tick it.
+
+2026-12-15: Yai confirmed that a bootstrap round in which a quantity is undefined stops the run rather than being dropped (decision-155). Open item (1) of 2026-12-14 is settled.
 <!-- SECTION:NOTES:END -->
