@@ -148,7 +148,7 @@ chat ([decision-73]); shorter exact repeats are counted but kept ([decision-81])
 used to tune: every threshold is set on validation's harmless chats and applied unchanged to test,
 on the whole split for Sentinel and on the shared subset, read to message 50, for both detectors
 ([decision-77], [decision-78]). The subset's sizes are the planned ones; what a run realizes is in
-its sweep. d1 has nothing to build. Counts come from `results/pan2012_structure.json`, the carve-out
+its sweep (for the 2026-12-14 run, `results/sentinel_pan2012_check_sample.json`). d1 has nothing to build. Counts come from `results/pan2012_structure.json`, the carve-out
 and leakage counts in `results/sentinel_pan2012_sweep.json`, and
 `results/pan2012_eval_subset_counts.json`.
 

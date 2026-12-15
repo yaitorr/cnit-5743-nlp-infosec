@@ -231,7 +231,7 @@ To keep test results honest, we set every threshold on held-out training convers
 
 *Where Each PAN-2012 Conversation Goes: Build, Tune, Measure*
 
-*Insert [`data-flow`](diagrams/data-flow.svg) here, at full page width.* The subset's sizes in Figure 1 are the planned ones. **🔴 Update them to what [TASK-13]'s run realized.**
+*Insert [`data-flow`](diagrams/data-flow.svg) here, at full page width.* The subset's sizes in Figure 1 are the planned ones. **🔴 Update them to what [TASK-13]'s run realized: 3,220 of 3,737 test grooming conversations, 6,289 harmless test and 6,289 harmless validation conversations, 4 left out as unreadable and none as failed (`results/sentinel_pan2012_check_sample.json`).**
 
 ### Experiment
 
@@ -239,7 +239,7 @@ To keep test results honest, we set every threshold on held-out training convers
 
 For each conversation we feed a detector one message at a time and record the first message at which its score crosses a threshold. Each threshold is fixed on the validation set's harmless conversations for a target false-positive rate (5% preferred, 1% alongside). It is chosen before test results are seen and then applied unchanged to test. Because no validation author has a conversation on the index side, a target met on validation is a target for newcomers. We call a catch "early" if it comes within 15 messages, and we report latency-weighted F1 [@vogt2021early], which discounts a catch the later it comes, with half credit at message 15 (and at message 90, Vogt et al.'s anchor, for comparison). Rates carry 95% Wilson intervals.
 
-d1 costs far more to run than Sentinel: about 1,700 machine-hours for the full test split. We therefore compare the two detectors on a fixed random subset: every test grooming conversation plus up to 7,300 harmless test and 7,300 harmless validation conversations, each read up to its 50th message, with both thresholds set on the same harmless validation conversations. Sentinel is also reported on the whole test split, and a three-step check shows how representative the subset is.
+d1 costs far more to run than Sentinel: about 1,700 machine-hours for the full test split. We therefore compare the two detectors on a fixed random subset: every test grooming conversation plus up to 7,300 harmless test and 7,300 harmless validation conversations **🔴 (d1's run stopped on the clock with 3,220 of the 3,737 grooming conversations, 86%, and 6,289 of each harmless group; say "the same share of" rather than "every", as the brief does, [TASK-13])**, each read up to its 50th message, with both thresholds set on the same harmless validation conversations. Sentinel is also reported on the whole test split, and a three-step check shows how representative the subset is.
 
 **Figure 2**
 
@@ -271,7 +271,7 @@ Thresholds did not carry over evenly from validation to test. Most harmless vali
 
 *Insert [`sentinel-false-alarms-by-author`](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-false-alarms-by-author.svg) here.* Conversations with at least 6 messages and two authors, at the 5% target. Bars are 95% Wilson intervals.
 
-**🔴 d1, and Sentinel against d1 on the subset ([TASK-13], [TASK-39], [TASK-37]): recall, false alarms, share caught by message 15, latency-weighted F1 at both targets; the paired test (McNemar) for the difference; one sentence on the full-versus-subset check.**
+**🔴 d1, and Sentinel against d1 on the subset ([TASK-13], [TASK-39], [TASK-37]): recall, false alarms, share caught by message 15, latency-weighted F1 at both targets; the paired test (McNemar) for the difference; one sentence on the full-versus-subset check. That sentence should say step 1 failed one cell at 95% per cell and passed under a Bonferroni correction chosen afterwards, which [decision-151] records, and that the check's intervals are wider than the comparison's 95% ones.**
 
 #### What Sentinel's Catches Rest On
 
@@ -845,6 +845,7 @@ with pinpoints, and listed through `nocite` in the front matter.*
 [decision-139]: <../backlog/decisions/decision-139 - TASK-38-says-recall-holds-without-harmful-only-overlap-only-when-in-every-band-skewness-can-flag-with-positives-of-both-kinds-each-rate-lies-inside-the-others-Wilson-95-interval.md>
 [decision-140]: <../backlog/decisions/decision-140 - TASK-38-explains-the-validation-to-test-false-positive-gap-by-reweighting-tests-harmless-chats-to-validations-length-band-mix-and-reporting-an-unclamped-share-explained.md>
 [decision-141]: <../backlog/decisions/decision-141 - TASK-38-counts-a-test-chat-as-by-a-known-author-when-any-of-its-authors-also-wrote-any-conversation-on-Sentinels-index-side-harmful-or-benign.md>
+[decision-151]: <../backlog/decisions/decision-151 - Step-1-of-the-Sentinel-full-versus-subset-check-bounds-its-family-wise-error-with-a-Bonferroni-correction-over-the-interval-tests-that-gate-adopted-after-a-chance-failure.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
 [TASK-16]: <../backlog/tasks/task-16 - Embedding-inversion-test-on-Sentinels-index.md>

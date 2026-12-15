@@ -63,7 +63,7 @@ repeats it, so rows joined across files keep their label.
 
 | Key | Values |
 |---|---|
-| `evaluation_set` | `full-split`: the whole test split (not `full`, which names a slice). `subset`: the realized evaluation subset ([decision-77]), less the conversations [TASK-13]'s d1 run records as unreadable or failed, which both detectors' subset rows leave out. |
+| `evaluation_set` | `full-split`: the whole test split (not `full`, which names a slice). `subset`: the realized evaluation subset ([decision-77]), less the conversations [TASK-13]'s d1 run records as unreadable or failed, which both detectors' subset rows leave out. The one exception is step 1 of Sentinel's full-versus-subset check (`threshold_source` `validation`, no cap), which keeps them, so its `unreadable` and `failed` are 0 ([decision-116]). |
 | `threshold_source` | `validation`: all validation negatives, uncapped ([decision-72], [decision-75]). `subset-validation`: the realized validation negatives, capped like test ([decision-78]). |
 | `prefix_cap` | The last prefix scored (`50`), or `null` for every prefix. A conversation first flagged after it counts as not flagged. |
 
@@ -131,7 +131,7 @@ reaches the threshold, so it is flagged exactly when its highest score does.
 | `recall` | `tp / (tp + fn)`. |
 | `precision`, `f1` | Estimates for the population ([decision-115]). On a full row, from the counts. On a subset row, prevalence-corrected: each label is weighted by the inverse of its sampling fraction, scored over population, so `precision` is **not** `tp / (tp + fp)`. The raw value is `uncorrected_precision(row)`, and whatever shows it says it is uncorrected. |
 | `speed`, `f_latency` | Latency-weighted F1 at `p` ([TASK-10]): `f1` times `speed`, which uses true positives only and needs no correction. `speed` is `null` when nothing was correctly flagged. |
-| `n_near_positives`, `n_near_negatives` | The slice's test positives and negatives whose flag noise within `near_tolerance` could flip. By default, those whose highest score lies within `near_tolerance` of the threshold. Sentinel's clipped scores jump at `clip_cut_off`, so for them a conversation is near when a log ratio lies within `near_tolerance` of the cut-off, or when one is above it and its highest score is near the threshold; one whose log ratios are all below the cut-off scores 0 under any such noise and is never near ([decision-97]). That rule is conservative for skewness, which stays 0 under 10 messages. |
+| `n_near_positives`, `n_near_negatives` | The slice's test positives and negatives whose flag noise within `near_tolerance` could flip. By default, those whose highest score lies within `near_tolerance` of the threshold. Sentinel's clipped scores jump at `clip_cut_off`, so for them a conversation is near when a log ratio lies within `near_tolerance` of the cut-off, or when one is above it and its highest score is near the threshold; one whose log ratios are all below the cut-off scores 0 under any such noise and is never near ([decision-97]). That rule is conservative for skewness, which stays 0 under 10 messages. In a capped file, near is judged only on the messages up to the cap ([decision-125]). |
 
 Every rate within one label (recall, false-positive rates) comes with its numerator and denominator, so a
 reader can tell 2 of 4 from 200 of 400. Precision, F1 and latency-weighted F1 on a subset row are estimates,
@@ -183,7 +183,9 @@ index. A new grouping of conversations (for example [TASK-15]'s slang and standa
 [decision-106]: <../backlog/decisions/decision-106 - If-a-d1-run-slips-what-finished-is-reported-with-its-size-PAN-2012-may-run-until-its-target-but-no-later-than-noon-on-2026-12-14-and-CONDA-takes-the-rest-of-the-day.md>
 [decision-114]: <../backlog/decisions/decision-114 - Subset-rows-carry-their-evaluation-set-threshold-source-and-prefix-cap-one-combination-per-sweep-file-at-schema-3-with-the-cap-applied-by-sweep.md>
 [decision-115]: <../backlog/decisions/decision-115 - Subset-precision-F1-latency-weighted-F1-and-reviews-are-prevalence-corrected-with-f-scored-over-population-and-raw-subset-precision-appears-only-labelled-uncorrected.md>
+[decision-116]: <../backlog/decisions/decision-116 - Step-1-of-the-Sentinel-full-versus-subset-check-keeps-the-conversations-d1-could-not-read-or-failed-on-steps-2-and-3-leave-them-out.md>
 [decision-122]: <../backlog/decisions/decision-122 - A-subset-file-hashes-each-groups-realized-ids-and-the-two-detectors-sweeps-share-one-private-list-of-left-out-conversations.md>
+[decision-125]: <../backlog/decisions/decision-125 - The-clipped-near-rule-takes-the-prefix-cap-as-a-required-argument-so-a-capped-sweeps-near-counts-read-only-messages-up-to-the-cap.md>
 [TASK-10]: <../backlog/tasks/task-10 - Implement-latency-weighted-F1-and-early-detection-curves.md>
 [TASK-11]: <../backlog/tasks/task-11 - Run-Sentinel-on-PAN-2012.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>

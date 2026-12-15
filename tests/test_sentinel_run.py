@@ -386,7 +386,7 @@ def clipped_near():
         record("moving", (1.0, 0.25)),  # above the cut by more than TOL: moves smoothly
         record("peak-and-cut", (2.0, 0.5)),  # at the cut, though its peak is not
     ]
-    return near_clipped(records, TOL, cut_off=CUT)
+    return near_clipped(records, TOL, cut_off=CUT, cap=None)
 
 
 @pytest.mark.parametrize("threshold", [1e-300, 0.75, 100.0])
@@ -434,18 +434,18 @@ def test_the_clipped_near_test_refuses_a_conversation_it_was_not_built_from(clip
 
 def test_the_clipped_near_test_refuses_a_conversation_given_twice():
     with pytest.raises(ValueError, match="twice"):
-        near_clipped([record("c1"), record("c1")], TOL, cut_off=CUT)
+        near_clipped([record("c1"), record("c1")], TOL, cut_off=CUT, cap=None)
 
 
 @pytest.mark.parametrize("tolerance", [-0.1, math.nan, math.inf])
 def test_the_clipped_near_test_refuses_a_negative_or_nan_tolerance(tolerance):
     with pytest.raises(ValueError, match="tolerance"):
-        near_clipped([record()], tolerance, cut_off=CUT)
+        near_clipped([record()], tolerance, cut_off=CUT, cap=None)
 
 
 def test_unclipped_scores_are_near_by_their_highest_score_alone():
     """No jump, so the tie at 0 a clipped conversation escapes is near here."""
-    rule = unclipped_near_rule([])
+    rule = unclipped_near_rule([], cap=None)
     near = rule.build(TOL)
     assert rule is HIGHEST_SCORE
     assert near(harness_record("anything", (0.0, 0.0)), 0.0625) is True
@@ -455,7 +455,7 @@ def test_unclipped_scores_are_near_by_their_highest_score_alone():
 def test_the_clipped_rule_is_named_and_judges_at_sentinels_cut_off():
     """Built from the cached records with the run's cut-off: a log ratio right at 0.1 is near
     at any threshold, a conversation of zeros never."""
-    rule = clipped_near_rule([record("at-cut", (0.1,)), record("zeros", (-1.0,))])
+    rule = clipped_near_rule([record("at-cut", (0.1,)), record("zeros", (-1.0,))], cap=None)
     near = rule.build(0.0)
     assert rule.name == "clipped_cut_off:0.1"  # the cut-off rides in the name
     assert near(harness_record("at-cut"), 100.0) is True
@@ -467,7 +467,55 @@ def test_the_clipped_near_test_needs_a_positive_cut_off(cut_off):
     """At or below 0 the clipping is continuous (Sentinel's own clip at 0), so there is no jump
     for this rule to watch, and the default near test applies instead."""
     with pytest.raises(ValueError, match="cut_off"):
-        near_clipped([record()], TOL, cut_off=cut_off)
+        near_clipped([record()], TOL, cut_off=cut_off, cap=None)
+
+
+# --- The near test under a prefix cap (decision-125) ------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "late",
+    [
+        pytest.param(CUT, id="at-the-cut-off"),  # uncapped: near at any threshold
+        pytest.param(2.0, id="above-the-cut-off"),  # uncapped: near by its highest score
+    ],
+)
+def test_under_a_cap_a_log_ratio_past_the_cap_does_not_make_a_conversation_near(late):
+    """Message 3 is at or above the cut-off, but a sweep capped at 2 never scores it. Uncapped,
+    a threshold just above its capped scores of 0 counts it near; capped at 2, every log ratio it
+    reads clips to 0 and stays there, the tie at 0 decision-97 rules out."""
+    records = [record("late", (-1.0, -1.0, late))]
+    zeros, threshold = harness_record("late", (0.0, 0.0)), math.nextafter(0.0, 1.0)
+    assert near_clipped(records, TOL, cut_off=CUT, cap=None)(zeros, threshold) is True
+    assert near_clipped(records, TOL, cut_off=CUT, cap=2)(zeros, threshold) is False
+
+
+@pytest.mark.parametrize("cap", [2, 50])
+def test_a_cap_at_or_past_a_conversations_length_changes_nothing(cap):
+    """The cap only drops messages after it: a conversation no longer than the cap is judged on
+    all of them."""
+    near = near_clipped([record("short-cut", (-1.0, CUT))], TOL, cut_off=CUT, cap=cap)
+    assert near(harness_record("short-cut", (0.0, 0.0)), 100.0) is True
+
+
+@pytest.mark.parametrize("cap", [0, -1])
+def test_the_clipped_near_test_refuses_a_cap_below_one(cap):
+    with pytest.raises(ValueError, match="cap"):
+        near_clipped([record()], TOL, cut_off=CUT, cap=cap)
+
+
+def test_the_clipped_rule_passes_its_cap_to_the_near_test():
+    """The factory is where a sweep states the cap (decision-125), so it must reach the test."""
+    rule = clipped_near_rule([record("late-cut", (-1.0, -1.0, 0.1))], cap=2)
+    near = rule.build(0.0)
+    assert rule.name == "clipped_cut_off:0.1"  # the rows carry the cap, not the name
+    assert near(harness_record("late-cut", (0.0, 0.0)), math.nextafter(0.0, 1.0)) is False
+
+
+def test_unclipped_scores_ignore_the_cap():
+    """Highest-score nearness reads the capped scores the sweep hands it, so a cap changes
+    nothing in the rule itself. Passes against the stub: a regression guard, not a red test."""
+    assert unclipped_near_rule([], cap=50) is HIGHEST_SCORE
 
 
 # --- Settings, tolerance and meta --------------------------------------------------------------
