@@ -72,11 +72,15 @@ def carve_out(train: Iterable[Conversation], *, share: float = VALIDATION_SHARE)
 
     Which conversations go to validation depends only on the set of conversations, not their
     order; each side keeps the input order. Raises ``ValueError``
-    unless every input is ``Split.TRAIN``, or if ``share`` is not in (0, 1).
+    unless every input is ``Split.TRAIN``, if ``share`` is not in (0, 1), or if train is empty:
+    an empty train would give an empty index and an empty validation, and no threshold can be
+    chosen on that (a loader such as CONDA serves train empty by design, TASK-15).
     """
     if not 0 < share < 1:  # also refuses NaN, which compares false
         raise ValueError(f"share must be between 0 and 1, exclusive, got {share}")
     conversations = tuple(only(Split.TRAIN, train))
+    if not conversations:
+        raise ValueError("train is empty: nothing to carve validation from or to index")
     groups_by_label: dict[bool, list[list[int]]] = {False: [], True: []}
     for members in author_groups(conversations):
         groups_by_label[any(conversations[i].label for i in members)].append(members)

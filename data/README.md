@@ -9,7 +9,7 @@ Everything here except this file is git-ignored, because the repository is publi
 | PAN-2012 | Main dataset for now | Downloaded 2026-11-23 ([Zenodo](https://zenodo.org/records/3713280)); see [Provenance](#provenance) | `data/pan2012/` |
 | PANC | Planned main dataset (full-length grooming chats) | Source request pending | `data/panc/` |
 | ChatCoder2 | Needed to build PANC; shared on request only | Not obtained | `data/chatcoder2/` |
-| CONDA | Harmless Dota 2 game chat for the bias tests | Not downloaded | `data/conda/` |
+| CONDA | Non-grooming Dota 2 game chat for the bias tests | Downloaded 2026-12-15 ([GitHub](https://github.com/usydnlp/CONDA)); see [CONDA provenance](#conda-provenance) | `data/conda/` |
 
 ## Rules
 
@@ -49,6 +49,33 @@ Zenodo lists the record as open access but states **no license**. The corpus `re
 Source for the terms: the `readme.txt` in each corpus archive and the Zenodo record, read 2026-11-23, plus the
 PAN-2012 overview paper (Inches & Crestani, CLEF 2012 Working Notes), reviewed by the repo owner, which
 also states no license. **Conclusion: no license is published anywhere we looked.**
+
+## CONDA provenance
+
+CONDA (Weld et al., 2021, [doi:10.18653/v1/2021.findings-acl.213](https://doi.org/10.18653/v1/2021.findings-acl.213)),
+retrieved 2026-12-15 from the authors' repository `usydnlp/CONDA` at commit
+`3fb90675f881079c85c1de1f25df1bf8d521194f`, via
+`https://raw.githubusercontent.com/usydnlp/CONDA/<commit>/<path>`. Files sit flat in `data/conda/`.
+
+| File (repository path) | Size (bytes) | sha256 |
+|---|---|---|
+| `CONDA_train.csv` (`data/`) | 2856782 | `fe7b18d19deae8c5a465163247dc929baea643f381e7f28596fec0b1559bddcd` |
+| `CONDA_valid.csv` (`data/`) | 956223 | `4ed5b3eee87131014cdd373fe0303bc57c246cf10c5b864f08bd1ef8306d4949` |
+| `CONDA_test.csv` (`data/`) | 484537 | `487eb6bc8336c5d5bea1ebad593f59b9f157209d987537572d99930ab01518af` |
+| `lexicon_refined_1209.csv` (`resources/`) | 35925 | `fb085bbfc48a4799967df44fae2bf4db73fc75a940665e684bb79f71a7a2347f` |
+| `README.md` (repository root) | 4346 | `76d5831e7107fca546575b28ff10e120722474a71ab15db0b2a3475f50c5e9dc` |
+
+To verify a copy: `shasum -a 256 data/conda/*`.
+
+Structure, from counts only: 44,869 utterances from 1,921 matches. The three files split a match's
+utterances between them (1,888 matches appear in more than one file), so a whole match needs all three.
+The test file has no intent or slot labels (the authors keep them for their CodaLab leaderboard), so a
+match's slot labels cover only its train and valid utterances.
+
+### CONDA terms of use
+
+The repository states **no license**, and its README gives no redistribution terms. As with PAN-2012, we
+assume no right to redistribute: the files stay out of the repo, Teams and SharePoint.
 
 ## Sharing data across worktrees
 
