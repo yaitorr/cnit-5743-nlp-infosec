@@ -523,21 +523,24 @@ example an index saved without its corpus, or the embeddings file leaked on its 
 whether stored embeddings can be turned back into text. The test did not run by the deadline,
 so this remains an open question.
 
-**Recommendation: privacy first.** A platform should prefer a design that keeps no store of children's
-abuse conversations, which today means d1, and accept any gap in detection as the price of not keeping
-one. d1's results now measure that gap on PAN-2012, and it is the whole of detection: d1 catches fewer
-grooming conversations than flagging at random would (see "How Early: Results"). **🔵 Whether the
-recommendation stands, is restated or is replaced now that the gap is measured is for Yai and David
-([decision-149] rests on d1's results not arriving).** Sentinel-style matching still has a place in research, on decoy
-or consented data such as PAN-2012, but not as a production index of real victims' conversations. A
-platform that uses it anyway should at least save its index without text, rebuild it on the 90-day
-schedule with overturned cases removed, and never show reviewers other people's conversations.
+**Recommendation: Sentinel for now, with its index under policy.** We set out to recommend privacy
+first: a design that keeps no store of children's abuse conversations, which meant d1. d1's results
+make that recommendation empty on PAN-2012. d1 catches fewer grooming conversations than flagging at
+random would, while Sentinel catches 22.9% of the same conversations at its 5% target (see "How Early:
+Results"), so a platform following it would catch almost nothing. We therefore recommend Sentinel, with
+its index controlled by the policy this report already sets out: every stored chat carries a deletion
+date, the index is rebuilt with overturned cases removed, reviewers see only the case assigned to them,
+and where the platform can, the index is saved without its text. That last step is a mitigation, not a
+guarantee: the embeddings may still be turned back into text, which we did not test. Privacy first
+stays the goal. Once a detector that keeps no stored corpus catches about as much grooming as Sentinel
+at the same false-alarm rate, a platform should switch to it. **🔵 Proposed in [decision-156]; it
+replaces [decision-149] once David agrees.**
 
 <!-- Sources: [TASK-29] (docs/index-retention.md: corpus.json, neighbours' text, ~530,000 messages, d1 inputs),
 [decision-131] (neighbour text is a privacy finding), [decision-133] (inputs differ in kind), [decision-90]
 (90-day deletion incl. indexes), [decision-95] (prefer no example corpus; overturned cases out of training),
 COPPA reading from docs/policy-analysis.md section 3, legal status from the TASK-24 outline (checked 2026-12-09).
-[TASK-24] itself is To Do: this section is its draft. d1's results: [TASK-13]. Pending: [TASK-16]. Recommendation B (privacy first): [decision-149]. -->
+[TASK-24] itself is To Do: this section is its draft. d1's results: [TASK-13]. Pending: [TASK-16]. Recommendation: [decision-156] (proposed), replacing [decision-149] (privacy first) once David agrees. -->
 
 ### The Dataset Gap and the Dataset We Would Build
 
@@ -803,8 +806,11 @@ accurate information, early enough to protect a child, with as few people as pos
 5. **Treat children's chat as COPPA personal information.** For users under 13, chat text is personal
    information. Collecting it needs verifiable parental consent, and the notice should say that chat is
    reviewed for safety. Reporting to NCMEC is a separate federal duty, not a COPPA exception.
-6. **Prefer detectors that keep no store of children's conversations** (see "Privacy: What Each Design Keeps").
-   - If an index is used, save it without its text.
+6. **Use the detector that works, and keep its store under control** (see "Privacy: What Each Design
+   Keeps"). Today that means Sentinel's index, since the detector that keeps none, d1, did not detect
+   grooming in our test. Switch to a detector with no stored corpus once one catches about as much.
+   - Delete stored chats on their dates and rebuild the index without overturned cases.
+   - Save the index without its text where possible; the embeddings may still be invertible.
    - Never show reviewers other people's conversations.
    - Keep overturned cases out of every index and training set.
 7. **Watch the age gate.** Age bands, such as Roblox's since 2026, shift risk toward three things:
@@ -860,6 +866,7 @@ with pinpoints, and listed through `nocite` in the front matter.*
 [decision-141]: <../backlog/decisions/decision-141 - TASK-38-counts-a-test-chat-as-by-a-known-author-when-any-of-its-authors-also-wrote-any-conversation-on-Sentinels-index-side-harmful-or-benign.md>
 [decision-149]: <../backlog/decisions/decision-149 - The-report-recommends-privacy-first-a-platform-should-prefer-a-detector-that-keeps-no-store-of-childrens-abuse-conversations-which-today-means-d1-and-accept-any-detection-gap.md>
 [decision-151]: <../backlog/decisions/decision-151 - Step-1-of-the-Sentinel-full-versus-subset-check-bounds-its-family-wise-error-with-a-Bonferroni-correction-over-the-interval-tests-that-gate-adopted-after-a-chance-failure.md>
+[decision-156]: <../backlog/decisions/decision-156 - For-now-the-report-recommends-Sentinel-with-its-index-controlled-by-stated-policy-since-d1-did-not-detect-grooming-on-PAN-2012.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
 [TASK-16]: <../backlog/tasks/task-16 - Embedding-inversion-test-on-Sentinels-index.md>

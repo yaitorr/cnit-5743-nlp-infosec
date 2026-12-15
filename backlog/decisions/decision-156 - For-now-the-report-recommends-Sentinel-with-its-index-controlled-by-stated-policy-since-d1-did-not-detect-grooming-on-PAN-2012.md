@@ -1,0 +1,32 @@
+---
+id: decision-156
+title: >-
+  For now the report recommends Sentinel with its index controlled by stated
+  policy, since d1 did not detect grooming on PAN-2012
+date: '2026-12-15T11:58:18Z'
+status: proposed
+---
+## Context
+
+<!-- SECTION:CONTEXT:BEGIN -->
+decision-149 recommended privacy first (prefer d1, accept any detection gap) because d1 had not run by the report cutoff, so its alternative A (prefer d1 if it detects about as well as Sentinel, else Sentinel under conditions) could not reach an answer. TASK-13 has now run d1 on PAN-2012: at the 5% target it catches 1.6% of grooming conversations (51 of 3,220) while flagging 4.0% of harmless ones, fewer than random flagging at that rate would catch, and no ablation does better. On the same subset Sentinel catches 22.9% at 2.7% (TASK-39); TASK-37's paired test is still to run, but a gap this size will not reverse. The detection gap decision-149 accepted is therefore nearly all of detection. A Sentinel index can be kept as embeddings only (docs/index-retention.md), but whether those embeddings can be inverted is untested (TASK-16 did not run), and there is no time left for new tests.
+<!-- SECTION:CONTEXT:END -->
+
+## Decision
+
+<!-- SECTION:DECISION:BEGIN -->
+Alternative A of decision-149, now answerable: the report recommends Sentinel for early detection, on PAN-2012's evidence, with its index controlled by policy the project has already stated rather than by new tests: every stored chat carries a deletion date and the index is rebuilt with overturned cases removed (decision-90, decision-95); the index is saved without text where the platform can, as a mitigation whose resistance to embedding inversion is untested; and reviewers see only the assigned case, with explanations off or limited to it (decision-131). Privacy first remains the goal: the recommendation reverts to preferring a detector with no stored corpus once one catches about as much grooming as Sentinel at the same false-alarm rate. Proposed by Yai on 2026-12-15; it is accepted, and decision-149 marked superseded by it, only once David agrees.
+<!-- SECTION:DECISION:END -->
+
+## Consequences
+
+<!-- SECTION:CONSEQUENCES:BEGIN -->
+The report's recommendation paragraph and the Trustworthy Computing table describe Sentinel as the recommended detector with those controls, and state the inversion question as open. TASK-24's page, when written, carries this recommendation. The claim rests on PAN-2012, whose 'children' are adult decoys; TASK-37's paired test confirms or qualifies the size of the gap. No brief edit is proposed here; if the brief names a preferred detector, the editorial reviewer flags it for a team member's approval (decision-55).
+<!-- SECTION:CONSEQUENCES:END -->
+
+## Alternatives
+
+<!-- SECTION:ALTERNATIVES:BEGIN -->
+Keep decision-149 (privacy first whatever the gap): rejected, since the measured gap means a platform following it would catch almost nothing. Make the text-free index a precondition: rejected for now, since its privacy benefit depends on an inversion test there is no time to run. Wait for TASK-37 before deciding: rejected as unnecessary for the direction, which a paired test cannot reverse at this gap size; TASK-37 still reports it.
+<!-- SECTION:ALTERNATIVES:END -->
+
