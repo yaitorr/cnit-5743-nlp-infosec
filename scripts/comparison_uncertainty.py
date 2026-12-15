@@ -48,9 +48,9 @@ from grooming_eval.private_io import REPO_ROOT
 from grooming_eval.sentinel_run import sweep_inputs as sentinel_sweep_inputs
 from grooming_eval.sentinel_subset import subset_records
 from grooming_eval.uncertainty import (
-    UNCERTAINTY_FILE,
     MIN_SHARED_GROUPS,
     TESTED_FPR,
+    UNCERTAINTY_FILE,
     PairedSample,
     PointInterval,
     Sources,
