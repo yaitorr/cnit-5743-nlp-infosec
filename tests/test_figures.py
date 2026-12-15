@@ -3,28 +3,39 @@
 Needs Altair and vl-convert, from the ``notebooks`` group: skipped without them.
 """
 
+from collections import namedtuple
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 alt = pytest.importorskip("altair")
 pytest.importorskip("vl_convert")
 
+from grooming_eval.d1_results import QUESTION_SHARE_FILE, read_question_share  # noqa: E402
 from grooming_eval.data import Split  # noqa: E402
 from grooming_eval.evaluation import ReportedPoint, Slice, read_sweep  # noqa: E402
 from grooming_eval.figures import (  # noqa: E402
     FIGURES,
+    MUTED,
+    QUESTION_GROUPS,
+    QUESTION_NAMES,
     REFERENCE,
     SERIES,
+    VALIDATION_NAME,
     Figure,
+    caught_against_random,
     false_alarms_by_author,
     how_early,
     how_early_panels,
+    paired_differences,
+    question_yes_share,
     recall_by_overlap,
     review_cost,
 )
 from grooming_eval.private_io import is_private  # noqa: E402
+from grooming_eval.questions import load as load_questions  # noqa: E402
 from grooming_eval.report import Rate  # noqa: E402
 from grooming_eval.sentinel_breakdown import (  # noqa: E402
     BreakdownFile,
@@ -35,6 +46,13 @@ from grooming_eval.sentinel_breakdown import (  # noqa: E402
     RecallWithoutOverlap,
 )
 from grooming_eval.sentinel_run import CLIPPED_TOP3_MEAN, SWEEP_FILE  # noqa: E402
+from grooming_eval.uncertainty import (  # noqa: E402
+    SENTINEL_FLOOR,
+    UNCERTAINTY_FILE,
+    Estimand,
+    Outcome,
+    read_uncertainty,
+)
 from scripts import load_script  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
@@ -390,6 +408,337 @@ def test_a_group_with_no_conversations_is_refused_not_plotted_as_nothing():
     )
     with pytest.raises(ValueError, match="no conversations behind 'Test, known author'"):
         false_alarms_by_author(a_breakdown(cells=cells))
+
+
+@pytest.fixture(scope="module")
+def uncertainty():
+    return read_uncertainty(UNCERTAINTY_FILE)
+
+
+def rule_fields(chart):
+    """Each rule layer's plotted fields, as {channel: field}, in layer order."""
+    found = []
+    for layer in chart.layer:
+        spec = layer.to_dict()
+        if spec["mark"]["type"] == "rule":
+            found.append({c: e["field"] for c, e in spec["encoding"].items() if "field" in e})
+    return found
+
+
+def test_caught_against_random_plots_both_intervals_of_each_detector_and_target(uncertainty):
+    points = {
+        (p.configuration.detector, p.max_fpr, p.estimand): p.interval
+        for p in uncertainty.points
+        if p.slice is Slice.FULL
+    }
+    _, dots = layer_of(caught_against_random(uncertainty), "circle")
+    assert len(dots) == len({(d, f) for d, f, _ in points}) == 4
+    for dot in dots:
+        key = (dot["detector"].lower(), {"5% target": 0.05, "1% target": 0.01}[dot["target"]])
+        for prefix, estimand in (
+            ("caught", Estimand.RECALL),
+            ("flagged", Estimand.FALSE_POSITIVE_RATE),
+        ):
+            i = points[*key, estimand]
+            assert (dot[prefix], dot[f"{prefix}_low"], dot[f"{prefix}_high"]) == pytest.approx(
+                (100 * i.estimate, 100 * i.low, 100 * i.high)
+            )
+            assert dot[f"{prefix}_text"] == (
+                f"{100 * i.estimate:.1f}% [{100 * i.low:.1f}, {100 * i.high:.1f}]"
+            )
+
+
+def test_caught_against_random_draws_each_interval_along_its_own_axis(uncertainty):
+    chart = caught_against_random(uncertainty)
+    assert rule_fields(chart) == [
+        {"x": "flagged_low", "x2": "flagged_high", "y": "caught", "color": "detector"},
+        {"x": "flagged", "y": "caught_low", "y2": "caught_high", "color": "detector"},
+    ]
+    labels = [
+        layer.to_dict()["encoding"]["text"]["field"]
+        for layer in chart.layer
+        if layer.to_dict()["mark"]["type"] == "text"
+    ]
+    assert "target" in labels  # each dot is named by its target; the legend names the detector
+
+
+def test_caught_against_random_draws_chance_as_a_diagonal_inside_the_plot(uncertainty):
+    chart = caught_against_random(uncertainty)
+    spec, line = layer_of(chart, "line")
+    assert spec["mark"]["strokeDash"]  # a reference, not a series
+    (start, end) = [(v["x"], v["y"]) for v in line]
+    assert start == (0, 0) and end[0] == end[1] > 0
+    dot, _ = layer_of(chart, "circle")
+    x_top = dot["encoding"]["x"]["scale"]["domain"][1]
+    y_top = dot["encoding"]["y"]["scale"]["domain"][1]
+    assert end[0] == min(x_top, y_top)
+
+
+Detector = namedtuple("Detector", "detector")
+
+
+def test_caught_against_random_ends_the_diagonal_where_the_shorter_axis_ends():
+    """Recall below the false-alarm rate everywhere: the y axis is the shorter one."""
+    points = [
+        SimpleNamespace(
+            configuration=Detector(detector),  # a key, so hashable
+            max_fpr=0.05,
+            slice=Slice.FULL,
+            estimand=estimand,
+            interval=interval(value, value / 2, value * 1.5),
+        )
+        for detector in ("sentinel", "d1")
+        for estimand, value in ((Estimand.RECALL, 0.01), (Estimand.FALSE_POSITIVE_RATE, 0.2))
+    ]
+    chart = caught_against_random(SimpleNamespace(points=points))
+    _, line = layer_of(chart, "line")
+    dot, _ = layer_of(chart, "circle")
+    y_top = dot["encoding"]["y"]["scale"]["domain"][1]
+    assert y_top < dot["encoding"]["x"]["scale"]["domain"][1]
+    assert line[1]["x"] == line[1]["y"] == y_top
+
+
+def test_caught_against_random_colours_sentinel_then_d1_with_a_legend(uncertainty):
+    spec, _ = layer_of(caught_against_random(uncertainty), "circle")
+    color = spec["encoding"]["color"]
+    assert color["scale"] == {"domain": ["Sentinel", "d1"], "range": list(SERIES[:2])}
+    assert color["legend"]["orient"] == "top"
+
+
+@pytest.fixture(scope="module")
+def question_share():
+    return read_question_share(QUESTION_SHARE_FILE)
+
+
+def test_question_names_cover_exactly_the_shipped_questions():
+    assert set(QUESTION_NAMES) == {q.id for q in load_questions().questions}
+
+
+def test_question_yes_share_plots_each_groups_rate_with_its_wilson_interval(question_share):
+    _, rows = layer_of(question_yes_share(question_share), "circle")
+    assert len(rows) == len(QUESTION_GROUPS) * len(QUESTION_NAMES)
+    by = {(r["row"].removesuffix(" ★"), r["group"]): r for r in rows}
+    for question, groups in question_share.items():
+        for group, name in QUESTION_GROUPS.items():
+            rate, row = groups[group], by[QUESTION_NAMES[question], name]
+            low, high = rate.wilson()
+            assert (row["value"], row["low"], row["high"]) == pytest.approx(
+                (100 * rate.value, 100 * low, 100 * high)
+            )
+            assert row["text"] == f"{100 * rate.value:.1f}% ({rate.counts()})"
+
+
+def test_question_yes_share_marks_validation_with_a_grey_tick_and_its_own_key(question_share):
+    chart = question_yes_share(question_share)
+    tick, rows = layer_of(chart, "tick")
+    assert len(rows) == len(QUESTION_NAMES)
+    by = {r["row"].removesuffix(" ★"): r for r in rows}
+    for question, groups in question_share.items():
+        rate = groups["validation-negatives"]
+        assert by[QUESTION_NAMES[question]]["value"] == pytest.approx(100 * rate.value)
+        assert by[QUESTION_NAMES[question]]["group"] == VALIDATION_NAME
+    assert MUTED not in SERIES  # grey, not a series colour
+    assert tick["encoding"]["color"]["scale"] == {"domain": [VALIDATION_NAME], "range": [MUTED]}
+    assert tick["encoding"]["color"]["legend"]["symbolStrokeColor"] == MUTED
+    dot, _ = layer_of(chart, "circle")
+    assert tick["encoding"]["y"] == dot["encoding"]["y"]  # on the dots' sorted rows
+    assert chart.to_dict()["resolve"]["legend"]["color"] == "independent"  # its own key
+
+
+def test_question_yes_share_sorts_questions_by_grooming_minus_harmless(question_share):
+    gap = {
+        QUESTION_NAMES[q]: g["test-positives"].value - g["test-negatives"].value
+        for q, g in question_share.items()
+    }
+    spec, _ = layer_of(question_yes_share(question_share), "circle")
+    order = [r.removesuffix(" ★") for r in spec["encoding"]["y"]["sort"]]
+    assert order == sorted(gap, key=gap.__getitem__, reverse=True)
+    assert order[0] == "Probes supervision"  # the widest gap on PAN-2012, grooming higher
+
+
+def test_question_yes_share_draws_intervals_and_joins_each_questions_two_dots(question_share):
+    chart = question_yes_share(question_share)
+    connector, interval = rule_fields(chart)
+    assert (connector["x"], connector["x2"]) == ("low", "high")
+    assert (interval["x"], interval["x2"]) == ("low", "high")
+    _, rows = layer_of(chart, "circle")
+    (spans,) = [
+        layer.data.values
+        for layer in chart.layer
+        if layer.to_dict()["mark"].get("color") == REFERENCE
+    ]
+    for span in spans:
+        pair = [r["value"] for r in rows if r["row"] == span["row"]]
+        assert (span["low"], span["high"]) == pytest.approx((min(pair), max(pair)))
+
+
+def test_question_yes_share_stars_exactly_the_alert_driving_questions(question_share):
+    _, rows = layer_of(question_yes_share(question_share), "circle")
+    starred = {r["row"] for r in rows if r["row"].endswith(" ★")}
+    alert_driving = [q.id for q in load_questions().questions if q.role == "alert-driving"]
+    assert starred == {f"{QUESTION_NAMES[q]} ★" for q in alert_driving}
+    assert len(alert_driving) == 3  # q06, q09, q14 under decision-113
+
+
+def interval(estimate, low, high, level=0.99):
+    return SimpleNamespace(estimate=estimate, low=low, high=high, level=level)
+
+
+def a_test(slice_, outcome, difference, *, both_caught=26, floor=None):
+    """A stand-in paired test: what ``paired_differences`` reads, chosen by hand."""
+    return SimpleNamespace(
+        slice=slice_,
+        outcome=outcome,
+        difference=difference,
+        both_caught=both_caught,
+        floor_adjusted=floor,
+    )
+
+
+def a_family(*, first_full=None, first_flagged=None):
+    """Four rate tests with distinct, known values and two first-flag tests."""
+    first = interval(12.0, 6.0, 18.0)
+    floor = interval(8.0, 4.0, 13.0, level=0.95)
+    return SimpleNamespace(
+        tests=(
+            a_test(Slice.FULL, Outcome.CAUGHT, interval(0.2, 0.1, 0.3)),
+            a_test(Slice.FULL, Outcome.FALSE_FLAG, interval(-0.01, -0.03, 0.01)),
+            first_full or a_test(Slice.FULL, Outcome.FIRST_FLAG, first, floor=floor),
+            a_test(Slice.FLAGGED, Outcome.CAUGHT, interval(0.5, 0.4, 0.6)),
+            a_test(Slice.FLAGGED, Outcome.FALSE_FLAG, interval(0.04, 0.01, 0.07)),
+            first_flagged or a_test(Slice.FLAGGED, Outcome.FIRST_FLAG, first, floor=floor),
+        )
+    )
+
+
+def paired_rows(chart):
+    return [layer_of(panel, "circle")[1] for panel in chart.vconcat]
+
+
+def test_paired_differences_draws_each_rate_as_a_lead_named_by_its_leader():
+    """Right of zero is Sentinel's lead: more grooming caught, fewer harmless chats flagged."""
+    rates, _ = paired_rows(paired_differences(a_family()))
+    expected = [
+        ("Sentinel catches 20.0 points more grooming\nall chats", "Sentinel", (20.0, 10.0, 30.0)),
+        (
+            "Sentinel catches 50.0 points more grooming\nlonger chats",
+            "Sentinel",
+            (50.0, 40.0, 60.0),
+        ),
+        ("Sentinel flags 1.0 points fewer harmless chats\nall chats", "Sentinel", (1.0, -1.0, 3.0)),
+        ("d1 flags 4.0 points fewer harmless chats\nlonger chats", "d1", (-4.0, -7.0, -1.0)),
+    ]
+    assert [(r["row"], r["leader"]) for r in rates] == [(row, who) for row, who, _ in expected]
+    for r, (_, _, values) in zip(rates, expected, strict=True):
+        assert (r["value"], r["low"], r["high"]) == pytest.approx(values)
+    assert {r["kind"] for r in rates} == {"test"}
+    # The tooltip keeps the difference as tested, for checking against the page's table.
+    assert rates[2]["tested"] == "-1.0 [-3.0, +1.0] (99.00%)"
+
+
+def test_paired_differences_draws_the_first_flag_as_d1s_lead_with_its_floor_hollow():
+    _, first = paired_rows(paired_differences(a_family()))
+    assert [(r["row"], r["leader"], r["kind"]) for r in first] == [
+        ("d1 flags 12.0 messages sooner\nboth slices", "d1", "test"),
+        (
+            f"d1 held to message {SENTINEL_FLOOR}: still 8.0 messages sooner\nboth slices",
+            "d1",
+            "sensitivity",
+        ),
+    ]
+    assert [(r["value"], r["low"], r["high"]) for r in first] == [
+        (-12.0, -18.0, -6.0),
+        (-8.0, -13.0, -4.0),
+    ]
+    assert first[0]["tested"] == "+12.0 [+6.0, +18.0] (99.00%)"
+    assert first[1]["tested"] == "+8.0 [+4.0, +13.0] (95.00%)"
+
+
+def test_paired_differences_names_sentinel_when_it_flags_sooner():
+    later = a_test(
+        Slice.FULL,
+        Outcome.FIRST_FLAG,
+        interval(-3.0, -5.0, -1.0),
+        floor=interval(-4.0, -6.0, -2.0, level=0.95),
+    )
+    _, first = paired_rows(paired_differences(a_family(first_full=later)))
+    assert first[0]["row"] == "Sentinel flags 3.0 messages sooner\nall chats"
+    assert (first[0]["leader"], first[0]["value"]) == ("Sentinel", 3.0)
+
+
+@pytest.mark.parametrize(
+    "flagged",
+    [
+        dict(both_caught=25),
+        dict(difference=interval(11.0, 6.0, 18.0)),
+    ],
+    ids=["other shared catches", "other difference"],
+)
+def test_paired_differences_keeps_both_first_flag_tests_when_the_slices_differ(flagged):
+    change = {"both_caught": 26, "difference": interval(12.0, 6.0, 18.0)} | flagged
+    test = a_test(
+        Slice.FLAGGED,
+        Outcome.FIRST_FLAG,
+        change["difference"],
+        both_caught=change["both_caught"],
+        floor=interval(8.0, 4.0, 13.0, level=0.95),
+    )
+    _, first = paired_rows(paired_differences(a_family(first_flagged=test)))
+    assert [r["row"].split("\n")[1] for r in first] == [
+        "all chats",
+        "all chats",
+        "longer chats",
+        "longer chats",
+    ]
+
+
+def test_paired_differences_leaves_out_a_test_that_did_not_run():
+    untested = a_test(Slice.FLAGGED, Outcome.FIRST_FLAG, None, both_caught=3)
+    _, first = paired_rows(paired_differences(a_family(first_flagged=untested)))
+    assert [r["row"].split("\n")[1] for r in first] == ["all chats", "all chats"]
+
+
+def test_paired_differences_drops_a_panel_with_no_test_and_refuses_an_empty_figure():
+    untested = [
+        a_test(Slice.FULL, Outcome.FIRST_FLAG, None, both_caught=3),
+        a_test(Slice.FLAGGED, Outcome.FIRST_FLAG, None, both_caught=3),
+    ]
+    chart = paired_differences(a_family(first_full=untested[0], first_flagged=untested[1]))
+    assert len(chart.vconcat) == 1
+    nothing = SimpleNamespace(
+        tests=tuple(a_test(t.slice, t.outcome, None) for t in a_family().tests)
+    )
+    with pytest.raises(ValueError, match="no paired test ran"):
+        paired_differences(nothing)
+
+
+def test_paired_differences_colours_by_leader_marks_zero_and_says_which_side_is_whose():
+    for panel in paired_differences(a_family()).vconcat:
+        tick, rows = layer_of(panel, "tick")
+        assert tick["encoding"]["x"] == {"datum": 0}
+        dot, _ = layer_of(panel, "circle")
+        x = dot["encoding"]["x"]
+        low, high = x["scale"]["domain"]
+        assert low <= min(0, *(r["low"] for r in rows))
+        assert high >= max(0, *(r["high"] for r in rows))
+        assert "d1 ahead" in x["title"][0] and "Sentinel ahead" in x["title"][0]
+        assert x["title"][0].index("d1") < x["title"][0].index("Sentinel")  # d1 left
+        stroke = dot["encoding"]["stroke"]
+        assert stroke["scale"] == {"domain": ["Sentinel", "d1"], "range": list(SERIES[:2])}
+        fill = dot["encoding"]["fill"]
+        assert fill["condition"]["test"] == "(datum.kind === 'test')"
+        assert fill["value"] == "white"  # the sensitivity is hollow
+        assert rule_fields(panel) == [{"x": "low", "x2": "high", "y": "row", "color": "leader"}]
+
+
+def test_paired_differences_reads_the_committed_comparison(uncertainty):
+    rates, first = paired_rows(paired_differences(uncertainty))
+    caught = {t.slice: t for t in uncertainty.tests if t.outcome is Outcome.CAUGHT}
+    assert rates[0]["value"] == pytest.approx(100 * caught[Slice.FULL].difference.estimate)
+    full = next(
+        t for t in uncertainty.tests if (t.slice, t.outcome) == (Slice.FULL, Outcome.FIRST_FLAG)
+    )
+    assert first[-1]["value"] == pytest.approx(-full.floor_adjusted.estimate)
 
 
 @pytest.fixture(scope="module")

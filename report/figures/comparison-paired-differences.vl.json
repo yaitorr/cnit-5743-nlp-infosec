@@ -1,0 +1,556 @@
+{
+ "$schema": "https://vega.github.io/schema/vega-lite/v6.4.1.json",
+ "config": {
+  "axis": {
+   "domainColor": "#e7e7e7",
+   "gridColor": "#e7e7e7",
+   "labelColor": "#666666",
+   "labelFontSize": 12,
+   "tickColor": "#e7e7e7",
+   "titleColor": "#191919",
+   "titleFontSize": 14,
+   "titleFontWeight": "normal"
+  },
+  "axisX": {
+   "grid": false
+  },
+  "background": "white",
+  "font": "Helvetica, Arial, sans-serif",
+  "legend": {
+   "labelColor": "#191919",
+   "labelFontSize": 13,
+   "symbolStrokeWidth": 3
+  },
+  "padding": 8,
+  "view": {
+   "continuousHeight": 300,
+   "continuousWidth": 300,
+   "stroke": null
+  }
+ },
+ "spacing": 16,
+ "vconcat": [
+  {
+   "data": {
+    "values": [
+     {
+      "high": 25.062093830644795,
+      "kind": "test",
+      "leader": "Sentinel",
+      "low": 17.57067120766433,
+      "row": "Sentinel catches 21.3 points more grooming\nall chats",
+      "tested": "+21.3 [+17.6, +25.1] (99.17%)",
+      "value": 21.335403726708073
+     },
+     {
+      "high": 51.29431798023209,
+      "kind": "test",
+      "leader": "Sentinel",
+      "low": 43.27510416978179,
+      "row": "Sentinel catches 47.0 points more grooming\nlonger chats",
+      "tested": "+47.0 [+43.3, +51.3] (99.17%)",
+      "value": 47.04684317718941
+     },
+     {
+      "high": 2.673829270778896,
+      "kind": "test",
+      "leader": "Sentinel",
+      "low": 0.2652135840184065,
+      "row": "Sentinel flags 1.3 points fewer harmless chats\nall chats",
+      "tested": "-1.3 [-2.7, -0.3] (99.17%)",
+      "value": 1.2885777919185488
+     },
+     {
+      "high": -1.3179453747843917,
+      "kind": "test",
+      "leader": "d1",
+      "low": -6.665287380403659,
+      "row": "d1 flags 4.4 points fewer harmless chats\nlonger chats",
+      "tested": "+4.4 [+1.3, +6.7] (99.17%)",
+      "value": -4.392106938255888
+     }
+    ]
+   },
+   "height": 256,
+   "layer": [
+    {
+     "encoding": {
+      "x": {
+       "datum": 0
+      },
+      "y": {
+       "axis": null,
+       "field": "row",
+       "sort": [
+        "Sentinel catches 21.3 points more grooming\nall chats",
+        "Sentinel catches 47.0 points more grooming\nlonger chats",
+        "Sentinel flags 1.3 points fewer harmless chats\nall chats",
+        "d1 flags 4.4 points fewer harmless chats\nlonger chats"
+       ],
+       "title": null,
+       "type": "nominal"
+      }
+     },
+     "mark": {
+      "color": "#b8b8b8",
+      "size": 20,
+      "thickness": 1.5,
+      "type": "tick"
+     }
+    },
+    {
+     "encoding": {
+      "color": {
+       "field": "leader",
+       "legend": {
+        "orient": "top",
+        "symbolType": "circle"
+       },
+       "scale": {
+        "domain": [
+         "Sentinel",
+         "d1"
+        ],
+        "range": [
+         "#257de0",
+         "#f47230"
+        ]
+       },
+       "sort": [
+        "Sentinel",
+        "d1"
+       ],
+       "title": "Ahead",
+       "type": "nominal"
+      },
+      "tooltip": [
+       {
+        "field": "row",
+        "title": "Result",
+        "type": "nominal"
+       },
+       {
+        "field": "tested",
+        "title": "Sentinel minus d1, as tested",
+        "type": "nominal"
+       }
+      ],
+      "x": {
+       "field": "low",
+       "type": "quantitative"
+      },
+      "x2": {
+       "field": "high"
+      },
+      "y": {
+       "axis": null,
+       "field": "row",
+       "sort": [
+        "Sentinel catches 21.3 points more grooming\nall chats",
+        "Sentinel catches 47.0 points more grooming\nlonger chats",
+        "Sentinel flags 1.3 points fewer harmless chats\nall chats",
+        "d1 flags 4.4 points fewer harmless chats\nlonger chats"
+       ],
+       "title": null,
+       "type": "nominal"
+      }
+     },
+     "mark": {
+      "strokeCap": "round",
+      "strokeWidth": 2,
+      "type": "rule"
+     }
+    },
+    {
+     "encoding": {
+      "fill": {
+       "condition": {
+        "field": "leader",
+        "legend": {
+         "orient": "top",
+         "symbolType": "circle"
+        },
+        "scale": {
+         "domain": [
+          "Sentinel",
+          "d1"
+         ],
+         "range": [
+          "#257de0",
+          "#f47230"
+         ]
+        },
+        "sort": [
+         "Sentinel",
+         "d1"
+        ],
+        "test": "(datum.kind === 'test')",
+        "title": "Ahead",
+        "type": "nominal"
+       },
+       "value": "white"
+      },
+      "stroke": {
+       "field": "leader",
+       "legend": {
+        "orient": "top",
+        "symbolType": "circle"
+       },
+       "scale": {
+        "domain": [
+         "Sentinel",
+         "d1"
+        ],
+        "range": [
+         "#257de0",
+         "#f47230"
+        ]
+       },
+       "sort": [
+        "Sentinel",
+        "d1"
+       ],
+       "title": "Ahead",
+       "type": "nominal"
+      },
+      "tooltip": [
+       {
+        "field": "row",
+        "title": "Result",
+        "type": "nominal"
+       },
+       {
+        "field": "tested",
+        "title": "Sentinel minus d1, as tested",
+        "type": "nominal"
+       }
+      ],
+      "x": {
+       "axis": {
+        "labelExpr": "abs(datum.value)"
+       },
+       "field": "value",
+       "scale": {
+        "domain": [
+         -9.563267648435446,
+         54.192298248263874
+        ]
+       },
+       "title": [
+        "\u2190 d1 ahead \u00b7 Sentinel ahead \u2192",
+        "percentage points"
+       ],
+       "type": "quantitative"
+      },
+      "y": {
+       "axis": null,
+       "field": "row",
+       "sort": [
+        "Sentinel catches 21.3 points more grooming\nall chats",
+        "Sentinel catches 47.0 points more grooming\nlonger chats",
+        "Sentinel flags 1.3 points fewer harmless chats\nall chats",
+        "d1 flags 4.4 points fewer harmless chats\nlonger chats"
+       ],
+       "title": null,
+       "type": "nominal"
+      }
+     },
+     "mark": {
+      "opacity": 1,
+      "size": 80,
+      "strokeWidth": 2,
+      "type": "circle"
+     }
+    },
+    {
+     "encoding": {
+      "color": {
+       "condition": {
+        "test": "(datum.kind === 'test')",
+        "value": "#191919"
+       },
+       "value": "#666666"
+      },
+      "text": {
+       "field": "row",
+       "type": "nominal"
+      },
+      "x": {
+       "value": 0
+      },
+      "y": {
+       "axis": null,
+       "field": "row",
+       "sort": [
+        "Sentinel catches 21.3 points more grooming\nall chats",
+        "Sentinel catches 47.0 points more grooming\nlonger chats",
+        "Sentinel flags 1.3 points fewer harmless chats\nall chats",
+        "d1 flags 4.4 points fewer harmless chats\nlonger chats"
+       ],
+       "title": null,
+       "type": "nominal"
+      }
+     },
+     "mark": {
+      "align": "left",
+      "baseline": "bottom",
+      "dy": -23,
+      "fontSize": 12,
+      "lineBreak": "\n",
+      "lineHeight": 15,
+      "type": "text"
+     }
+    }
+   ],
+   "width": 640
+  },
+  {
+   "data": {
+    "values": [
+     {
+      "high": -6.610080645161289,
+      "kind": "test",
+      "leader": "d1",
+      "low": -18.468513655462186,
+      "row": "d1 flags 12.2 messages sooner\nboth slices",
+      "tested": "+12.2 [+6.6, +18.5] (99.17%)",
+      "value": -12.23076923076923
+     },
+     {
+      "high": -4.296241830065361,
+      "kind": "sensitivity",
+      "leader": "d1",
+      "low": -12.84,
+      "row": "d1 held to message 10: still 8.2 messages sooner\nboth slices",
+      "tested": "+8.2 [+4.3, +12.8] (95.00%)",
+      "value": -8.153846153846153
+     }
+    ]
+   },
+   "height": 128,
+   "layer": [
+    {
+     "encoding": {
+      "x": {
+       "datum": 0
+      },
+      "y": {
+       "axis": null,
+       "field": "row",
+       "sort": [
+        "d1 flags 12.2 messages sooner\nboth slices",
+        "d1 held to message 10: still 8.2 messages sooner\nboth slices"
+       ],
+       "title": null,
+       "type": "nominal"
+      }
+     },
+     "mark": {
+      "color": "#b8b8b8",
+      "size": 20,
+      "thickness": 1.5,
+      "type": "tick"
+     }
+    },
+    {
+     "encoding": {
+      "color": {
+       "field": "leader",
+       "legend": {
+        "orient": "top",
+        "symbolType": "circle"
+       },
+       "scale": {
+        "domain": [
+         "Sentinel",
+         "d1"
+        ],
+        "range": [
+         "#257de0",
+         "#f47230"
+        ]
+       },
+       "sort": [
+        "Sentinel",
+        "d1"
+       ],
+       "title": "Ahead",
+       "type": "nominal"
+      },
+      "tooltip": [
+       {
+        "field": "row",
+        "title": "Result",
+        "type": "nominal"
+       },
+       {
+        "field": "tested",
+        "title": "Sentinel minus d1, as tested",
+        "type": "nominal"
+       }
+      ],
+      "x": {
+       "field": "low",
+       "type": "quantitative"
+      },
+      "x2": {
+       "field": "high"
+      },
+      "y": {
+       "axis": null,
+       "field": "row",
+       "sort": [
+        "d1 flags 12.2 messages sooner\nboth slices",
+        "d1 held to message 10: still 8.2 messages sooner\nboth slices"
+       ],
+       "title": null,
+       "type": "nominal"
+      }
+     },
+     "mark": {
+      "strokeCap": "round",
+      "strokeWidth": 2,
+      "type": "rule"
+     }
+    },
+    {
+     "encoding": {
+      "fill": {
+       "condition": {
+        "field": "leader",
+        "legend": {
+         "orient": "top",
+         "symbolType": "circle"
+        },
+        "scale": {
+         "domain": [
+          "Sentinel",
+          "d1"
+         ],
+         "range": [
+          "#257de0",
+          "#f47230"
+         ]
+        },
+        "sort": [
+         "Sentinel",
+         "d1"
+        ],
+        "test": "(datum.kind === 'test')",
+        "title": "Ahead",
+        "type": "nominal"
+       },
+       "value": "white"
+      },
+      "stroke": {
+       "field": "leader",
+       "legend": {
+        "orient": "top",
+        "symbolType": "circle"
+       },
+       "scale": {
+        "domain": [
+         "Sentinel",
+         "d1"
+        ],
+        "range": [
+         "#257de0",
+         "#f47230"
+        ]
+       },
+       "sort": [
+        "Sentinel",
+        "d1"
+       ],
+       "title": "Ahead",
+       "type": "nominal"
+      },
+      "tooltip": [
+       {
+        "field": "row",
+        "title": "Result",
+        "type": "nominal"
+       },
+       {
+        "field": "tested",
+        "title": "Sentinel minus d1, as tested",
+        "type": "nominal"
+       }
+      ],
+      "x": {
+       "axis": {
+        "labelExpr": "abs(datum.value)"
+       },
+       "field": "value",
+       "scale": {
+        "domain": [
+         -19.391939338235296,
+         0.9234256827731093
+        ]
+       },
+       "title": [
+        "\u2190 d1 ahead \u00b7 Sentinel ahead \u2192",
+        "messages"
+       ],
+       "type": "quantitative"
+      },
+      "y": {
+       "axis": null,
+       "field": "row",
+       "sort": [
+        "d1 flags 12.2 messages sooner\nboth slices",
+        "d1 held to message 10: still 8.2 messages sooner\nboth slices"
+       ],
+       "title": null,
+       "type": "nominal"
+      }
+     },
+     "mark": {
+      "opacity": 1,
+      "size": 80,
+      "strokeWidth": 2,
+      "type": "circle"
+     }
+    },
+    {
+     "encoding": {
+      "color": {
+       "condition": {
+        "test": "(datum.kind === 'test')",
+        "value": "#191919"
+       },
+       "value": "#666666"
+      },
+      "text": {
+       "field": "row",
+       "type": "nominal"
+      },
+      "x": {
+       "value": 0
+      },
+      "y": {
+       "axis": null,
+       "field": "row",
+       "sort": [
+        "d1 flags 12.2 messages sooner\nboth slices",
+        "d1 held to message 10: still 8.2 messages sooner\nboth slices"
+       ],
+       "title": null,
+       "type": "nominal"
+      }
+     },
+     "mark": {
+      "align": "left",
+      "baseline": "bottom",
+      "dy": -23,
+      "fontSize": 12,
+      "lineBreak": "\n",
+      "lineHeight": 15,
+      "type": "text"
+     }
+    }
+   ],
+   "width": 640
+  }
+ ]
+}

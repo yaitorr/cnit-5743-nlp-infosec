@@ -48,7 +48,7 @@ from grooming_eval.evaluation import (
     subset_sampling,
 )
 from grooming_eval.sentinel_run import CLIP_CUT_OFF, CachedConversation, sentinel_sweep
-from grooming_eval.sentinel_subset import subset_order, subset_sweep
+from grooming_eval.sentinel_subset import subset_order, subset_records, subset_sweep
 
 CLIPPED_TOP3 = Configuration(detector="sentinel", score="clipped", aggregator="top3_mean")
 CLIPPED = ("clipped",)
@@ -265,6 +265,55 @@ def test_a_realized_conversation_missing_from_the_cache_is_refused():
     counts = counts_file([*CACHE, cached("not-cached", flat(-1.0))])
     sampling = subset_sampling(counts, realized, unreadable=set(), failed=set())
     refused(CHECK_SAMPLE, sampling, realized, match="cache")
+
+
+# --- The records each step sweeps (no Sentinel needed) -------------------------------------------
+
+
+def ids(records):
+    return [r.id for r in records]
+
+
+def realized_ids(group, less=frozenset()):
+    return [cid for g, cid in REALIZED if g is group and cid not in less]
+
+
+def test_the_comparison_keeps_the_realized_conversations_less_the_left_out_validation_first():
+    """Step 3's records, in the order ``sentinel_sweep`` and TASK-37's bootstrap take them: the
+    realized validation negatives less the failed one, then the realized test conversations less
+    the unreadable one, in realized order whatever the cache's order."""
+    chosen = subset_records(CACHE[::-1], REALIZED, evaluation=COMPARISON, sampling=run_sampling())
+    assert ids(chosen) == [
+        *realized_ids(Group.VALIDATION_NEGATIVES, FAILED),
+        *realized_ids(Group.TEST_POSITIVES, UNREADABLE),
+        *realized_ids(Group.TEST_NEGATIVES, UNREADABLE),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("evaluation", "sampling", "less"),
+    [(CHECK_SAMPLE, check_sampling(), frozenset()), (CHECK_CAP, run_sampling(), UNREADABLE)],
+)
+def test_steps_1_and_2_take_every_cached_validation_negative_and_the_realized_test(
+    evaluation, sampling, less
+):
+    """Step 1 keeps every realized test conversation; step 2 leaves out the unreadable one.
+    Both take the whole carve-out's validation negatives, and no validation positive or train
+    record."""
+    chosen = subset_records(CACHE, REALIZED, evaluation=evaluation, sampling=sampling)
+    validation = [r for r in chosen if r.split is Split.VALIDATION]
+    test = [r for r in chosen if r.split is Split.TEST]
+    assert ids(validation) == ids(VALIDATION)
+    assert ids(test) == [
+        *realized_ids(Group.TEST_POSITIVES, less),
+        *realized_ids(Group.TEST_NEGATIVES, less),
+    ]
+    assert len(chosen) == len(validation) + len(test)  # nothing else: no positive, no train
+
+
+def test_a_repeated_cached_id_is_refused():
+    with pytest.raises(ValueError, match="repeated"):
+        subset_records([*CACHE, CACHE[0]], REALIZED, evaluation=COMPARISON, sampling=run_sampling())
 
 
 # --- The three steps (Sentinel's aggregators) ---------------------------------------------------

@@ -1,0 +1,550 @@
+{
+ "$schema": "https://vega.github.io/schema/vega-lite/v6.4.1.json",
+ "config": {
+  "axis": {
+   "domainColor": "#e7e7e7",
+   "gridColor": "#e7e7e7",
+   "labelColor": "#666666",
+   "labelFontSize": 12,
+   "tickColor": "#e7e7e7",
+   "titleColor": "#191919",
+   "titleFontSize": 14,
+   "titleFontWeight": "normal"
+  },
+  "axisX": {
+   "grid": false
+  },
+  "background": "white",
+  "font": "Helvetica, Arial, sans-serif",
+  "legend": {
+   "labelColor": "#191919",
+   "labelFontSize": 13,
+   "symbolStrokeWidth": 3
+  },
+  "padding": 8,
+  "view": {
+   "continuousHeight": 300,
+   "continuousWidth": 300,
+   "stroke": null
+  }
+ },
+ "height": 280,
+ "layer": [
+  {
+   "data": {
+    "values": [
+     {
+      "x": 0,
+      "y": 0
+     },
+     {
+      "x": 5.538672825233071,
+      "y": 5.538672825233071
+     }
+    ]
+   },
+   "encoding": {
+    "x": {
+     "field": "x",
+     "type": "quantitative"
+    },
+    "y": {
+     "field": "y",
+     "type": "quantitative"
+    }
+   },
+   "mark": {
+    "color": "#b8b8b8",
+    "strokeDash": [
+     4,
+     4
+    ],
+    "strokeWidth": 1.5,
+    "type": "line"
+   }
+  },
+  {
+   "data": {
+    "values": [
+     {
+      "text": "random flagging",
+      "x": 5.538672825233071,
+      "y": 5.538672825233071
+     }
+    ]
+   },
+   "encoding": {
+    "text": {
+     "field": "text",
+     "type": "nominal"
+    },
+    "x": {
+     "field": "x",
+     "type": "quantitative"
+    },
+    "y": {
+     "field": "y",
+     "type": "quantitative"
+    }
+   },
+   "mark": {
+    "align": "right",
+    "baseline": "bottom",
+    "color": "#666666",
+    "dx": -4,
+    "dy": -4,
+    "fontSize": 12,
+    "type": "text"
+   }
+  },
+  {
+   "data": {
+    "values": [
+     {
+      "caught": 22.919254658385093,
+      "caught_high": 25.5725359128667,
+      "caught_low": 20.272063702720637,
+      "caught_text": "22.9% [20.3, 25.6]",
+      "detector": "Sentinel",
+      "flagged": 2.6885141584473433,
+      "flagged_high": 3.1944521949404754,
+      "flagged_low": 2.153268239497291,
+      "flagged_text": "2.7% [2.2, 3.2]",
+      "target": "5% target"
+     },
+     {
+      "caught": 11.366459627329192,
+      "caught_high": 13.86070852289607,
+      "caught_low": 9.252450062013425,
+      "caught_text": "11.4% [9.3, 13.9]",
+      "detector": "Sentinel",
+      "flagged": 1.0340439070951322,
+      "flagged_high": 1.3986073632951825,
+      "flagged_low": 0.7692307692307693,
+      "flagged_text": "1.0% [0.8, 1.4]",
+      "target": "1% target"
+     },
+     {
+      "caught": 1.5838509316770186,
+      "caught_high": 2.7234217780144077,
+      "caught_low": 0.8803426333574615,
+      "caught_text": "1.6% [0.9, 2.7]",
+      "detector": "d1",
+      "flagged": 3.9770919503658924,
+      "flagged_high": 4.816237239333105,
+      "flagged_low": 3.470331693827396,
+      "flagged_text": "4.0% [3.5, 4.8]",
+      "target": "5% target"
+     },
+     {
+      "caught": 0.18633540372670807,
+      "caught_high": 0.3541912632821724,
+      "caught_low": 0.05836008170411438,
+      "caught_text": "0.2% [0.1, 0.4]",
+      "detector": "d1",
+      "flagged": 0.7954183900731784,
+      "flagged_high": 1.1568659174024303,
+      "flagged_low": 0.447281666270803,
+      "flagged_text": "0.8% [0.4, 1.2]",
+      "target": "1% target"
+     }
+    ]
+   },
+   "encoding": {
+    "color": {
+     "field": "detector",
+     "legend": {
+      "orient": "top",
+      "symbolType": "circle"
+     },
+     "scale": {
+      "domain": [
+       "Sentinel",
+       "d1"
+      ],
+      "range": [
+       "#257de0",
+       "#f47230"
+      ]
+     },
+     "sort": [
+      "Sentinel",
+      "d1"
+     ],
+     "title": null,
+     "type": "nominal"
+    },
+    "tooltip": [
+     {
+      "field": "detector",
+      "title": "Detector",
+      "type": "nominal"
+     },
+     {
+      "field": "target",
+      "title": "Threshold",
+      "type": "nominal"
+     },
+     {
+      "field": "caught_text",
+      "title": "Caught (95%)",
+      "type": "nominal"
+     },
+     {
+      "field": "flagged_text",
+      "title": "Flagged (95%)",
+      "type": "nominal"
+     }
+    ],
+    "x": {
+     "field": "flagged_low",
+     "type": "quantitative"
+    },
+    "x2": {
+     "field": "flagged_high"
+    },
+    "y": {
+     "field": "caught",
+     "type": "quantitative"
+    }
+   },
+   "mark": {
+    "strokeCap": "round",
+    "strokeWidth": 2,
+    "type": "rule"
+   }
+  },
+  {
+   "data": {
+    "values": [
+     {
+      "caught": 22.919254658385093,
+      "caught_high": 25.5725359128667,
+      "caught_low": 20.272063702720637,
+      "caught_text": "22.9% [20.3, 25.6]",
+      "detector": "Sentinel",
+      "flagged": 2.6885141584473433,
+      "flagged_high": 3.1944521949404754,
+      "flagged_low": 2.153268239497291,
+      "flagged_text": "2.7% [2.2, 3.2]",
+      "target": "5% target"
+     },
+     {
+      "caught": 11.366459627329192,
+      "caught_high": 13.86070852289607,
+      "caught_low": 9.252450062013425,
+      "caught_text": "11.4% [9.3, 13.9]",
+      "detector": "Sentinel",
+      "flagged": 1.0340439070951322,
+      "flagged_high": 1.3986073632951825,
+      "flagged_low": 0.7692307692307693,
+      "flagged_text": "1.0% [0.8, 1.4]",
+      "target": "1% target"
+     },
+     {
+      "caught": 1.5838509316770186,
+      "caught_high": 2.7234217780144077,
+      "caught_low": 0.8803426333574615,
+      "caught_text": "1.6% [0.9, 2.7]",
+      "detector": "d1",
+      "flagged": 3.9770919503658924,
+      "flagged_high": 4.816237239333105,
+      "flagged_low": 3.470331693827396,
+      "flagged_text": "4.0% [3.5, 4.8]",
+      "target": "5% target"
+     },
+     {
+      "caught": 0.18633540372670807,
+      "caught_high": 0.3541912632821724,
+      "caught_low": 0.05836008170411438,
+      "caught_text": "0.2% [0.1, 0.4]",
+      "detector": "d1",
+      "flagged": 0.7954183900731784,
+      "flagged_high": 1.1568659174024303,
+      "flagged_low": 0.447281666270803,
+      "flagged_text": "0.8% [0.4, 1.2]",
+      "target": "1% target"
+     }
+    ]
+   },
+   "encoding": {
+    "color": {
+     "field": "detector",
+     "legend": {
+      "orient": "top",
+      "symbolType": "circle"
+     },
+     "scale": {
+      "domain": [
+       "Sentinel",
+       "d1"
+      ],
+      "range": [
+       "#257de0",
+       "#f47230"
+      ]
+     },
+     "sort": [
+      "Sentinel",
+      "d1"
+     ],
+     "title": null,
+     "type": "nominal"
+    },
+    "tooltip": [
+     {
+      "field": "detector",
+      "title": "Detector",
+      "type": "nominal"
+     },
+     {
+      "field": "target",
+      "title": "Threshold",
+      "type": "nominal"
+     },
+     {
+      "field": "caught_text",
+      "title": "Caught (95%)",
+      "type": "nominal"
+     },
+     {
+      "field": "flagged_text",
+      "title": "Flagged (95%)",
+      "type": "nominal"
+     }
+    ],
+    "x": {
+     "field": "flagged",
+     "type": "quantitative"
+    },
+    "y": {
+     "field": "caught_low",
+     "type": "quantitative"
+    },
+    "y2": {
+     "field": "caught_high"
+    }
+   },
+   "mark": {
+    "strokeCap": "round",
+    "strokeWidth": 2,
+    "type": "rule"
+   }
+  },
+  {
+   "data": {
+    "values": [
+     {
+      "caught": 22.919254658385093,
+      "caught_high": 25.5725359128667,
+      "caught_low": 20.272063702720637,
+      "caught_text": "22.9% [20.3, 25.6]",
+      "detector": "Sentinel",
+      "flagged": 2.6885141584473433,
+      "flagged_high": 3.1944521949404754,
+      "flagged_low": 2.153268239497291,
+      "flagged_text": "2.7% [2.2, 3.2]",
+      "target": "5% target"
+     },
+     {
+      "caught": 11.366459627329192,
+      "caught_high": 13.86070852289607,
+      "caught_low": 9.252450062013425,
+      "caught_text": "11.4% [9.3, 13.9]",
+      "detector": "Sentinel",
+      "flagged": 1.0340439070951322,
+      "flagged_high": 1.3986073632951825,
+      "flagged_low": 0.7692307692307693,
+      "flagged_text": "1.0% [0.8, 1.4]",
+      "target": "1% target"
+     },
+     {
+      "caught": 1.5838509316770186,
+      "caught_high": 2.7234217780144077,
+      "caught_low": 0.8803426333574615,
+      "caught_text": "1.6% [0.9, 2.7]",
+      "detector": "d1",
+      "flagged": 3.9770919503658924,
+      "flagged_high": 4.816237239333105,
+      "flagged_low": 3.470331693827396,
+      "flagged_text": "4.0% [3.5, 4.8]",
+      "target": "5% target"
+     },
+     {
+      "caught": 0.18633540372670807,
+      "caught_high": 0.3541912632821724,
+      "caught_low": 0.05836008170411438,
+      "caught_text": "0.2% [0.1, 0.4]",
+      "detector": "d1",
+      "flagged": 0.7954183900731784,
+      "flagged_high": 1.1568659174024303,
+      "flagged_low": 0.447281666270803,
+      "flagged_text": "0.8% [0.4, 1.2]",
+      "target": "1% target"
+     }
+    ]
+   },
+   "encoding": {
+    "color": {
+     "field": "detector",
+     "legend": {
+      "orient": "top",
+      "symbolType": "circle"
+     },
+     "scale": {
+      "domain": [
+       "Sentinel",
+       "d1"
+      ],
+      "range": [
+       "#257de0",
+       "#f47230"
+      ]
+     },
+     "sort": [
+      "Sentinel",
+      "d1"
+     ],
+     "title": null,
+     "type": "nominal"
+    },
+    "tooltip": [
+     {
+      "field": "detector",
+      "title": "Detector",
+      "type": "nominal"
+     },
+     {
+      "field": "target",
+      "title": "Threshold",
+      "type": "nominal"
+     },
+     {
+      "field": "caught_text",
+      "title": "Caught (95%)",
+      "type": "nominal"
+     },
+     {
+      "field": "flagged_text",
+      "title": "Flagged (95%)",
+      "type": "nominal"
+     }
+    ],
+    "x": {
+     "axis": {
+      "tickCount": 6
+     },
+     "field": "flagged",
+     "scale": {
+      "domain": [
+       0,
+       5.538672825233071
+      ],
+      "nice": false
+     },
+     "title": "Harmless chats flagged (%)",
+     "type": "quantitative"
+    },
+    "y": {
+     "axis": {
+      "tickCount": 6
+     },
+     "field": "caught",
+     "scale": {
+      "domain": [
+       0,
+       28.129789504153376
+      ],
+      "nice": false
+     },
+     "title": "Grooming caught (%)",
+     "type": "quantitative"
+    }
+   },
+   "mark": {
+    "opacity": 1,
+    "size": 90,
+    "stroke": "white",
+    "strokeWidth": 2,
+    "type": "circle"
+   }
+  },
+  {
+   "data": {
+    "values": [
+     {
+      "caught": 22.919254658385093,
+      "caught_high": 25.5725359128667,
+      "caught_low": 20.272063702720637,
+      "caught_text": "22.9% [20.3, 25.6]",
+      "detector": "Sentinel",
+      "flagged": 2.6885141584473433,
+      "flagged_high": 3.1944521949404754,
+      "flagged_low": 2.153268239497291,
+      "flagged_text": "2.7% [2.2, 3.2]",
+      "target": "5% target"
+     },
+     {
+      "caught": 11.366459627329192,
+      "caught_high": 13.86070852289607,
+      "caught_low": 9.252450062013425,
+      "caught_text": "11.4% [9.3, 13.9]",
+      "detector": "Sentinel",
+      "flagged": 1.0340439070951322,
+      "flagged_high": 1.3986073632951825,
+      "flagged_low": 0.7692307692307693,
+      "flagged_text": "1.0% [0.8, 1.4]",
+      "target": "1% target"
+     },
+     {
+      "caught": 1.5838509316770186,
+      "caught_high": 2.7234217780144077,
+      "caught_low": 0.8803426333574615,
+      "caught_text": "1.6% [0.9, 2.7]",
+      "detector": "d1",
+      "flagged": 3.9770919503658924,
+      "flagged_high": 4.816237239333105,
+      "flagged_low": 3.470331693827396,
+      "flagged_text": "4.0% [3.5, 4.8]",
+      "target": "5% target"
+     },
+     {
+      "caught": 0.18633540372670807,
+      "caught_high": 0.3541912632821724,
+      "caught_low": 0.05836008170411438,
+      "caught_text": "0.2% [0.1, 0.4]",
+      "detector": "d1",
+      "flagged": 0.7954183900731784,
+      "flagged_high": 1.1568659174024303,
+      "flagged_low": 0.447281666270803,
+      "flagged_text": "0.8% [0.4, 1.2]",
+      "target": "1% target"
+     }
+    ]
+   },
+   "encoding": {
+    "text": {
+     "field": "target",
+     "type": "nominal"
+    },
+    "x": {
+     "field": "flagged",
+     "type": "quantitative"
+    },
+    "y": {
+     "field": "caught",
+     "type": "quantitative"
+    }
+   },
+   "mark": {
+    "align": "left",
+    "color": "#191919",
+    "dx": 8,
+    "dy": -8,
+    "fontSize": 12,
+    "type": "text"
+   }
+  }
+ ],
+ "width": 640
+}
