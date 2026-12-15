@@ -290,6 +290,17 @@ def left_out_ids(
     return {g: (frozenset(u), frozenset(f)) for g, (u, f) in left.items()}
 
 
+def left_out_union(
+    left: Mapping[Group, tuple[frozenset[str], frozenset[str]]],
+) -> tuple[frozenset[str], frozenset[str]]:
+    """``left_out_ids``' unreadable and failed ids over every group, as ``subset_sampling`` takes
+    them: one fold for both detectors' comparison records."""
+    return (
+        frozenset().union(*(unreadable for unreadable, _ in left.values())),
+        frozenset().union(*(failed for _, failed in left.values())),
+    )
+
+
 def validation_records(
     out_dir: Path, order: Sequence[tuple[Group, str]], *, expect: Mapping[str, object]
 ) -> list[D1Record]:

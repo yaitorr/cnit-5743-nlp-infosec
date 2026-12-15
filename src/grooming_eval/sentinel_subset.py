@@ -46,8 +46,9 @@ def subset_records(
     sampling: Sampling,
 ) -> list[CachedConversation]:
     """The validation and test records a subset step sweeps, validation first: the one place that
-    chooses them, so ``subset_sweep`` and anything that re-reads the swept records
-    (``scripts/comparison_uncertainty.py``, TASK-37) cannot choose differently.
+    chooses them, so ``subset_sweep`` and anything that re-reads the swept records cannot choose
+    differently. Test records, and validation records under ``SUBSET_VALIDATION``, keep
+    ``realized`` order.
 
     ``realized`` is ``d1_results.realized_order``'s output, and ``sampling`` is
     ``evaluation.subset_sampling``'s over it, built once per left-out list by the caller:

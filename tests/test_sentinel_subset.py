@@ -274,25 +274,41 @@ def ids(records):
     return [r.id for r in records]
 
 
+def realized_ids(group, less=frozenset()):
+    return [cid for g, cid in REALIZED if g is group and cid not in less]
+
+
 def test_the_comparison_keeps_the_realized_conversations_less_the_left_out_validation_first():
     """Step 3's records, in the order ``sentinel_sweep`` and TASK-37's bootstrap take them: the
     realized validation negatives less the failed one, then the realized test conversations less
-    the unreadable one, each in realized order."""
-    chosen = subset_records(CACHE, REALIZED, evaluation=COMPARISON, sampling=run_sampling())
-    realized = {group: [cid for g, cid in REALIZED if g is group] for group in Group}
+    the unreadable one, in realized order whatever the cache's order."""
+    chosen = subset_records(CACHE[::-1], REALIZED, evaluation=COMPARISON, sampling=run_sampling())
     assert ids(chosen) == [
-        *(c for c in realized[Group.VALIDATION_NEGATIVES] if c not in FAILED),
-        *(c for c in realized[Group.TEST_POSITIVES] if c not in UNREADABLE),
-        *(c for c in realized[Group.TEST_NEGATIVES] if c not in UNREADABLE),
+        *realized_ids(Group.VALIDATION_NEGATIVES, FAILED),
+        *realized_ids(Group.TEST_POSITIVES, UNREADABLE),
+        *realized_ids(Group.TEST_NEGATIVES, UNREADABLE),
     ]
 
 
-def test_steps_1_and_2_take_every_cached_validation_negative_and_no_positive_or_train_record():
-    for evaluation, sampling in ((CHECK_SAMPLE, check_sampling()), (CHECK_CAP, run_sampling())):
-        chosen = subset_records(CACHE, REALIZED, evaluation=evaluation, sampling=sampling)
-        validation = [r for r in chosen if r.split is Split.VALIDATION]
-        assert ids(validation) == ids(VALIDATION)
-        assert VALIDATION_POSITIVE.id not in ids(chosen) and TRAIN.id not in ids(chosen)
+@pytest.mark.parametrize(
+    ("evaluation", "sampling", "less"),
+    [(CHECK_SAMPLE, check_sampling(), frozenset()), (CHECK_CAP, run_sampling(), UNREADABLE)],
+)
+def test_steps_1_and_2_take_every_cached_validation_negative_and_the_realized_test(
+    evaluation, sampling, less
+):
+    """Step 1 keeps every realized test conversation; step 2 leaves out the unreadable one.
+    Both take the whole carve-out's validation negatives, and no validation positive or train
+    record."""
+    chosen = subset_records(CACHE, REALIZED, evaluation=evaluation, sampling=sampling)
+    validation = [r for r in chosen if r.split is Split.VALIDATION]
+    test = [r for r in chosen if r.split is Split.TEST]
+    assert ids(validation) == ids(VALIDATION)
+    assert ids(test) == [
+        *realized_ids(Group.TEST_POSITIVES, less),
+        *realized_ids(Group.TEST_NEGATIVES, less),
+    ]
+    assert len(chosen) == len(validation) + len(test)  # nothing else: no positive, no train
 
 
 def test_a_repeated_cached_id_is_refused():

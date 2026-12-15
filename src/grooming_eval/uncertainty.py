@@ -77,6 +77,18 @@ MIN_EFFECTIVE_GROUPS = 30
 """The bootstrap runs only if every sampling group has at least this many effective author groups
 (decision-152 item 2); otherwise the method goes back to the task's assignee."""
 
+MIN_SHARED_GROUPS = 15
+"""The first-flag test runs on a slice only if the positives both detectors catch at
+``TESTED_FPR`` come from at least this many author groups; below it the test is not testable
+and has no interval (decision-158). About ``e^-15`` of rounds then draw none of them."""
+
+
+def first_flag_runs(groups: int) -> bool:
+    """decision-158's rule, the one place it is written: whether a slice's first-flag test runs
+    when the positives both detectors catch come from ``groups`` author groups."""
+    return groups >= MIN_SHARED_GROUPS
+
+
 REPORTED_FPRS = (0.05, 0.01)
 """The reported targets (decisions 54 and 76): every estimand gets an interval at each."""
 
@@ -369,26 +381,51 @@ class PairedTest:
     """Whether Sentinel and d1 differ beyond chance on one outcome, at ``TESTED_FPR`` on one slice.
 
     ``difference`` is Sentinel minus d1 at level ``TEST_LEVEL``; ``Outcome`` says which sign
-    favours whom. ``mcnemar`` goes with ``CAUGHT`` and ``FALSE_FLAG``; ``both_caught``, the
-    positives the ``FIRST_FLAG`` mean is over, with ``FIRST_FLAG``.
+    favours whom. ``mcnemar`` goes with ``CAUGHT`` and ``FALSE_FLAG``. ``both_caught`` and
+    ``both_caught_groups``, the positives the ``FIRST_FLAG`` mean is over and the author groups
+    they come from, go with ``FIRST_FLAG``, whose ``difference`` is ``None`` exactly when those
+    groups number fewer than ``MIN_SHARED_GROUPS``: not testable (decision-158).
     """
 
     slice: Slice
     outcome: Outcome
-    difference: Interval
+    difference: Interval | None
     mcnemar: McNemar | None
     both_caught: int | None
+    both_caught_groups: int | None
 
     def __post_init__(self) -> None:
         first_flag = self.outcome is Outcome.FIRST_FLAG
-        if (self.mcnemar is None, self.both_caught is None) != (first_flag, not first_flag):
+        held = (self.mcnemar is None, self.both_caught is None, self.both_caught_groups is None)
+        if held != (first_flag, not first_flag, not first_flag):
             raise ValueError(f"{self.outcome}: mcnemar or both_caught on the wrong outcome")
-        if not math.isclose(self.difference.level, TEST_LEVEL):
+        if first_flag and not (
+            0 <= self.both_caught_groups <= self.both_caught
+            and (self.both_caught_groups == 0) == (self.both_caught == 0)
+        ):
+            raise ValueError(
+                f"{self.both_caught} shared catches cannot come from {self.both_caught_groups} "
+                "author groups"
+            )
+        below = first_flag and not first_flag_runs(self.both_caught_groups)
+        if (self.difference is None) != below:
+            raise ValueError(
+                f"{self.outcome}: only a first-flag test below {MIN_SHARED_GROUPS} shared-catch "
+                "author groups is not testable, and it has no interval (decision-158)"
+            )
+        if self.difference is not None and not math.isclose(self.difference.level, TEST_LEVEL):
             raise ValueError(f"a paired test at level {self.difference.level}, not {TEST_LEVEL}")
 
     @property
-    def beyond_chance(self) -> bool:
-        """Whether the difference's interval excludes 0."""
+    def testable(self) -> bool:
+        return self.difference is not None
+
+    @property
+    def beyond_chance(self) -> bool | None:
+        """Whether the difference's interval excludes 0; ``None`` when not testable, which says
+        nothing about whether the detectors differ."""
+        if self.difference is None:
+            return None
         return self.difference.low > 0 or self.difference.high < 0
 
 
@@ -421,6 +458,8 @@ class ComparisonUncertainty:
     d1: Configuration
     sources: Sources
     alpha: float
+    family: int
+    min_shared_groups: int
     rounds: int
     seed: int
     numpy_version: str
@@ -434,8 +473,22 @@ class ComparisonUncertainty:
             raise ValueError(f"uncertainty schema {self.schema}, not {UNCERTAINTY_SCHEMA}")
         if self.alpha != ALPHA:
             raise ValueError(f"alpha {self.alpha} is not the pre-registered {ALPHA}")
+        if self.family != FAMILY:
+            raise ValueError(f"a family of {self.family}, not the pre-registered {FAMILY}")
+        if self.min_shared_groups != MIN_SHARED_GROUPS:
+            raise ValueError(
+                f"a first-flag cutoff of {self.min_shared_groups} author groups, not "
+                f"decision-158's {MIN_SHARED_GROUPS}"
+            )
         if tuple((t.slice, t.outcome) for t in self.tests) != TESTS:
             raise ValueError("the paired tests are not the pre-registered family")
+        shared = {t.slice: t for t in self.tests if t.outcome is Outcome.FIRST_FLAG}
+        full, flagged = shared[Slice.FULL], shared[Slice.FLAGGED]
+        if not (
+            flagged.both_caught <= full.both_caught
+            and flagged.both_caught_groups <= full.both_caught_groups
+        ):
+            raise ValueError("the flagged slice cannot share more catches than the full slice")
         expected = [
             (configuration, max_fpr, slice_, estimand, anchor)
             for configuration in (self.sentinel, self.d1)
@@ -476,11 +529,15 @@ def bootstrap(
     (``threshold_from_maxima``). The same draws, at the observed thresholds, give the
     fixed-threshold intervals.
 
+    On a slice where the positives both detectors catch come from fewer than
+    ``MIN_SHARED_GROUPS`` author groups, the first-flag difference is not computed in any round
+    and its test is not testable (decision-158).
+
     Raises ``ValueError`` before drawing when the diagnostic is not ``enough`` (the method then
     returns to the assignee), and during a round in which a quantity is undefined (no positive
-    caught by both detectors, or a slice with no drawn positives or negatives): no round is
-    dropped silently, since dropping the rounds where a detector does worst would bias the
-    interval (decision-155).
+    caught by both detectors on a slice whose first-flag test runs, or a slice with no drawn
+    positives or negatives): no round is dropped silently, since dropping the rounds where a
+    detector does worst would bias the interval (decision-155).
     """
     if rounds < 1:
         raise ValueError(f"rounds must be at least 1, got {rounds}")
@@ -491,12 +548,13 @@ def bootstrap(
             f"{[round(d.effective_groups, 1) for d in data.diagnostic.by_group]}"
         )
     rng = np.random.default_rng(seed)
-    thresholds = data.thresholds(data.ones)
-    observed = data.replicate(data.ones, thresholds, fixed=None)
+    thresholds, facts, testable, observed = _observed(data)
     replicates: dict[Key, list[float]] = {}
     for _ in range(rounds):
         weights = data.draw(rng)
-        drawn = data.replicate(weights, data.thresholds(weights), fixed=thresholds)
+        drawn = data.replicate(
+            weights, data.thresholds(weights), fixed=thresholds, first_flag_on=testable
+        )
         for key, value in drawn.items():
             replicates.setdefault(key, []).append(value)
 
@@ -505,7 +563,6 @@ def bootstrap(
         estimate = observed[key._replace(fixed=False) if isinstance(key, PointKey) else key]
         return _percentile(estimate, np.array(replicates[key]), level)
 
-    facts = data.observed_facts(thresholds)
     points = []
     for name, entry in (("sentinel", sample.sentinel), ("d1", sample.d1)):
         for max_fpr in REPORTED_FPRS:
@@ -531,9 +588,14 @@ def bootstrap(
         PairedTest(
             slice=slice_,
             outcome=outcome,
-            difference=interval(TestKey(slice_, outcome), TEST_LEVEL),
+            difference=interval(TestKey(slice_, outcome), TEST_LEVEL)
+            if outcome is not Outcome.FIRST_FLAG or slice_ in testable
+            else None,
             mcnemar=facts.mcnemar.get((slice_, outcome)),
             both_caught=facts.both_caught[slice_] if outcome is Outcome.FIRST_FLAG else None,
+            both_caught_groups=facts.both_caught_groups[slice_]
+            if outcome is Outcome.FIRST_FLAG
+            else None,
         )
         for slice_, outcome in TESTS
     ]
@@ -543,6 +605,8 @@ def bootstrap(
         d1=sample.d1.configuration,
         sources=sources,
         alpha=ALPHA,
+        family=FAMILY,
+        min_shared_groups=MIN_SHARED_GROUPS,
         rounds=rounds,
         seed=seed,
         numpy_version=np.__version__,
@@ -612,11 +676,12 @@ Thresholds = dict[tuple[str, float], float]
 @dataclass(frozen=True, slots=True)
 class _Facts:
     """What only the observed sample gives: the rates' counts (for Wilson), McNemar's discordant
-    pairs and how many positives both detectors catch."""
+    pairs, how many positives both detectors catch and from how many author groups."""
 
     counts: dict[PointKey, tuple[int, int]]
     mcnemar: dict[tuple[Slice, Outcome], McNemar]
     both_caught: dict[Slice, int]
+    both_caught_groups: dict[Slice, int]
 
 
 @dataclass(slots=True)
@@ -755,10 +820,16 @@ class _Data:
         }
 
     def replicate(
-        self, weights: np.ndarray, thresholds: Thresholds, *, fixed: Thresholds | None
+        self,
+        weights: np.ndarray,
+        thresholds: Thresholds,
+        *,
+        fixed: Thresholds | None,
+        first_flag_on: frozenset[Slice],
     ) -> dict[Key, float]:
         """Every number at every reported point for one set of weights at ``thresholds``, and with
-        ``fixed`` (the observed thresholds) the rates at those too."""
+        ``fixed`` (the observed thresholds) the rates at those too. The first-flag difference is
+        computed only on the slices in ``first_flag_on`` (decision-158)."""
         test = weights[self.n_validation :]
         values: dict[Key, float] = {}
         for (name, max_fpr), threshold in thresholds.items():
@@ -771,12 +842,15 @@ class _Data:
                     at_fixed = detector.first_flags(fixed[name, max_fpr])
                     values |= self._rates(key._replace(fixed=True), at_fixed, test)[0]
         for slice_ in Slice:
-            values |= self._paired(slice_, thresholds, test, values)
+            values |= self._paired(
+                slice_, thresholds, test, values, first_flag=slice_ in first_flag_on
+            )
         return values
 
     def observed_facts(self, thresholds: Thresholds) -> _Facts:
         test = self.ones[self.n_validation :]
-        counts, mcnemar, both_caught = {}, {}, {}
+        counts, mcnemar, both_caught, both_caught_groups = {}, {}, {}, {}
+        test_groups = self.group_of[self.n_validation :]
         for (name, max_fpr), threshold in thresholds.items():
             flags = self.detectors[name].first_flags(threshold)
             for slice_ in Slice:
@@ -790,12 +864,19 @@ class _Data:
                 for name in ("sentinel", "d1")
             )
             positives, negatives = self._masks(slice_)
-            both_caught[slice_] = int((positives & sentinel & d1).sum())
+            both = positives & sentinel & d1
+            both_caught[slice_] = int(both.sum())
+            both_caught_groups[slice_] = len(np.unique(test_groups[both]))
             for outcome, members in ((Outcome.CAUGHT, positives), (Outcome.FALSE_FLAG, negatives)):
                 b = int((members & sentinel & ~d1).sum())
                 c = int((members & ~sentinel & d1).sum())
                 mcnemar[slice_, outcome] = McNemar(b=b, c=c, p=mcnemar_exact(b, c))
-        return _Facts(counts=counts, mcnemar=mcnemar, both_caught=both_caught)
+        return _Facts(
+            counts=counts,
+            mcnemar=mcnemar,
+            both_caught=both_caught,
+            both_caught_groups=both_caught_groups,
+        )
 
     def _masks(self, slice_: Slice) -> tuple[np.ndarray, np.ndarray]:
         member = self.in_slice[slice_]
@@ -845,8 +926,11 @@ class _Data:
         thresholds: Thresholds,
         weights: np.ndarray,
         values: Mapping[Key, float],
+        *,
+        first_flag: bool,
     ) -> dict[Key, float]:
-        """Sentinel minus d1 at ``TESTED_FPR`` on ``slice_``, from this round's ``values``."""
+        """Sentinel minus d1 at ``TESTED_FPR`` on ``slice_``, from this round's ``values``; the
+        first-flag difference only with ``first_flag``."""
         result: dict[Key, float] = {}
         for outcome, estimand in (
             (Outcome.CAUGHT, Estimand.RECALL),
@@ -857,6 +941,8 @@ class _Data:
                 for name in ("sentinel", "d1")
             )
             result[TestKey(slice_, outcome)] = sentinel - d1
+        if not first_flag:
+            return result
         sentinel, d1 = (
             self.detectors[name].first_flags(thresholds[name, TESTED_FPR])
             for name in ("sentinel", "d1")
@@ -876,63 +962,128 @@ class _Data:
 # --- Before a run ---
 
 
+class _Observed(NamedTuple):
+    """The sample as observed (every conversation drawn once): what ``bootstrap`` starts from and
+    ``preflight`` reports, built in one place so the two cannot drift apart."""
+
+    thresholds: Thresholds
+    facts: _Facts
+    testable: frozenset[Slice]  # slices whose first-flag test runs (decision-158)
+    values: dict[Key, float]
+
+
+def _observed(data: _Data) -> _Observed:
+    thresholds = data.thresholds(data.ones)
+    facts = data.observed_facts(thresholds)
+    testable = frozenset(
+        s for s, groups in facts.both_caught_groups.items() if first_flag_runs(groups)
+    )
+    values = data.replicate(data.ones, thresholds, fixed=None, first_flag_on=testable)
+    return _Observed(thresholds, facts, testable, values)
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Preflight:
-    """What the observed sample shows before any round is drawn, counts only (decision-155): the
-    author-group diagnostic, each detector's threshold at each reported target, the counts behind
-    each rate (``(tp, positives)`` under ``RECALL``, ``(fp, negatives)`` under
-    ``FALSE_POSITIVE_RATE``) and how many positives both detectors catch at ``TESTED_FPR``.
+    """What the observed sample shows before any round is drawn, counts and rates only.
 
-    A slice with no positive caught by both stops every bootstrap round, and a small count makes
-    a round that draws none of them likely, so a run is worth starting only once this is read.
+    ``configurations`` names each detector's configuration; ``thresholds`` each one's threshold
+    at each reported target; ``counts`` the counts behind each rate (``(tp, positives)`` under
+    ``RECALL``, ``(fp, negatives)`` under ``FALSE_POSITIVE_RATE``); ``estimates`` every point
+    estimate the bootstrap reports, at the observed thresholds. ``both_caught`` and
+    ``both_caught_groups`` are the positives both detectors catch at ``TESTED_FPR`` and their
+    author groups, which decide whether each slice's first-flag test runs (decision-158).
     """
 
+    configurations: Mapping[str, Configuration]
     groups: GroupsDiagnostic
     thresholds: Mapping[tuple[str, float], float]
     counts: Mapping[PointKey, tuple[int, int]]
+    estimates: Mapping[PointKey, float]
     both_caught: Mapping[Slice, int]
+    both_caught_groups: Mapping[Slice, int]
+    testable: frozenset[Slice]  # slices whose first-flag test runs, as bootstrap decides it
 
 
 def preflight(sample: PairedSample) -> Preflight:
-    """``Preflight`` for ``sample``: every observed count ``bootstrap`` would start from."""
+    """``Preflight`` for ``sample``: the observed state ``bootstrap`` starts from."""
     data = _Data.of(sample)
-    thresholds = data.thresholds(data.ones)
-    facts = data.observed_facts(thresholds)
+    observed = _observed(data)
     return Preflight(
+        configurations=MappingProxyType(
+            {name: getattr(sample, name).configuration for name in ("sentinel", "d1")}
+        ),
         groups=data.diagnostic,
-        thresholds=MappingProxyType(thresholds),
-        counts=MappingProxyType(facts.counts),
-        both_caught=MappingProxyType(facts.both_caught),
+        thresholds=MappingProxyType(observed.thresholds),
+        counts=MappingProxyType(observed.facts.counts),
+        estimates=MappingProxyType(
+            {k: v for k, v in observed.values.items() if isinstance(k, PointKey)}
+        ),
+        both_caught=MappingProxyType(observed.facts.both_caught),
+        both_caught_groups=MappingProxyType(observed.facts.both_caught_groups),
+        testable=observed.testable,
     )
 
 
-def sweep_mismatches(observed: Preflight, name: str, sweep: SweepFile) -> list[str]:
-    """Where ``observed`` departs from ``name``'s committed comparison sweep at its reported
-    points: the threshold and the four counts of each reported row, on both slices. Empty when
-    they agree, which shows the bootstrap starts from the records the committed rows counted.
-    Each entry names the point and the quantity, never an id."""
+def sweep_mismatches(observed: Preflight, sweep: SweepFile) -> list[str]:
+    """Where ``observed`` departs from one detector's committed comparison sweep at its reported
+    points, on both slices and at every latency anchor: the threshold, the four counts, and
+    recall, corrected precision and latency-weighted F1 as the bootstrap
+    computes them (``_Data``'s own numpy path, so this also checks that path against the sweep's).
+
+    The sweep must report one configuration at exactly ``REPORTED_FPRS``, or that is the only
+    mismatch returned; its detector's configuration must be the one ``observed`` holds, or each
+    reported target returns that mismatch and nothing else. Agreement is
+    consistent with the bootstrap starting from the records the committed rows counted; that they
+    are the same conversations is shown by the samplings' id hashes, which the caller compares.
+    Each entry names the point and the quantity, never an id.
+    """
+    reported = sorted(point.max_fpr for point in sweep.meta.reported)
+    if reported != sorted(REPORTED_FPRS):
+        return [f"the sweep reports targets {reported}, not {sorted(REPORTED_FPRS)}"]
+    if len({point.configuration for point in sweep.meta.reported}) != 1:
+        return ["the sweep reports more than one configuration"]
     mismatches = []
     for point in sweep.meta.reported:
+        name = point.configuration.detector
+        if observed.configurations.get(name) != point.configuration:
+            mismatches.append(f"the sweep reports {point.configuration}, not the sample's {name}")
+            continue
         for slice_ in Slice:
-            where = f"{name} at {point.max_fpr:.0%} on {slice_}"
-            row = sweep.row(
-                point.configuration, max_fpr=point.max_fpr, p_anchor=P_ANCHORS[0], slice_=slice_
-            )
             key = PointKey(name, point.max_fpr, slice_, Estimand.RECALL, None)
             tp, positives = observed.counts[key]
             fp, negatives = observed.counts[key._replace(estimand=Estimand.FALSE_POSITIVE_RATE)]
-            expected = {
-                "threshold": (observed.thresholds[name, point.max_fpr], row.threshold),
-                "tp": (tp, row.tp),
-                "positives": (positives, row.tp + row.fn),
-                "fp": (fp, row.fp),
-                "negatives": (negatives, row.fp + row.tn),
-            }
-            mismatches += [
-                f"{where}: {quantity} is {mine}, the sweep's is {theirs}"
-                for quantity, (mine, theirs) in expected.items()
-                if mine != theirs
-            ]
+            for anchor in P_ANCHORS:
+                where = f"{name} at {point.max_fpr:.0%} on {slice_}, anchor {anchor}"
+                row = sweep.row(
+                    point.configuration, max_fpr=point.max_fpr, p_anchor=anchor, slice_=slice_
+                )
+                exact = {
+                    "threshold": (observed.thresholds[name, point.max_fpr], row.threshold),
+                    "tp": (tp, row.tp),
+                    "positives": (positives, row.tp + row.fn),
+                    "fp": (fp, row.fp),
+                    "negatives": (negatives, row.fp + row.tn),
+                }
+                # The row stores no false-positive rate: its counts above already decide it.
+                rates = {Estimand.RECALL: row.recall, Estimand.PRECISION: row.precision}
+                close = {
+                    str(estimand): (observed.estimates[key._replace(estimand=estimand)], value)
+                    for estimand, value in rates.items()
+                }
+                close["f_latency"] = (
+                    observed.estimates[key._replace(estimand=Estimand.F_LATENCY, anchor=anchor)],
+                    row.f_latency,
+                )
+                mismatches += [
+                    f"{where}: {quantity} is {rebuilt} rebuilt, {committed} committed"
+                    for quantity, (rebuilt, committed) in exact.items()
+                    if rebuilt != committed
+                ]
+                mismatches += [
+                    f"{where}: {quantity} is {rebuilt} rebuilt, {committed} committed"
+                    for quantity, (rebuilt, committed) in close.items()
+                    if not math.isclose(rebuilt, committed, rel_tol=1e-12, abs_tol=1e-12)
+                ]
     return mismatches
 
 
@@ -961,6 +1112,8 @@ def read_uncertainty(path: Path) -> ComparisonUncertainty:
         d1=Configuration(**document["d1"]),
         sources=Sources(**document["sources"]),
         alpha=document["alpha"],
+        family=document["family"],
+        min_shared_groups=document["min_shared_groups"],
         rounds=document["rounds"],
         seed=document["seed"],
         numpy_version=document["numpy_version"],
@@ -995,6 +1148,7 @@ def read_uncertainty(path: Path) -> ComparisonUncertainty:
                 difference=interval(t["difference"]),
                 mcnemar=None if t["mcnemar"] is None else McNemar(**t["mcnemar"]),
                 both_caught=t["both_caught"],
+                both_caught_groups=t["both_caught_groups"],
             )
             for t in document["tests"]
         ),

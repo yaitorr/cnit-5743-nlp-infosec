@@ -49,6 +49,7 @@ from grooming_eval.d1_results import (
     GateFile,
     combine_pan2012,
     left_out_ids,
+    left_out_union,
     open_gate,
     require_passing_check,
     run_stopped,
@@ -218,18 +219,18 @@ def comparison_records(
     expect: Mapping[str, object], *, cache: Path = COMBINED_CACHE, counts: Path = COUNTS
 ) -> tuple[list[D1Record], list[D1Record], Sampling]:
     """The comparison sweep's validation and test records from the combined cache, and the
-    sampling over the realized order with the run's unreadable and failed ids left out: the one
-    place that chooses them, for ``sweep`` and for TASK-37's ``comparison_uncertainty.py``."""
+    sampling over the realized order with the run's unreadable and failed ids left out: one place
+    chooses them, so every reader of the comparison records chooses them alike."""
     with read_combined(cache, expect=expect) as (_, records):
         records = list(records)
     validation = [r for r in records if Group(r.group) is Group.VALIDATION_NEGATIVES]
     test = [r for r in records if Group(r.group) in TEST_GROUPS]
-    left = left_out_ids(cache, expect=expect)
+    unreadable, failed = left_out_union(left_out_ids(cache, expect=expect))
     sampling = subset_sampling(
         json.loads(counts.read_text()),
         [(Group(r.group), r.id) for r in records],  # the cache holds the realized order
-        unreadable=frozenset().union(*(u for u, _ in left.values())),
-        failed=frozenset().union(*(f for _, f in left.values())),
+        unreadable=unreadable,
+        failed=failed,
     )
     return validation, test, sampling
 

@@ -51,6 +51,7 @@ from grooming_eval.metrics import (
 from grooming_eval.uncertainty import (
     ALPHA,
     FAMILY,
+    MIN_SHARED_GROUPS,
     P_ANCHORS,
     REPORTED_FPRS,
     TEST_LEVEL,
@@ -401,6 +402,7 @@ def clustered():
     """A clustered world with a planted gap, single-author conversations (so the flagged slice
     is smaller than the full one), spanning author groups and odd validation negatives."""
     sample, inputs, sampling = paired(
+        groups=150,  # enough shared catches for the first-flag test on both slices (decision-158)
         size=3,
         d1_recall=0.3,
         d1_earlier=2,
@@ -472,60 +474,139 @@ def committed(inputs, sampling, name):
     )
 
 
-def caught(record):
-    return max(record.scores) == 2.0  # test scores are 0 or 2, validation stays below 1
+def test_preflight_counts_shared_catches_and_their_groups_at_the_tested_target_by_hand():
+    """Half the positive groups score, for both detectors, between the 1% and the 5% threshold:
+    caught at the tested 5% target and not at 1%, so counting at the wrong target fails."""
+    inputs, sampling, groups = world(size=2, d1_recall=0.4, one_author_every=4, seed=3)
+    maxima = [r.scores for r in inputs["sentinel"].validation]
+    at = {rate: threshold_at_fpr(maxima, rate).threshold for rate in REPORTED_FPRS}
+    between = (at[0.05] + at[0.01]) / 2
+    assert at[0.05] <= between < at[0.01]
+
+    def moved(entry):
+        test = [
+            replace(r, scores=(between,) * LENGTH) if r.label and groups[r.id] % 2 else r
+            for r in entry.test
+        ]
+        return replace(entry, test=test)
+
+    sentinel, d1 = moved(inputs["sentinel"]), moved(inputs["d1"])
+    observed = preflight(PairedSample(sentinel, d1, sampling, groups))
+    d1_by_id = {r.id: r for r in d1.test}
+
+    def shared(threshold):
+        return [
+            r
+            for r in sentinel.test
+            if r.label and max(r.scores) >= threshold and max(d1_by_id[r.id].scores) >= threshold
+        ]
+
+    both = shared(at[TESTED_FPR])
+    flagged = [r for r in both if r.has_multiple_authors]
+    assert len(shared(at[0.01])) < len(both)  # the target matters in this world
+    assert observed.both_caught == {Slice.FULL: len(both), Slice.FLAGGED: len(flagged)}
+    assert observed.both_caught_groups == {
+        Slice.FULL: len({groups[r.id] for r in both}),
+        Slice.FLAGGED: len({groups[r.id] for r in flagged}),
+    }
+    assert observed.both_caught_groups[Slice.FULL] < observed.both_caught[Slice.FULL]
 
 
-def test_preflight_counts_the_positives_both_detectors_catch_by_hand():
-    """Test scores are 0 or 2 and validation negatives score below 1, so at any target a
-    conversation is flagged exactly when its scores reach 2."""
-    sample, inputs, _ = paired(size=2, d1_recall=0.4, one_author_every=4, seed=3)
-    d1 = {r.id: r for r in inputs["d1"].test}
-    both = [r for r in inputs["sentinel"].test if r.label and caught(r) and caught(d1[r.id])]
-    observed = preflight(sample)
-    assert observed.both_caught[Slice.FULL] == len(both)
-    assert observed.both_caught[Slice.FLAGGED] == sum(r.has_multiple_authors for r in both)
-    assert 0 < observed.both_caught[Slice.FLAGGED] < observed.both_caught[Slice.FULL]
-
-
-def test_preflight_holds_the_counts_the_bootstrap_reports(clustered):
+def test_preflight_holds_what_the_bootstrap_reports(clustered):
     sample, *_, result = clustered
     observed = preflight(sample)
     assert observed.groups == result.groups
+    compared = 0
     for point in result.points:
+        key = PointKey(
+            point.configuration.detector, point.max_fpr, point.slice, point.estimand, point.p_anchor
+        )
+        assert observed.estimates[key] == point.interval.estimate
         if point.count is not None:
-            key = PointKey(
-                point.configuration.detector, point.max_fpr, point.slice, point.estimand, None
-            )
             assert observed.counts[key] == point.count
-    for test in result.tests:
-        if test.both_caught is not None:
-            assert observed.both_caught[test.slice] == test.both_caught
+            compared += 1
+    first_flags = [t for t in result.tests if t.outcome is Outcome.FIRST_FLAG]
+    for test in first_flags:
+        assert observed.both_caught[test.slice] == test.both_caught
+        assert observed.both_caught_groups[test.slice] == test.both_caught_groups
+        assert (test.slice in observed.testable) == test.testable
+    assert compared == 2 * len(REPORTED_FPRS) * len(Slice) * 2 and len(first_flags) == 2
 
 
 def test_the_sweep_of_the_same_inputs_has_no_mismatch(clustered):
     sample, inputs, sampling, _ = clustered
     observed = preflight(sample)
     for name in ("sentinel", "d1"):
-        assert sweep_mismatches(observed, name, committed(inputs, sampling, name)) == []
+        assert sweep_mismatches(observed, committed(inputs, sampling, name)) == []
 
 
-def test_a_changed_row_is_named_by_point_and_quantity(clustered):
-    """One true positive moved to a miss, and one threshold nudged: each is reported once, with
-    the point it is at; the rest of the file still agrees."""
+def quantities(mismatches):
+    return [m.split(": ", 1)[1].split(" is ")[0] for m in mismatches]
+
+
+@pytest.mark.parametrize(
+    ("change", "expected"),
+    [
+        ({"tp": -1, "fn": +1}, ["tp"]),
+        ({"tp": +1}, ["tp", "positives"]),
+        ({"fp": +1, "tn": -1}, ["fp"]),
+        ({"tn": +1}, ["negatives"]),
+        ({"threshold": +1.0}, ["threshold"]),
+        ({"recall": +0.01}, ["recall"]),
+        ({"precision": +0.01}, ["precision"]),
+        ({"f_latency": +0.01}, ["f_latency"]),
+    ],
+)
+def test_a_changed_row_is_named_once_by_point_anchor_and_quantity(clustered, change, expected):
+    """One field of one row changed: exactly that quantity is reported, at that row's point and
+    anchor, and nothing else in the file is."""
     sample, inputs, sampling, _ = clustered
     original = committed(inputs, sampling, "d1")
-    at_5 = [r for r in original.rows if (r.max_fpr, r.slice) == (0.05, Slice.FLAGGED)]
-    at_1 = [r for r in original.rows if (r.max_fpr, r.slice) == (0.01, Slice.FULL)]
-    changed = {
-        **{id(r): replace(r, tp=r.tp - 1, fn=r.fn + 1) for r in at_5},
-        **{id(r): replace(r, threshold=r.threshold + 1.0) for r in at_1},
-    }
-    rows = tuple(changed.get(id(r), r) for r in original.rows)
-    mismatches = sweep_mismatches(preflight(sample), "d1", replace(original, rows=rows))
-    assert len(mismatches) == 2
-    assert any("d1 at 5% on flagged: tp" in m for m in mismatches)
-    assert any("d1 at 1% on full: threshold" in m for m in mismatches)
+    cell = (0.05, Slice.FLAGGED, P_ANCHORS[0])
+    rows = tuple(
+        replace(r, **{field: getattr(r, field) + by for field, by in change.items()})
+        if (r.max_fpr, r.slice, r.p_anchor) == cell
+        else r
+        for r in original.rows
+    )
+    mismatches = sweep_mismatches(preflight(sample), replace(original, rows=rows))
+    assert quantities(mismatches) == expected
+    assert all(m.startswith(f"d1 at 5% on flagged, anchor {P_ANCHORS[0]}:") for m in mismatches)
+
+
+def test_a_sweep_reporting_two_configurations_is_one_mismatch(clustered):
+    """Sentinel's configuration at one target and d1's at the other must not pass, each point
+    agreeing with its own detector."""
+    sample, inputs, sampling, _ = clustered
+    original = committed(inputs, sampling, "d1")
+    first, second = original.meta.reported
+    mixed_up = (replace(first, configuration=SENTINEL), second)
+    swapped = replace(original, meta=replace(original.meta, reported=mixed_up))
+    assert sweep_mismatches(preflight(sample), swapped) == [
+        "the sweep reports more than one configuration"
+    ]
+
+
+def test_a_sweep_reporting_another_configuration_is_one_mismatch(clustered):
+    sample, inputs, sampling, _ = clustered
+    original = committed(inputs, sampling, "d1")
+    other = Configuration(detector="d1", score="ablation", aggregator="max")
+    reported = tuple(replace(p, configuration=other) for p in original.meta.reported)
+    swapped = replace(original, meta=replace(original.meta, reported=reported))
+    mismatches = sweep_mismatches(preflight(sample), swapped)
+    assert len(mismatches) == len(REPORTED_FPRS)
+    assert all("not the sample's d1" in m for m in mismatches)
+
+
+@pytest.mark.parametrize("targets", [(), (0.05,)])
+def test_a_sweep_not_reporting_both_targets_is_refused_as_a_mismatch(clustered, targets):
+    """An empty or partial ``reported`` must not pass for agreement."""
+    sample, inputs, sampling, _ = clustered
+    original = committed(inputs, sampling, "d1")
+    reported = tuple(p for p in original.meta.reported if p.max_fpr in targets)
+    partial = replace(original, meta=replace(original.meta, reported=reported))
+    (mismatch,) = sweep_mismatches(preflight(sample), partial)
+    assert "reports targets" in mismatch
 
 
 # --- The observed round is the comparison sweep ---
@@ -582,7 +663,7 @@ def test_every_reported_point_and_test_is_present(clustered):
     assert len(result.points) == 2 * len(REPORTED_FPRS) * len(Slice) * (5 + len(P_ANCHORS))
     assert all(p.interval.level == 1 - ALPHA for p in result.points)
     assert tuple((t.slice, t.outcome) for t in result.tests) == TESTS
-    assert all(t.difference.level == TEST_LEVEL for t in result.tests)
+    assert all(t.testable and t.difference.level == TEST_LEVEL for t in result.tests)
     assert FAMILY == 6 and TEST_LEVEL == pytest.approx(1 - 0.05 / 6)
 
 
@@ -631,7 +712,9 @@ def test_one_weighted_round_equals_the_sample_with_each_conversation_repeated(cl
     sample, inputs, *_ = clustered
     data = _Data.of(sample)
     weights = data.draw(np.random.default_rng(3))
-    values = data.replicate(weights, data.thresholds(weights), fixed=None)
+    values = data.replicate(
+        weights, data.thresholds(weights), fixed=None, first_flag_on=frozenset(Slice)
+    )
     order = [*sorted(r.id for r in inputs["sentinel"].validation)]
     order += sorted(r.id for r in inputs["sentinel"].test)
     weight = dict(zip(order, weights.tolist(), strict=True))
@@ -746,10 +829,33 @@ def test_too_few_effective_groups_stops_before_drawing():
         bootstrap(sample, sources=SOURCES, seed=0, rounds=10)
 
 
-def test_no_positive_caught_by_both_detectors_raises():
+def test_with_no_shared_catch_the_first_flag_test_is_not_testable_and_the_rest_run():
+    """decision-158: below the cutoff the outcome has no interval and no verdict, the run is not
+    stopped, and the other four tests keep the level of a family of six."""
     sample, *_ = paired(d1_recall=0.0)
+    result = bootstrap(sample, sources=SOURCES, seed=0, rounds=50)
+    for test in result.tests:
+        if test.outcome is Outcome.FIRST_FLAG:
+            assert not test.testable and test.beyond_chance is None
+            assert (test.both_caught, test.both_caught_groups) == (0, 0)
+        else:
+            assert test.testable and test.difference.level == TEST_LEVEL
+
+
+def test_above_the_cutoff_a_round_that_draws_no_shared_catch_still_stops_the_run(clustered):
+    """decision-155 still governs a first-flag test that runs: a round in which no positive
+    caught by both is drawn raises; it is never dropped."""
+    sample, *_ = clustered
+    data = _Data.of(sample)
+    thresholds = data.thresholds(data.ones)
+    weights = data.ones.copy()
+    test = weights[data.n_validation :]  # a view: zeroing it zeroes the round's test weights
+    shared = data.positive & np.logical_and.reduce(
+        [data.detectors[n].first_flags(thresholds[n, TESTED_FPR]) > 0 for n in ("sentinel", "d1")]
+    )
+    test[shared] = 0
     with pytest.raises(ValueError, match="caught by both"):
-        bootstrap(sample, sources=SOURCES, seed=0, rounds=10)
+        data.replicate(weights, thresholds, fixed=None, first_flag_on=frozenset(Slice))
 
 
 def test_a_point_with_fields_that_do_not_go_with_its_estimand_is_refused():
@@ -786,10 +892,135 @@ def test_a_paired_test_at_another_level_is_refused():
             difference=Interval(estimate=0.0, low=-0.1, high=0.1, level=0.95, mc_error=0.0),
             mcnemar=McNemar(b=1, c=1, p=1.0),
             both_caught=None,
+            both_caught_groups=None,
+        )
+
+
+FIFTY_FIFTY = Interval(estimate=0.0, low=-1.0, high=1.0, level=TEST_LEVEL, mc_error=0.0)
+
+
+@pytest.mark.parametrize(
+    ("groups", "difference", "ok"),
+    [
+        (MIN_SHARED_GROUPS - 1, None, True),
+        (MIN_SHARED_GROUPS - 1, FIFTY_FIFTY, False),
+        (MIN_SHARED_GROUPS, FIFTY_FIFTY, True),
+        (MIN_SHARED_GROUPS, None, False),
+    ],
+)
+def test_a_first_flag_test_has_an_interval_exactly_at_or_above_the_cutoff(groups, difference, ok):
+    """decision-158's boundary: 14 shared-catch author groups is not testable, 15 is."""
+
+    def build():
+        return PairedTest(
+            slice=Slice.FULL,
+            outcome=Outcome.FIRST_FLAG,
+            difference=difference,
+            mcnemar=None,
+            both_caught=groups * 2,
+            both_caught_groups=groups,
+        )
+
+    if ok:
+        assert build().testable == (difference is not None)
+    else:
+        with pytest.raises(ValueError, match="decision-158"):
+            build()
+
+
+def test_only_a_first_flag_test_can_be_not_testable():
+    with pytest.raises(ValueError, match="decision-158"):
+        PairedTest(
+            slice=Slice.FULL,
+            outcome=Outcome.CAUGHT,
+            difference=None,
+            mcnemar=McNemar(b=1, c=1, p=1.0),
+            both_caught=None,
+            both_caught_groups=None,
         )
 
 
 # --- The committed file ---
+
+
+@pytest.fixture(scope="module")
+def mixed():
+    """The full slice's shared catches come from 19 author groups, the flagged slice's from 12:
+    decision-158's cutoff falls between them, so one first-flag test runs and one does not."""
+    sample, *_ = paired(groups=36, size=1, one_author_every=3, seed=2)
+    return sample, bootstrap(sample, sources=SOURCES, seed=5, rounds=300)
+
+
+def test_the_cutoff_is_applied_to_each_slice_separately(mixed):
+    sample, result = mixed
+    observed = preflight(sample)
+    groups = observed.both_caught_groups
+    assert groups[Slice.FLAGGED] < MIN_SHARED_GROUPS <= groups[Slice.FULL]
+    assert 0 < groups[Slice.FLAGGED]  # not the zero case: the rule is the count, not its absence
+    first = {t.slice: t for t in result.tests if t.outcome is Outcome.FIRST_FLAG}
+    assert first[Slice.FULL].testable and first[Slice.FULL].beyond_chance is not None
+    assert not first[Slice.FLAGGED].testable and first[Slice.FLAGGED].beyond_chance is None
+    assert observed.testable == {Slice.FULL}
+    assert all(t.testable for t in result.tests if t.outcome is not Outcome.FIRST_FLAG)
+
+
+def test_a_result_with_a_test_that_cannot_run_reads_back_equal(mixed, tmp_path):
+    *_, result = mixed
+    path = tmp_path / "uncertainty.json"
+    write_uncertainty(result, path)
+    assert read_uncertainty(path) == result
+
+
+def first_flag_test(document, slice_):
+    (test,) = [t for t in document["tests"] if (t["slice"], t["outcome"]) == (slice_, "first_flag")]
+    return test
+
+
+@pytest.mark.parametrize(
+    ("change", "match"),
+    [
+        # A verdict over no conversation: zero shared catches given many groups and an interval.
+        (
+            lambda d: first_flag_test(d, "flagged").update(
+                both_caught=0,
+                both_caught_groups=99,
+                difference=dict(estimate=1.5, low=1.0, high=2.0, level=TEST_LEVEL, mc_error=0.0),
+            ),
+            "author groups",
+        ),
+        (lambda d: first_flag_test(d, "flagged").update(both_caught_groups=-1), "author groups"),
+        (lambda d: first_flag_test(d, "full").update(both_caught_groups=10**6), "author groups"),
+        (
+            lambda d: first_flag_test(d, "full").update(difference=None),  # it ran
+            "decision-158",
+        ),
+        (
+            lambda d: first_flag_test(d, "flagged").update(
+                difference=first_flag_test(d, "full")["difference"]
+            ),
+            "decision-158",
+        ),
+        (
+            lambda d: first_flag_test(d, "flagged").update(
+                both_caught=first_flag_test(d, "full")["both_caught"] + 1
+            ),
+            "flagged slice",
+        ),
+        (lambda d: d.update(family=4), "family"),
+        (lambda d: d.update(min_shared_groups=10), "cutoff"),
+    ],
+)
+def test_a_file_with_an_inconsistent_first_flag_test_is_refused(mixed, tmp_path, change, match):
+    """decision-158: nothing read back may carry a verdict for a test that could not run, or a
+    count of shared catches that cannot happen."""
+    *_, result = mixed
+    path = tmp_path / "uncertainty.json"
+    write_uncertainty(result, path)
+    document = json.loads(path.read_text())
+    change(document)
+    path.write_text(json.dumps(document))
+    with pytest.raises(ValueError, match=match):
+        read_uncertainty(path)
 
 
 def test_the_file_reads_back_equal(clustered, tmp_path):
