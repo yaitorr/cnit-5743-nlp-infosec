@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-15T12:20:07Z'
+updated_date: '2026-12-15T14:28:37Z'
 title: >-
   For now the report recommends Sentinel with its index controlled by stated
   policy, since d1 with our question set and alert rule did not detect grooming
@@ -17,7 +17,7 @@ decision-149 recommended privacy first (prefer d1, accept any detection gap) bec
 ## Decision
 
 <!-- SECTION:DECISION:BEGIN -->
-Alternative A of decision-149, now answerable: the report recommends Sentinel for early detection, on PAN-2012's evidence, with its index controlled by policy the project has already stated rather than by new tests: every stored chat carries a deletion date and the index is rebuilt with overturned cases removed (decision-90, decision-95); the index is saved without text where the platform can, as a mitigation whose resistance to embedding inversion is untested; and reviewers see only the assigned case, with explanations off or limited to it (decision-131). The report says plainly that these controls reduce, but do not remove, the central risk: the index is still a store of children's abuse conversations. Privacy first remains the goal: the recommendation reverts to preferring a detector with no stored corpus once one catches about as much grooming as Sentinel at the same false-alarm rate. Proposed by Yai on 2026-12-15 and accepted the same day after David agreed in PR 63, with two wording edits: scope the d1 finding to our question set and alert rule on PAN-2012, and keep the central risk in view.
+Alternative A of decision-149, now answerable: the report recommends Sentinel for early detection, on PAN-2012's evidence, with its index controlled by policy the project has already stated rather than by new tests: every stored chat carries a deletion date and the index is rebuilt with overturned cases removed (decision-90, decision-95); the index is saved without text where feasible, as decision-95 prefers, a mitigation whose resistance to embedding inversion is untested; and reviewers see only the assigned case, with explanations off or limited to it (decision-131). The report says plainly that these controls reduce, but do not remove, the central risk: the index is still a store of children's abuse conversations. Privacy first remains the goal, and a design with no stored corpus is the ideal wherever it is feasible, meaning it detects: the recommendation reverts to preferring a detector with no stored corpus once one catches about as much grooming as Sentinel at the same false-alarm rate. Proposed by Yai on 2026-12-15 and accepted the same day after David agreed in PR 63, with two wording edits: scope the d1 finding to our question set and alert rule on PAN-2012, and keep the central risk in view.
 <!-- SECTION:DECISION:END -->
 
 ## Consequences

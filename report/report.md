@@ -530,7 +530,7 @@ there. Configured this way, d1 catches fewer grooming conversations than flaggin
 Subset"), so a platform following it would catch almost nothing. We therefore recommend Sentinel, with
 its index controlled by the policy this report already sets out: every stored chat carries a deletion
 date, the index is rebuilt with overturned cases removed, reviewers see only the case assigned to them,
-and where the platform can, the index is saved without its text. These controls reduce, but do not
+and where feasible, the index is saved without its text. These controls reduce, but do not
 remove, the central risk this section began with: the index is still a store of children's abuse
 conversations. Saving it without text is a mitigation, not a guarantee: the embeddings may still be
 turned back into text, which we did not test. Privacy first
@@ -811,7 +811,7 @@ accurate information, early enough to protect a child, with as few people as pos
    Keeps"). Today that means Sentinel's index, since the detector that keeps none, d1, as we configured
    it, did not detect grooming in our test. Switch to a detector with no stored corpus once one catches about as much.
    - Delete stored chats on their dates and rebuild the index without overturned cases.
-   - Save the index without its text where possible; the embeddings may still be invertible.
+   - Save the index without its text where feasible; the embeddings may still be invertible.
    - Never show reviewers other people's conversations.
    - Keep overturned cases out of every index and training set.
 7. **Watch the age gate.** Age bands, such as Roblox's since 2026, shift risk toward three things:

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-15T14:01:39Z'
+updated_date: '2026-12-15T14:28:31Z'
 due_date: '2026-12-14'
 labels:
   - d1
@@ -70,6 +70,9 @@ documentation:
   - >-
     backlog/decisions/decision-156 -
     For-now-the-report-recommends-Sentinel-with-its-index-controlled-by-stated-policy-since-d1-with-our-question-set-and-alert-rule-did-not-detect-grooming-on-PAN-2012.md
+  - >-
+    backlog/decisions/decision-157 -
+    The-test-read-gate-opens-only-on-a-committed-step-1-check-that-passed-a-failing-check-with-attested-investigation-no-longer-opens-it.md
 priority: high
 type: task
 ordinal: 13000

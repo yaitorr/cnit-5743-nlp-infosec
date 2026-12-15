@@ -298,7 +298,7 @@
 
 ### Script
 
-**David:** Our recommendations: every stored chat gets a deletion date. If it isn't flagged, or a reviewer clears it, its text is gone ninety days later. Only the moderation record stays: the flag, the score and the reviewer's decision, without the text, so repeated reviews can still show a pattern. Where the two users live in different states, the stricter privacy law applies. For now that detector is Sentinel, so its example library follows the same deletion dates, drops overturned cases, and where possible has its text stripped. **🔵 David: reword in your own voice ([decision-156]).** Stripping it leaves the inversion question open.
+**David:** Our recommendations: every stored chat gets a deletion date. If it isn't flagged, or a reviewer clears it, its text is gone ninety days later. Only the moderation record stays: the flag, the score and the reviewer's decision, without the text, so repeated reviews can still show a pattern. Where the two users live in different states, the stricter privacy law applies. For now that detector is Sentinel, so its example library follows the same deletion dates, drops overturned cases, and where feasible has its text stripped. **🔵 David: reword in your own voice ([decision-156]).** Stripping it leaves the inversion question open.
 
 > [!NOTE]
 > **Be ready to answer:**
