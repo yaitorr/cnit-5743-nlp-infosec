@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-08T15:09:29Z'
-updated_date: '2026-12-15T16:52:18Z'
+updated_date: '2026-12-15T17:17:57Z'
 labels:
   - experiment
   - track-tech
@@ -41,6 +41,12 @@ documentation:
   - >-
     backlog/decisions/decision-163 -
     A-bootstrap-round-weights-its-scored-conversations-back-to-the-known-population-sizes-even-when-the-round-draws-more-of-a-label-than-the-population-holds.md
+  - >-
+    backlog/decisions/decision-164 -
+    TASK-37-writes-no-private-per-conversation-outputs-decision-152-item-7-lists-what-would-stay-private-if-kept-and-the-bootstrap-replicates-regenerate-from-the-recorded-seed-numpy-version-and-bit-generator.md
+  - >-
+    backlog/decisions/decision-165 -
+    Clustering-by-author-does-not-enter-the-subset-checks-step-1-so-decision-152s-consequence-that-docs-evaluation-subset.md-reports-a-measured-design-effect-there-is-withdrawn.md
 priority: medium
 ordinal: 31000
 ---
@@ -104,4 +110,6 @@ Proposal from TASK-38 (2026-12-12), for the assignee to accept or decline; the a
 2026-12-15 (Claude Code, at Yai's direction): decision-158 records the first-flag cutoff (15 shared-catch author groups per slice, not testable below, k stays 6), agreed by Yai before the preflight computed any shared-catch count. Step 4 adds subset_records (sentinel_subset), comparison_selection and comparison_records (the two detectors' scripts), preflight and sweep_mismatches (uncertainty) and scripts/comparison_uncertainty.py.
 
 2026-12-15 (Claude Code, at Yai's direction): three choices settled by Yai after the second review pass. (1) A paired test's outcome is a three-state Verdict (beyond chance, within chance, not testable) instead of a bool that could be None, so no falsy check reads a test that could not run as no difference (decision-158). (2) The uncertainty file's schema is 2: decision-158 changed its shape, and no schema-1 file was ever committed. (3) decision-152 item 7 lists what stays private if kept, not outputs the task must write: the script writes no per-conversation paired flags, group assignments or bootstrap replicates, since the replicates regenerate from the recorded seed, numpy version and bit generator.
+
+2026-12-15 (Claude Code, at Yai's direction): the open points of the 2026-12-15 notes are settled. Choice (3), no private outputs, is now decision-164; note (3), decision-152's consequence on the subset check, is withdrawn by decision-165; note (2): TASK-39 stays off this task's dependencies, since TASK-37 reads the committed comparison sweeps, not TASK-39's output.
 <!-- SECTION:NOTES:END -->
