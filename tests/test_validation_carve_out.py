@@ -236,3 +236,8 @@ def test_only_train_is_accepted(split):
 def test_a_share_outside_zero_to_one_is_refused(share):
     with pytest.raises(ValueError, match="share"):
         carve_out(solo_groups("n", 3), share=share)
+
+
+def test_an_empty_train_is_refused():
+    with pytest.raises(ValueError, match="empty"):
+        carve_out([])

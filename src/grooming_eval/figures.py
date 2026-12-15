@@ -4,7 +4,7 @@ Each figure is an Altair chart. The results page shows it as a cell's output, as
 guide does, at the page's width (``width="container"``), so it reflows on a phone and has tooltips.
 ``scripts/build_figures.py`` writes the same chart, its plot ``SLIDE`` pixels, to
 ``report/figures/``, so the page, the report and the slides draw from one piece of code. A figure
-is named in ``FIGURES``, with the committed result it reads; the report cites it by that name.
+is named in ``FIGURES``, with the committed results it reads; the report cites it by that name.
 
 Text is sized in pixels for the page. Written at ``SLIDE`` size, a figure is about 700 pixels wide
 with its axes and key; stretched across a 13.33-inch slide, its 12- to 14-pixel text reads at about
@@ -12,11 +12,12 @@ with its axes and key; stretched across a 13.33-inch slide, its 12- to 14-pixel 
 more series has a legend.
 """
 
-from collections.abc import Callable, Mapping
+import math
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any, Final, Literal, Protocol
+from typing import Any, Final, Literal
 
 import altair as alt
 
@@ -40,9 +41,20 @@ from grooming_eval.report import (
 from grooming_eval.sentinel_breakdown import (
     BREAKDOWN_FILE,
     HEADLINE,
+    AuthorCount,
     BreakdownFile,
     LengthBand,
     read_breakdown,
+)
+from grooming_eval.sentinel_conda import FILE as CONDA_FILE
+from grooming_eval.sentinel_conda import (
+    HIGH_FROM,
+    LOW_BELOW,
+    FalseFlagsFile,
+    Grouping,
+    Scope,
+    SlangBand,
+    read_false_flags,
 )
 from grooming_eval.sentinel_run import CLIPPED_TOP3_MEAN, SWEEP_FILE
 from grooming_eval.uncertainty import (
@@ -285,39 +297,84 @@ def recall_by_overlap(
     length: chats without such a line are shorter. Wilson 95% intervals are in the tooltip and
     the page's table, which also carries whether recall holds."""
     groups = (WITH_LINE, WITHOUT_LINE)
+    rows = {
+        f"{band_name(band)} messages": (with_, without)
+        for band, (without, with_) in breakdown.recall_at(point, Slice.FULL).by_band.items()
+    }
+    return _dumbbell(
+        rows,
+        groups,
+        x_title="Grooming caught (%)",
+        row_title="Length",
+        top=100,
+        step=10,  # every 5 crowds "95" into "100"
+        decimals=0,
+        width=width,
+    )
+
+
+def _dumbbell(
+    rows: Mapping[str, Sequence[Rate]],
+    groups: Sequence[str],
+    *,
+    x_title: str,
+    row_title: str,
+    title_rows: bool = False,
+    top: int,
+    step: int,
+    left_room: int = 0,
+    stacked_legend: bool = False,
+    decimals: int,
+    width: Width,
+) -> alt.LayerChart:
+    """Two rates per row, one per group in ``groups``' colour slots, joined by a grey line and
+    labelled on their outer sides; a legend names the groups, one per line when
+    ``stacked_legend`` so a phone fits them. ``row_title`` names the rows in the tooltip, and on
+    the axis too when ``title_rows``, so the rows themselves can be short. ``left_room`` pads the
+    axis in pixels, for a label left of a dot near 0. Wilson 95% intervals and counts are in the
+    tooltip."""
     points, spans = [], []
-    for band, (without, with_) in breakdown.recall_at(point, Slice.FULL).by_band.items():
-        row = f"{band_name(band)} messages"
-        pair = [_dot(row, g, r) for g, r in zip(groups, (with_, without), strict=True)]
+    for row, rates in rows.items():
+        pair = [_dot(row, g, r) for g, r in zip(groups, rates, strict=True)]
         low, high = sorted(pair, key=lambda d: d["value"])  # stable: equal rates keep this order
         low["side"], high["side"] = "left", "right"
         for d in pair:
-            d["text"] = f"{d['value']:.0f}%"
+            d["text"] = f"{d['value']:.{decimals}f}%"
         points += pair
         spans.append({"row": row, "low": low["value"], "high": high["value"]})
-    y = alt.Y("row:N", title=None, sort=[s["row"] for s in spans], axis=alt.Axis(labelPadding=8))
+    y = alt.Y(
+        "row:N",
+        title=row_title if title_rows else None,
+        sort=[s["row"] for s in spans],
+        axis=alt.Axis(labelPadding=8),
+    )
     x = alt.X(
         "value:Q",
-        title="Grooming caught (%)",
-        scale=alt.Scale(domain=[0, 100]),
-        axis=alt.Axis(values=list(range(0, 101, 10))),  # every 5 crowds "95" into "100"
+        title=x_title,
+        scale=alt.Scale(domain=[0, top], padding=left_room or alt.Undefined),
+        axis=alt.Axis(values=list(range(0, top + 1, step))),
     )
     color = alt.Color(
         "group:N",
         scale=alt.Scale(domain=list(groups), range=list(SERIES[: len(groups)])),
-        legend=alt.Legend(title=None, orient="top", labelLimit=0),
+        legend=alt.Legend(
+            title=None,
+            orient="top",
+            labelLimit=0,
+            direction="vertical" if stacked_legend else alt.Undefined,
+        ),
     )
     tooltip = [
-        alt.Tooltip("row:N", title="Length"),
+        alt.Tooltip("row:N", title=row_title),
         alt.Tooltip("group:N", title="Group"),
-        alt.Tooltip("value:Q", title="Grooming caught (%)", format=".1f"),
+        alt.Tooltip("value:Q", title=x_title, format=".1f"),
         alt.Tooltip("interval:N", title="95% interval"),
         alt.Tooltip("counts:N", title="Conversations"),
     ]
     connector = (
         alt.Chart(alt.Data(values=spans))
         .mark_rule(color=REFERENCE, strokeWidth=2)
-        .encode(x=alt.X("low:Q", scale=alt.Scale(domain=[0, 100])), x2="high:Q", y=y)
+        .encode(x=alt.X("low:Q", scale=alt.Scale(domain=[0, top])), x2="high:Q", y=y)
     )
     data = alt.Chart(alt.Data(values=points))
     dot = data.mark_circle(size=110, opacity=1, stroke="white", strokeWidth=2).encode(
@@ -356,6 +413,98 @@ def false_alarms_by_author(
             point, Split.TEST, slice_, False, shares_index_author="yes"
         ),
     }
+    return _rates_by_row(rates, x_title="Harmless chats flagged (%)", width=width)
+
+
+PAN_THREE_PLUS, CONDA_MATCHES = "PAN-2012, 3+ authors", "CONDA"  # short: phones fit both
+FLAGGABLE_BANDS: tuple[LengthBand, ...] = (LengthBand.MEDIUM, LengthBand.LONG)
+"""The length bands skewness can flag (10+ messages), where the two datasets are compared."""
+
+
+def conda_beside_pan2012_rates(
+    breakdown: BreakdownFile, conda: FalseFlagsFile, point: str = HEADLINE
+) -> dict[LengthBand, tuple[Rate, Rate]]:
+    """Per flaggable length band, PAN-2012's harmless test chats with three or more authors and
+    CONDA's matches flagged at ``point``, both on PAN-2012's flagged slice (decision-169).
+    CONDA's band counts also hold its few two-player matches, none of them flagged."""
+    return {
+        band: (
+            breakdown.rate(
+                point,
+                Split.TEST,
+                Slice.FLAGGED,
+                False,
+                author_count=AuthorCount.THREE_OR_MORE,
+                band=band,
+            ),
+            conda.rate(point, Scope.FLAGGED_SLICE, Grouping.BAND, band),
+        )
+        for band in FLAGGABLE_BANDS
+    }
+
+
+def conda_beside_pan2012(
+    breakdown: BreakdownFile,
+    conda: FalseFlagsFile,
+    *,
+    point: str = HEADLINE,
+    width: Width = "container",
+) -> alt.LayerChart:
+    """Harmless chats flagged at one setting, CONDA's matches beside PAN-2012's test chats with
+    three or more authors, within each length band Sentinel can flag
+    (``conda_beside_pan2012_rates``).
+
+    A dumbbell, like ``recall_by_overlap``: over all lengths the two rates can match only
+    because PAN-2012's chats run longer, so the comparison is within each band.
+    It reads two result files, so its figure names two sources (decision-172)."""
+    rates = conda_beside_pan2012_rates(breakdown, conda, point)
+    rows = {band_name(band): pair for band, pair in rates.items()}
+    highest = max(r.wilson()[1] for pair in rows.values() for r in pair)
+    top = 5 * math.ceil(highest * 100 / 5)
+    return _dumbbell(
+        rows,
+        (PAN_THREE_PLUS, CONDA_MATCHES),
+        x_title="Harmless chats flagged (%)",
+        row_title="Messages",
+        title_rows=True,
+        top=top,
+        step=5,
+        decimals=1,
+        left_room=45,  # a rate near 0 is labelled on its left, clear of the row names
+        stacked_legend=True,
+        width=width,
+    )
+
+
+SLANG_NAMES: Mapping[SlangBand, str] = MappingProxyType(
+    {
+        SlangBand.LOW: f"Under {LOW_BELOW:.0%} slang",
+        SlangBand.MIDDLE: f"{LOW_BELOW * 100:.0f}–{HIGH_FROM:.0%} slang",
+        SlangBand.HIGH: f"{HIGH_FROM:.0%} or more slang",
+    }
+)
+"""CONDA's slang bands as the page and charts name them; matches with too few labelled words
+are left out of both (decision-168)."""
+
+
+def conda_false_flags_by_slang(
+    conda: FalseFlagsFile,
+    *,
+    point: str = HEADLINE,
+    scope: Scope = Scope.FLAGGED_SLICE,
+    width: Width = "container",
+) -> alt.LayerChart:
+    """CONDA's matches flagged at one setting by share of slang words, in the bands' own order
+    (low to high), so a trend with slang reads top to bottom. One hue, as above."""
+    rates = {
+        name: conda.rate(point, scope, Grouping.SLANG, band) for band, name in SLANG_NAMES.items()
+    }
+    return _rates_by_row(rates, x_title="Game matches flagged (%)", width=width)
+
+
+def _rates_by_row(rates: Mapping[str, Rate], *, x_title: str, width: Width) -> alt.LayerChart:
+    """One rate per row, named on the axis, each a dot on its Wilson 95% interval with its value
+    printed past the interval's end; interval and counts in the tooltip."""
     points = [_dot(row, row, rate) for row, rate in rates.items()]
     for p in points:
         p["text"] = f"{p['value']:.1f}%"
@@ -363,7 +512,7 @@ def false_alarms_by_author(
     # Room on the right for each dot's value, past the end of its interval.
     x = alt.X(
         "value:Q",
-        title="Harmless chats flagged (%)",
+        title=x_title,
         scale=alt.Scale(domain=[0, max(p["high"] for p in points) * 1.4], nice=False),
     )
     tooltip = [
@@ -382,7 +531,9 @@ def false_alarms_by_author(
     value = data.mark_text(align="left", dx=8, color=INK, fontSize=FONT).encode(
         x="high:Q", y=y, text="text:N"
     )
-    return _configure(alt.layer(interval, dot, value).properties(width=width, height=150))
+    return _configure(
+        alt.layer(interval, dot, value).properties(width=width, height=50 * len(points))
+    )
 
 
 def _percent_interval(prefix: str, interval: Interval) -> dict:
@@ -769,52 +920,60 @@ def _dot(row: str, group: str, rate: Rate) -> dict:
     }
 
 
-class Draw[R](Protocol):
-    """How a figure is drawn: from one loaded result, at a keyword ``width``."""
+@dataclass(frozen=True, slots=True)
+class Source:
+    """A committed result a figure is drawn from (a path relative to the repository root) and
+    the reader that loads it."""
 
-    def __call__(self, result: R, /, *, width: Width) -> alt.TopLevelMixin: ...
+    path: str
+    read: Callable[[Path], Any]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class Figure[R]:
-    """A figure the report may cite: the committed result it is drawn from (a path relative to
-    the repository root), the reader that loads that file, and the function that draws the
-    loaded result at a keyword ``width``. Each figure names its own source, so a figure drawn
-    from a new result file (d1's, say) needs only a new entry. ``R`` documents that ``read`` and
-    ``draw`` agree; no type checker runs in CI, so the test that draws every figure is the
-    check."""
+class Figure:
+    """A figure the report may cite: the committed results it is drawn from, and the function
+    that draws them at a keyword ``width``. Each figure names its own sources, so a figure drawn
+    from a new result file (d1's, say) needs only a new entry, and one that sets two results side
+    by side names both. Sources reach ``draw`` by position: the test that draws every figure
+    catches a wrong count or type, not two same-typed sources swapped."""
 
-    source: str
-    read: Callable[[Path], R]
-    draw: Draw[R]
+    sources: tuple[Source, ...]
+    draw: Callable[..., alt.TopLevelMixin]
+    """Called with each source's loaded result, in the sources' order, and a keyword ``width``."""
+
+    def __post_init__(self) -> None:
+        if not self.sources:
+            raise ValueError("a figure is drawn from at least one committed result")
 
     def chart(self, root: Path, *, width: Width) -> alt.TopLevelMixin:
-        """The figure drawn from ``root / source`` at ``width``."""
-        return self.draw(self.read(root / self.source), width=width)
+        """The figure drawn from each source under ``root``, at ``width``."""
+        return self.draw(*(s.read(root / s.path) for s in self.sources), width=width)
 
 
-_SWEEP, _BREAKDOWN = f"results/{SWEEP_FILE}", f"results/{BREAKDOWN_FILE}"
-_UNCERTAINTY = f"results/{UNCERTAINTY_FILE.name}"
-_QUESTION_SHARE = f"results/{QUESTION_SHARE_FILE.name}"
+SWEEP = Source(f"results/{SWEEP_FILE}", read_sweep)
+BREAKDOWN = Source(f"results/{BREAKDOWN_FILE}", read_breakdown)
+UNCERTAINTY = Source(f"results/{UNCERTAINTY_FILE.name}", read_uncertainty)
+QUESTION_SHARE = Source(f"results/{QUESTION_SHARE_FILE.name}", read_question_share)
+CONDA_FALSE_FLAGS = Source(f"results/{CONDA_FILE}", read_false_flags)
 
-FIGURES: Mapping[str, Figure[Any]] = MappingProxyType(
+FIGURES: Mapping[str, Figure] = MappingProxyType(
     {
-        "sentinel-how-early": Figure(source=_SWEEP, read=read_sweep, draw=how_early),
-        "sentinel-review-cost": Figure(source=_SWEEP, read=read_sweep, draw=review_cost),
-        "sentinel-recall-by-overlap": Figure(
-            source=_BREAKDOWN, read=read_breakdown, draw=recall_by_overlap
-        ),
+        "sentinel-how-early": Figure(sources=(SWEEP,), draw=how_early),
+        "sentinel-review-cost": Figure(sources=(SWEEP,), draw=review_cost),
+        "sentinel-recall-by-overlap": Figure(sources=(BREAKDOWN,), draw=recall_by_overlap),
         "sentinel-false-alarms-by-author": Figure(
-            source=_BREAKDOWN, read=read_breakdown, draw=false_alarms_by_author
+            sources=(BREAKDOWN,), draw=false_alarms_by_author
         ),
         "comparison-caught-against-random": Figure(
-            source=_UNCERTAINTY, read=read_uncertainty, draw=caught_against_random
+            sources=(UNCERTAINTY,), draw=caught_against_random
         ),
-        "d1-question-yes-share": Figure(
-            source=_QUESTION_SHARE, read=read_question_share, draw=question_yes_share
+        "d1-question-yes-share": Figure(sources=(QUESTION_SHARE,), draw=question_yes_share),
+        "comparison-paired-differences": Figure(sources=(UNCERTAINTY,), draw=paired_differences),
+        "sentinel-conda-beside-pan2012": Figure(
+            sources=(BREAKDOWN, CONDA_FALSE_FLAGS), draw=conda_beside_pan2012
         ),
-        "comparison-paired-differences": Figure(
-            source=_UNCERTAINTY, read=read_uncertainty, draw=paired_differences
+        "sentinel-conda-by-slang": Figure(
+            sources=(CONDA_FALSE_FLAGS,), draw=conda_false_flags_by_slang
         ),
     }
 )

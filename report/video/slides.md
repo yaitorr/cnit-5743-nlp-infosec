@@ -29,7 +29,7 @@
 > **Missing across the whole deck**
 > - **🔴 The d1 half of the instructor's point that ambiguous cases are the hard ones** (slide 6, [TASK-13] and [TASK-43]). Her other points are answered below.
 > - **🔴 d1 on the remaining slides ([TASK-13] has run).** Slide 6 now compares the two; slide 10 still needs d1's curve, and slide 13's d1 row its ablation result.
-> - **🔴 False positives on PAN-2012's harmless chats and on CONDA ([TASK-15], [TASK-23]), and the first-flag check ([TASK-28]).** Slides 6 and 7 hold their places.
+> - **🔴 What the false-positive rates mean for the people flagged ([TASK-23]), and the first-flag check ([TASK-28]).** [TASK-15]'s rates are on slide 7.
 > - **🔴 The privacy write-up ([TASK-24]) and trustworthy computing ([TASK-32]: a December 8 draft on its branch, needs updating).** Slides 8 and 11 are drafted from what is merged and from the decisions behind them.
 
 > [!IMPORTANT]
@@ -108,7 +108,7 @@
 **Yai:** Our data is PAN-2012, a research dataset from a 2012 competition on spotting sexual predators in chat. Its grooming chats are logs from Perverted-Justice, volunteers who posed as children online to catch offenders, so the "child" is always an adult decoy, and decoys don't talk like real children: Ringenberg, Seigfried-Spellar and Rayz found clear differences between sting chats and real victims' chats. Real, representative chats are the hardest thing to get in this field. Its harmless chats come mostly from public chat rooms and Omegle, a site that pairs strangers to talk. The test set has a hundred and fifty-five thousand conversations, two point four percent grooming. Chats are cut at every 25-minute gap, so the median grooming chat is five messages long. Every threshold is set on held-out training authors for a target false-positive rate, five percent unless we say otherwise, and applied unchanged to test.
 
 > [!WARNING]
-> **This slide needs:** **🔴 CONDA, the Dota 2 chat for false alarms on game language, has no result yet ([TASK-15]; d1 runs on it on 2026-12-14, [decision-106]).** Name it here only if slide 7 reports it. Describe it as non-grooming game chat, not harmless: about a fifth of it is toxic. **🟡 The diagram shows the subset's planned sizes. Update it to what [TASK-13]'s run realised.**
+> **This slide needs:** CONDA, the Dota 2 chat for false alarms on game language, is reported on slide 7 for Sentinel only; d1 was not run on it ([decision-171]). Describe it as non-grooming game chat, not harmless: about a fifth of it is toxic. **🟡 The diagram shows the subset's planned sizes. Update it to what [TASK-13]'s run realised.**
 
 > [!NOTE]
 > **Be ready to answer:**
@@ -177,13 +177,14 @@
 ![Share of harmless long chats Sentinel flags: validation, and test by new and known authors](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-false-alarms-by-author.png)
 
 - Long harmless chats by people **not in the index**: 17.2% flagged; by people already in it: 5.6%
-- **🔴 Gamer chat and adult cybersex ([TASK-15])**
+- Game chat: flagged more than other group chat **of the same length** (5.2% against 3.6% at 10–49 messages; 18.8% against 12.3% at 50+); slang-heavy matches flagged least
+- Adult cybersex: not measured
 
-*Source, once CONDA is reported: Weld et al. (2021).*
+*Source: Weld et al. (2021).*
 
 ### Script
 
-**Yai:** Among chats of six or more messages, Sentinel flags harmless chats by people whose chats aren't already in its index seventeen percent of the time, against under six percent for people who are. It's an association, not a cause. **🔴 [TASK-15]'s rates, introducing CONDA first: chat from matches of Dota 2, an online team game, labelled for toxicity, so it has plenty of trash talk and no grooming. Then slang-heavy against standard chat, and PAN-2012's consensual adult chats.**
+**Yai:** Among chats of six or more messages, Sentinel flags harmless chats by people whose chats aren't already in its index seventeen percent of the time, against under six percent for people who are. It's an association, not a cause. We also ran Sentinel on CONDA: chat from matches of Dota 2, an online team game, labelled for toxicity, so it has plenty of trash talk and no grooming. Compared with other group chats of the same length, Sentinel flags game chat more often, about five percent against under four for medium-length chats. Slang isn't what trips it: the slangiest matches are flagged least. We didn't get to the consensual adult chats in PAN-2012's harmless set, or to d1 on game chat.
 
 **David:** **🔴 [TASK-23]: what those rates mean for the people flagged.** Where a platform's index holds its own users' harmless chats, the people most exposed to a review are the ones it hasn't seen before. **🔴 Two sentences on gamer trash talk and the consensual-adult hard case.**
 
@@ -378,7 +379,6 @@ Weld, H., Huang, G., Lee, J., Zhang, T., Wang, K., Guo, X., Long, S., Poon, J., 
 [decision-95]: <../../backlog/decisions/decision-95 - The-policy-analysis-adopts-four-safeguards-proposed-in-review-undo-platform-actions-after-a-cleared-report-keep-overturned-reports-out-of-training-prefer-detectors-that-keep-no-example-text-and-re-check-weights-under-age-bands.md>
 [decision-99]: <../../backlog/decisions/decision-99 - Any-case-in-which-apparent-abuse-material-or-enticement-of-a-minor-is-found-at-any-stage-is-reported-and-excluded-from-the-extremism-research-dataset-text-included.md>
 [decision-100]: <../../backlog/decisions/decision-100 - The-extremism-dataset-is-kept-for-the-life-of-its-IRB-approval-an-outside-board-can-stop-collection-a-third-annotator-settles-ties-and-donors-can-withdraw-before-analysis.md>
-[decision-106]: <../../backlog/decisions/decision-106 - If-a-d1-run-slips-what-finished-is-reported-with-its-size-PAN-2012-may-run-until-its-target-but-no-later-than-noon-on-2026-12-14-and-CONDA-takes-the-rest-of-the-day.md>
 [decision-131]: <../../backlog/decisions/decision-131 - Sentinels-default-scoring-explanations-are-a-privacy-finding-a-reviewer-sees-only-the-assigned-case-so-a-platform-turns-explanations-off-or-limits-them-to-the-case.md>
 [decision-139]: <../../backlog/decisions/decision-139 - TASK-38-says-recall-holds-without-harmful-only-overlap-only-when-in-every-band-skewness-can-flag-with-positives-of-both-kinds-each-rate-lies-inside-the-others-Wilson-95-interval.md>
 [decision-141]: <../../backlog/decisions/decision-141 - TASK-38-counts-a-test-chat-as-by-a-known-author-when-any-of-its-authors-also-wrote-any-conversation-on-Sentinels-index-side-harmful-or-benign.md>
@@ -386,6 +386,7 @@ Weld, H., Huang, G., Lee, J., Zhang, T., Wang, K., Guo, X., Long, S., Poon, J., 
 [decision-152]: <../../backlog/decisions/decision-152 - TASK-37-uses-Wilson-intervals-on-every-row-an-author-group-bootstrap-that-re-chooses-thresholds-at-the-reported-points-and-six-Bonferroni-corrected-paired-tests-at-the-5-percent-target.md>
 [decision-156]: <../../backlog/decisions/decision-156 - For-now-the-report-recommends-Sentinel-with-its-index-controlled-by-stated-policy-since-d1-with-our-question-set-and-alert-rule-did-not-detect-grooming-on-PAN-2012.md>
 [decision-166]: <../../backlog/decisions/decision-166 - TASK-37-reports-the-first-flag-difference-with-d1s-flags-moved-up-to-Sentinels-skewness-floor-as-a-sensitivity-with-a-95-bootstrap-interval-and-no-verdict.md>
+[decision-171]: <../../backlog/decisions/decision-171 - TASK-15-reports-Sentinel-alone-on-CONDA-drops-the-cleaner-ablation-and-keeps-the-results-page-amending-decision-106-item-3-and-decision-6.md>
 [TASK-13]: <../../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
 [TASK-16]: <../../backlog/tasks/task-16 - Embedding-inversion-test-on-Sentinels-index.md>

@@ -28,8 +28,8 @@ and method notes behind each figure. The report can point readers there for deta
 
 ## Figures
 
-Each figure below is drawn from committed results only ([decision-39]), and names the result file it
-reads ([decision-144]). The results page draws it from
+Each figure below is drawn from committed results only ([decision-39]), and names the result files it
+reads ([decision-144], [decision-172]). The results page draws it from
 the same code, at the page's width, so the page, the report and the slides show the same chart. Cite
 a figure by its file name.
 
@@ -150,10 +150,36 @@ On PAN-2012 both slices' first-flag tests run over the same 26 shared catches, s
 The hollow dot is a sensitivity outside the family ([decision-166]): d1's earlier flags moved up to
 message 10, the first message Sentinel's skewness can score, with a 95% interval.
 
+### Game chat beside PAN-2012
+
+[SVG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-conda-beside-pan2012.svg) ·
+[PNG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-conda-beside-pan2012.png) ·
+[spec](figures/sentinel-conda-beside-pan2012.vl.json)
+
+`sentinel-conda-beside-pan2012` answers *who is wrongly flagged* for game chat ([TASK-15]). Each row is
+a length band skewness can flag; its two dots are the share of harmless chats Sentinel flags among
+PAN-2012's test chats with three or more authors and among CONDA's Dota 2 matches, at clipped skewness
+and the 5% target, on chats of 6 or more messages with 2 or more authors ([decision-169]). Game chat is
+flagged more in both bands. Over all lengths the two rates look alike only because PAN-2012's group
+chats run longer, which is why the chart compares within each band. It reads two result files, the
+PAN-2012 breakdown and CONDA's false flags ([decision-172]). Intervals are in the tooltip and the
+results page's table; CONDA's 50+ band holds only 160 matches, so its interval is wide (13.5–25.5%).
+
+### Game chat by slang
+
+[SVG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-conda-by-slang.svg) ·
+[PNG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-conda-by-slang.png) ·
+[spec](figures/sentinel-conda-by-slang.vl.json)
+
+`sentinel-conda-by-slang` asks whether slang-heavy game chat is flagged more. Each row is a band of
+CONDA's matches by share of labelled words tagged as game slang, with cut points fixed before any
+score ([decision-168]); matches with fewer than 10 labelled words are left out. Same setting and slice
+as above. At this setting the slang-heaviest matches are flagged least; without the clip the order
+reverses among matches of 10 or more messages, and slang is not crossed with length.
+
 ### Figures still to come
 
-A figure for a result that has not landed (false positives on harmless chat, [TASK-15]) is added to
-`grooming_eval.figures.FIGURES` and to this section with that result. Two figures still lack d1, whose
+Two figures still lack d1, whose
 results have landed: its lines on `sentinel-how-early` and its curve on `sentinel-review-cost`; no task
 owns them yet. A test fails if a figure in `FIGURES` has no SVG, PNG and spec link here.
 
@@ -332,6 +358,9 @@ paraphrased, no single conversation's scores, and no figure drawn from `results/
 [decision-147]: <../backlog/decisions/decision-147 - The-report-builds-to-PDF-through-LuaLaTeX-or-to-Word-through-reference.docx-with-one-uv-script-citing-from-the-projects-single-APA-7-bibliography-in-docs-references.md>
 [decision-166]: <../backlog/decisions/decision-166 - TASK-37-reports-the-first-flag-difference-with-d1s-flags-moved-up-to-Sentinels-skewness-floor-as-a-sensitivity-with-a-95-bootstrap-interval-and-no-verdict.md>
 [decision-167]: <../backlog/decisions/decision-167 - d1s-post-hoc-question-check-calls-a-question-separating-when-its-Wilson-interval-on-grooming-clears-both-harmless-groups-intervals-with-no-minimum-gap.md>
+[decision-168]: <../backlog/decisions/decision-168 - CONDA-is-scored-by-Sentinel-only-one-conversation-per-match-at-PAN-2012s-full-split-thresholds-and-grouped-by-fixed-slang-bands-chosen-before-any-score.md>
+[decision-169]: <../backlog/decisions/decision-169 - CONDA-counts-are-also-given-on-PAN-2012s-flagged-slice-and-the-PAN-2012-breakdown-gains-an-author_count-dimension-of-0-1-2-and-3-authors-beside-its-one-or-several-authors.md>
+[decision-172]: <../backlog/decisions/decision-172 - A-report-figure-names-one-or-more-committed-results-it-is-drawn-from-each-with-its-reader-so-a-figure-may-set-two-results-side-by-side.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
 [TASK-34]: <../backlog/tasks/task-34 - Write-the-final-report-and-record-the-10-minute-video.md>

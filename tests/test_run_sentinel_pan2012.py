@@ -164,7 +164,10 @@ def sweep(run):
 
 @pytest.fixture(scope="module")
 def cache(run, script):
-    with read_cache(run[1]["cache"], expect=script.settings()) as (provenance, records):
+    with read_cache(run[1]["cache"], expect=script.settings(), dataset="pan2012") as (
+        provenance,
+        records,
+    ):
         return provenance, list(records)
 
 

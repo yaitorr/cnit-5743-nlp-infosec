@@ -64,3 +64,10 @@ def test_the_repr_shows_counts_not_conversations(split):
     """Tens of thousands of chats must not reach a log or a test diff through ``repr``."""
     shown = repr(split)
     assert "tr-" not in shown and "te-" not in shown
+
+
+def test_a_loader_with_an_empty_train_is_refused():
+    """CONDA serves train empty by design (TASK-15); it must never become an evaluation split."""
+    empty_train = InMemoryLoader({Split.TEST: [make_conversation("te-0", Split.TEST, ["y"])]})
+    with pytest.raises(ValueError, match="empty"):
+        evaluation_split(empty_train)

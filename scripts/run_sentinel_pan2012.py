@@ -272,7 +272,7 @@ def run_score(args: argparse.Namespace, root: Path) -> None:
         leakage_counts=prepared.index.leakage,
         pins=environment_pins(PACKAGES),
     )
-    n = write_cache(records, args.cache, provenance=provenance, root=root)
+    n = write_cache(records, args.cache, provenance=provenance, dataset=Pan2012.name, root=root)
     say(f"cached {n:,} conversations to {shown(args.cache)}")
 
 
@@ -288,12 +288,12 @@ class SweepInputs(NamedTuple):
 def cached_sweep_inputs(args: argparse.Namespace) -> SweepInputs:
     # No encoder is needed here, but the cache must come from this device class (decision-96).
     expected = fixed_settings(encoder_revision=fetch_encoder.REVISION, device=fastest_device())
-    with read_cache(args.cache, expect=expected) as (provenance, records):
+    with read_cache(args.cache, expect=expected, dataset=Pan2012.name) as (provenance, records):
         records = list(records)
     floor = noise_floor(json.loads(args.noise_floor.read_text(encoding="utf-8")), provenance)
     meta = sweep_meta(
         provenance,
-        dataset="pan2012",
+        dataset=Pan2012.name,
         extra={
             "noise_floor": floor,
             # Clipped scores jump at the cut-off (decision-97).

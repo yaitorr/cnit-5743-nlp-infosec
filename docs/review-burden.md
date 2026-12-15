@@ -271,7 +271,7 @@ reviewer sees ([TASK-25]'s output) is above 1/(1 + k) = 1/51 ≈ 0.02. For compa
 50. [TASK-17] checks both cuts against calibration. That calibration is at PAN-2012's prevalence: rescale
 before using either cut anywhere else.
 
-[TASK-15] reports false-positive rates at 2.5%, 5% and 10%. [TASK-17] reports reviews per 1,000 conversations
+[TASK-15] reports false-positive rates at the 5% and 1% targets, with unclipped skewness at 5% alongside ([decision-168]). [TASK-17] reports reviews per 1,000 conversations
 and missed positives at each. The detection-rate curve ([TASK-10]'s metric, drawn from the [TASK-11] and
 [TASK-13] runs) is at 5%, with 1% alongside for comparison.
 
@@ -329,6 +329,7 @@ a live platform would be held to section 1's budget.
 [decision-41]: <../backlog/decisions/decision-41 - Latency-weighted-F1-takes-the-penalty-constant-p-as-an-argument-defaulting-to-Vogts-ln3-89.md>
 [decision-47]: <../backlog/decisions/decision-47 - Assume-PANC-will-not-be-obtained-PAN-2012-is-the-evaluation-dataset.md>
 [decision-58]: <../backlog/decisions/decision-58 - Train-test-separation-is-structural-validation-is-its-own-split-tag-TASK-11-builds-the-carve-out-and-every-detectors-threshold-comes-from-it.md>
+[decision-168]: <../backlog/decisions/decision-168 - CONDA-is-scored-by-Sentinel-only-one-conversation-per-match-at-PAN-2012s-full-split-thresholds-and-grouped-by-fixed-slang-bands-chosen-before-any-score.md>
 [TASK-10]: <../backlog/tasks/task-10 - Implement-latency-weighted-F1-and-early-detection-curves.md>
 [TASK-11]: <../backlog/tasks/task-11 - Run-Sentinel-on-PAN-2012.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>

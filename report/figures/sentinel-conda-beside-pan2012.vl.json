@@ -1,0 +1,393 @@
+{
+ "$schema": "https://vega.github.io/schema/vega-lite/v6.4.1.json",
+ "config": {
+  "axis": {
+   "domainColor": "#e7e7e7",
+   "gridColor": "#e7e7e7",
+   "labelColor": "#666666",
+   "labelFontSize": 12,
+   "tickColor": "#e7e7e7",
+   "titleColor": "#191919",
+   "titleFontSize": 14,
+   "titleFontWeight": "normal"
+  },
+  "axisX": {
+   "grid": false
+  },
+  "background": "white",
+  "font": "Helvetica, Arial, sans-serif",
+  "legend": {
+   "labelColor": "#191919",
+   "labelFontSize": 13,
+   "symbolStrokeWidth": 3
+  },
+  "padding": 8,
+  "view": {
+   "continuousHeight": 300,
+   "continuousWidth": 300,
+   "stroke": null
+  }
+ },
+ "height": 120,
+ "layer": [
+  {
+   "data": {
+    "values": [
+     {
+      "high": 5.244252873563219,
+      "low": 3.612017553730168,
+      "row": "10\u201349"
+     },
+     {
+      "high": 18.75,
+      "low": 12.336085478387567,
+      "row": "50+"
+     }
+    ]
+   },
+   "encoding": {
+    "x": {
+     "field": "low",
+     "scale": {
+      "domain": [
+       0,
+       30
+      ]
+     },
+     "type": "quantitative"
+    },
+    "x2": {
+     "field": "high"
+    },
+    "y": {
+     "axis": {
+      "labelPadding": 8
+     },
+     "field": "row",
+     "sort": [
+      "10\u201349",
+      "50+"
+     ],
+     "title": "Messages",
+     "type": "nominal"
+    }
+   },
+   "mark": {
+    "color": "#b8b8b8",
+    "strokeWidth": 2,
+    "type": "rule"
+   }
+  },
+  {
+   "data": {
+    "values": [
+     {
+      "counts": "321 / 8,887",
+      "group": "PAN-2012, 3+ authors",
+      "high": 4.020427217105853,
+      "interval": "3.2\u20134.0",
+      "low": 3.243693527955328,
+      "row": "10\u201349",
+      "side": "left",
+      "text": "3.6%",
+      "value": 3.612017553730168
+     },
+     {
+      "counts": "73 / 1,392",
+      "group": "CONDA",
+      "high": 6.543323740046755,
+      "interval": "4.2\u20136.5",
+      "low": 4.19152425245311,
+      "row": "10\u201349",
+      "side": "right",
+      "text": "5.2%",
+      "value": 5.244252873563219
+     },
+     {
+      "counts": "762 / 6,177",
+      "group": "PAN-2012, 3+ authors",
+      "high": 13.179657365585495,
+      "interval": "11.5\u201313.2",
+      "low": 11.53933063952355,
+      "row": "50+",
+      "side": "left",
+      "text": "12.3%",
+      "value": 12.336085478387567
+     },
+     {
+      "counts": "30 / 160",
+      "group": "CONDA",
+      "high": 25.503960315238793,
+      "interval": "13.5\u201325.5",
+      "low": 13.461426882980279,
+      "row": "50+",
+      "side": "right",
+      "text": "18.8%",
+      "value": 18.75
+     }
+    ]
+   },
+   "encoding": {
+    "color": {
+     "field": "group",
+     "legend": {
+      "direction": "vertical",
+      "labelLimit": 0,
+      "orient": "top",
+      "title": null
+     },
+     "scale": {
+      "domain": [
+       "PAN-2012, 3+ authors",
+       "CONDA"
+      ],
+      "range": [
+       "#257de0",
+       "#f47230"
+      ]
+     },
+     "type": "nominal"
+    },
+    "tooltip": [
+     {
+      "field": "row",
+      "title": "Messages",
+      "type": "nominal"
+     },
+     {
+      "field": "group",
+      "title": "Group",
+      "type": "nominal"
+     },
+     {
+      "field": "value",
+      "format": ".1f",
+      "title": "Harmless chats flagged (%)",
+      "type": "quantitative"
+     },
+     {
+      "field": "interval",
+      "title": "95% interval",
+      "type": "nominal"
+     },
+     {
+      "field": "counts",
+      "title": "Conversations",
+      "type": "nominal"
+     }
+    ],
+    "x": {
+     "axis": {
+      "values": [
+       0,
+       5,
+       10,
+       15,
+       20,
+       25,
+       30
+      ]
+     },
+     "field": "value",
+     "scale": {
+      "domain": [
+       0,
+       30
+      ],
+      "padding": 45
+     },
+     "title": "Harmless chats flagged (%)",
+     "type": "quantitative"
+    },
+    "y": {
+     "axis": {
+      "labelPadding": 8
+     },
+     "field": "row",
+     "sort": [
+      "10\u201349",
+      "50+"
+     ],
+     "title": "Messages",
+     "type": "nominal"
+    }
+   },
+   "mark": {
+    "opacity": 1,
+    "size": 110,
+    "stroke": "white",
+    "strokeWidth": 2,
+    "type": "circle"
+   }
+  },
+  {
+   "data": {
+    "values": [
+     {
+      "counts": "321 / 8,887",
+      "group": "PAN-2012, 3+ authors",
+      "high": 4.020427217105853,
+      "interval": "3.2\u20134.0",
+      "low": 3.243693527955328,
+      "row": "10\u201349",
+      "side": "left",
+      "text": "3.6%",
+      "value": 3.612017553730168
+     },
+     {
+      "counts": "73 / 1,392",
+      "group": "CONDA",
+      "high": 6.543323740046755,
+      "interval": "4.2\u20136.5",
+      "low": 4.19152425245311,
+      "row": "10\u201349",
+      "side": "right",
+      "text": "5.2%",
+      "value": 5.244252873563219
+     },
+     {
+      "counts": "762 / 6,177",
+      "group": "PAN-2012, 3+ authors",
+      "high": 13.179657365585495,
+      "interval": "11.5\u201313.2",
+      "low": 11.53933063952355,
+      "row": "50+",
+      "side": "left",
+      "text": "12.3%",
+      "value": 12.336085478387567
+     },
+     {
+      "counts": "30 / 160",
+      "group": "CONDA",
+      "high": 25.503960315238793,
+      "interval": "13.5\u201325.5",
+      "low": 13.461426882980279,
+      "row": "50+",
+      "side": "right",
+      "text": "18.8%",
+      "value": 18.75
+     }
+    ]
+   },
+   "encoding": {
+    "text": {
+     "field": "text",
+     "type": "nominal"
+    },
+    "x": {
+     "field": "value",
+     "type": "quantitative"
+    },
+    "y": {
+     "axis": {
+      "labelPadding": 8
+     },
+     "field": "row",
+     "sort": [
+      "10\u201349",
+      "50+"
+     ],
+     "title": "Messages",
+     "type": "nominal"
+    }
+   },
+   "mark": {
+    "align": "right",
+    "color": "#191919",
+    "dx": -10,
+    "fontSize": 12,
+    "type": "text"
+   },
+   "transform": [
+    {
+     "filter": "(datum.side === 'left')"
+    }
+   ]
+  },
+  {
+   "data": {
+    "values": [
+     {
+      "counts": "321 / 8,887",
+      "group": "PAN-2012, 3+ authors",
+      "high": 4.020427217105853,
+      "interval": "3.2\u20134.0",
+      "low": 3.243693527955328,
+      "row": "10\u201349",
+      "side": "left",
+      "text": "3.6%",
+      "value": 3.612017553730168
+     },
+     {
+      "counts": "73 / 1,392",
+      "group": "CONDA",
+      "high": 6.543323740046755,
+      "interval": "4.2\u20136.5",
+      "low": 4.19152425245311,
+      "row": "10\u201349",
+      "side": "right",
+      "text": "5.2%",
+      "value": 5.244252873563219
+     },
+     {
+      "counts": "762 / 6,177",
+      "group": "PAN-2012, 3+ authors",
+      "high": 13.179657365585495,
+      "interval": "11.5\u201313.2",
+      "low": 11.53933063952355,
+      "row": "50+",
+      "side": "left",
+      "text": "12.3%",
+      "value": 12.336085478387567
+     },
+     {
+      "counts": "30 / 160",
+      "group": "CONDA",
+      "high": 25.503960315238793,
+      "interval": "13.5\u201325.5",
+      "low": 13.461426882980279,
+      "row": "50+",
+      "side": "right",
+      "text": "18.8%",
+      "value": 18.75
+     }
+    ]
+   },
+   "encoding": {
+    "text": {
+     "field": "text",
+     "type": "nominal"
+    },
+    "x": {
+     "field": "value",
+     "type": "quantitative"
+    },
+    "y": {
+     "axis": {
+      "labelPadding": 8
+     },
+     "field": "row",
+     "sort": [
+      "10\u201349",
+      "50+"
+     ],
+     "title": "Messages",
+     "type": "nominal"
+    }
+   },
+   "mark": {
+    "align": "left",
+    "color": "#191919",
+    "dx": 10,
+    "fontSize": 12,
+    "type": "text"
+   },
+   "transform": [
+    {
+     "filter": "(datum.side === 'right')"
+    }
+   ]
+  }
+ ],
+ "width": 640
+}

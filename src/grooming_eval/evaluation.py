@@ -72,8 +72,9 @@ def in_flagged_slice(record: ScoredConversation) -> bool:
 SLICES: Mapping[Slice, Callable[[ScoredConversation], bool]] = MappingProxyType(
     {Slice.FULL: lambda _record: True, Slice.FLAGGED: in_flagged_slice}
 )
-"""Each slice's membership test. A new grouping (TASK-15's slang vs standard English) adds an entry
-here, not a branch in ``sweep``."""
+"""Each slice's membership test. A new slice adds an entry here, not a branch in ``sweep``. CONDA's
+slang bands are not slices: CONDA is never swept, only flagged at PAN-2012's thresholds
+(``sentinel_conda``, decision-168)."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
