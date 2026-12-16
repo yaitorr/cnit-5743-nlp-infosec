@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-10T11:54:16Z'
-updated_date: '2026-12-16T16:36:11Z'
+updated_date: '2026-12-16T17:28:19Z'
 labels:
   - track-tech
   - notebook
@@ -16,6 +16,18 @@ documentation:
   - >-
     backlog/decisions/decision-182 -
     A-report-figure-that-reads-two-results-of-one-type-names-each-from-its-own-contents-and-a-test-draws-it-with-its-sources-in-every-order-and-requires-the-same-chart-sources-stay-positional.md
+  - >-
+    backlog/decisions/decision-183 -
+    The-comparisons-files-are-paired-by-one-contract-and-by-the-digest-of-every-file-a-derived-result-names-the-page-withholds-every-paired-section-on-a-mismatch-and-a-test-over-the-committed-results-is-the-guard.md
+  - >-
+    backlog/decisions/decision-184 -
+    The-results-page-shows-the-full-versus-subset-check-one-step-at-a-time-at-the-reported-points-each-row-the-one-the-check-compared-with-decision-151s-history-stated-as-recorded.md
+  - >-
+    backlog/decisions/decision-185 -
+    TASK-37s-comparison-table-is-the-side-by-side-with-earliness-rows-and-both-detectors-curves-and-review-cost-on-the-subset-are-registered-report-figures-beside-Sentinels-whole-split-ones.md
+  - >-
+    backlog/decisions/decision-186 -
+    The-results-page-cites-no-decision-numbers-in-its-prose-and-one-line-in-its-introduction-links-the-decision-log-on-main.md
 priority: high
 ordinal: 37000
 ---
@@ -100,4 +112,32 @@ Claude Code's drafts, for @yaitorr to refine; each is marked 🟡 where it lands
   - Every number comes from the committed sweeps.
 
 Layer 4 (2026-12-16, Claude Code at Yai's direction): the full-versus-subset check is on the page, under 'How far the sample sits from the whole test split'. One tab per slice; rows are the whole split and steps 1-3 at both targets; 99.4% intervals on step 1 only; the other 28 step-1 cells in an accordion. Yai's choices after the architectural, quality and code reviews: (1) decision-151's history is fixed text with its recorded counts, and a committed-file test pins that today's check still reproduces them; (2) with the whole check committed, check_sources requires both step sweeps (check_sample_sweep, check_cap_sweep) and checks their digests, and without a check it does not read them; (3) subset_check.step_rows takes the check and refuses any row whose counts or threshold differ from what the check recorded. The page's other step prose is computed from the files, and a committed-file test pins what it says today (no grooming conversation left out as unreadable; step 3 one float below step 2 at 1%, +6 caught, +0 harmless). Reuses report.caught/false_alarms, precision_cell, threshold_text(exact=True), Rate.interval(z=...), report.one_step_below and PointCheck's own verdicts.
+
+### Proposed brief edits (decision-55): for a team member to approve in this task's pull request; not published
+
+Drafted by Claude Code at @yaitorr's direction.
+
+**A. Where we stand.**
+- Now, under 'Still to do, for the report': 'What the false positives mean for the people flagged; the privacy argument built on what a saved Sentinel index keeps compared with what d1 needs; and the comparison of the two detectors on the results site.'
+- What contradicts it: this task puts the comparison on the results site (AC #1 to #4 and #7).
+- New wording. Append to 'Done': 'The two detectors are compared on the results site, with the sample they share and how far Sentinel's results on it sit from the whole test set.' 'Still to do, for the report' becomes: 'What the false positives mean for the people flagged, and the privacy argument built on what a saved Sentinel index keeps compared with what d1 needs.'
+
+**B. What we'll measure, Early detection.**
+- Now: 'at a threshold fixed on held-out training chats for a target false-positive rate (5% preferred; 2.5%, 10% and 1% alongside)'.
+- What contradicts it: the page and the report report 5% with 1% beside it; 2.5% and 10% appear only in the tables, and the paired tests between the detectors are at 5% only (decision-152).
+- New wording: 'at a threshold fixed on held-out training chats for a target false-positive rate: 5% is the reported point, with 1% beside it, and 2.5% and 10% in the tables. Differences between the detectors are tested at 5% only.'
+
+**Update line** (dated when published): 'From the comparison on the results site, “Where we stand” now lists it as done, and early detection now says 5% is the reported point, with 1% beside it, and that differences between the detectors are tested at 5% only.'
+
+### Layer 5 (2026-12-16): render, chart and density check, holistic editorial pass
+
+Claude Code, at @yaitorr's direction.
+- Chart check of all 12 page charts at desktop and 375 px: TASK-42's three charts are clean (the two '1% target' labels on comparison-review-cost sit close at 375 px but do not overlap). For @yaitorr, not changed: orange means d1 in the comparison charts but Sentinel at 1% in sentinel-how-early and CONDA in sentinel-conda-beside-pan2012 (registered figures of other tasks).
+- Density map of headline claims to figures: every registered figure carries a claim and is on the page. Gaps left for @yaitorr: the two-person against group finding in the bias section has no figure; no slide shows comparison-caught-against-random; the CONDA figure in report.md has no number; 'Table 2' is used twice.
+- Holistic editorial pass (editorial reviewer). @yaitorr accepted all four groups of page edits, numbers and methods unchanged: TASK-42's own text (the paired-tests heading restored, 'the Bonferroni width' named and its history in its own paragraph, d1's stale pointer fixed); one term ('adjusted to the test split's mix') and the clustering caveat stated once in the introduction; structure (the h2 renamed 'What each detector catches, and how early', 'How far a 5% target carries' folded into review cost, a heading for the calibration note, the cascade note gives its 26); speculation trimmed in TASK-13, 15, 28 and 38's sections and one name for longer chats. The check stays before the comparison, with an opener.
+- Decision numbers removed from page prose, with one link to the decision log (decision-186).
+- report.md: sentinel-review-cost placed as Figure 11 where point 1 cites it; the subset chart is now Figure 12; the two d1 review numbers are told apart; Claude's inline sentences marked 🟡.
+- Decisions recorded: decision-183 (pairing contract), decision-184 (check display), decision-185 (side by side and the two figures), decision-186 (citations). Brief edits A and B are proposed above, checked against the live brief on 2026-12-16.
+- Checked: ruff clean; environment B passes; lychee 0 errors; page exported and read at desktop width.
+- Definition of Done #5 (can explain the decisions without help) is @yaitorr's to attest to.
 <!-- SECTION:NOTES:END -->
