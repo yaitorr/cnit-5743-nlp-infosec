@@ -1,0 +1,615 @@
+{
+ "$schema": "https://vega.github.io/schema/vega-lite/v6.4.1.json",
+ "config": {
+  "axis": {
+   "domainColor": "#e7e7e7",
+   "gridColor": "#e7e7e7",
+   "labelColor": "#666666",
+   "labelFontSize": 12,
+   "tickColor": "#e7e7e7",
+   "titleColor": "#191919",
+   "titleFontSize": 14,
+   "titleFontWeight": "normal"
+  },
+  "axisX": {
+   "grid": false
+  },
+  "background": "white",
+  "font": "Helvetica, Arial, sans-serif",
+  "legend": {
+   "labelColor": "#191919",
+   "labelFontSize": 13,
+   "symbolStrokeWidth": 3
+  },
+  "padding": 8,
+  "view": {
+   "continuousHeight": 300,
+   "continuousWidth": 300,
+   "stroke": null
+  }
+ },
+ "height": 200,
+ "layer": [
+  {
+   "data": {
+    "values": [
+     {
+      "high": 65.94324548106817,
+      "low": 48.55305466237942,
+      "row": "Sentinel\n5% target"
+     },
+     {
+      "high": 65.70131498248627,
+      "low": 27.972027972027973,
+      "row": "Sentinel\n1% target"
+     },
+     {
+      "high": 57.780812324929975,
+      "low": 28.57142857142857,
+      "row": "d1\n5% target"
+     }
+    ]
+   },
+   "encoding": {
+    "x": {
+     "field": "low",
+     "scale": {
+      "domain": [
+       0,
+       100
+      ]
+     },
+     "type": "quantitative"
+    },
+    "x2": {
+     "field": "high"
+    },
+    "y": {
+     "axis": {
+      "labelExpr": "split(datum.label, '\\n')",
+      "labelLimit": 0,
+      "labelPadding": 8
+     },
+     "field": "row",
+     "sort": [
+      "Sentinel\n5% target",
+      "Sentinel\n1% target",
+      "d1\n5% target"
+     ],
+     "title": null,
+     "type": "nominal"
+    }
+   },
+   "mark": {
+    "color": "#b8b8b8",
+    "strokeWidth": 2,
+    "type": "rule"
+   }
+  },
+  {
+   "data": {
+    "values": [
+     {
+      "counts": "151 / 311",
+      "group": "Sentinel",
+      "groups": "101",
+      "high": 54.09138736035097,
+      "interval": "43.1\u201354.1",
+      "label": "Sentinel, 5% target",
+      "low": 43.050031043149176,
+      "row": "Sentinel\n5% target",
+      "side": "left",
+      "text": "49%",
+      "value": 48.55305466237942
+     },
+     {
+      "counts": "40 / 143",
+      "group": "Sentinel",
+      "groups": "65",
+      "high": 35.83112226935811,
+      "interval": "21.3\u201335.8",
+      "label": "Sentinel, 1% target",
+      "low": 21.265463050644502,
+      "row": "Sentinel\n1% target",
+      "side": "left",
+      "text": "28%",
+      "value": 27.972027972027973
+     },
+     {
+      "counts": "6 / 21",
+      "group": "d1",
+      "groups": "13",
+      "high": 49.9563807160856,
+      "interval": "13.8\u201350.0",
+      "label": "d1, 5% target",
+      "low": 13.81386295212213,
+      "row": "d1\n5% target",
+      "side": "left",
+      "text": "29%",
+      "value": 28.57142857142857
+     }
+    ]
+   },
+   "encoding": {
+    "color": {
+     "field": "group",
+     "legend": {
+      "labelLimit": 0,
+      "orient": "top",
+      "symbolType": "circle",
+      "title": null
+     },
+     "scale": {
+      "domain": [
+       "Sentinel",
+       "d1",
+       "Chance"
+      ],
+      "range": [
+       "#257de0",
+       "#f47230",
+       "#b8b8b8"
+      ]
+     },
+     "type": "nominal"
+    },
+    "tooltip": [
+     {
+      "field": "label",
+      "title": "Detector",
+      "type": "nominal"
+     },
+     {
+      "field": "group",
+      "title": "Point",
+      "type": "nominal"
+     },
+     {
+      "field": "value",
+      "format": ".1f",
+      "title": "At or after (%)",
+      "type": "quantitative"
+     },
+     {
+      "field": "interval",
+      "title": "95% interval",
+      "type": "nominal"
+     },
+     {
+      "field": "counts",
+      "title": "Chats measured",
+      "type": "nominal"
+     },
+     {
+      "field": "groups",
+      "title": "Author groups",
+      "type": "nominal"
+     }
+    ],
+    "x": {
+     "field": "low",
+     "type": "quantitative"
+    },
+    "x2": {
+     "field": "high"
+    },
+    "y": {
+     "axis": {
+      "labelExpr": "split(datum.label, '\\n')",
+      "labelLimit": 0,
+      "labelPadding": 8
+     },
+     "field": "row",
+     "sort": [
+      "Sentinel\n5% target",
+      "Sentinel\n1% target",
+      "d1\n5% target"
+     ],
+     "title": null,
+     "type": "nominal"
+    }
+   },
+   "mark": {
+    "strokeCap": "round",
+    "strokeWidth": 2,
+    "type": "rule"
+   }
+  },
+  {
+   "data": {
+    "values": [
+     {
+      "counts": "151 / 311",
+      "group": "Sentinel",
+      "groups": "101",
+      "high": 54.09138736035097,
+      "interval": "43.1\u201354.1",
+      "label": "Sentinel, 5% target",
+      "low": 43.050031043149176,
+      "row": "Sentinel\n5% target",
+      "side": "left",
+      "text": "49%",
+      "value": 48.55305466237942
+     },
+     {
+      "counts": "40 / 143",
+      "group": "Sentinel",
+      "groups": "65",
+      "high": 35.83112226935811,
+      "interval": "21.3\u201335.8",
+      "label": "Sentinel, 1% target",
+      "low": 21.265463050644502,
+      "row": "Sentinel\n1% target",
+      "side": "left",
+      "text": "28%",
+      "value": 27.972027972027973
+     },
+     {
+      "counts": "6 / 21",
+      "group": "d1",
+      "groups": "13",
+      "high": 49.9563807160856,
+      "interval": "13.8\u201350.0",
+      "label": "d1, 5% target",
+      "low": 13.81386295212213,
+      "row": "d1\n5% target",
+      "side": "left",
+      "text": "29%",
+      "value": 28.57142857142857
+     },
+     {
+      "group": "Chance",
+      "groups": "101",
+      "label": "Sentinel, 5% target",
+      "row": "Sentinel\n5% target",
+      "side": "right",
+      "text": "66%",
+      "value": 65.94324548106817
+     },
+     {
+      "group": "Chance",
+      "groups": "65",
+      "label": "Sentinel, 1% target",
+      "row": "Sentinel\n1% target",
+      "side": "right",
+      "text": "66%",
+      "value": 65.70131498248627
+     },
+     {
+      "group": "Chance",
+      "groups": "13",
+      "label": "d1, 5% target",
+      "row": "d1\n5% target",
+      "side": "right",
+      "text": "58%",
+      "value": 57.780812324929975
+     }
+    ]
+   },
+   "encoding": {
+    "color": {
+     "field": "group",
+     "legend": {
+      "labelLimit": 0,
+      "orient": "top",
+      "symbolType": "circle",
+      "title": null
+     },
+     "scale": {
+      "domain": [
+       "Sentinel",
+       "d1",
+       "Chance"
+      ],
+      "range": [
+       "#257de0",
+       "#f47230",
+       "#b8b8b8"
+      ]
+     },
+     "type": "nominal"
+    },
+    "tooltip": [
+     {
+      "field": "label",
+      "title": "Detector",
+      "type": "nominal"
+     },
+     {
+      "field": "group",
+      "title": "Point",
+      "type": "nominal"
+     },
+     {
+      "field": "value",
+      "format": ".1f",
+      "title": "At or after (%)",
+      "type": "quantitative"
+     },
+     {
+      "field": "interval",
+      "title": "95% interval",
+      "type": "nominal"
+     },
+     {
+      "field": "counts",
+      "title": "Chats measured",
+      "type": "nominal"
+     },
+     {
+      "field": "groups",
+      "title": "Author groups",
+      "type": "nominal"
+     }
+    ],
+    "x": {
+     "axis": {
+      "values": [
+       0,
+       20,
+       40,
+       60,
+       80,
+       100
+      ]
+     },
+     "field": "value",
+     "scale": {
+      "domain": [
+       0,
+       100
+      ]
+     },
+     "title": [
+      "Caught chats first flagged at or after",
+      "the first marked line (%)"
+     ],
+     "type": "quantitative"
+    },
+    "y": {
+     "axis": {
+      "labelExpr": "split(datum.label, '\\n')",
+      "labelLimit": 0,
+      "labelPadding": 8
+     },
+     "field": "row",
+     "sort": [
+      "Sentinel\n5% target",
+      "Sentinel\n1% target",
+      "d1\n5% target"
+     ],
+     "title": null,
+     "type": "nominal"
+    }
+   },
+   "mark": {
+    "opacity": 1,
+    "size": 110,
+    "stroke": "white",
+    "strokeWidth": 2,
+    "type": "circle"
+   }
+  },
+  {
+   "data": {
+    "values": [
+     {
+      "counts": "151 / 311",
+      "group": "Sentinel",
+      "groups": "101",
+      "high": 54.09138736035097,
+      "interval": "43.1\u201354.1",
+      "label": "Sentinel, 5% target",
+      "low": 43.050031043149176,
+      "row": "Sentinel\n5% target",
+      "side": "left",
+      "text": "49%",
+      "value": 48.55305466237942
+     },
+     {
+      "counts": "40 / 143",
+      "group": "Sentinel",
+      "groups": "65",
+      "high": 35.83112226935811,
+      "interval": "21.3\u201335.8",
+      "label": "Sentinel, 1% target",
+      "low": 21.265463050644502,
+      "row": "Sentinel\n1% target",
+      "side": "left",
+      "text": "28%",
+      "value": 27.972027972027973
+     },
+     {
+      "counts": "6 / 21",
+      "group": "d1",
+      "groups": "13",
+      "high": 49.9563807160856,
+      "interval": "13.8\u201350.0",
+      "label": "d1, 5% target",
+      "low": 13.81386295212213,
+      "row": "d1\n5% target",
+      "side": "left",
+      "text": "29%",
+      "value": 28.57142857142857
+     },
+     {
+      "group": "Chance",
+      "groups": "101",
+      "label": "Sentinel, 5% target",
+      "row": "Sentinel\n5% target",
+      "side": "right",
+      "text": "66%",
+      "value": 65.94324548106817
+     },
+     {
+      "group": "Chance",
+      "groups": "65",
+      "label": "Sentinel, 1% target",
+      "row": "Sentinel\n1% target",
+      "side": "right",
+      "text": "66%",
+      "value": 65.70131498248627
+     },
+     {
+      "group": "Chance",
+      "groups": "13",
+      "label": "d1, 5% target",
+      "row": "d1\n5% target",
+      "side": "right",
+      "text": "58%",
+      "value": 57.780812324929975
+     }
+    ]
+   },
+   "encoding": {
+    "text": {
+     "field": "text",
+     "type": "nominal"
+    },
+    "x": {
+     "field": "value",
+     "type": "quantitative"
+    },
+    "y": {
+     "axis": {
+      "labelExpr": "split(datum.label, '\\n')",
+      "labelLimit": 0,
+      "labelPadding": 8
+     },
+     "field": "row",
+     "sort": [
+      "Sentinel\n5% target",
+      "Sentinel\n1% target",
+      "d1\n5% target"
+     ],
+     "title": null,
+     "type": "nominal"
+    }
+   },
+   "mark": {
+    "align": "right",
+    "color": "#191919",
+    "dx": -2,
+    "dy": -12,
+    "fontSize": 12,
+    "type": "text"
+   },
+   "transform": [
+    {
+     "filter": "(datum.side === 'left')"
+    }
+   ]
+  },
+  {
+   "data": {
+    "values": [
+     {
+      "counts": "151 / 311",
+      "group": "Sentinel",
+      "groups": "101",
+      "high": 54.09138736035097,
+      "interval": "43.1\u201354.1",
+      "label": "Sentinel, 5% target",
+      "low": 43.050031043149176,
+      "row": "Sentinel\n5% target",
+      "side": "left",
+      "text": "49%",
+      "value": 48.55305466237942
+     },
+     {
+      "counts": "40 / 143",
+      "group": "Sentinel",
+      "groups": "65",
+      "high": 35.83112226935811,
+      "interval": "21.3\u201335.8",
+      "label": "Sentinel, 1% target",
+      "low": 21.265463050644502,
+      "row": "Sentinel\n1% target",
+      "side": "left",
+      "text": "28%",
+      "value": 27.972027972027973
+     },
+     {
+      "counts": "6 / 21",
+      "group": "d1",
+      "groups": "13",
+      "high": 49.9563807160856,
+      "interval": "13.8\u201350.0",
+      "label": "d1, 5% target",
+      "low": 13.81386295212213,
+      "row": "d1\n5% target",
+      "side": "left",
+      "text": "29%",
+      "value": 28.57142857142857
+     },
+     {
+      "group": "Chance",
+      "groups": "101",
+      "label": "Sentinel, 5% target",
+      "row": "Sentinel\n5% target",
+      "side": "right",
+      "text": "66%",
+      "value": 65.94324548106817
+     },
+     {
+      "group": "Chance",
+      "groups": "65",
+      "label": "Sentinel, 1% target",
+      "row": "Sentinel\n1% target",
+      "side": "right",
+      "text": "66%",
+      "value": 65.70131498248627
+     },
+     {
+      "group": "Chance",
+      "groups": "13",
+      "label": "d1, 5% target",
+      "row": "d1\n5% target",
+      "side": "right",
+      "text": "58%",
+      "value": 57.780812324929975
+     }
+    ]
+   },
+   "encoding": {
+    "text": {
+     "field": "text",
+     "type": "nominal"
+    },
+    "x": {
+     "field": "value",
+     "type": "quantitative"
+    },
+    "y": {
+     "axis": {
+      "labelExpr": "split(datum.label, '\\n')",
+      "labelLimit": 0,
+      "labelPadding": 8
+     },
+     "field": "row",
+     "sort": [
+      "Sentinel\n5% target",
+      "Sentinel\n1% target",
+      "d1\n5% target"
+     ],
+     "title": null,
+     "type": "nominal"
+    }
+   },
+   "mark": {
+    "align": "left",
+    "color": "#191919",
+    "dx": 2,
+    "dy": -12,
+    "fontSize": 12,
+    "type": "text"
+   },
+   "transform": [
+    {
+     "filter": "(datum.side === 'right')"
+    }
+   ]
+  }
+ ],
+ "width": 640
+}

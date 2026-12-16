@@ -23,13 +23,13 @@
 > **Audience.** Listeners know NLP and ML but not the domain. The scripts don't explain embeddings, F1, thresholds or false-positive rates. They do introduce grooming, Roblox, Perverted-Justice and PAN-2012, Omegle, CONDA, moderation and review budgets, NCMEC, the moderation record, and 764.
 
 > [!NOTE]
-> **Timing.** With the red gaps filled at their planned length, the script is about 1,345 words. That is about 9:35 at 140 words a minute (the clock above) and about 9:00 at 150. Cut from slides 2, 8 and 9 for time: what was cut is kept in their be-ready notes. If a read-through runs long, cut slide 3's alert-rule weights next (~20 words).
+> **Timing.** With the red gaps filled at their planned length, the script is about 1,355 words. That is about 9:40 at 140 words a minute (the clock above) and about 9:00 at 150. Cut from slides 2, 8 and 9 for time: what was cut is kept in their be-ready notes. If a read-through runs long, cut slide 3's alert-rule weights next (~20 words).
 
 > [!WARNING]
 > **Missing across the whole deck**
 > - **🔴 The d1 half of the instructor's point that ambiguous cases are the hard ones** (slide 6, [TASK-13] and [TASK-43]). Her other points are answered below.
 > - **🔴 d1 on the remaining slides ([TASK-13] has run).** Slide 6 now compares the two; slide 10 still needs d1's curve, and slide 13's d1 row its ablation result.
-> - **🔴 What the false-positive rates mean for the people flagged ([TASK-23]), and the first-flag check ([TASK-28]).** [TASK-15]'s rates are on slide 7.
+> - **🔴 What the false-positive rates mean for the people flagged ([TASK-23]).** [TASK-15]'s rates are on slide 7.
 > - **🔴 The privacy write-up ([TASK-24]) and trustworthy computing ([TASK-32]: a December 8 draft on its branch, needs updating).** Slides 8 and 11 are drafted from what is merged and from the decisions behind them.
 
 > [!IMPORTANT]
@@ -146,21 +146,18 @@
 
 ## Sentinel against d1
 
-*How early, and who is wrongly flagged (Yai) · 3:25–4:15 · ~115 words*
+*How early, and who is wrongly flagged (Yai) · 3:25–4:15 · ~128 words*
 
 ![Which detector comes out ahead on the same chats: grooming caught, harmless chats flagged, and the first flag](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-paired-differences.png)
 
 - Same chats, paired: Sentinel catches **21 points more grooming**; all six differences fixed in advance hold up
 - On longer chats, Sentinel raises **more false alarms**
 - When both catch a chat, d1 flags it **8 to 12 messages sooner**, on only 26 chats
-- **🔴 Do first flags land on suspicious messages or on opening small talk? ([TASK-28], on the grooming chats that have marked lines)**
+- First flags come earlier than chance would place them: they **don't wait for the marked lines**
 
 ### Script
 
-**Yai:** d1 is too slow to read every test chat, so we compared the two on a random share of chats, each read up to message fifty. On the same chats, Sentinel catches twenty-one points more grooming, and d1 catches only twenty-five chats Sentinel misses. All six comparisons we fixed in advance hold up. Two go d1's way: on longer chats, Sentinel raises more false alarms, and on the twenty-six chats both catch, d1 flags eight to twelve messages sooner. An early flag only counts if it's for the right reason. Among the grooming chats where PAN-2012 marks suspicious lines, **🔴 ___** percent of d1's first flags and **🔴 ___** percent of Sentinel's land at or after the first marked line.
-
-> [!WARNING]
-> **This slide needs:** [TASK-28]'s check. Only 834 of the 3,737 test grooming chats have marked lines, and the subset has proportionally fewer, so say how many chats the check covers.
+**Yai:** d1 is too slow to read every test chat, so we compared the two on a random share of chats, each read up to message fifty. On the same chats, Sentinel catches twenty-one points more grooming, and d1 catches only twenty-five chats Sentinel misses. All six comparisons we fixed in advance hold up. Two go d1's way: on longer chats, Sentinel raises more false alarms, and on the twenty-six chats both catch, d1 flags eight to twelve messages sooner. Do early flags wait for the suspicious lines? In the seven hundred sample chats where PAN-2012 marks them, Sentinel's first flag lands at or after the first one half the time, against two in three by chance; d1's three in ten, against six in ten, on twenty-one chats.
 
 > [!NOTE]
 > **Be ready to answer:**
@@ -169,6 +166,12 @@
 > - Why "eight to twelve": twelve is the raw gap; eight is what remains after moving d1's earlier flags up to message ten, the first message Sentinel can score, a check we added after seeing the result, outside the six tests ([decision-166]).
 > - Why the 26 don't generalize: they are the chats d1's rule happened to catch, from only 21 author groups, not a random sample.
 > - Why six tests at 99.17%: a Bonferroni correction, so the six together carry at most a 5% chance of a false finding. McNemar's test is reported as a check ([decision-152]).
+> - What "chance" means: a flag placed uniformly among the messages each detector can flag, from message 10 for Sentinel and message 1 for d1, so each detector has its own chance level and the two shares are never compared with each other ([decision-174]). The numbers are 48.6% against 65.9% for Sentinel (151 of 311 chats) and 28.6% against 57.8% for d1 (6 of 21), at the 5% target ([TASK-28]).
+> - Why only 700 chats: PAN-2012 marks suspicious lines in 834 of the 3,737 test grooming chats, 702 of the sample's 3,220. Caught chats without a mark, and those whose mark lies past message fifty, are counted but left out of the share.
+> - Is a flag before the marked line wrong? Not necessarily. An unmarked line is unjudged, not harmless, and grooming may start before the first marked one. The marked lines are only those the 2012 systems submitted and one expert judged. What it shows is that the flag did not wait for the marked content.
+> - Could it just be timing? Partly: chance ignores when each detector tends to flag, so one that flags early lands below chance whatever the content. Sentinel's median first flag is message 18 against a median first marked line of 22 ([decision-174]).
+> - Sentinel at 1%: 28% against 66%, and half its measured first flags come at message ten, the first it can flag. It fires as soon as it can score, when its score rests on only ten messages.
+> - The intervals treat chats as independent, so they are too narrow: the 311 chats come from 101 author groups, d1's 21 from 13. d1 at 1% measures 3 chats, below the page's minimum of 10 ([decision-177]), and is left out of the chart.
 
 ## Who is wrongly flagged
 
@@ -387,6 +390,8 @@ Weld, H., Huang, G., Lee, J., Zhang, T., Wang, K., Guo, X., Long, S., Poon, J., 
 [decision-156]: <../../backlog/decisions/decision-156 - For-now-the-report-recommends-Sentinel-with-its-index-controlled-by-stated-policy-since-d1-with-our-question-set-and-alert-rule-did-not-detect-grooming-on-PAN-2012.md>
 [decision-166]: <../../backlog/decisions/decision-166 - TASK-37-reports-the-first-flag-difference-with-d1s-flags-moved-up-to-Sentinels-skewness-floor-as-a-sensitivity-with-a-95-bootstrap-interval-and-no-verdict.md>
 [decision-171]: <../../backlog/decisions/decision-171 - TASK-15-reports-Sentinel-alone-on-CONDA-drops-the-cleaner-ablation-and-keeps-the-results-page-amending-decision-106-item-3-and-decision-6.md>
+[decision-174]: <../../backlog/decisions/decision-174 - TASK-28s-chance-baseline-is-uniform-over-the-messages-each-detector-can-flag-from-message-10-for-Sentinel-and-message-1-for-d1-and-the-conversations-whose-first-suspicious-line-comes-before-Sentinel-can-flag-are-counted.md>
+[decision-177]: <../../backlog/decisions/decision-177 - TASK-28-builds-author-groups-over-validation-and-test-together-as-decision-153-does-and-greys-and-intervals-each-share-by-its-own-denominator.md>
 [TASK-13]: <../../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
 [TASK-16]: <../../backlog/tasks/task-16 - Embedding-inversion-test-on-Sentinels-index.md>

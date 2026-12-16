@@ -150,6 +150,26 @@ On PAN-2012 both slices' first-flag tests run over the same 26 shared catches, s
 The hollow dot is a sensitivity outside the family ([decision-166]): d1's earlier flags moved up to
 message 10, the first message Sentinel's skewness can score, with a 95% interval.
 
+### Where first flags land
+
+[SVG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-first-flag-placement.svg) ·
+[PNG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-first-flag-placement.png) ·
+[spec](figures/comparison-first-flag-placement.vl.json)
+
+`comparison-first-flag-placement` answers whether an early flag comes at or after the first line
+PAN-2012's expert judged suspicious ([TASK-28]). On the shared subset, all test chats, each row is a detector
+at a target: the coloured dot is the share of its caught chats, among those with a marked line it could
+reach, first flagged at or after that line, with a 95% Wilson interval; the grey dot is the share a
+flag placed at random among the messages the detector can flag would give ([decision-174]). Each share
+is read against its own chance, never against the other detector's share: chance differs because
+Sentinel cannot flag before message 10. Both detectors sit below chance: first flags come earlier than
+flags placed at random would. Chance ignores each detector's timing beyond its floor, so an early-flagging
+detector lands below it whatever the content; the results page gives the medians beside it. d1 at 1%
+measures 3 chats, below the minimum of 10 ([decision-177]), and is left out. Only 702 of the subset's
+3,220 grooming chats have a marked line, and those lines are only what the 2012 systems submitted and one
+expert judged, so they may differ from the rest; grooming may start before them. The intervals treat
+chats as independent, so they are too narrow.
+
 ### Game chat beside PAN-2012
 
 [SVG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-conda-beside-pan2012.svg) ·
@@ -361,7 +381,10 @@ paraphrased, no single conversation's scores, and no figure drawn from `results/
 [decision-168]: <../backlog/decisions/decision-168 - CONDA-is-scored-by-Sentinel-only-one-conversation-per-match-at-PAN-2012s-full-split-thresholds-and-grouped-by-fixed-slang-bands-chosen-before-any-score.md>
 [decision-169]: <../backlog/decisions/decision-169 - CONDA-counts-are-also-given-on-PAN-2012s-flagged-slice-and-the-PAN-2012-breakdown-gains-an-author_count-dimension-of-0-1-2-and-3-authors-beside-its-one-or-several-authors.md>
 [decision-172]: <../backlog/decisions/decision-172 - A-report-figure-names-one-or-more-committed-results-it-is-drawn-from-each-with-its-reader-so-a-figure-may-set-two-results-side-by-side.md>
+[decision-174]: <../backlog/decisions/decision-174 - TASK-28s-chance-baseline-is-uniform-over-the-messages-each-detector-can-flag-from-message-10-for-Sentinel-and-message-1-for-d1-and-the-conversations-whose-first-suspicious-line-comes-before-Sentinel-can-flag-are-counted.md>
+[decision-177]: <../backlog/decisions/decision-177 - TASK-28-builds-author-groups-over-validation-and-test-together-as-decision-153-does-and-greys-and-intervals-each-share-by-its-own-denominator.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
+[TASK-28]: <../backlog/tasks/task-28 - Check-whether-first-flags-land-on-suspicious-messages-or-early-small-talk.md>
 [TASK-34]: <../backlog/tasks/task-34 - Write-the-final-report-and-record-the-10-minute-video.md>
 [TASK-37]: <../backlog/tasks/task-37 - Report-uncertainty-and-a-paired-test-for-the-Sentinel-versus-d1-comparison.md>
