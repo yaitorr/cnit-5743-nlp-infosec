@@ -85,7 +85,11 @@ def describe(row: PlacementRow) -> str:
         )
         if p.unforced_share is not None:
             measured += f", unforced {p.unforced_share:.1%} vs {p.unforced_baseline:.1%}"
-        measured += f", {p.n_groups_measured} author groups"
+        measured += (
+            f", {p.n_groups_measured} author groups; median first flag "
+            f"{p.median_first_flag_measured:g}, first marked line "
+            f"{p.median_first_suspicious_measured:g}"
+        )
     else:
         measured = "nothing measured"
     return (
