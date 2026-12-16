@@ -23,7 +23,6 @@ from grooming_eval.d1_eval import (
     age_share,
     alert_alone_check,
     explicit_questions,
-    first_flags,
     left_out,
     prefix_scores,
     record_contributions,
@@ -34,6 +33,7 @@ from grooming_eval.d1_run import Status
 from grooming_eval.data import Split
 from grooming_eval.data.eval_subset import Group
 from grooming_eval.evaluation import HIGHEST_SCORE, Configuration
+from grooming_eval.harness import first_flag
 from grooming_eval.metrics.latency import threshold_at_fpr
 
 POS, NEG, VAL = Group.TEST_POSITIVES, Group.TEST_NEGATIVES, Group.VALIDATION_NEGATIVES
@@ -113,27 +113,13 @@ def test_scored_conversations_keep_the_scored_records_with_what_the_metrics_need
     assert len(v1.scores) == 3
 
 
-def test_first_flags_give_the_flag_and_the_first_suspicious_message():
-    records = [
-        record("p1", POS, [row(), row(q06=0.9, q01=1.0), row()], first_suspicious=3),
-        record("p2", POS, [row()], first_suspicious=None),
-        record("n1", NEG, status=Status.UNREADABLE),
-    ]
-    flags = first_flags(records, MAIN, QIDS, threshold=0.5)
-    assert [(f.id, f.group, f.first_flag, f.first_suspicious) for f in flags] == [
-        ("p1", str(POS), 2, 3),
-        ("p2", str(POS), None, None),
-    ]
-    assert all(f.label for f in flags)
-
-
-def test_a_score_equal_to_the_threshold_flags():
+def test_prefix_scores_reproduce_the_rules_score_exactly_at_the_threshold():
+    """``prefix_scores`` returns the rule's score unrounded, so a threshold set at it flags."""
     r = record("p1", POS, [row(), row()])
     at = score(MAIN, row(), QIDS)
-    assert first_flags([r], MAIN, QIDS, threshold=at)[0].first_flag == 1
-    assert (
-        first_flags([r], MAIN, QIDS, threshold=math.nextafter(at, math.inf))[0].first_flag is None
-    )
+    scores = prefix_scores(MAIN, r, QIDS)
+    assert first_flag(scores, at) == 1
+    assert first_flag(scores, math.nextafter(at, math.inf)) is None
 
 
 # --- The alert-alone check (docs/alert-rule.md, decision-119) ------------------------------------

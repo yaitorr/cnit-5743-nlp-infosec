@@ -15,7 +15,7 @@ dataset and builds the inputs.
 
 import json
 from collections.abc import Hashable, Mapping
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import NamedTuple
 
@@ -34,7 +34,7 @@ from grooming_eval.evaluation import (
 from grooming_eval.harness import ScoredConversation, first_flag
 from grooming_eval.metrics import FlagPlacement, flag_placement
 from grooming_eval.private_io import REPO_ROOT, write_committed
-from grooming_eval.report import Rate
+from grooming_eval.report import MIN_N, Rate
 from grooming_eval.subset_check import sweep_digest
 from grooming_eval.uncertainty import author_group_of
 
@@ -81,6 +81,19 @@ def placement_inputs(
     )
 
 
+def check_recorded(inputs: PlacementInputs, recorded: Mapping[str, int | None]) -> None:
+    """Refuse unless a run's ``recorded`` first suspicious message equals the loader's for every
+    test conversation in ``inputs`` (decision-178): the loader is the source, and a run that saw
+    other labels would pair its flags with the wrong lines. Raises ``ValueError`` naming how many
+    differ and up to three ids, or ``KeyError`` for an id the run did not record."""
+    differ = [cid for cid, first in inputs.first_suspicious.items() if recorded[cid] != first]
+    if differ:
+        raise ValueError(
+            f"{len(differ)} conversations' recorded first suspicious message differs from the "
+            f"loader's, for example {differ[:3]}"
+        )
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class PlacementRow:
     """Where one configuration's true positives were first flagged at one reported point.
@@ -91,7 +104,9 @@ class PlacementRow:
     (``subset_check.sweep_digest``); the d1 rule is pinned through it, since that sweep records
     the rule's fingerprint. The cap and the earliest flag are carried in ``placement``, since
     ``FlagPlacement`` stands alone; construction checks them against the evaluation and
-    ``earliest_flag(configuration)``.
+    ``earliest_flag(configuration)``. The placement's medians are withheld (both ``None``) when
+    fewer than ``report.MIN_N`` conversations are measured, since on one or two they are those
+    conversations' own positions (decision-178).
     """
 
     configuration: Configuration
@@ -114,6 +129,12 @@ class PlacementRow:
         if p.earliest_flag != (floor := earliest_flag(self.configuration)):
             raise ValueError(
                 f"{self.configuration} can first flag at {floor}, not {p.earliest_flag}"
+            )
+        shown = p.median_first_flag_measured is not None
+        if shown != (p.n_measured >= MIN_N):
+            raise ValueError(
+                f"medians {'shown' if shown else 'withheld'} on {p.n_measured} measured; they are "
+                f"shown from {MIN_N}"
             )
         if not SHA256_HEX.fullmatch(self.sweep_sha256):
             raise ValueError(f"sweep_sha256 is not a SHA-256: {self.sweep_sha256!r}")
@@ -195,14 +216,16 @@ def placement_rows(
                     f"{point.configuration} at {point.max_fpr:.0%} on the {slice_} slice: "
                     f"recomputed (tp, fp, fn, tn) {counts}, committed {committed}"
                 )
-            placement = flag_placement(
-                labels,
-                flags,
-                firsts,
-                [len(r.scores) for r in records],
-                earliest_flag=floor,
-                prefix_cap=cap,
-                groups=[inputs.groups[r.id] for r in records],
+            placement = _withheld(
+                flag_placement(
+                    labels,
+                    flags,
+                    firsts,
+                    [len(r.scores) for r in records],
+                    earliest_flag=floor,
+                    prefix_cap=cap,
+                    groups=[inputs.groups[r.id] for r in records],
+                )
             )
             marked = sum(label and s is not None for label, s in zip(labels, firsts, strict=True))
             checked.append((point, slice_, sum(labels), marked, placement))
@@ -220,6 +243,15 @@ def placement_rows(
         )
         for point, slice_, n_positives, marked, placement in checked
     ]
+
+
+def _withheld(placement: FlagPlacement) -> FlagPlacement:
+    """``placement`` with its medians withheld below ``MIN_N`` measured (decision-178)."""
+    if placement.n_measured >= MIN_N:
+        return placement
+    return replace(
+        placement, median_first_flag_measured=None, median_first_suspicious_measured=None
+    )
 
 
 def _confusion(labels: list[bool], flags: list[int | None]) -> tuple[int, int, int, int]:

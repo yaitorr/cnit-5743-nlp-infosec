@@ -34,6 +34,7 @@ import run_sentinel_pan2012
 from grooming_eval.alert_rule import MAIN
 from grooming_eval.d1_eval import sweep_inputs as d1_sweep_inputs
 from grooming_eval.d1_results import COMBINED_CACHE, read_gate_file
+from grooming_eval.d1_run import D1Record
 from grooming_eval.data import Conversation
 from grooming_eval.evaluation import (
     COMPARISON,
@@ -145,14 +146,22 @@ def sentinel_input(
 def d1_input(
     args: argparse.Namespace, order: Sequence[tuple[str, Conversation]]
 ) -> tuple[SweepInput, Sampling]:
-    """d1's comparison input under the frozen rule and its sampling, chosen as
+    """d1's comparison input under the frozen rule and its sampling (``d1_input_with_records``)."""
+    entry, sampling, _ = d1_input_with_records(args, order)
+    return entry, sampling
+
+
+def d1_input_with_records(
+    args: argparse.Namespace, order: Sequence[tuple[str, Conversation]]
+) -> tuple[SweepInput, Sampling, list[D1Record]]:
+    """d1's comparison input under the frozen rule, its sampling and its test records, chosen as
     ``d1_pan2012_results.sweep`` chose the committed sweep's records."""
     expect = d1_pan2012_results.provenance_of(order)
     validation, test, sampling = d1_pan2012_results.comparison_records(
         expect, cache=args.d1_cache, counts=args.eval_counts
     )
     inputs = d1_sweep_inputs(validation, test, [MAIN], list(expect["question_ids"]))
-    return only(inputs, d1_pan2012_results.REPORTED[0].configuration), sampling
+    return only(inputs, d1_pan2012_results.REPORTED[0].configuration), sampling, test
 
 
 def paired_sample(

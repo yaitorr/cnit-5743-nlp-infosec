@@ -72,9 +72,11 @@ class FlagPlacement:
 
     ``median_first_flag_measured`` and ``median_first_suspicious_measured`` are over the measured,
     as ``statistics.median`` gives them (so they can end in .5), and ``None`` when nothing is
-    measured. They are not ``report.median_first_flag``, which is the lower median over all true
-    positives. The share is read beside them, since the baseline ignores the detector's timing
-    above its earliest possible flag (decision-174).
+    measured. A reader that withholds them on a few conversations sets both to ``None``
+    (``placement_results``, decision-178); one without the other is refused. They are not
+    ``report.median_first_flag``, which is the lower median over all true positives. The share is
+    read beside them, since the baseline ignores the detector's timing above its earliest
+    possible flag (decision-174).
 
     Construction checks the counts' types and signs, that the three groups add up to ``tp``, and
     the bounds between the counts, the expectation, the group count, the medians, the floor and the
@@ -135,8 +137,10 @@ class FlagPlacement:
             if flag is not None or first is not None:
                 raise ValueError(f"medians {flag!r}, {first!r} over nothing measured")
             return
+        if flag is None and first is None:
+            return  # withheld by the caller
         if flag is None or first is None:
-            raise ValueError(f"medians {flag!r}, {first!r} missing with {self.n_measured} measured")
+            raise ValueError(f"one median withheld without the other: {flag!r}, {first!r}")
         if not (self.earliest_flag <= flag <= cap and 1 <= first <= cap):
             raise ValueError(
                 f"median flag {flag!r} outside {self.earliest_flag}..{cap}, or median first "

@@ -375,8 +375,10 @@ def test_a_result_survives_a_round_trip_through_a_dict():
         pytest.param({"expected_at_or_after": float("nan")}, id="expectation-not-finite"),
         pytest.param({"n_groups_measured": 4}, id="more-groups-than-measured"),
         pytest.param({"n_groups_measured": 0}, id="no-group-for-measured-rows"),
-        pytest.param({"median_first_flag_measured": None}, id="flag-median-missing"),
-        pytest.param({"median_first_suspicious_measured": None}, id="suspicious-median-missing"),
+        pytest.param({"median_first_flag_measured": None}, id="flag-median-alone-withheld"),
+        pytest.param(
+            {"median_first_suspicious_measured": None}, id="suspicious-median-alone-withheld"
+        ),
         pytest.param({"median_first_suspicious_measured": 0.5}, id="suspicious-median-below-one"),
         pytest.param({"n_unmarked": 0, "n_beyond_reach": 1}, id="beyond-reach-without-a-cap"),
         pytest.param({"earliest_flag": 0}, id="floor-below-one"),
@@ -407,6 +409,15 @@ def test_forced_rows_cannot_exceed_the_expectation():
     """Each forced row adds exactly 1 to the expectation, so it is at least n_forced."""
     with pytest.raises(ValueError):
         replace(placement_b(), expected_at_or_after=1.5)
+
+
+def test_both_medians_withheld_on_measured_rows_are_accepted():
+    """A reader may withhold the medians of a few conversations (decision-178): both, not one."""
+    withheld = replace(
+        placement_a(), median_first_flag_measured=None, median_first_suspicious_measured=None
+    )
+    assert withheld.median_first_flag_measured is None  # built without raising
+    assert FlagPlacement(**asdict(withheld)) == withheld  # and survives the dict round trip
 
 
 def test_a_median_flag_below_the_floor_is_refused():

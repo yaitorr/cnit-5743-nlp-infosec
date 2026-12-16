@@ -26,7 +26,7 @@ from comparison_uncertainty import (
     D1_SWEEP,
     Committed,
     check_committed,
-    d1_input,
+    d1_input_with_records,
     only,
     reported_configuration,
     sentinel_subset,
@@ -42,6 +42,7 @@ from grooming_eval.placement_results import (
     PLACEMENT_SCHEMA,
     PlacementFile,
     PlacementRow,
+    check_recorded,
     placement_inputs,
     placement_rows,
     write_placement,
@@ -54,9 +55,10 @@ say = run_d1_pan2012.say
 
 def sentinel_entries(
     args: argparse.Namespace, full: Committed, subset: Committed
-) -> tuple[SweepInput, SweepInput, Sampling]:
-    """Sentinel's reported input on the full split and on the subset, and the subset's sampling,
-    from one read of the cache (``sentinel_subset`` chooses the subset)."""
+) -> tuple[SweepInput, SweepInput, Sampling, dict[str, int | None]]:
+    """Sentinel's reported input on the full split and on the subset, the subset's sampling, and
+    each cached record's first suspicious message, from one read of the cache
+    (``sentinel_subset`` chooses the subset)."""
     configurations = (
         reported_configuration(full.sweep, "Sentinel (full split)"),
         reported_configuration(subset.sweep, "Sentinel (subset)"),
@@ -71,7 +73,8 @@ def sentinel_entries(
         sentinel_sweep_inputs(chosen, cached.near_tolerance, evaluation=COMPARISON),
         configurations[1],
     )
-    return full_entry, subset_entry, sampling
+    recorded = {r.id: r.first_suspicious for r in cached.records}
+    return full_entry, subset_entry, sampling, recorded
 
 
 def describe(row: PlacementRow) -> str:
@@ -85,10 +88,11 @@ def describe(row: PlacementRow) -> str:
         )
         if p.unforced_share is not None:
             measured += f", unforced {p.unforced_share:.1%} vs {p.unforced_baseline:.1%}"
-        measured += (
-            f", {p.n_groups_measured} author groups; median first flag "
-            f"{p.median_first_flag_measured:g}, first marked line "
+        measured += f", {p.n_groups_measured} author groups; " + (
+            f"median first flag {p.median_first_flag_measured:g}, first marked line "
             f"{p.median_first_suspicious_measured:g}"
+            if p.median_first_flag_measured is not None
+            else "medians withheld"
         )
     else:
         measured = "nothing measured"
@@ -136,18 +140,26 @@ def main(argv: list[str] | None = None) -> int:
     # d1's order covers the subset sample only; the full split needs every held-out conversation.
     conversations = {c.id: c for c in held_out}
     order = run_d1_pan2012.attach(evaluation_order(held_out), held_out)
-    full_entry, subset_entry, sampling = sentinel_entries(args, full, subset)
-    d1_entry, d1_sampling = d1_input(args, order)
+    full_entry, subset_entry, sampling, sentinel_recorded = sentinel_entries(args, full, subset)
+    d1_entry, d1_sampling, d1_records = d1_input_with_records(args, order)
+    d1_recorded = {r.id: r.first_suspicious for r in d1_records}
     if not sampling == d1_sampling == subset.sweep.sampling:  # check_committed: == d1's sweep's
         raise SystemExit("the rebuilt records are not the committed sweeps' sample")
-    rows = [
-        row
-        for entry, committed in ((full_entry, full), (subset_entry, subset), (d1_entry, d1))
-        for row in placement_rows(entry, committed.sweep, placement_inputs(entry, conversations))
-    ]
+    rows = []
+    for entry, committed, recorded in (
+        (full_entry, full, sentinel_recorded),
+        (subset_entry, subset, sentinel_recorded),
+        (d1_entry, d1, d1_recorded),
+    ):
+        inputs = placement_inputs(entry, conversations)
+        check_recorded(inputs, recorded)
+        rows += placement_rows(entry, committed.sweep, inputs)
     for row in rows:
         say(describe(row))
-    say("every recomputed (tp, fp, fn, tn) equals its committed row's")
+    say(
+        "every recomputed (tp, fp, fn, tn) equals its committed row's, and every run recorded "
+        "the loader's first suspicious messages"
+    )
     if args.step == "run":
         write_placement(PlacementFile(schema=PLACEMENT_SCHEMA, rows=tuple(rows)), args.output)
         say(f"written to {args.output.name}")

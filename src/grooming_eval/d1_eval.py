@@ -10,8 +10,8 @@
 - ``age_share``: how often q01 (age evidence) answers yes, by group (decision-121), for TASK-30.
 - ``sweep_inputs``: one ``SweepInput`` per rule, with decision-120's near tolerance; the caller
   passes TASK-39's evaluation set, subset grid and sampling to ``sweep_all`` (decisions 114, 115).
-- ``first_flags`` and ``record_contributions``: per-conversation output for TASK-28 and TASK-17,
-  which the caller keeps under ``results/private/``.
+- ``record_contributions``: per-conversation output for TASK-17, which the caller keeps under
+  ``results/private/``.
 
 Everything else returned is counts, rates, medians or thresholds. Nothing here reads chat text.
 """
@@ -30,7 +30,7 @@ from grooming_eval.d1_run import D1Record, Status
 from grooming_eval.data import Split
 from grooming_eval.data.eval_subset import Group
 from grooming_eval.evaluation import HIGHEST_SCORE, Configuration, SweepInput, selection_negatives
-from grooming_eval.harness import ScoredConversation, first_flag
+from grooming_eval.harness import ScoredConversation
 from grooming_eval.metrics import threshold_at_fpr
 
 CHECK_P: Final = 0.9  # the explicit answer the check sets (docs/alert-rule.md)
@@ -84,36 +84,6 @@ def scored_conversations(
             label=r.label,
             has_multiple_authors=r.has_multiple_authors,
             scores=prefix_scores(rule, r, question_ids),
-        )
-        for r in records
-        if r.status is Status.SCORED
-    ]
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class FirstFlag:
-    """One conversation at one threshold, for TASK-28: where the rule first flagged it (``None``
-    if never, up to message 50) and its first suspicious message (``None`` if unjudged or empty).
-    Per-conversation: ``results/private/`` only."""
-
-    id: str
-    group: str
-    label: bool
-    first_flag: int | None
-    first_suspicious: int | None
-
-
-def first_flags(
-    records: Iterable[D1Record], rule: AlertRule, question_ids: Sequence[str], threshold: float
-) -> list[FirstFlag]:
-    """``FirstFlag`` for each scored record, in input order (``harness.first_flag`` rule)."""
-    return [
-        FirstFlag(
-            id=r.id,
-            group=r.group,
-            label=r.label,
-            first_flag=first_flag(prefix_scores(rule, r, question_ids), threshold),
-            first_suspicious=r.first_suspicious,
         )
         for r in records
         if r.status is Status.SCORED

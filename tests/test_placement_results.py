@@ -34,6 +34,7 @@ from subset_world import (
     spike,
 )
 
+from grooming_eval import placement_results, report
 from grooming_eval.data import Conversation, Message, Split
 from grooming_eval.detectors.sentinel import DEFAULT_MIN_SIZE_OF_SCORES
 from grooming_eval.evaluation import (
@@ -50,6 +51,7 @@ from grooming_eval.placement_results import (
     PlacementFile,
     PlacementInputs,
     PlacementRow,
+    check_recorded,
     earliest_flag,
     placement_inputs,
     placement_rows,
@@ -112,7 +114,7 @@ def keyed(result):
 # At 10% (threshold 0.9) only p2 is caught: measured and forced on the full slice, none on the
 # flagged one.
 SUBSET_SUSPICIOUS = {"p0": 2, "p1": 52, "p2": 1}
-SUBSET_EXPECTED = {
+SUBSET_METRIC = {
     (0.2, Slice.FULL): FlagPlacement(
         tp=3, n_unmarked=0, n_beyond_reach=1, n_measured=2, n_at_or_after=2, n_forced=1,
         expected_at_or_after=float(Fraction(5, 6) + 1), n_groups_measured=2,
@@ -138,6 +140,9 @@ SUBSET_EXPECTED = {
         earliest_flag=1, prefix_cap=50,
     ),
 }  # fmt: skip
+WITHHELD = dict(median_first_flag_measured=None, median_first_suspicious_measured=None)
+SUBSET_EXPECTED = {key: replace(p, **WITHHELD) for key, p in SUBSET_METRIC.items()}
+"""Every hand row measures fewer than ``MIN_N``, so the committed rows withhold their medians."""
 
 
 def test_subset_rows_by_hand():
@@ -184,10 +189,41 @@ def test_full_split_rows_by_hand():
     assert result[(0.2, Slice.FULL)] == FlagPlacement(
         tp=3, n_unmarked=1, n_beyond_reach=0, n_measured=2, n_at_or_after=1, n_forced=0,
         expected_at_or_after=float(Fraction(299, 330)), n_groups_measured=1,
-        median_first_flag_measured=27.0, median_first_suspicious_measured=27.0,
+        median_first_flag_measured=None, median_first_suspicious_measured=None,
         earliest_flag=1, prefix_cap=None,
     )  # fmt: skip
     assert (result[(0.1, Slice.FULL)].tp, result[(0.1, Slice.FULL)].n_unmarked) == (1, 1)
+
+
+def test_the_threshold_for_medians_is_the_reports():
+    """The medians are withheld where the page greys shares: one constant, not a copy."""
+    assert placement_results.MIN_N is report.MIN_N
+
+
+def test_medians_are_kept_from_min_n_measured(monkeypatch):
+    """With ``MIN_N`` at 1 every measured row keeps the metric's medians: the subset's full slice
+    at 20% has (3 + 1) / 2 and (2 + 1) / 2; nothing measured still has none."""
+    monkeypatch.setattr(placement_results, "MIN_N", 1)
+    entry, sweep = subset_case()
+    assert keyed(rows(entry, sweep, first_suspicious=SUBSET_SUSPICIOUS)) == SUBSET_METRIC
+
+
+def test_uncapped_medians_read_past_message_50(monkeypatch):
+    """On the full split p1's flag at 51 counts: medians (3 + 51) / 2 and (2 + 52) / 2."""
+    monkeypatch.setattr(placement_results, "MIN_N", 1)
+    entry, sweep = full_case()
+    row = keyed(rows(entry, sweep, first_suspicious=FULL_SUSPICIOUS))[(0.2, Slice.FULL)]
+    assert (row.median_first_flag_measured, row.median_first_suspicious_measured) == (27.0, 27.0)
+
+
+def test_medians_are_withheld_below_min_n_measured(monkeypatch):
+    """At ``MIN_N`` 2 the full slice at 20% (2 measured) keeps them; 1 measured does not."""
+    monkeypatch.setattr(placement_results, "MIN_N", 2)
+    entry, sweep = subset_case()
+    result = keyed(rows(entry, sweep, first_suspicious=SUBSET_SUSPICIOUS))
+    assert result[(0.2, Slice.FULL)].median_first_flag_measured == 2.0
+    assert result[(0.2, Slice.FLAGGED)].median_first_flag_measured is None
+    assert result[(0.1, Slice.FULL)].median_first_flag_measured is None
 
 
 def test_full_split_coverage_by_hand():
@@ -388,6 +424,17 @@ def test_a_row_whose_placement_has_another_cap_is_refused():
         a_row(evaluation=FULL_SPLIT)
 
 
+def test_a_row_showing_medians_below_min_n_is_refused():
+    with pytest.raises(ValueError, match="medians shown on 2 measured"):
+        a_row(placement=SUBSET_METRIC[(0.2, Slice.FULL)])
+
+
+def test_a_row_withholding_medians_from_min_n_is_refused(monkeypatch):
+    monkeypatch.setattr(placement_results, "MIN_N", 2)
+    with pytest.raises(ValueError, match="medians withheld on 2 measured"):
+        a_row()
+
+
 def test_a_row_whose_floor_is_not_its_detectors_is_refused():
     """Sentinel's rows on d1's floor: a floor too low, which no flag would contradict."""
     with pytest.raises(ValueError, match=f"can first flag at {DEFAULT_MIN_SIZE_OF_SCORES}, not 1"):
@@ -478,10 +525,65 @@ def test_placement_inputs_by_hand():
     assert len({result.groups[i] for i in ("t1", "t2", "t3")}) == 3
 
 
+def test_recorded_first_suspicious_messages_equal_to_the_loaders_pass():
+    loader = inputs({"p0": 2, "p1": 52})
+    check_recorded(loader, dict(loader.first_suspicious) | {"not-in-test": 4})
+
+
+@pytest.mark.parametrize(
+    "change", [{"p0": 3}, {"p0": None}, {"p3": 1}], ids=["moved", "lost", "gained"]
+)
+def test_a_run_that_recorded_other_first_suspicious_messages_is_refused(change):
+    loader = inputs({"p0": 2, "p1": 52})
+    (cid,) = change
+    with pytest.raises(ValueError, match=f"1 conversations'.*\\['{cid}'\\]"):
+        check_recorded(loader, dict(loader.first_suspicious) | change)
+
+
+def test_several_differences_are_counted_and_three_named():
+    loader = inputs({"p0": 2, "p1": 52, "p2": 1, "p3": 4})
+    moved = {cid: first + 1 for cid, first in loader.first_suspicious.items() if first}
+    with pytest.raises(ValueError, match=r"4 conversations'.*\['p0', 'p1', 'p2'\]$"):
+        check_recorded(loader, dict(loader.first_suspicious) | moved)
+
+
+def test_a_conversation_the_run_did_not_record_is_refused():
+    loader = inputs({"p0": 2})
+    with pytest.raises(KeyError, match="p0"):
+        check_recorded(loader, {k: v for k, v in loader.first_suspicious.items() if k != "p0"})
+
+
 def test_placement_inputs_refuse_a_record_with_no_conversation():
     entry = SimpleNamespace(validation=[], test=[SimpleNamespace(id="t9")])
     with pytest.raises(KeyError, match="t9"):
         placement_inputs(entry, {})
+
+
+def test_a_file_with_shown_medians_reads_back_equal(tmp_path, monkeypatch):
+    monkeypatch.setattr(placement_results, "MIN_N", 1)
+    entry, sweep = subset_case()
+    result = PlacementFile(
+        schema=PLACEMENT_SCHEMA, rows=tuple(rows(entry, sweep, first_suspicious=SUBSET_SUSPICIOUS))
+    )
+    path = tmp_path / "first_flag_placement.json"
+    write_placement(result, path)
+    assert read_placement(path) == result
+    assert any(r.placement.median_first_flag_measured == 2.0 for r in read_placement(path).rows)
+
+
+def test_a_file_showing_medians_below_min_n_is_refused_on_read(tmp_path):
+    path = tmp_path / "first_flag_placement.json"
+    write_placement(PlacementFile(schema=PLACEMENT_SCHEMA, rows=(a_row(),)), path)
+    edited = (
+        path.read_text()
+        .replace('"median_first_flag_measured": null', '"median_first_flag_measured": 2.0')
+        .replace(
+            '"median_first_suspicious_measured": null', '"median_first_suspicious_measured": 1.5'
+        )
+    )
+    path.write_text(edited)
+    with pytest.raises(ValueError, match="medians shown on 2 measured"):
+        read_placement(path)
 
 
 def test_a_file_read_back_is_checked_again(tmp_path):
