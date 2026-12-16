@@ -1625,18 +1625,125 @@ def _(
 
 
 @app.cell
-def _(mo, pending):
-    mo.vstack(
-        [
-            mo.md("### Do first flags land on suspicious messages?"),
-            pending(
-                "TASK-28",
-                "Of the grooming conversations each detector catches, the share first flagged at "
-                "or after the first message PAN-2012's annotators marked as suspicious. Only test "
-                "conversations with such a mark count; the rest are reported separately.",
-            ),
-        ]
-    )
+def _(results_dir):
+    from grooming_eval.placement_results import PLACEMENT_FILE as _PLACEMENT_FILE
+    from grooming_eval.placement_results import read_placement as _read_placement
+
+    _path = results_dir / _PLACEMENT_FILE.name
+    placement = _read_placement(_path) if _path.exists() else None
+    return (placement,)
+
+
+@app.cell
+def _(MIN_N, Over, Slice, lines, mo, pending, placement, results_table, target_name):
+    from grooming_eval.evaluation import EvaluationSet as _EvaluationSet
+    from grooming_eval.figures import first_flag_placement as _first_flag_placement
+
+    # Not ``_DETECTOR_NAMES``: marimo refuses one private alias imported in two cells.
+    from grooming_eval.report import DETECTOR_NAMES as _detector_names
+
+    _title = mo.md("### Do first flags land on suspicious messages?")
+    if placement is None:
+        _out = mo.vstack(
+            [
+                _title,
+                pending(
+                    "TASK-28",
+                    "Of the grooming conversations each detector catches, the share first "
+                    "flagged at or after the first message PAN-2012's annotators marked as "
+                    "suspicious.",
+                ),
+            ]
+        )
+    else:
+
+        def _row(r):
+            p = r.placement
+            where = (
+                "Full split"
+                if r.evaluation.evaluation_set is _EvaluationSet.FULL_SPLIT
+                else f"Shared subset (to message {r.evaluation.prefix_cap})"
+            )
+            unforced = (
+                {
+                    "Without forced": r.unforced_rate,
+                    "Chance without forced": Over(
+                        f"{100 * p.unforced_baseline:.1f}%", r.unforced_rate.n
+                    ),
+                }
+                if r.unforced_rate.n
+                else {"Without forced": "", "Chance without forced": ""}
+            )
+            medians = (
+                f"{p.median_first_flag_measured:g} / {p.median_first_suspicious_measured:g}"
+                if p.median_first_flag_measured is not None
+                else "withheld"
+            )
+            return {
+                "Detector": lines(
+                    f"{_detector_names[r.configuration.detector]}, {target_name(r.max_fpr)}", where
+                ),
+                "At or after": r.share_rate,
+                "Chance": Over(f"{100 * p.baseline:.1f}%", p.n_measured),
+                **unforced,
+                "Median flag / marked line": Over(medians, p.n_measured),
+                "Author groups": Over(f"{p.n_groups_measured:,}", p.n_measured),
+                "Caught: unmarked / past the cap": (
+                    f"{p.n_unmarked:,} / {p.n_beyond_reach:,} of {p.tp:,}"
+                ),
+                "Marked grooming chats": f"{r.n_positives_marked:,} of {r.n_positives:,}",
+            }
+
+        _full = [r for r in placement.rows if r.slice is Slice.FULL]
+        _rows = [_row(r) for r in _full]
+        # The headline is read off the result, so a rebuilt file cannot leave it stale.
+        _below = all(
+            r.share_rate.value < r.placement.baseline for r in _full if r.share_rate.reliable
+        )
+        _headline = (
+            "**Every share falls below chance**: first flags come earlier than flags placed at "
+            "random would, so they do not wait for the marked content."
+            if _below
+            else "**Not every share falls below chance**: the table gives each against its own."
+        )
+        _out = mo.vstack(
+            [
+                _title,
+                mo.md(
+                    f"""
+                    Of the grooming conversations each detector catches, the share it first flags
+                    at or after the first line PAN-2012's expert judged suspicious, against
+                    **chance**: the share a flag placed at random among the messages the detector
+                    can flag would give. Sentinel cannot flag before message 10 and d1 can from
+                    message 1, so each share is read against its own chance, never against the
+                    other detector's share. Only conversations with a marked line it could reach
+                    are placed; the last two columns say how many. {_headline} Chance ignores each
+                    detector's timing beyond its floor, so a detector that tends to flag early
+                    lands below it whatever the content: read each share beside its medians. A
+                    flag before the marked line is not a flag on harmless talk: an unmarked line
+                    is unjudged, not benign, and grooming may start before the first marked one.
+                    The marked lines are only those the 2012 competition's systems submitted and
+                    one expert judged, so the conversations that have them may differ from the
+                    rest.
+                    """
+                ),
+                _first_flag_placement(placement),
+                mo.md(
+                    f"""
+                    The chart shows the shared subset; the table adds the full split. All test
+                    chats, not only the longer slice. "Without forced" leaves out catches whose
+                    first marked line comes at or before the detector's first possible flag, where
+                    any flag lands at or after it. Medians are over the placed catches and withheld
+                    below {MIN_N}. The 95% intervals treat chats as independent, so they are too
+                    narrow; the author groups column counts the groups of conversations linked by
+                    shared authors behind each share.
+                    """
+                ),
+                results_table(_rows),
+            ],
+            gap=1,
+        )
+    _out
     return
 
 

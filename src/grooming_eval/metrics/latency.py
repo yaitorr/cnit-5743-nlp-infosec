@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from itertools import accumulate
 
+from grooming_eval.metrics._checks import check_positions, is_position
 from grooming_eval.scores import nan_positions
 
 DEFAULT_P = math.log(3) / 89
@@ -108,7 +109,7 @@ def latency_penalty(latency: int, *, p: float = DEFAULT_P) -> float:
     same curve is ``tanh(p * (latency - 1) / 2)``: the upper half of a logistic, so concave.
     """
     _check_p(p)
-    if not _is_position(latency):
+    if not is_position(latency):
         raise ValueError(f"latency must be an integer of at least 1, got {latency!r}")
     return _penalty(latency, p)
 
@@ -130,7 +131,7 @@ def speed_from_counts(latency_counts: Mapping[int, int], *, p: float = DEFAULT_P
     if any(count < 0 for count in latency_counts.values()):
         raise ValueError("a latency count cannot be below 0")
     ordered = sorted((latency, count) for latency, count in latency_counts.items() if count)
-    _check_positions([latency for latency, _ in ordered])
+    check_positions([latency for latency, _ in ordered], what="latencies")
     n = sum(count for _, count in ordered)
     if not n:
         return None
@@ -373,7 +374,7 @@ def flag_rate_by_k(flagged_at: Sequence[int | None], max_messages: int) -> FlagR
         raise ValueError("the group is empty, so its rate is undefined")
     if max_messages < 1:
         raise ValueError(f"max_messages must be at least 1, got {max_messages}")
-    _check_positions(flagged_at)
+    check_positions(flagged_at, what="flag positions")
     new_flags = Counter(flag for flag in flagged_at if flag is not None)
     messages_seen = range(1, max_messages + 1)
     return FlagRates(
@@ -418,18 +419,6 @@ def _check_p(p: float) -> None:
         raise ValueError(f"penalty constant p must be positive and finite, got {p}")
 
 
-def _is_position(value: object) -> bool:
-    """A 1-based message count: an integer of at least 1, not a bool or a float."""
-    return isinstance(value, int) and not isinstance(value, bool) and value >= 1
-
-
-def _check_positions(flagged_at: Sequence[int | None]) -> None:
-    if bad := [i for i, flag in enumerate(flagged_at) if not (flag is None or _is_position(flag))]:
-        raise ValueError(
-            f"flag positions must be integers of at least 1 or None; bad at index {bad[:5]}"
-        )
-
-
 def _split_by_label(
     labels: Sequence[bool], flagged_at: Sequence[int | None]
 ) -> tuple[list[int | None], list[int | None]]:
@@ -438,7 +427,7 @@ def _split_by_label(
         raise ValueError(
             f"labels and flagged_at differ in length ({len(labels)} vs {len(flagged_at)})"
         )
-    _check_positions(flagged_at)
+    check_positions(flagged_at, what="flag positions")
     # The check above gives the readable message; strict=True is the project's zip rule (B905).
     pairs = list(zip(labels, flagged_at, strict=True))
     positives = [flag for label, flag in pairs if label]

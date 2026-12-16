@@ -34,6 +34,7 @@ import run_sentinel_pan2012
 from grooming_eval.alert_rule import MAIN
 from grooming_eval.d1_eval import sweep_inputs as d1_sweep_inputs
 from grooming_eval.d1_results import COMBINED_CACHE, read_gate_file
+from grooming_eval.d1_run import D1Record
 from grooming_eval.data import Conversation
 from grooming_eval.evaluation import (
     COMPARISON,
@@ -45,6 +46,7 @@ from grooming_eval.evaluation import (
     parse_sweep,
 )
 from grooming_eval.private_io import REPO_ROOT
+from grooming_eval.sentinel_run import CachedConversation
 from grooming_eval.sentinel_run import sweep_inputs as sentinel_sweep_inputs
 from grooming_eval.sentinel_subset import subset_records
 from grooming_eval.uncertainty import (
@@ -120,16 +122,23 @@ def only(inputs: Iterable[SweepInput], configuration: Configuration) -> SweepInp
     return found
 
 
+def sentinel_subset(
+    args: argparse.Namespace, records: Sequence[CachedConversation]
+) -> tuple[list[CachedConversation], Sampling]:
+    """The comparison's records among Sentinel's cached ``records`` and their sampling, chosen as
+    ``run_subset`` chose the committed sweep's: one place, for every script that rebuilds them."""
+    realized, sampling = run_sentinel_pan2012.comparison_selection(
+        records, d1_run=args.d1_run, d1_cache=args.d1_cache, eval_counts=args.eval_counts
+    )
+    return subset_records(records, realized, evaluation=COMPARISON, sampling=sampling), sampling
+
+
 def sentinel_input(
     args: argparse.Namespace, configuration: Configuration
 ) -> tuple[SweepInput, Sampling]:
-    """Sentinel's comparison input for ``configuration`` and its sampling, chosen as
-    ``run_subset`` chose the committed sweep's records."""
+    """Sentinel's comparison input for ``configuration`` and its sampling (``sentinel_subset``)."""
     cached = run_sentinel_pan2012.cached_sweep_inputs(args)
-    realized, sampling = run_sentinel_pan2012.comparison_selection(
-        cached.records, d1_run=args.d1_run, d1_cache=args.d1_cache, eval_counts=args.eval_counts
-    )
-    records = subset_records(cached.records, realized, evaluation=COMPARISON, sampling=sampling)
+    records, sampling = sentinel_subset(args, cached.records)
     inputs = sentinel_sweep_inputs(records, cached.near_tolerance, evaluation=COMPARISON)
     return only(inputs, configuration), sampling
 
@@ -137,14 +146,22 @@ def sentinel_input(
 def d1_input(
     args: argparse.Namespace, order: Sequence[tuple[str, Conversation]]
 ) -> tuple[SweepInput, Sampling]:
-    """d1's comparison input under the frozen rule and its sampling, chosen as
+    """d1's comparison input under the frozen rule and its sampling (``d1_input_with_records``)."""
+    entry, sampling, _ = d1_input_with_records(args, order)
+    return entry, sampling
+
+
+def d1_input_with_records(
+    args: argparse.Namespace, order: Sequence[tuple[str, Conversation]]
+) -> tuple[SweepInput, Sampling, list[D1Record]]:
+    """d1's comparison input under the frozen rule, its sampling and its test records, chosen as
     ``d1_pan2012_results.sweep`` chose the committed sweep's records."""
     expect = d1_pan2012_results.provenance_of(order)
     validation, test, sampling = d1_pan2012_results.comparison_records(
         expect, cache=args.d1_cache, counts=args.eval_counts
     )
     inputs = d1_sweep_inputs(validation, test, [MAIN], list(expect["question_ids"]))
-    return only(inputs, d1_pan2012_results.REPORTED[0].configuration), sampling
+    return only(inputs, d1_pan2012_results.REPORTED[0].configuration), sampling, test
 
 
 def paired_sample(

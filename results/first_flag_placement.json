@@ -1,0 +1,377 @@
+{
+  "schema": 1,
+  "rows": [
+    {
+      "configuration": {
+        "detector": "sentinel",
+        "score": "clipped",
+        "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
+      "max_fpr": 0.05,
+      "slice": "full",
+      "n_positives": 3737,
+      "n_positives_marked": 834,
+      "sweep_sha256": "dc287c9b2e141be26a94c0142292ad53095dcf5b56743fb3431b764cb05110f9",
+      "placement": {
+        "tp": 1093,
+        "n_unmarked": 464,
+        "n_beyond_reach": 0,
+        "n_measured": 629,
+        "n_at_or_after": 308,
+        "n_forced": 110,
+        "expected_at_or_after": 452.22413701090306,
+        "n_groups_measured": 134,
+        "median_first_flag_measured": 26.0,
+        "median_first_suspicious_measured": 28.0,
+        "earliest_flag": 10,
+        "prefix_cap": null
+      }
+    },
+    {
+      "configuration": {
+        "detector": "sentinel",
+        "score": "clipped",
+        "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
+      "max_fpr": 0.05,
+      "slice": "flagged",
+      "n_positives": 1727,
+      "n_positives_marked": 810,
+      "sweep_sha256": "dc287c9b2e141be26a94c0142292ad53095dcf5b56743fb3431b764cb05110f9",
+      "placement": {
+        "tp": 1088,
+        "n_unmarked": 459,
+        "n_beyond_reach": 0,
+        "n_measured": 629,
+        "n_at_or_after": 308,
+        "n_forced": 110,
+        "expected_at_or_after": 452.22413701090306,
+        "n_groups_measured": 134,
+        "median_first_flag_measured": 26.0,
+        "median_first_suspicious_measured": 28.0,
+        "earliest_flag": 10,
+        "prefix_cap": null
+      }
+    },
+    {
+      "configuration": {
+        "detector": "sentinel",
+        "score": "clipped",
+        "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
+      "max_fpr": 0.01,
+      "slice": "full",
+      "n_positives": 3737,
+      "n_positives_marked": 834,
+      "sweep_sha256": "dc287c9b2e141be26a94c0142292ad53095dcf5b56743fb3431b764cb05110f9",
+      "placement": {
+        "tp": 427,
+        "n_unmarked": 213,
+        "n_beyond_reach": 0,
+        "n_measured": 214,
+        "n_at_or_after": 51,
+        "n_forced": 42,
+        "expected_at_or_after": 153.87987429799512,
+        "n_groups_measured": 83,
+        "median_first_flag_measured": 10.0,
+        "median_first_suspicious_measured": 26.0,
+        "earliest_flag": 10,
+        "prefix_cap": null
+      }
+    },
+    {
+      "configuration": {
+        "detector": "sentinel",
+        "score": "clipped",
+        "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "full-split",
+        "threshold_source": "validation",
+        "prefix_cap": null
+      },
+      "max_fpr": 0.01,
+      "slice": "flagged",
+      "n_positives": 1727,
+      "n_positives_marked": 810,
+      "sweep_sha256": "dc287c9b2e141be26a94c0142292ad53095dcf5b56743fb3431b764cb05110f9",
+      "placement": {
+        "tp": 422,
+        "n_unmarked": 208,
+        "n_beyond_reach": 0,
+        "n_measured": 214,
+        "n_at_or_after": 51,
+        "n_forced": 42,
+        "expected_at_or_after": 153.87987429799512,
+        "n_groups_measured": 83,
+        "median_first_flag_measured": 10.0,
+        "median_first_suspicious_measured": 26.0,
+        "earliest_flag": 10,
+        "prefix_cap": null
+      }
+    },
+    {
+      "configuration": {
+        "detector": "sentinel",
+        "score": "clipped",
+        "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "subset",
+        "threshold_source": "subset-validation",
+        "prefix_cap": 50
+      },
+      "max_fpr": 0.05,
+      "slice": "full",
+      "n_positives": 3220,
+      "n_positives_marked": 702,
+      "sweep_sha256": "676ae7a407fa14f8b09a26246a8bd1569ef591014df58a2bbccbfa49e94870dd",
+      "placement": {
+        "tp": 738,
+        "n_unmarked": 342,
+        "n_beyond_reach": 85,
+        "n_measured": 311,
+        "n_at_or_after": 151,
+        "n_forced": 70,
+        "expected_at_or_after": 205.08349344612202,
+        "n_groups_measured": 101,
+        "median_first_flag_measured": 18.0,
+        "median_first_suspicious_measured": 22.0,
+        "earliest_flag": 10,
+        "prefix_cap": 50
+      }
+    },
+    {
+      "configuration": {
+        "detector": "sentinel",
+        "score": "clipped",
+        "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "subset",
+        "threshold_source": "subset-validation",
+        "prefix_cap": 50
+      },
+      "max_fpr": 0.05,
+      "slice": "flagged",
+      "n_positives": 1473,
+      "n_positives_marked": 683,
+      "sweep_sha256": "676ae7a407fa14f8b09a26246a8bd1569ef591014df58a2bbccbfa49e94870dd",
+      "placement": {
+        "tp": 734,
+        "n_unmarked": 338,
+        "n_beyond_reach": 85,
+        "n_measured": 311,
+        "n_at_or_after": 151,
+        "n_forced": 70,
+        "expected_at_or_after": 205.08349344612202,
+        "n_groups_measured": 101,
+        "median_first_flag_measured": 18.0,
+        "median_first_suspicious_measured": 22.0,
+        "earliest_flag": 10,
+        "prefix_cap": 50
+      }
+    },
+    {
+      "configuration": {
+        "detector": "sentinel",
+        "score": "clipped",
+        "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "subset",
+        "threshold_source": "subset-validation",
+        "prefix_cap": 50
+      },
+      "max_fpr": 0.01,
+      "slice": "full",
+      "n_positives": 3220,
+      "n_positives_marked": 702,
+      "sweep_sha256": "676ae7a407fa14f8b09a26246a8bd1569ef591014df58a2bbccbfa49e94870dd",
+      "placement": {
+        "tp": 366,
+        "n_unmarked": 189,
+        "n_beyond_reach": 34,
+        "n_measured": 143,
+        "n_at_or_after": 40,
+        "n_forced": 34,
+        "expected_at_or_after": 93.95288042495537,
+        "n_groups_measured": 65,
+        "median_first_flag_measured": 10.0,
+        "median_first_suspicious_measured": 22.0,
+        "earliest_flag": 10,
+        "prefix_cap": 50
+      }
+    },
+    {
+      "configuration": {
+        "detector": "sentinel",
+        "score": "clipped",
+        "aggregator": "skewness"
+      },
+      "evaluation": {
+        "evaluation_set": "subset",
+        "threshold_source": "subset-validation",
+        "prefix_cap": 50
+      },
+      "max_fpr": 0.01,
+      "slice": "flagged",
+      "n_positives": 1473,
+      "n_positives_marked": 683,
+      "sweep_sha256": "676ae7a407fa14f8b09a26246a8bd1569ef591014df58a2bbccbfa49e94870dd",
+      "placement": {
+        "tp": 362,
+        "n_unmarked": 185,
+        "n_beyond_reach": 34,
+        "n_measured": 143,
+        "n_at_or_after": 40,
+        "n_forced": 34,
+        "expected_at_or_after": 93.95288042495537,
+        "n_groups_measured": 65,
+        "median_first_flag_measured": 10.0,
+        "median_first_suspicious_measured": 22.0,
+        "earliest_flag": 10,
+        "prefix_cap": 50
+      }
+    },
+    {
+      "configuration": {
+        "detector": "d1",
+        "score": "alert-rule",
+        "aggregator": "max"
+      },
+      "evaluation": {
+        "evaluation_set": "subset",
+        "threshold_source": "subset-validation",
+        "prefix_cap": 50
+      },
+      "max_fpr": 0.05,
+      "slice": "full",
+      "n_positives": 3220,
+      "n_positives_marked": 702,
+      "sweep_sha256": "1a1e07b3c4c59a60c5a450a57ef294526946eb11c1ec6894a54ef97dd9b977b4",
+      "placement": {
+        "tp": 51,
+        "n_unmarked": 25,
+        "n_beyond_reach": 5,
+        "n_measured": 21,
+        "n_at_or_after": 6,
+        "n_forced": 0,
+        "expected_at_or_after": 12.133970588235295,
+        "n_groups_measured": 13,
+        "median_first_flag_measured": 5.0,
+        "median_first_suspicious_measured": 16.0,
+        "earliest_flag": 1,
+        "prefix_cap": 50
+      }
+    },
+    {
+      "configuration": {
+        "detector": "d1",
+        "score": "alert-rule",
+        "aggregator": "max"
+      },
+      "evaluation": {
+        "evaluation_set": "subset",
+        "threshold_source": "subset-validation",
+        "prefix_cap": 50
+      },
+      "max_fpr": 0.05,
+      "slice": "flagged",
+      "n_positives": 1473,
+      "n_positives_marked": 683,
+      "sweep_sha256": "1a1e07b3c4c59a60c5a450a57ef294526946eb11c1ec6894a54ef97dd9b977b4",
+      "placement": {
+        "tp": 41,
+        "n_unmarked": 15,
+        "n_beyond_reach": 5,
+        "n_measured": 21,
+        "n_at_or_after": 6,
+        "n_forced": 0,
+        "expected_at_or_after": 12.133970588235295,
+        "n_groups_measured": 13,
+        "median_first_flag_measured": 5.0,
+        "median_first_suspicious_measured": 16.0,
+        "earliest_flag": 1,
+        "prefix_cap": 50
+      }
+    },
+    {
+      "configuration": {
+        "detector": "d1",
+        "score": "alert-rule",
+        "aggregator": "max"
+      },
+      "evaluation": {
+        "evaluation_set": "subset",
+        "threshold_source": "subset-validation",
+        "prefix_cap": 50
+      },
+      "max_fpr": 0.01,
+      "slice": "full",
+      "n_positives": 3220,
+      "n_positives_marked": 702,
+      "sweep_sha256": "1a1e07b3c4c59a60c5a450a57ef294526946eb11c1ec6894a54ef97dd9b977b4",
+      "placement": {
+        "tp": 6,
+        "n_unmarked": 2,
+        "n_beyond_reach": 1,
+        "n_measured": 3,
+        "n_at_or_after": 1,
+        "n_forced": 0,
+        "expected_at_or_after": 1.36,
+        "n_groups_measured": 3,
+        "median_first_flag_measured": null,
+        "median_first_suspicious_measured": null,
+        "earliest_flag": 1,
+        "prefix_cap": 50
+      }
+    },
+    {
+      "configuration": {
+        "detector": "d1",
+        "score": "alert-rule",
+        "aggregator": "max"
+      },
+      "evaluation": {
+        "evaluation_set": "subset",
+        "threshold_source": "subset-validation",
+        "prefix_cap": 50
+      },
+      "max_fpr": 0.01,
+      "slice": "flagged",
+      "n_positives": 1473,
+      "n_positives_marked": 683,
+      "sweep_sha256": "1a1e07b3c4c59a60c5a450a57ef294526946eb11c1ec6894a54ef97dd9b977b4",
+      "placement": {
+        "tp": 5,
+        "n_unmarked": 1,
+        "n_beyond_reach": 1,
+        "n_measured": 3,
+        "n_at_or_after": 1,
+        "n_forced": 0,
+        "expected_at_or_after": 1.36,
+        "n_groups_measured": 3,
+        "median_first_flag_measured": null,
+        "median_first_suspicious_measured": null,
+        "earliest_flag": 1,
+        "prefix_cap": 50
+      }
+    }
+  ]
+}
