@@ -29,7 +29,7 @@ class FlagPlacement:
     - ``n_unmarked``: no labelled suspicious message. The input does not tell an unjudged
       conversation from a judged one with none labelled, so both land here (criterion #2).
     - ``n_beyond_reach``: the first labelled message lies past the evaluation's prefix cap, so the
-      detector could only flag before it. Left out of the share and the baseline (decision-176).
+      detector could only flag before it. Left out of the share and the baseline (decision-177).
     - ``n_measured``: the rest. Every other count and value is over these only.
 
     Of the measured, ``n_at_or_after`` were first flagged at or after the first labelled message,
@@ -40,7 +40,7 @@ class FlagPlacement:
     adds exactly 1 to both counts.
 
     ``n_groups_measured`` is the number of distinct groups among the measured, when the caller
-    passed group keys (decision-176: author groups), else ``None``.
+    passed group keys (decision-177: author groups), else ``None``.
 
     ``earliest_flag`` and ``prefix_cap`` are the inputs of that name, carried so a row read back
     from a file says what its baseline, forced count and beyond-reach count are relative to, as
@@ -91,7 +91,7 @@ class FlagPlacement:
     @property
     def unforced_share(self) -> float | None:
         """The share over the measured that are not forced, ``(n_at_or_after - n_forced) /
-        (n_measured - n_forced)``, or ``None`` when every measured one is forced (decision-176)."""
+        (n_measured - n_forced)``, or ``None`` when every measured one is forced (decision-177)."""
         raise NotImplementedError
 
     @property

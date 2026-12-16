@@ -1,12 +1,13 @@
 ---
-updated_date: '2026-12-16T00:54:37Z'
+superseded_by: decision-177
+updated_date: '2026-12-16T00:55:54Z'
 id: decision-176
 title: >-
   TASK-28 counts author groups, not predators, drops the restricted full-split
   row, greys shares under MIN_N and also reports the share and baseline without
   forced cases
 date: '2026-12-16T00:51:33Z'
-status: accepted
+status: superseded
 ---
 ## Context
 
