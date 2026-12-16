@@ -1,7 +1,7 @@
 # Dataset loader interface
 
 Design record for [TASK-3]. Aggregate facts only: no message text, author id or conversation id appears here.
-Code: `src/grooming_eval/data/` (`base.py` contract, `cleaning.py`, `pan2012.py`). Corpus facts behind the
+Code: `src/grooming_eval/data/` (`base.py` contract, `cleaning.py`, `pan2012.py`, `conda.py`). Corpus facts behind the
 decisions: [pan2012-structure.md](pan2012-structure.md).
 
 ## Why one interface
@@ -21,10 +21,10 @@ code.
 | `Conversation.id` | The dataset's own id, unique within the dataset |
 | `Conversation.split` | `TRAIN` or `TEST` from a loader; `VALIDATION` only after the [TASK-11] carve-out ([decision-58]) |
 | `Conversation.messages` | Tuple of non-empty messages, ordered by source position |
-| `Conversation.label` | Positive (contains a problem-1 predator author) or not |
+| `Conversation.label` | Positive or not (PAN-2012: contains a problem-1 predator author; CONDA: always negative) |
 | `Conversation.suspicious` | Message `index` values the dataset's annotators flagged; `None` if the dataset has no message labels. Means "judged suspicious", never "the rest is benign" |
 | `Message.index` | 1-based position among kept messages; this is the position unit the metrics use |
-| `Message.line` | The message's number in the source file |
+| `Message.line` | The message's position in the source (PAN-2012: line number in the file; CONDA: row `Id`) |
 | `Message.author`, `Message.text` | Author id and cleaned text; both hidden from `repr` |
 | `has_min_messages`, `has_multiple_authors` | Derived flags (at least 6 kept messages; at least 2 authors). Nothing is removed for failing them |
 
@@ -105,7 +105,7 @@ lines in 834 conversations land on kept messages.
   `tests/conftest.py` redacts it for our record types. A person debugging locally can set
   `GROOMING_SHOW_CHAT=1` in their own terminal; coding agents must not.
 
-## What PANC and CONDA must provide
+## What a new loader must provide
 
 To plug in without harness changes, a loader must:
 
@@ -117,17 +117,23 @@ To plug in without harness changes, a loader must:
 4. Set `label` for every conversation, and `suspicious` to `None` when there are no message-level labels.
 5. Pass `tests/test_dataset_contract.py`: add one fixture parameter. A loader that satisfies it needs nothing else.
 
-Things we have not yet verified for either dataset; confirm them from the dataset's documentation when it is
-obtained, and do not assume:
+Things we have not yet verified for PANC; confirm them from its documentation when it is obtained, and do not
+assume:
 
 | Question | Why it matters |
 |---|---|
 | PANC: does a message-level label cover every message? | `suspicious=None` or a set cannot say "complete". A `labels_complete` flag would be needed, and the "about 20 grooming messages" anchor in [TASK-10] relies on completeness |
 | PANC: what is a physical source position? | `line` must strictly increase. Segments merged from several chats, or merged same-author messages, may not satisfy that, and the check may need relaxing |
-| PANC and CONDA: is there an official train/test split? | If not, a deterministic split must be defined and documented. CONDA is benign-only and probably serves `TEST` only; thresholds must not be tuned on it |
-| CONDA: what are the authors? | `has_multiple_authors` may be meaningless for match chat |
+| PANC: is there an official train/test split? | If not, a deterministic split must be defined and documented |
 | PANC: are conversation ids opaque? | ChatCoder2 chats may be named after real handles; ids appear in error messages and in `repr` |
 | PANC: chat length | Chats can run to thousands of messages. Prefix evaluation of a long chat is a harness cost, not a contract change |
+
+CONDA answered both of its questions when it was loaded ([TASK-15], `src/grooming_eval/data/conda.py`). Its own
+train/valid/test split is for its authors' tagging task and scatters each match across the three files, so the
+loader ignores it: every match is one `TEST` conversation and `TRAIN` is served empty, which keeps thresholds and
+the index on PAN-2012 (`carve_out` refuses an empty train). The author is the match plus the player's slot
+(`"<matchId>:<playerSlot>"`), so author counts describe who spoke in one match. `line` is CONDA's row `Id`,
+which is contiguous within a match, so a gap still means a blank message was dropped.
 
 ## Reproduce
 

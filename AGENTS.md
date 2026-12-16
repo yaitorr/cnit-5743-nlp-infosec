@@ -57,10 +57,14 @@ not for the author.
 
 - **Implement and test in environment B by default** (`envs/spike-b`, Sentinel and d1 together). Spike B
   showed Sentinel behaves identically there ([decision-31]). Environment A (the `sentinel` extra,
-  `.venv-sentinel`) is kept as the reference until [TASK-26], so every change must also pass in A: run
-  `uv run --no-project scripts/test_envs.py` before review. Code that bridges the two library versions goes
-  only in the backward-compatibility layer `src/grooming_eval/compat.py`, never inline. See [decision-32].
-  The `d1` extra and `.venv-d1` remain until [TASK-27] consolidates everything into one environment.
+  `.venv-sentinel`) is kept as the reference until [TASK-26]: it produced the reported Sentinel scores. A
+  change to `src/`, `scripts/`, `tests/`, a `pyproject.toml`, a `uv.lock` or `.python-version` must also pass
+  in A: run `uv run --no-project scripts/test_envs.py` before review. Any other change (docs, notebooks,
+  `report/`, `backlog/`, `results/`) needs only B: `uv run --no-project scripts/test_envs.py --env B`. No test
+  runs the notebook in either environment: check it by its export and the rendered page. Code that bridges the
+  two library versions goes only in the backward-compatibility layer `src/grooming_eval/compat.py`, never
+  inline. See [decision-32] and [decision-181]. The `d1` extra and `.venv-d1` remain until [TASK-27]
+  consolidates everything into one environment.
 - Third-party code is pinned to exact versions/commits (see the README). d1 runs its own code on load.
 
 ## Division of work
@@ -224,5 +228,6 @@ Do not edit Backlog task, draft, document, decision, or milestone markdown files
 [decision-143]: <backlog/decisions/decision-143 - The-alignment-reviewer-runs-once-at-plan-time-an-editorial-reviewer-checks-the-pull-request-the-reviewers-that-weigh-a-change-against-the-whole-project-run-at-high-effort-and-agents-disclose-raw-data-access.md>
 [decision-146]: <backlog/decisions/decision-146 - The-editorial-reviewer-keeps-the-reports-working-drafts-in-report-current-until-each-is-moved-into-Office-after-which-the-Office-file-is-the-working-copy.md>
 [decision-148]: <backlog/decisions/decision-148 - Joint-deliverables-are-named-with-both-authors-Purdue-IDs-baughm16-ytorresv-single-author-work-keeps-ytorresv.md>
+[decision-181]: <backlog/decisions/decision-181 - Environment-A-is-required-only-for-changes-to-code-or-locked-dependencies-other-changes-need-only-environment-B-superseding-decision-32.md>
 [TASK-26]: <backlog/tasks/task-26 - Spike-B-evaluate-gates-2-and-3-for-the-single-environment.md>
 [TASK-27]: <backlog/tasks/task-27 - Consolidate-into-the-single-environment.md>

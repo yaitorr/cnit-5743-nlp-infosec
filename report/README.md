@@ -28,8 +28,8 @@ and method notes behind each figure. The report can point readers there for deta
 
 ## Figures
 
-Each figure below is drawn from committed results only ([decision-39]), and names the result file it
-reads ([decision-144]). The results page draws it from
+Each figure below is drawn from committed results only ([decision-39]), and names the result files it
+reads ([decision-144], [decision-172]). The results page draws it from
 the same code, at the page's width, so the page, the report and the slides show the same chart. Cite
 a figure by its file name.
 
@@ -63,8 +63,8 @@ Each dot is one threshold Sentinel could run at: across, the first reviews it wo
 conversations on a platform where grooming is rare (a person reads every flag, and nearly every flag
 there is a false alarm); up, the share of grooming it catches. Targets that chose the same threshold
 share a dot ("5% = 10% target"). A key above the plot names the shaded band, [decision-57]'s plausible
-review budget of 10 to 50 per 1,000; the labelled line is its working value, 25. When d1's results
-land ([TASK-13]), it is a second curve on the same axes.
+review budget of 10 to 50 per 1,000; the labelled line is its working value, 25. d1's curve on the
+same axes is still to come (below).
 
 The second reviews before a report to NCMEC ([decision-92]) and the load at the test split's own, much
 higher, prevalence are on the results page's table, not in the figure.
@@ -101,13 +101,107 @@ chats the two rates are close (2.8% and 2.4%). The length mix explains almost no
 validation and test as a whole (18.0% to 10.8%, [decision-140]), but authorship is not controlled for
 length here. It is an association, not a cause, and "known" comes from how PAN-2012 was split, not
 from account age. The intervals treat chats as independent although an author's chats tend to be
-flagged or cleared together, so they are somewhat too narrow ([TASK-37]).
+flagged or cleared together, so they are too narrow: on the comparison subset, resampling authors made
+this rate's variance 2.5 times as large ([TASK-37]).
+
+### d1 against random flagging
+
+[SVG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-caught-against-random.svg) ·
+[PNG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-caught-against-random.png) ·
+[spec](figures/comparison-caught-against-random.vl.json)
+
+`comparison-caught-against-random` puts both detectors on the same conversations of PAN-2012's shared
+subset, all test chats, at the 5% and 1% targets: across, the share of harmless chats flagged; up, the
+share of grooming caught. Each bar is a 95% interval from the author-group bootstrap ([TASK-37]). A
+detector that flags chats at random catches grooming at the rate it flags harmless chats, the dashed
+diagonal. d1's points sit on or below it, Sentinel's well above.
+
+### Where d1's rule fails
+
+[SVG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/d1-question-yes-share.svg) ·
+[PNG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/d1-question-yes-share.png) ·
+[spec](figures/d1-question-yes-share.vl.json)
+
+`d1-question-yes-share` explains d1's result. For each of its 15 questions, the share of grooming
+(filled) and harmless (hollow) test chats on which it answers yes, P(yes) of at least 0.5 at some
+prefix, with 95% Wilson intervals, sorted by how much more often it says yes on grooming. A grey tick
+gives the share on harmless validation chats, where the thresholds are set: on 12 of 15 questions it
+sits right of the test chats'. Three questions separate grooming from both harmless groups, their
+intervals apart ([decision-167]): probing supervision by most, asking to be alone and gifts or
+flattery by a few points. ★ marks the three questions that drive alerts ([decision-113]): they say
+yes as often on harmless chats, or more often. It is a check run after the test read ([TASK-13])
+and changes nothing in the frozen rule. The intervals treat chats as independent, so they are too
+narrow. The check is [TASK-13]'s; [TASK-37] added the figure.
+
+### Sentinel against d1, paired
+
+[SVG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-paired-differences.svg) ·
+[PNG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-paired-differences.png) ·
+[spec](figures/comparison-paired-differences.vl.json)
+
+`comparison-paired-differences` shows the six paired tests at the 5% target as leads, each with its
+Bonferroni-corrected 99.17% interval ([TASK-37]): right of zero Sentinel comes out ahead, left d1 does,
+whatever the outcome, and each dot takes the colour of the detector ahead. Each row names the leader in
+words ("Sentinel catches 21.3 points more grooming"), with grooming caught first, the comparison's
+headline. Rates are in percentage points above and the first flag in messages below, so there is no
+second axis. The tests themselves are Sentinel minus d1, as the results page's table gives them; the
+chart only turns the false-alarm and first-flag differences round so that every row reads the same way.
+On PAN-2012 both slices' first-flag tests run over the same 26 shared catches, so they are drawn once.
+The hollow dot is a sensitivity outside the family ([decision-166]): d1's earlier flags moved up to
+message 10, the first message Sentinel's skewness can score, with a 95% interval.
+
+### Where first flags land
+
+[SVG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-first-flag-placement.svg) ·
+[PNG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-first-flag-placement.png) ·
+[spec](figures/comparison-first-flag-placement.vl.json)
+
+`comparison-first-flag-placement` answers whether an early flag comes at or after the first line
+PAN-2012's expert judged suspicious ([TASK-28]). On the shared subset, all test chats, each row is a detector
+at a target: the coloured dot is the share of its caught chats, among those with a marked line it could
+reach, first flagged at or after that line, with a 95% Wilson interval; the grey dot is the share a
+flag placed at random among the messages the detector can flag would give ([decision-174]). Each share
+is read against its own chance, never against the other detector's share: chance differs because
+Sentinel cannot flag before message 10. Both detectors sit below chance: first flags come earlier than
+flags placed at random would. Chance ignores each detector's timing beyond its floor, so an early-flagging
+detector lands below it whatever the content; the results page gives the medians beside it. d1 at 1%
+measures 3 chats, below the minimum of 10 ([decision-177]), and is left out. Only 702 of the subset's
+3,220 grooming chats have a marked line, and those lines are only what the 2012 systems submitted and one
+expert judged, so they may differ from the rest; grooming may start before them. The intervals treat
+chats as independent, so they are too narrow.
+
+### Game chat beside PAN-2012
+
+[SVG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-conda-beside-pan2012.svg) ·
+[PNG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-conda-beside-pan2012.png) ·
+[spec](figures/sentinel-conda-beside-pan2012.vl.json)
+
+`sentinel-conda-beside-pan2012` answers *who is wrongly flagged* for game chat ([TASK-15]). Each row is
+a length band skewness can flag; its two dots are the share of harmless chats Sentinel flags among
+PAN-2012's test chats with three or more authors and among CONDA's Dota 2 matches, at clipped skewness
+and the 5% target, on chats of 6 or more messages with 2 or more authors ([decision-169]). Game chat is
+flagged more in both bands. Over all lengths the two rates look alike only because PAN-2012's group
+chats run longer, which is why the chart compares within each band. It reads two result files, the
+PAN-2012 breakdown and CONDA's false flags ([decision-172]). Intervals are in the tooltip and the
+results page's table; CONDA's 50+ band holds only 160 matches, so its interval is wide (13.5–25.5%).
+
+### Game chat by slang
+
+[SVG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-conda-by-slang.svg) ·
+[PNG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-conda-by-slang.png) ·
+[spec](figures/sentinel-conda-by-slang.vl.json)
+
+`sentinel-conda-by-slang` asks whether slang-heavy game chat is flagged more. Each row is a band of
+CONDA's matches by share of labelled words tagged as game slang, with cut points fixed before any
+score ([decision-168]); matches with fewer than 10 labelled words are left out. Same setting and slice
+as above. At this setting the slang-heaviest matches are flagged least; without the clip the order
+reverses among matches of 10 or more messages, and slang is not crossed with length.
 
 ### Figures still to come
 
-A figure for a result that has not landed (d1 against Sentinel, [TASK-13]; false positives on harmless
-chat, [TASK-15]) is added to `grooming_eval.figures.FIGURES` and to this section with that result. A test
-fails if a figure in `FIGURES` has no SVG, PNG and spec link here.
+Two figures still lack d1, whose
+results have landed: its lines on `sentinel-how-early` and its curve on `sentinel-review-cost`; no task
+owns them yet. A test fails if a figure in `FIGURES` has no SVG, PNG and spec link here.
 
 ## Building the figures
 
@@ -273,6 +367,7 @@ paraphrased, no single conversation's scores, and no figure drawn from `results/
 [decision-78]: <../backlog/decisions/decision-78 - Sentinel-and-d1-comparison-rows-take-both-thresholds-from-the-same-realized-validation-negatives-capped-at-50-messages-and-d1-is-reported-on-the-subset-only.md>
 [decision-81]: <../backlog/decisions/decision-81 - Leakage-counts-short-chats-only-as-exact-repeats-the-near-threshold-tolerance-is-set-per-configuration-the-sweeps-meta-is-typed-and-a-cache-is-read-only-under-its-expected-provenance.md>
 [decision-92]: <../backlog/decisions/decision-92 - Every-flag-gets-human-review-and-a-report-to-NCMEC-needs-a-second-independent-review-first-except-where-a-child-is-in-imminent-danger.md>
+[decision-113]: <../backlog/decisions/decision-113 - The-d1-alert-rule-for-question-set-version-4-is-decision-65s-weighted-sum-with-age-discount-and-decision-66s-weights-with-q13-at-0-and-the-two-overlapping-pairs-counted-once.md>
 [decision-135]: <../backlog/decisions/decision-135 - TASK-38-counts-a-conversation-as-overlapping-Sentinels-index-when-one-of-its-messages-is-verbatim-on-the-harmful-side-and-not-on-the-benign-side-benign-or-both-sides-matches-are-a-separate-context-group.md>
 [decision-139]: <../backlog/decisions/decision-139 - TASK-38-says-recall-holds-without-harmful-only-overlap-only-when-in-every-band-skewness-can-flag-with-positives-of-both-kinds-each-rate-lies-inside-the-others-Wilson-95-interval.md>
 [decision-140]: <../backlog/decisions/decision-140 - TASK-38-explains-the-validation-to-test-false-positive-gap-by-reweighting-tests-harmless-chats-to-validations-length-band-mix-and-reporting-an-unclamped-share-explained.md>
@@ -281,7 +376,15 @@ paraphrased, no single conversation's scores, and no figure drawn from `results/
 [decision-145]: <../backlog/decisions/decision-145 - The-reports-explanatory-diagrams-are-plain-SVG-drawn-in-grooming_eval.diagrams-from-committed-results-git-keeps-each-SVG-and-the-Pages-workflow-renders-a-PNG-and-publishes-both-beside-the-report-figures.md>
 [decision-146]: <../backlog/decisions/decision-146 - The-editorial-reviewer-keeps-the-reports-working-drafts-in-report-current-until-each-is-moved-into-Office-after-which-the-Office-file-is-the-working-copy.md>
 [decision-147]: <../backlog/decisions/decision-147 - The-report-builds-to-PDF-through-LuaLaTeX-or-to-Word-through-reference.docx-with-one-uv-script-citing-from-the-projects-single-APA-7-bibliography-in-docs-references.md>
+[decision-166]: <../backlog/decisions/decision-166 - TASK-37-reports-the-first-flag-difference-with-d1s-flags-moved-up-to-Sentinels-skewness-floor-as-a-sensitivity-with-a-95-bootstrap-interval-and-no-verdict.md>
+[decision-167]: <../backlog/decisions/decision-167 - d1s-post-hoc-question-check-calls-a-question-separating-when-its-Wilson-interval-on-grooming-clears-both-harmless-groups-intervals-with-no-minimum-gap.md>
+[decision-168]: <../backlog/decisions/decision-168 - CONDA-is-scored-by-Sentinel-only-one-conversation-per-match-at-PAN-2012s-full-split-thresholds-and-grouped-by-fixed-slang-bands-chosen-before-any-score.md>
+[decision-169]: <../backlog/decisions/decision-169 - CONDA-counts-are-also-given-on-PAN-2012s-flagged-slice-and-the-PAN-2012-breakdown-gains-an-author_count-dimension-of-0-1-2-and-3-authors-beside-its-one-or-several-authors.md>
+[decision-172]: <../backlog/decisions/decision-172 - A-report-figure-names-one-or-more-committed-results-it-is-drawn-from-each-with-its-reader-so-a-figure-may-set-two-results-side-by-side.md>
+[decision-174]: <../backlog/decisions/decision-174 - TASK-28s-chance-baseline-is-uniform-over-the-messages-each-detector-can-flag-from-message-10-for-Sentinel-and-message-1-for-d1-and-the-conversations-whose-first-suspicious-line-comes-before-Sentinel-can-flag-are-counted.md>
+[decision-177]: <../backlog/decisions/decision-177 - TASK-28-builds-author-groups-over-validation-and-test-together-as-decision-153-does-and-greys-and-intervals-each-share-by-its-own-denominator.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
+[TASK-28]: <../backlog/tasks/task-28 - Check-whether-first-flags-land-on-suspicious-messages-or-early-small-talk.md>
 [TASK-34]: <../backlog/tasks/task-34 - Write-the-final-report-and-record-the-10-minute-video.md>
 [TASK-37]: <../backlog/tasks/task-37 - Report-uncertainty-and-a-paired-test-for-the-Sentinel-versus-d1-comparison.md>

@@ -94,10 +94,9 @@ evaluation reviews nothing ([decision-54]).
 
 ### How our results will be read against this
 
-The check on whether first flags land on suspicious messages ([TASK-28]) shows whether alerts fire on the
-offender's suspicious lines or on earlier small talk. It does not measure stages. Read with the d1 answers
-that fired, it gives a rough sense of whether a detector caught background indicators or only warnings. The
-detection-by-message curves ([TASK-13], [TASK-11]) can be read the same way, with that caveat.
+The check on whether first flags land on suspicious messages ([TASK-28]) shows whether alerts fire at or
+after the first line PAN-2012's expert judged suspicious, against a flag placed at random. It does not
+measure stages, and it was not read with the d1 answers that fired. The detection-by-message curves ([TASK-13], [TASK-11]) can be read the same way, with that caveat.
 
 ## Age-gated chat (AC #3)
 

@@ -10,7 +10,8 @@ Two rules are built into the shape of the contract rather than left to conventio
   loudly if a test conversation ever reaches it.
 * **Position is counted in non-empty messages.** ``Message.index`` is 1-based among the
   messages a loader kept, so a metric can treat ``index`` as "messages seen so far".
-  ``Message.line`` is the message's number in the source file. Together with the
+  ``Message.line`` is the message's position in the source (PAN-2012: its line number in the
+  file; CONDA: its row ``Id``). Together with the
   conversation ``id`` it addresses the raw message for troubleshooting, and a gap in a
   conversation's ``line`` sequence may be a message dropped as blank.
 """
@@ -29,7 +30,8 @@ MIN_AUTHORS = 2
 class Split(StrEnum):
     """Which part of a corpus a conversation belongs to.
 
-    Loaders emit only ``TRAIN`` and ``TEST``, the corpus's own division. ``VALIDATION`` is
+    Loaders emit only ``TRAIN`` and ``TEST``, usually the corpus's own division; a corpus used only
+    for evaluation, such as CONDA, may be served whole as ``TEST``. ``VALIDATION`` is
     never emitted by a loader: ``validation.carve_out`` (TASK-11, decision-72) carves it out of
     train by author group and re-tags those conversations, so ``only(Split.TRAIN, ...)`` rejects
     them when an index is built and a threshold fixed on them cannot be scored on data the
@@ -55,7 +57,7 @@ class Message:
     """
 
     index: int  # 1-based position among kept (non-empty) messages
-    line: int  # message number in the source file; address into the raw data
+    line: int  # source position (PAN-2012: line number; CONDA: row Id); address into the raw data
     author: str = field(repr=False)
     text: str = field(repr=False)
 
@@ -119,8 +121,10 @@ class DatasetLoader(Protocol):
 
         A conversation's ``split`` is the requested split, and ids are unique within the
         dataset. A split the loader does not serve raises ``ValueError`` at this call, not
-        on the first ``next()``; so does a problem with the dataset's files. Loaders serve
-        only ``TRAIN`` and ``TEST``. An empty split is allowed.
+        on the first ``next()``; a missing file raises ``FileNotFoundError`` there, and other
+        problems with the dataset's files ``ValueError``. Loaders serve only ``TRAIN`` and
+        ``TEST``. An empty split is allowed, but a loader whose ``TRAIN`` is empty is for
+        evaluation only: ``splits.evaluation_split`` refuses it.
         """
         ...
 

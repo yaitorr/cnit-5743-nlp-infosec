@@ -23,7 +23,7 @@ so it cannot read the label, the split or the annotators' `suspicious` set.
 All prefixes are scored at once rather than one call per prefix ([decision-33]), for three reasons:
 
 - **The threshold is not known when scoring.** It is set at a fixed false-positive rate from the scores
-  themselves, and [TASK-10] and [TASK-17] look at several thresholds. Stored scores can be thresholded any
+  themselves, and [TASK-10] and [TASK-11] look at several thresholds. Stored scores can be thresholded any
   number of times without running a model again.
 - **Cost.** A Sentinel score of one message does not depend on the others, so each message is encoded
   once. Called once per prefix, a conversation of 1,166 messages (the longest in PAN-2012, counted
@@ -236,4 +236,3 @@ The real-model tests need the pinned encoder and d1 snapshot (`scripts/fetch_enc
 [TASK-11]: <../backlog/tasks/task-11 - Run-Sentinel-on-PAN-2012.md>
 [TASK-12]: <../backlog/tasks/task-12 - Write-the-d1-question-set.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
-[TASK-17]: <../backlog/tasks/task-17 - Calibration-and-review-threshold-analysis.md>

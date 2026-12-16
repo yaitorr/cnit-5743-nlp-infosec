@@ -1,5 +1,5 @@
 """What a Sentinel run needs besides the detector, shared by every task that reuses its index,
-cache or threshold (TASK-11; TASK-15, 16, 18, 26, 28 and 29 read what it leaves):
+cache or threshold (TASK-11; TASK-15, 26, 28, 29, 37 and 39 read what it leaves):
 
 * **Settings.** ``fixed_settings`` is the one record of what a run is under (carve-out, leakage
   minimum, encoder revision, Sentinel commit, device, ``top_k``, index ratio and seed);
@@ -21,8 +21,8 @@ cache or threshold (TASK-11; TASK-15, 16, 18, 26, 28 and 29 read what it leaves)
 
 Everything but ``build_index``, ``load_index``, ``configurations`` and ``sweep_inputs`` (which
 take Sentinel's aggregators), ``sentinel_commit`` and ``fixed_settings`` (which records the commit)
-runs without Sentinel installed. So TASK-18's second stage, in d1's environment, can read the cache
-but cannot rebuild Sentinel's per-configuration scores from it.
+runs without Sentinel installed. So code in the d1-only environment (the ``d1`` extra) can read the
+cache but cannot rebuild Sentinel's per-configuration scores from it.
 """
 
 from __future__ import annotations
@@ -43,6 +43,7 @@ from typing import TYPE_CHECKING, Final, Protocol
 from grooming_eval.data import Conversation, Split, only
 from grooming_eval.data.base import MIN_MESSAGES
 from grooming_eval.data.leakage import LeakageCounts, leakage
+from grooming_eval.data.pan2012 import Pan2012
 from grooming_eval.data.splits import EvaluationSplit
 from grooming_eval.data.validation import SALT, VALIDATION_SHARE, CarveOutCounts
 from grooming_eval.detectors.sentinel import (
@@ -75,6 +76,7 @@ from grooming_eval.private_io import (
     REPO_ROOT,
     differing,
     private_path,
+    read_header,
     read_records,
     write_records,
 )
@@ -103,7 +105,11 @@ SCORER_OPTIONS = MappingProxyType({"top_k": TOP_K, **UNCLIPPED})
 NEAR_TOLERANCE_MULTIPLE = 10  # near_tolerance = 10 x noise_floor (decision-35)
 
 CACHE_KIND = "sentinel-log-ratios"
-CACHE_SCHEMA = 1
+CACHE_SCHEMA = 2
+"""Schema 2 records the dataset under ``DATASET_KEY`` (TASK-15). The bump makes code that predates
+the tag refuse a tagged cache instead of reading a CONDA cache as PAN-2012's test negatives."""
+LEGACY_CACHE_SCHEMA = 1
+"""Read as ``LEGACY_DATASET``'s; a schema-1 cache never names a dataset. Rows are as in schema 2."""
 SETTING_NAMES = (
     "carve_out_salt",
     "carve_out_share",
@@ -116,6 +122,11 @@ SETTING_NAMES = (
     "seed",
 )
 """The keys of ``fixed_settings``, named once so the reader's check cannot drift from them."""
+DATASET_KEY = "dataset"
+"""The provenance key naming the dataset a cache scored, as its loader's ``name`` (TASK-15). Split
+tags alone cannot tell a CONDA cache from PAN-2012's test cache: both hold ``TEST`` negatives."""
+LEGACY_DATASET = Pan2012.name
+"""What a cache written before ``DATASET_KEY`` existed scored: only PAN-2012 had been scored."""
 REQUIRED_PROVENANCE = frozenset(SETTING_NAMES)
 """Settings a cache must record and a reader must check (decision-81): a cache scored under
 another carve-out carries split tags that no longer match, and one scored under another encoder,
@@ -526,37 +537,54 @@ def write_cache(
     path: Path,
     *,
     provenance: Mapping[str, object],
+    dataset: str,
     root: Path = REPO_ROOT,
 ) -> int:
     """Write the cache with ``private_io.write_records`` (kind ``CACHE_KIND``, ``CACHE_SCHEMA``);
     return how many records. ``provenance`` records the encoder revision, Sentinel commit,
     ``top_k``, index ratio and seed, and the carve-out salt. A NaN raises, naming the conversation.
     Infinite log ratios are written as the strings ``"inf"`` and ``"-inf"`` (JSON has none).
-    Raises ``ValueError`` if ``provenance`` lacks any of ``REQUIRED_PROVENANCE``."""
+    ``dataset`` is recorded under ``DATASET_KEY``. Raises ``ValueError`` if ``provenance`` lacks
+    any of ``REQUIRED_PROVENANCE`` or already names a dataset."""
     _require(provenance, "provenance")
+    if DATASET_KEY in provenance:
+        raise ValueError(f"pass the dataset as dataset=, not in provenance[{DATASET_KEY!r}]")
     return write_records(
         map(_to_json, records),
         path,
         kind=CACHE_KIND,
         schema=CACHE_SCHEMA,
-        provenance=provenance,
+        provenance={**provenance, DATASET_KEY: dataset},
         root=root,
     )
 
 
 @contextlib.contextmanager
 def read_cache(
-    path: Path, *, expect: Mapping[str, object]
+    path: Path, *, expect: Mapping[str, object], dataset: str
 ) -> Iterator[tuple[Mapping[str, object], Iterator[CachedConversation]]]:
     """``with read_cache(p, expect=...) as (provenance, records):``, streaming.
 
-    Raises ``ValueError`` on another kind of file, an unknown schema, or a provenance that differs
-    from ``expect`` on any of its keys (decision-81). ``expect`` must name every key in
+    Reads ``CACHE_SCHEMA`` and ``LEGACY_CACHE_SCHEMA``, which is ``LEGACY_DATASET``'s. Raises
+    ``ValueError`` on another kind of file, any other schema, a schema-2 cache that names no
+    dataset or a schema-1 cache that names one, a cache of another ``dataset``, or a provenance
+    that differs from ``expect`` on any of its keys (decision-81). The provenance yielded always
+    names its dataset. ``expect`` must name every key in
     ``REQUIRED_PROVENANCE``; it is compared as JSON reads it back, so a tuple matches the list the
     file holds. The file closes when the block ends, even if the records were not all read.
     """
     _require(expect, "expect")
-    with read_records(path, kind=CACHE_KIND, schema=CACHE_SCHEMA) as (provenance, rows):
+    legacy = read_header(path).get("schema") == LEGACY_CACHE_SCHEMA
+    schema = LEGACY_CACHE_SCHEMA if legacy else CACHE_SCHEMA
+    with read_records(path, kind=CACHE_KIND, schema=schema) as (provenance, rows):
+        provenance = dict(provenance)
+        if legacy == (DATASET_KEY in provenance):
+            raise ValueError(
+                f"{path.name}: schema {schema} must {'not ' if legacy else ''}name a dataset"
+            )
+        provenance.setdefault(DATASET_KEY, LEGACY_DATASET)
+        if (found := provenance[DATASET_KEY]) != dataset:
+            raise ValueError(f"{path.name} scored {found}, not {dataset}")
         if changed := differing(provenance, expect):
             raise ValueError(f"{path.name}: (found, expected) provenance differs: {changed}")
         yield provenance, map(_from_json, rows)
@@ -694,6 +722,20 @@ def cache_provenance(
     }
 
 
+def pins_and_settings(
+    provenance: Mapping[str, object], parts: Collection[str] = PROVENANCE_PARTS
+) -> tuple[dict[str, Setting], dict[str, Setting]]:
+    """A cache's scalars as a sweep's meta files them: ``(pins, settings)``. The pins are the
+    scoring environment's (``provenance["pins"]``) and ``PINNED``; the settings are every other
+    scalar, the nested ``parts`` and the dataset tag left out. ``neg_to_pos_ratio`` ``None``
+    (every benign text) is filed as ``"all"``, since a meta value is never ``None``."""
+    settings = {k: v for k, v in provenance.items() if k not in parts and k != DATASET_KEY}
+    pins = dict(provenance["pins"]) | {k: settings.pop(k) for k in PINNED}
+    if settings["neg_to_pos_ratio"] is None:
+        settings["neg_to_pos_ratio"] = "all"
+    return pins, settings
+
+
 def sweep_meta(
     provenance: Mapping[str, object], *, dataset: str, extra: Mapping[str, Setting]
 ) -> SweepMeta:
@@ -701,16 +743,16 @@ def sweep_meta(
 
     Every scalar the cache recorded keeps its name: the versions go to ``pins`` with the
     environment's, the rest to ``settings``. ``neg_to_pos_ratio`` ``None`` (every benign text)
-    is written ``"all"``, since a meta value is never ``None``.
+    is written ``"all"``, since a meta value is never ``None``. The cache's dataset
+    (``DATASET_KEY``) must be ``dataset`` and goes to the meta's ``dataset``, not to ``settings``.
     """
-    scalars = {k: v for k, v in provenance.items() if k not in PROVENANCE_PARTS}
-    pins = dict(provenance["pins"]) | {k: scalars.pop(k) for k in PINNED}
-    if scalars["neg_to_pos_ratio"] is None:
-        scalars["neg_to_pos_ratio"] = "all"
+    if (scored := provenance.get(DATASET_KEY)) != dataset:  # read_cache always names it
+        raise ValueError(f"the cache scored {scored}, not {dataset}")
+    pins, settings = pins_and_settings(provenance)
     return SweepMeta(
         dataset=dataset,
         pins=pins,
-        settings=scalars | dict(extra),
+        settings=settings | dict(extra),
         carve_out=counts_from_json(CarveOutCounts, provenance["carve_out"]),
         leakage=counts_from_json(LeakageCounts, provenance["leakage"]),
         reported=REPORTED,

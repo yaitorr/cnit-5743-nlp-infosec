@@ -110,7 +110,10 @@ def main() -> None:
 
     say("joining the cache with the split")
     expect = fixed_settings(encoder_revision=fetch_encoder.REVISION, device=fastest_device())
-    with read_cache(args.cache, expect=expect) as (_provenance, records):
+    with read_cache(args.cache, expect=expect, dataset=Pan2012.name) as (
+        _provenance,
+        records,
+    ):
         rows = [
             facts(
                 record,

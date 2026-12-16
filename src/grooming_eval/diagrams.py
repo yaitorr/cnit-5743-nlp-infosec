@@ -666,11 +666,11 @@ def protocol() -> str:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Diagram[R]:
-    """A diagram the report may cite, as ``grooming_eval.figures.Figure`` is for a chart: the
-    committed results it reads (paths relative to the repository root, none if it shows only code
-    constants), the reader that loads them from a root, and the function that draws what was
-    loaded. ``sources`` must name every file ``read`` opens; a test copies only those files and
-    draws from them."""
+    """A diagram the report may cite, the counterpart of ``grooming_eval.figures.Figure`` for a
+    chart, though shaped differently (decision-172): the committed results it reads (paths
+    relative to the repository root, none if it shows only code constants), the reader that loads
+    them from a root, and the function that draws what was loaded. ``sources`` must name every
+    file ``read`` opens; a test copies only those files and draws from them."""
 
     sources: tuple[str, ...]
     read: Callable[[Path], R]

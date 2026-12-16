@@ -79,8 +79,8 @@ The paper does not cover these cases. The first two are [decision-43], the rest 
 ## The functions
 
 Every scoring function takes plain values: a label per conversation and its first-flag position
-([decision-42]). Only `threshold_at_fpr` takes scores. None needs a dataset, an id or text, so Sentinel, d1
-and the cascade are scored the same way. The module imports nothing from the harness or the dataset layer;
+([decision-42]). Only `threshold_at_fpr` takes scores. None needs a dataset, an id or text, so Sentinel and d1
+are scored the same way. The module imports nothing from the harness or the dataset layer;
 its NaN check comes from the leaf module `grooming_eval.scores` ([decision-50]).
 
 | Function | Returns |
@@ -144,8 +144,8 @@ every detector, threshold and slice gets curves of the same length, never a rang
 `max_messages` at least the latest flag, the curve ends at full-length recall (positives) and the overall
 false-positive rate (negatives); a later flag falls outside the curve, so the last point is then lower.
 
-Counts travel with rates ([decision-46]). "Reviews per N conversations" for the policy analysis ([TASK-17],
-[TASK-22]) is a direct reading, and `flag_rate_by_k` works on a group with no positives, such as benign game
+Counts travel with rates ([decision-46]). "Reviews per N conversations" for the policy analysis ([TASK-22])
+is a direct reading, and `flag_rate_by_k` works on a group with no positives, such as benign game
 chat ([TASK-15]).
 
 ## Limits on PAN-2012
@@ -222,5 +222,4 @@ No model, data or seed is involved.
 [TASK-10]: <../backlog/tasks/task-10 - Implement-latency-weighted-F1-and-early-detection-curves.md>
 [TASK-11]: <../backlog/tasks/task-11 - Run-Sentinel-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
-[TASK-17]: <../backlog/tasks/task-17 - Calibration-and-review-threshold-analysis.md>
 [TASK-22]: <../backlog/tasks/task-22 - Frame-the-review-burden-and-operating-threshold.md>

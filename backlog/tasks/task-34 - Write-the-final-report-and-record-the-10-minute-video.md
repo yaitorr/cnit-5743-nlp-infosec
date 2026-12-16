@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-08T10:03:18Z'
-updated_date: '2026-12-14T19:38:19Z'
+updated_date: '2026-12-16T10:29:13Z'
 labels:
   - track-both
 milestone: m-3
@@ -112,4 +112,6 @@ Precision on the note above: the PDF was rendered and looked at page by page; th
 2026-12-14 (Yai, via Claude Code): the draft's typed citations are now bib keys, and its reference list is generated. Claude Code did this at Yai's direction, on #61, for David to accept; David's branch is untouched. The 27 new sources were checked against their DOI, ACL or arXiv record or against the publisher's page. This departs from the earlier note that each owner adds their section's sources, so David should review the changes in his sections. Changes from David's typed list for him to settle: GNET (2025) is now Hamming (2025), and Roblox Corporation (2025a) is now Koneru (2025), since both posts are signed. Roblox (2025b) is left out of the generated list because the text does not cite it; it stays in the bib for slide 2. Liu et al. is the 2023 arXiv preprint, since no ICLR 2024 publication was found. Koehler et al. stays at 2023, the issue year; Crossref gives 2022 for online-first. Inches and Crestani is CEUR Vol-1178, not Vol. 30. Bihani is cited by DOI, not by a ProQuest URL. "internet" is lowercase, as APA 7 has it. The in-text abbreviation [NIST] is dropped. In re Roblox (MDL No. 3166) was added. TechCrunch and ir.roblox.com refuse automated requests, so their bylines are not checked. Conventions now in report/README.md: signed web posts are cited by author; laws and cases are cited in running text and listed through nocite; two-author narrative citations are written with "and" [-@key]. Not done: report/video/slides.md still has the typed list (Inches Vol. 30) and its slide-2 marker, which TechCrunch (2026) can answer. DoD #5 remains the owners' to attest.
 
 2026-12-14 (Yai, via Claude Code): report/video/slides.md's reference list now uses the report's rendered entries (Inches as CEUR Vol-1178, Ringenberg 2021 with initials, Vogt with editors), and slide 2 cites TechCrunch (2026) for the January 2026 age checks, which answers its marker. The PowerPoint deck built from this copy needs the same change.
+
+2026-12-16 (Claude Code, at Yai's direction): report.md and video/slides.md updated for decision-179 and decision-180. The cascade (TASK-18) is now a bound from TASK-37's paired counts in 'What a Review Threshold Costs' and on the last slide (with a be-ready note), not an open question; inversion (TASK-16) and calibration (TASK-17) stay limitations; Limitations adds near-verbatim overlap (TASK-44) and says TASK-47 was specified and not run. The last slide grew about 15 words (deck about 9:47 at 140 wpm). The PowerPoint deck built on 2026-12-14 needs the last slide and slide 6's status carried over.
 <!-- SECTION:NOTES:END -->

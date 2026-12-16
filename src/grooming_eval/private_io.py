@@ -4,9 +4,9 @@
 ``tests/test_repo_hygiene.py`` fails if anything under them is tracked (AGENTS.md, decision-40).
 
 **How.** ``write_records`` / ``read_records`` are the shared file mechanics for every
-per-conversation file (the Sentinel cache, d1's per-prefix answers in TASK-13, the cascade's handoff
-in TASK-18): gzipped JSON lines, strict JSON (no NaN or infinity), a header line naming the record
-``kind``, its ``schema`` version and the run's ``provenance``, and an atomic replace on success.
+per-conversation file (the Sentinel cache, d1's per-prefix answers in TASK-13): gzipped JSON lines,
+strict JSON (no NaN or infinity), a header line naming the record ``kind``, its ``schema`` version
+and the run's ``provenance``, and an atomic replace on success.
 Each task keeps its own record type and converts it to and from a plain mapping; only the mechanics
 are shared. ``replacing`` gives the same atomic replace to committed files (the sweep).
 """
@@ -98,6 +98,15 @@ def write_records(
             handle.write(_json_line(record))
             n += 1
     return n
+
+
+def read_header(path: Path) -> Mapping[str, object]:
+    """The header line of a file ``write_records`` wrote: ``kind``, ``schema`` and ``provenance``.
+
+    For a reader that accepts more than one schema and must know which it holds before reading.
+    """
+    with gzip.open(path, "rt", encoding="utf-8") as handle:
+        return json.loads(handle.readline())
 
 
 @contextmanager

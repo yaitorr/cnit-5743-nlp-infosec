@@ -38,6 +38,9 @@ Choices settled with the assignee:
   a conversation on the index side, harmful or benign. Validation shares no author with the
   index (decision-72), so the test cells by it are reported side by side with validation's
   rate, not reweighted.
+* **Author count** (``AuthorCount``, decision-169): 0, 1, 2 or 3+ distinct authors, beside
+  the one-or-several ``authors`` dimension, so PAN-2012's harmless chats can be set beside
+  CONDA's matches, which almost all have three or more players (TASK-15).
 * **Cells** (decision-137) are cross-tabs of at most two dimensions, and every count is
   committed. A hidden small cell could be recovered by subtraction from totals that must
   reconcile, so coarse cells protect better than suppression does.
@@ -85,7 +88,7 @@ from grooming_eval.sentinel_run import (
 )
 
 BREAKDOWN_KIND: Final = "sentinel-breakdown"
-BREAKDOWN_SCHEMA: Final = 1
+BREAKDOWN_SCHEMA: Final = 2  # 2 adds author_count (decision-169)
 BREAKDOWN_FILE: Final = "sentinel_pan2012_breakdown.json"
 """The committed breakdown's file name under ``results/``."""
 
@@ -118,6 +121,22 @@ class LengthBand(StrEnum):
     LONG = "50+"  # at or beyond the comparison subset's prefix cap
 
 
+class AuthorCount(StrEnum):
+    """How many distinct authors wrote a conversation's messages (TASK-15). Two and three or more
+    are kept apart because CONDA's matches almost all have three or more players and PAN-2012's
+    harmless chats mostly two, so a comparison between them is made within one count."""
+
+    NONE = "0"  # no message left after the loader's cleaning
+    ONE = "1"
+    TWO = "2"
+    THREE_OR_MORE = "3+"
+
+
+def author_count(conversation: Conversation) -> AuthorCount:
+    """The count of ``conversation``'s distinct ``Message.author`` values."""
+    return tuple(AuthorCount)[min(len({m.author for m in conversation.messages}), 3)]
+
+
 CANNOT_FLAG: Final = frozenset({LengthBand.EMPTY, LengthBand.UNDER_SLICE, LengthBand.UNDER_FLOOR})
 """Bands a skewness configuration cannot flag at a positive threshold, by construction."""
 
@@ -128,6 +147,7 @@ class Dimension(StrEnum):
     OVERLAP = "overlap"
     BAND = "band"
     AUTHORS = "authors"  # "one" or "several"
+    AUTHOR_COUNT = "author_count"  # AuthorCount's values, as CONDA's counts give them
     SHARES_INDEX_AUTHOR = "shares_index_author"  # "yes" or "no"
 
 
@@ -137,6 +157,8 @@ CROSS_TABS: Final[tuple[tuple[Dimension, ...], ...]] = (
     (Dimension.AUTHORS,),  # AC #1
     (Dimension.OVERLAP, Dimension.BAND),  # AC #2, overlap compared within bands
     (Dimension.SHARES_INDEX_AUTHOR,),  # AC #3 by shared authors (test only)
+    (Dimension.AUTHOR_COUNT,),  # TASK-15: PAN-2012 beside CONDA within an author count
+    (Dimension.AUTHOR_COUNT, Dimension.BAND),  # ... and within a length band (decision-169)
 )
 
 
@@ -164,6 +186,7 @@ class ConversationFacts:
     in_flagged_slice: bool
     band: LengthBand
     multiple_authors: bool
+    authors: AuthorCount
     overlap: Overlap
     shares_index_author: bool
     flagged: Mapping[str, bool]
@@ -286,6 +309,7 @@ def facts(
         in_flagged_slice=in_slice,
         band=length_band(len(record.log_ratios)),
         multiple_authors=record.has_multiple_authors,
+        authors=author_count(conversation),
         overlap=overlap_of((m.text for m in conversation.messages), sides),
         shares_index_author=any(m.author in index_authors for m in conversation.messages),
         flagged=flagged,
@@ -566,7 +590,7 @@ class BreakdownFile:
     def rate(self, point: str, split: Split, slice_: Slice, label: bool, **group: str) -> Rate:
         """The flagged share of one group, for example harmless test chats by new authors:
         ``rate(HEADLINE, Split.TEST, Slice.FLAGGED, False, shares_index_author="no")``."""
-        return _only(
+        return only_one(
             [
                 c.rate
                 for c in self.cells
@@ -577,13 +601,13 @@ class BreakdownFile:
         )
 
     def recall_at(self, point: str, slice_: Slice) -> RecallWithoutOverlap:
-        return _only(
+        return only_one(
             [r for r in self.recall if (r.point, r.slice) == (point, slice_)],
             f"recall without overlap for {point} on the {slice_} slice",
         )
 
     def gap_at(self, point: str, slice_: Slice) -> GapByMix:
-        return _only(
+        return only_one(
             [g for g in self.gaps if (g.point, g.slice) == (point, slice_)],
             f"false-positive gap for {point} on the {slice_} slice",
         )
@@ -661,14 +685,17 @@ def check_aggregate(value: object) -> None:
     _check(value, key=None, in_group=False)
 
 
-def write_breakdown(value: Mapping[str, object], path: Path, *, root: Path = REPO_ROOT) -> None:
+def write_breakdown(
+    value: Mapping[str, object], path: Path, *, root: Path = REPO_ROOT, what: str = "breakdown"
+) -> None:
     """Write ``value`` as indented JSON with sorted keys and a trailing newline, so the same
     value gives the same bytes. Refuses a path ``private_io.is_private`` marks
-    (``results/private/`` or ``artifacts/`` under ``root``, symlinks followed) and anything
-    ``check_aggregate`` refuses, before writing anything; written through
-    ``private_io.replacing``, so a failure leaves no file."""
+    (``results/private/`` or ``artifacts/`` under ``root``, symlinks followed), naming the file
+    as ``what``, and anything ``check_aggregate`` refuses, before writing anything; written
+    through ``private_io.replacing``, so a failure leaves no file. ``sentinel_conda`` writes its
+    committed file through here too."""
     if is_private(path, root=root):
-        raise ValueError(f"{path} is private; the breakdown file is committed")
+        raise ValueError(f"{path} is private; the {what} file is committed")
     check_aggregate(value)
     text = json.dumps(value, indent=2, sort_keys=True, allow_nan=False, ensure_ascii=False)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -683,6 +710,7 @@ VALUES: Final[Mapping[Dimension, tuple[str, ...]]] = {
     Dimension.OVERLAP: tuple(Overlap),
     Dimension.BAND: tuple(LengthBand),
     Dimension.AUTHORS: ("one", "several"),
+    Dimension.AUTHOR_COUNT: tuple(AuthorCount),
     Dimension.SHARES_INDEX_AUTHOR: ("yes", "no"),
 }
 
@@ -706,6 +734,8 @@ def _value(row: ConversationFacts, dimension: Dimension) -> str:
             return row.band
         case Dimension.AUTHORS:
             return "several" if row.multiple_authors else "one"
+        case Dimension.AUTHOR_COUNT:
+            return row.authors
         case Dimension.SHARES_INDEX_AUTHOR:
             return "yes" if row.shares_index_author else "no"
 
@@ -772,7 +802,8 @@ def _rate_from(value: Mapping[str, int]) -> Rate:
     return Rate(k=value["k"], n=value["n"])
 
 
-def _only[T](found: list[T], what: str) -> T:
+def only_one[T](found: list[T], what: str) -> T:
+    """``found``'s one item; raises ``LookupError`` if it holds none or several."""
     if len(found) != 1:
         raise LookupError(f"expected one {what}, found {len(found)}")
     return found[0]
@@ -824,6 +855,7 @@ __all__ = [
     "HEADLINE",
     "NUMBER_LIST_KEYS",
     "UNCLIPPED_SKEWNESS",
+    "AuthorCount",
     "BreakdownFile",
     "Cell",
     "ConversationFacts",
@@ -833,12 +865,14 @@ __all__ = [
     "LengthBand",
     "Overlap",
     "RecallWithoutOverlap",
+    "author_count",
     "breakdown_document",
     "check_aggregate",
     "facts",
     "gap_by_mix",
     "index_sides",
     "length_band",
+    "only_one",
     "overlap_of",
     "point_key",
     "read_breakdown",

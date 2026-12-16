@@ -1,7 +1,7 @@
 """The split every detector is evaluated on: train's index side, the carved-out validation, test.
 
-TASK-11 builds it for Sentinel; TASK-13 (d1) and TASK-18 (the cascade) take the same one, so all
-three choose thresholds on the same validation and report on the same test.
+TASK-11 builds it for Sentinel and TASK-13 (d1) takes the same one, so both choose thresholds on
+the same validation and report on the same test.
 """
 
 import pytest
@@ -64,3 +64,10 @@ def test_the_repr_shows_counts_not_conversations(split):
     """Tens of thousands of chats must not reach a log or a test diff through ``repr``."""
     shown = repr(split)
     assert "tr-" not in shown and "te-" not in shown
+
+
+def test_a_loader_with_an_empty_train_is_refused():
+    """CONDA serves train empty by design (TASK-15); it must never become an evaluation split."""
+    empty_train = InMemoryLoader({Split.TEST: [make_conversation("te-0", Split.TEST, ["y"])]})
+    with pytest.raises(ValueError, match="empty"):
+        evaluation_split(empty_train)

@@ -1,0 +1,1063 @@
+{
+  "cells": [
+    {
+      "flagged": 103,
+      "grouping": "total",
+      "n": 1921,
+      "point": "clipped-skewness@0.05",
+      "scope": "all",
+      "value": "all"
+    },
+    {
+      "flagged": 50,
+      "grouping": "slang",
+      "n": 676,
+      "point": "clipped-skewness@0.05",
+      "scope": "all",
+      "value": "low"
+    },
+    {
+      "flagged": 43,
+      "grouping": "slang",
+      "n": 698,
+      "point": "clipped-skewness@0.05",
+      "scope": "all",
+      "value": "middle"
+    },
+    {
+      "flagged": 10,
+      "grouping": "slang",
+      "n": 408,
+      "point": "clipped-skewness@0.05",
+      "scope": "all",
+      "value": "high"
+    },
+    {
+      "flagged": 0,
+      "grouping": "slang",
+      "n": 139,
+      "point": "clipped-skewness@0.05",
+      "scope": "all",
+      "value": "few-labels"
+    },
+    {
+      "flagged": 0,
+      "grouping": "author_count",
+      "n": 0,
+      "point": "clipped-skewness@0.05",
+      "scope": "all",
+      "value": "0"
+    },
+    {
+      "flagged": 0,
+      "grouping": "author_count",
+      "n": 15,
+      "point": "clipped-skewness@0.05",
+      "scope": "all",
+      "value": "1"
+    },
+    {
+      "flagged": 0,
+      "grouping": "author_count",
+      "n": 42,
+      "point": "clipped-skewness@0.05",
+      "scope": "all",
+      "value": "2"
+    },
+    {
+      "flagged": 103,
+      "grouping": "author_count",
+      "n": 1864,
+      "point": "clipped-skewness@0.05",
+      "scope": "all",
+      "value": "3+"
+    },
+    {
+      "flagged": 0,
+      "grouping": "band",
+      "n": 0,
+      "point": "clipped-skewness@0.05",
+      "scope": "all",
+      "value": "0"
+    },
+    {
+      "flagged": 0,
+      "grouping": "band",
+      "n": 129,
+      "point": "clipped-skewness@0.05",
+      "scope": "all",
+      "value": "1-5"
+    },
+    {
+      "flagged": 0,
+      "grouping": "band",
+      "n": 240,
+      "point": "clipped-skewness@0.05",
+      "scope": "all",
+      "value": "6-9"
+    },
+    {
+      "flagged": 73,
+      "grouping": "band",
+      "n": 1392,
+      "point": "clipped-skewness@0.05",
+      "scope": "all",
+      "value": "10-49"
+    },
+    {
+      "flagged": 30,
+      "grouping": "band",
+      "n": 160,
+      "point": "clipped-skewness@0.05",
+      "scope": "all",
+      "value": "50+"
+    },
+    {
+      "flagged": 103,
+      "grouping": "total",
+      "n": 1552,
+      "point": "clipped-skewness@0.05",
+      "scope": "10+",
+      "value": "all"
+    },
+    {
+      "flagged": 50,
+      "grouping": "slang",
+      "n": 610,
+      "point": "clipped-skewness@0.05",
+      "scope": "10+",
+      "value": "low"
+    },
+    {
+      "flagged": 43,
+      "grouping": "slang",
+      "n": 613,
+      "point": "clipped-skewness@0.05",
+      "scope": "10+",
+      "value": "middle"
+    },
+    {
+      "flagged": 10,
+      "grouping": "slang",
+      "n": 322,
+      "point": "clipped-skewness@0.05",
+      "scope": "10+",
+      "value": "high"
+    },
+    {
+      "flagged": 0,
+      "grouping": "slang",
+      "n": 7,
+      "point": "clipped-skewness@0.05",
+      "scope": "10+",
+      "value": "few-labels"
+    },
+    {
+      "flagged": 0,
+      "grouping": "author_count",
+      "n": 0,
+      "point": "clipped-skewness@0.05",
+      "scope": "10+",
+      "value": "0"
+    },
+    {
+      "flagged": 0,
+      "grouping": "author_count",
+      "n": 0,
+      "point": "clipped-skewness@0.05",
+      "scope": "10+",
+      "value": "1"
+    },
+    {
+      "flagged": 0,
+      "grouping": "author_count",
+      "n": 1,
+      "point": "clipped-skewness@0.05",
+      "scope": "10+",
+      "value": "2"
+    },
+    {
+      "flagged": 103,
+      "grouping": "author_count",
+      "n": 1551,
+      "point": "clipped-skewness@0.05",
+      "scope": "10+",
+      "value": "3+"
+    },
+    {
+      "flagged": 0,
+      "grouping": "band",
+      "n": 0,
+      "point": "clipped-skewness@0.05",
+      "scope": "10+",
+      "value": "0"
+    },
+    {
+      "flagged": 0,
+      "grouping": "band",
+      "n": 0,
+      "point": "clipped-skewness@0.05",
+      "scope": "10+",
+      "value": "1-5"
+    },
+    {
+      "flagged": 0,
+      "grouping": "band",
+      "n": 0,
+      "point": "clipped-skewness@0.05",
+      "scope": "10+",
+      "value": "6-9"
+    },
+    {
+      "flagged": 73,
+      "grouping": "band",
+      "n": 1392,
+      "point": "clipped-skewness@0.05",
+      "scope": "10+",
+      "value": "10-49"
+    },
+    {
+      "flagged": 30,
+      "grouping": "band",
+      "n": 160,
+      "point": "clipped-skewness@0.05",
+      "scope": "10+",
+      "value": "50+"
+    },
+    {
+      "flagged": 103,
+      "grouping": "total",
+      "n": 1792,
+      "point": "clipped-skewness@0.05",
+      "scope": "flagged-slice",
+      "value": "all"
+    },
+    {
+      "flagged": 50,
+      "grouping": "slang",
+      "n": 655,
+      "point": "clipped-skewness@0.05",
+      "scope": "flagged-slice",
+      "value": "low"
+    },
+    {
+      "flagged": 43,
+      "grouping": "slang",
+      "n": 684,
+      "point": "clipped-skewness@0.05",
+      "scope": "flagged-slice",
+      "value": "middle"
+    },
+    {
+      "flagged": 10,
+      "grouping": "slang",
+      "n": 397,
+      "point": "clipped-skewness@0.05",
+      "scope": "flagged-slice",
+      "value": "high"
+    },
+    {
+      "flagged": 0,
+      "grouping": "slang",
+      "n": 56,
+      "point": "clipped-skewness@0.05",
+      "scope": "flagged-slice",
+      "value": "few-labels"
+    },
+    {
+      "flagged": 0,
+      "grouping": "author_count",
+      "n": 0,
+      "point": "clipped-skewness@0.05",
+      "scope": "flagged-slice",
+      "value": "0"
+    },
+    {
+      "flagged": 0,
+      "grouping": "author_count",
+      "n": 0,
+      "point": "clipped-skewness@0.05",
+      "scope": "flagged-slice",
+      "value": "1"
+    },
+    {
+      "flagged": 0,
+      "grouping": "author_count",
+      "n": 10,
+      "point": "clipped-skewness@0.05",
+      "scope": "flagged-slice",
+      "value": "2"
+    },
+    {
+      "flagged": 103,
+      "grouping": "author_count",
+      "n": 1782,
+      "point": "clipped-skewness@0.05",
+      "scope": "flagged-slice",
+      "value": "3+"
+    },
+    {
+      "flagged": 0,
+      "grouping": "band",
+      "n": 0,
+      "point": "clipped-skewness@0.05",
+      "scope": "flagged-slice",
+      "value": "0"
+    },
+    {
+      "flagged": 0,
+      "grouping": "band",
+      "n": 0,
+      "point": "clipped-skewness@0.05",
+      "scope": "flagged-slice",
+      "value": "1-5"
+    },
+    {
+      "flagged": 0,
+      "grouping": "band",
+      "n": 240,
+      "point": "clipped-skewness@0.05",
+      "scope": "flagged-slice",
+      "value": "6-9"
+    },
+    {
+      "flagged": 73,
+      "grouping": "band",
+      "n": 1392,
+      "point": "clipped-skewness@0.05",
+      "scope": "flagged-slice",
+      "value": "10-49"
+    },
+    {
+      "flagged": 30,
+      "grouping": "band",
+      "n": 160,
+      "point": "clipped-skewness@0.05",
+      "scope": "flagged-slice",
+      "value": "50+"
+    },
+    {
+      "flagged": 57,
+      "grouping": "total",
+      "n": 1921,
+      "point": "clipped-skewness@0.01",
+      "scope": "all",
+      "value": "all"
+    },
+    {
+      "flagged": 26,
+      "grouping": "slang",
+      "n": 676,
+      "point": "clipped-skewness@0.01",
+      "scope": "all",
+      "value": "low"
+    },
+    {
+      "flagged": 25,
+      "grouping": "slang",
+      "n": 698,
+      "point": "clipped-skewness@0.01",
+      "scope": "all",
+      "value": "middle"
+    },
+    {
+      "flagged": 6,
+      "grouping": "slang",
+      "n": 408,
+      "point": "clipped-skewness@0.01",
+      "scope": "all",
+      "value": "high"
+    },
+    {
+      "flagged": 0,
+      "grouping": "slang",
+      "n": 139,
+      "point": "clipped-skewness@0.01",
+      "scope": "all",
+      "value": "few-labels"
+    },
+    {
+      "flagged": 0,
+      "grouping": "author_count",
+      "n": 0,
+      "point": "clipped-skewness@0.01",
+      "scope": "all",
+      "value": "0"
+    },
+    {
+      "flagged": 0,
+      "grouping": "author_count",
+      "n": 15,
+      "point": "clipped-skewness@0.01",
+      "scope": "all",
+      "value": "1"
+    },
+    {
+      "flagged": 0,
+      "grouping": "author_count",
+      "n": 42,
+      "point": "clipped-skewness@0.01",
+      "scope": "all",
+      "value": "2"
+    },
+    {
+      "flagged": 57,
+      "grouping": "author_count",
+      "n": 1864,
+      "point": "clipped-skewness@0.01",
+      "scope": "all",
+      "value": "3+"
+    },
+    {
+      "flagged": 0,
+      "grouping": "band",
+      "n": 0,
+      "point": "clipped-skewness@0.01",
+      "scope": "all",
+      "value": "0"
+    },
+    {
+      "flagged": 0,
+      "grouping": "band",
+      "n": 129,
+      "point": "clipped-skewness@0.01",
+      "scope": "all",
+      "value": "1-5"
+    },
+    {
+      "flagged": 0,
+      "grouping": "band",
+      "n": 240,
+      "point": "clipped-skewness@0.01",
+      "scope": "all",
+      "value": "6-9"
+    },
+    {
+      "flagged": 49,
+      "grouping": "band",
+      "n": 1392,
+      "point": "clipped-skewness@0.01",
+      "scope": "all",
+      "value": "10-49"
+    },
+    {
+      "flagged": 8,
+      "grouping": "band",
+      "n": 160,
+      "point": "clipped-skewness@0.01",
+      "scope": "all",
+      "value": "50+"
+    },
+    {
+      "flagged": 57,
+      "grouping": "total",
+      "n": 1552,
+      "point": "clipped-skewness@0.01",
+      "scope": "10+",
+      "value": "all"
+    },
+    {
+      "flagged": 26,
+      "grouping": "slang",
+      "n": 610,
+      "point": "clipped-skewness@0.01",
+      "scope": "10+",
+      "value": "low"
+    },
+    {
+      "flagged": 25,
+      "grouping": "slang",
+      "n": 613,
+      "point": "clipped-skewness@0.01",
+      "scope": "10+",
+      "value": "middle"
+    },
+    {
+      "flagged": 6,
+      "grouping": "slang",
+      "n": 322,
+      "point": "clipped-skewness@0.01",
+      "scope": "10+",
+      "value": "high"
+    },
+    {
+      "flagged": 0,
+      "grouping": "slang",
+      "n": 7,
+      "point": "clipped-skewness@0.01",
+      "scope": "10+",
+      "value": "few-labels"
+    },
+    {
+      "flagged": 0,
+      "grouping": "author_count",
+      "n": 0,
+      "point": "clipped-skewness@0.01",
+      "scope": "10+",
+      "value": "0"
+    },
+    {
+      "flagged": 0,
+      "grouping": "author_count",
+      "n": 0,
+      "point": "clipped-skewness@0.01",
+      "scope": "10+",
+      "value": "1"
+    },
+    {
+      "flagged": 0,
+      "grouping": "author_count",
+      "n": 1,
+      "point": "clipped-skewness@0.01",
+      "scope": "10+",
+      "value": "2"
+    },
+    {
+      "flagged": 57,
+      "grouping": "author_count",
+      "n": 1551,
+      "point": "clipped-skewness@0.01",
+      "scope": "10+",
+      "value": "3+"
+    },
+    {
+      "flagged": 0,
+      "grouping": "band",
+      "n": 0,
+      "point": "clipped-skewness@0.01",
+      "scope": "10+",
+      "value": "0"
+    },
+    {
+      "flagged": 0,
+      "grouping": "band",
+      "n": 0,
+      "point": "clipped-skewness@0.01",
+      "scope": "10+",
+      "value": "1-5"
+    },
+    {
+      "flagged": 0,
+      "grouping": "band",
+      "n": 0,
+      "point": "clipped-skewness@0.01",
+      "scope": "10+",
+      "value": "6-9"
+    },
+    {
+      "flagged": 49,
+      "grouping": "band",
+      "n": 1392,
+      "point": "clipped-skewness@0.01",
+      "scope": "10+",
+      "value": "10-49"
+    },
+    {
+      "flagged": 8,
+      "grouping": "band",
+      "n": 160,
+      "point": "clipped-skewness@0.01",
+      "scope": "10+",
+      "value": "50+"
+    },
+    {
+      "flagged": 57,
+      "grouping": "total",
+      "n": 1792,
+      "point": "clipped-skewness@0.01",
+      "scope": "flagged-slice",
+      "value": "all"
+    },
+    {
+      "flagged": 26,
+      "grouping": "slang",
+      "n": 655,
+      "point": "clipped-skewness@0.01",
+      "scope": "flagged-slice",
+      "value": "low"
+    },
+    {
+      "flagged": 25,
+      "grouping": "slang",
+      "n": 684,
+      "point": "clipped-skewness@0.01",
+      "scope": "flagged-slice",
+      "value": "middle"
+    },
+    {
+      "flagged": 6,
+      "grouping": "slang",
+      "n": 397,
+      "point": "clipped-skewness@0.01",
+      "scope": "flagged-slice",
+      "value": "high"
+    },
+    {
+      "flagged": 0,
+      "grouping": "slang",
+      "n": 56,
+      "point": "clipped-skewness@0.01",
+      "scope": "flagged-slice",
+      "value": "few-labels"
+    },
+    {
+      "flagged": 0,
+      "grouping": "author_count",
+      "n": 0,
+      "point": "clipped-skewness@0.01",
+      "scope": "flagged-slice",
+      "value": "0"
+    },
+    {
+      "flagged": 0,
+      "grouping": "author_count",
+      "n": 0,
+      "point": "clipped-skewness@0.01",
+      "scope": "flagged-slice",
+      "value": "1"
+    },
+    {
+      "flagged": 0,
+      "grouping": "author_count",
+      "n": 10,
+      "point": "clipped-skewness@0.01",
+      "scope": "flagged-slice",
+      "value": "2"
+    },
+    {
+      "flagged": 57,
+      "grouping": "author_count",
+      "n": 1782,
+      "point": "clipped-skewness@0.01",
+      "scope": "flagged-slice",
+      "value": "3+"
+    },
+    {
+      "flagged": 0,
+      "grouping": "band",
+      "n": 0,
+      "point": "clipped-skewness@0.01",
+      "scope": "flagged-slice",
+      "value": "0"
+    },
+    {
+      "flagged": 0,
+      "grouping": "band",
+      "n": 0,
+      "point": "clipped-skewness@0.01",
+      "scope": "flagged-slice",
+      "value": "1-5"
+    },
+    {
+      "flagged": 0,
+      "grouping": "band",
+      "n": 240,
+      "point": "clipped-skewness@0.01",
+      "scope": "flagged-slice",
+      "value": "6-9"
+    },
+    {
+      "flagged": 49,
+      "grouping": "band",
+      "n": 1392,
+      "point": "clipped-skewness@0.01",
+      "scope": "flagged-slice",
+      "value": "10-49"
+    },
+    {
+      "flagged": 8,
+      "grouping": "band",
+      "n": 160,
+      "point": "clipped-skewness@0.01",
+      "scope": "flagged-slice",
+      "value": "50+"
+    },
+    {
+      "flagged": 592,
+      "grouping": "total",
+      "n": 1921,
+      "point": "unclipped-skewness@0.05",
+      "scope": "all",
+      "value": "all"
+    },
+    {
+      "flagged": 208,
+      "grouping": "slang",
+      "n": 676,
+      "point": "unclipped-skewness@0.05",
+      "scope": "all",
+      "value": "low"
+    },
+    {
+      "flagged": 244,
+      "grouping": "slang",
+      "n": 698,
+      "point": "unclipped-skewness@0.05",
+      "scope": "all",
+      "value": "middle"
+    },
+    {
+      "flagged": 139,
+      "grouping": "slang",
+      "n": 408,
+      "point": "unclipped-skewness@0.05",
+      "scope": "all",
+      "value": "high"
+    },
+    {
+      "flagged": 1,
+      "grouping": "slang",
+      "n": 139,
+      "point": "unclipped-skewness@0.05",
+      "scope": "all",
+      "value": "few-labels"
+    },
+    {
+      "flagged": 0,
+      "grouping": "author_count",
+      "n": 0,
+      "point": "unclipped-skewness@0.05",
+      "scope": "all",
+      "value": "0"
+    },
+    {
+      "flagged": 0,
+      "grouping": "author_count",
+      "n": 15,
+      "point": "unclipped-skewness@0.05",
+      "scope": "all",
+      "value": "1"
+    },
+    {
+      "flagged": 0,
+      "grouping": "author_count",
+      "n": 42,
+      "point": "unclipped-skewness@0.05",
+      "scope": "all",
+      "value": "2"
+    },
+    {
+      "flagged": 592,
+      "grouping": "author_count",
+      "n": 1864,
+      "point": "unclipped-skewness@0.05",
+      "scope": "all",
+      "value": "3+"
+    },
+    {
+      "flagged": 0,
+      "grouping": "band",
+      "n": 0,
+      "point": "unclipped-skewness@0.05",
+      "scope": "all",
+      "value": "0"
+    },
+    {
+      "flagged": 0,
+      "grouping": "band",
+      "n": 129,
+      "point": "unclipped-skewness@0.05",
+      "scope": "all",
+      "value": "1-5"
+    },
+    {
+      "flagged": 0,
+      "grouping": "band",
+      "n": 240,
+      "point": "unclipped-skewness@0.05",
+      "scope": "all",
+      "value": "6-9"
+    },
+    {
+      "flagged": 528,
+      "grouping": "band",
+      "n": 1392,
+      "point": "unclipped-skewness@0.05",
+      "scope": "all",
+      "value": "10-49"
+    },
+    {
+      "flagged": 64,
+      "grouping": "band",
+      "n": 160,
+      "point": "unclipped-skewness@0.05",
+      "scope": "all",
+      "value": "50+"
+    },
+    {
+      "flagged": 592,
+      "grouping": "total",
+      "n": 1552,
+      "point": "unclipped-skewness@0.05",
+      "scope": "10+",
+      "value": "all"
+    },
+    {
+      "flagged": 208,
+      "grouping": "slang",
+      "n": 610,
+      "point": "unclipped-skewness@0.05",
+      "scope": "10+",
+      "value": "low"
+    },
+    {
+      "flagged": 244,
+      "grouping": "slang",
+      "n": 613,
+      "point": "unclipped-skewness@0.05",
+      "scope": "10+",
+      "value": "middle"
+    },
+    {
+      "flagged": 139,
+      "grouping": "slang",
+      "n": 322,
+      "point": "unclipped-skewness@0.05",
+      "scope": "10+",
+      "value": "high"
+    },
+    {
+      "flagged": 1,
+      "grouping": "slang",
+      "n": 7,
+      "point": "unclipped-skewness@0.05",
+      "scope": "10+",
+      "value": "few-labels"
+    },
+    {
+      "flagged": 0,
+      "grouping": "author_count",
+      "n": 0,
+      "point": "unclipped-skewness@0.05",
+      "scope": "10+",
+      "value": "0"
+    },
+    {
+      "flagged": 0,
+      "grouping": "author_count",
+      "n": 0,
+      "point": "unclipped-skewness@0.05",
+      "scope": "10+",
+      "value": "1"
+    },
+    {
+      "flagged": 0,
+      "grouping": "author_count",
+      "n": 1,
+      "point": "unclipped-skewness@0.05",
+      "scope": "10+",
+      "value": "2"
+    },
+    {
+      "flagged": 592,
+      "grouping": "author_count",
+      "n": 1551,
+      "point": "unclipped-skewness@0.05",
+      "scope": "10+",
+      "value": "3+"
+    },
+    {
+      "flagged": 0,
+      "grouping": "band",
+      "n": 0,
+      "point": "unclipped-skewness@0.05",
+      "scope": "10+",
+      "value": "0"
+    },
+    {
+      "flagged": 0,
+      "grouping": "band",
+      "n": 0,
+      "point": "unclipped-skewness@0.05",
+      "scope": "10+",
+      "value": "1-5"
+    },
+    {
+      "flagged": 0,
+      "grouping": "band",
+      "n": 0,
+      "point": "unclipped-skewness@0.05",
+      "scope": "10+",
+      "value": "6-9"
+    },
+    {
+      "flagged": 528,
+      "grouping": "band",
+      "n": 1392,
+      "point": "unclipped-skewness@0.05",
+      "scope": "10+",
+      "value": "10-49"
+    },
+    {
+      "flagged": 64,
+      "grouping": "band",
+      "n": 160,
+      "point": "unclipped-skewness@0.05",
+      "scope": "10+",
+      "value": "50+"
+    },
+    {
+      "flagged": 592,
+      "grouping": "total",
+      "n": 1792,
+      "point": "unclipped-skewness@0.05",
+      "scope": "flagged-slice",
+      "value": "all"
+    },
+    {
+      "flagged": 208,
+      "grouping": "slang",
+      "n": 655,
+      "point": "unclipped-skewness@0.05",
+      "scope": "flagged-slice",
+      "value": "low"
+    },
+    {
+      "flagged": 244,
+      "grouping": "slang",
+      "n": 684,
+      "point": "unclipped-skewness@0.05",
+      "scope": "flagged-slice",
+      "value": "middle"
+    },
+    {
+      "flagged": 139,
+      "grouping": "slang",
+      "n": 397,
+      "point": "unclipped-skewness@0.05",
+      "scope": "flagged-slice",
+      "value": "high"
+    },
+    {
+      "flagged": 1,
+      "grouping": "slang",
+      "n": 56,
+      "point": "unclipped-skewness@0.05",
+      "scope": "flagged-slice",
+      "value": "few-labels"
+    },
+    {
+      "flagged": 0,
+      "grouping": "author_count",
+      "n": 0,
+      "point": "unclipped-skewness@0.05",
+      "scope": "flagged-slice",
+      "value": "0"
+    },
+    {
+      "flagged": 0,
+      "grouping": "author_count",
+      "n": 0,
+      "point": "unclipped-skewness@0.05",
+      "scope": "flagged-slice",
+      "value": "1"
+    },
+    {
+      "flagged": 0,
+      "grouping": "author_count",
+      "n": 10,
+      "point": "unclipped-skewness@0.05",
+      "scope": "flagged-slice",
+      "value": "2"
+    },
+    {
+      "flagged": 592,
+      "grouping": "author_count",
+      "n": 1782,
+      "point": "unclipped-skewness@0.05",
+      "scope": "flagged-slice",
+      "value": "3+"
+    },
+    {
+      "flagged": 0,
+      "grouping": "band",
+      "n": 0,
+      "point": "unclipped-skewness@0.05",
+      "scope": "flagged-slice",
+      "value": "0"
+    },
+    {
+      "flagged": 0,
+      "grouping": "band",
+      "n": 0,
+      "point": "unclipped-skewness@0.05",
+      "scope": "flagged-slice",
+      "value": "1-5"
+    },
+    {
+      "flagged": 0,
+      "grouping": "band",
+      "n": 240,
+      "point": "unclipped-skewness@0.05",
+      "scope": "flagged-slice",
+      "value": "6-9"
+    },
+    {
+      "flagged": 528,
+      "grouping": "band",
+      "n": 1392,
+      "point": "unclipped-skewness@0.05",
+      "scope": "flagged-slice",
+      "value": "10-49"
+    },
+    {
+      "flagged": 64,
+      "grouping": "band",
+      "n": 160,
+      "point": "unclipped-skewness@0.05",
+      "scope": "flagged-slice",
+      "value": "50+"
+    }
+  ],
+  "kind": "sentinel-conda-false-flags",
+  "meta": {
+    "cache_sha256": "40e9d5c2353db534a5cfba09a977c7f8b70e52ba136503e0456520937844679d",
+    "environment": ".venv-sentinel",
+    "flaggable_from": 10,
+    "points": {
+      "clipped-skewness@0.01": {
+        "configuration": {
+          "aggregator": "skewness",
+          "detector": "sentinel",
+          "score": "clipped"
+        },
+        "max_fpr": 0.01,
+        "threshold": 0.26726124191242445
+      },
+      "clipped-skewness@0.05": {
+        "configuration": {
+          "aggregator": "skewness",
+          "detector": "sentinel",
+          "score": "clipped"
+        },
+        "max_fpr": 0.05,
+        "threshold": 5e-324
+      },
+      "unclipped-skewness@0.05": {
+        "configuration": {
+          "aggregator": "skewness",
+          "detector": "sentinel",
+          "score": "unclipped"
+        },
+        "max_fpr": 0.05,
+        "threshold": 0.08067432450820845
+      }
+    },
+    "slang_bands": {
+      "high_from": 0.2,
+      "low_below": 0.1,
+      "min_labelled": 10
+    },
+    "source": {
+      "commit": "3fb90675f881079c85c1de1f25df1bf8d521194f",
+      "repository": "usydnlp/CONDA",
+      "sha256": {
+        "CONDA_test.csv": "487eb6bc8336c5d5bea1ebad593f59b9f157209d987537572d99930ab01518af",
+        "CONDA_train.csv": "fe7b18d19deae8c5a465163247dc929baea643f381e7f28596fec0b1559bddcd",
+        "CONDA_valid.csv": "4ed5b3eee87131014cdd373fe0303bc57c246cf10c5b864f08bd1ef8306d4949"
+      }
+    },
+    "sweep_sha256": "dc287c9b2e141be26a94c0142292ad53095dcf5b56743fb3431b764cb05110f9"
+  },
+  "schema": 1
+}

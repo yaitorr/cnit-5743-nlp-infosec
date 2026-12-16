@@ -10,7 +10,8 @@ Several tasks need a threshold or a notion of "early" that technical results alo
 - The latency penalty ([TASK-10]) is set from "how many messages in is early", and the runs plot a
   detection-rate curve at fixed false-positive rates.
 - [TASK-15] reports false-positive rates at an operating threshold.
-- [TASK-17] needs thresholds worth testing, reported as reviews per N conversations and missed positives.
+- [TASK-17] needed thresholds worth testing, reported as reviews per N conversations and missed positives. It closed
+  unrun ([decision-179]); the counts at each target come from the [TASK-11] and [TASK-13] runs.
 
 This document says what a platform could plausibly accept. It does not compute any results.
 
@@ -117,12 +118,12 @@ extra reviews to catch one more positive. That is a marginal rate (extra reviews
 section 1's 25 per 1,000 is a total budget, so the two cannot be compared directly. Whether the budget or
 k binds first depends on the ROC slope and prevalence: at the budget's threshold, unnecessary reviews per
 extra catch are about (1 − π)·ΔFPR / (π·ΔTPR), and the budget binds first while that is still below k.
-[TASK-17] measures it. The budget is probably the practical limit.
+[TASK-17] was to measure it and closed unrun ([decision-179]). The budget is probably the practical limit.
 
-If the combined score the reviewer sees ([TASK-25]'s rule, calibrated in [TASK-17] AC #4) is a calibrated
+If the combined score the reviewer sees ([TASK-25]'s rule, to be calibrated in [TASK-17], which closed unrun) is a calibrated
 probability, the cost-minimising rule is to flag when it exceeds 1/(1 + k) = 1/51 ≈ 0.0196 (about 2%). On
 a live platform the operating threshold would be the stricter of the two: the threshold from k, or the
-one the section 1 budget allows. Section 4 tests both separately.
+one the section 1 budget allows. Section 4 proposed testing both; the probability cut was not tested ([decision-179]).
 
 **Reasoning:**
 
@@ -228,6 +229,12 @@ about 95% of conversations.
 
 ## 4. Candidate operating thresholds (AC #4)
 
+> **Status, 2026-12-16.** This section is the plan written before the runs. The targets were run, and their
+> counts are on the results page and in the report ([TASK-11], [TASK-13]). [TASK-17] (calibration and the
+> probability cuts) and [TASK-18] (the cascade) closed unrun ([decision-179]): the probability cuts were not
+> tested, and the report bounds the cascade from the two detectors' paired counts instead of comparing it at
+> equal review load.
+
 > Candidate operating thresholds proposed for [TASK-15] and [TASK-17] to evaluate, including candidate
 > false-positive rates (for example 1% and 5%) for the [TASK-10] detection-rate curve.
 
@@ -271,7 +278,7 @@ reviewer sees ([TASK-25]'s output) is above 1/(1 + k) = 1/51 ≈ 0.02. For compa
 50. [TASK-17] checks both cuts against calibration. That calibration is at PAN-2012's prevalence: rescale
 before using either cut anywhere else.
 
-[TASK-15] reports false-positive rates at 2.5%, 5% and 10%. [TASK-17] reports reviews per 1,000 conversations
+[TASK-15] reports false-positive rates at the 5% and 1% targets, with unclipped skewness at 5% alongside ([decision-168]). [TASK-17] reports reviews per 1,000 conversations
 and missed positives at each. The detection-rate curve ([TASK-10]'s metric, drawn from the [TASK-11] and
 [TASK-13] runs) is at 5%, with 1% alongside for comparison.
 
@@ -298,8 +305,8 @@ a live platform would be held to section 1's budget.
   conversations. In the offline evaluation no harmless child's chat is actually reviewed, so the higher
   rates are measured to show what fewer misses would cost. On a live platform, section 1's budget and the
   privacy limits from section 2 apply.
-- **No threshold guarantees zero misses.** A lower threshold reduces misses, and [TASK-17] will show by how
-  much. Some grooming conversations may score low at any threshold.
+- **No threshold guarantees zero misses.** A lower threshold reduces misses, and the results at each target show by
+  how much. Some grooming conversations may score low at any threshold.
 
 ## Caveats
 
@@ -329,12 +336,14 @@ a live platform would be held to section 1's budget.
 [decision-41]: <../backlog/decisions/decision-41 - Latency-weighted-F1-takes-the-penalty-constant-p-as-an-argument-defaulting-to-Vogts-ln3-89.md>
 [decision-47]: <../backlog/decisions/decision-47 - Assume-PANC-will-not-be-obtained-PAN-2012-is-the-evaluation-dataset.md>
 [decision-58]: <../backlog/decisions/decision-58 - Train-test-separation-is-structural-validation-is-its-own-split-tag-TASK-11-builds-the-carve-out-and-every-detectors-threshold-comes-from-it.md>
+[decision-168]: <../backlog/decisions/decision-168 - CONDA-is-scored-by-Sentinel-only-one-conversation-per-match-at-PAN-2012s-full-split-thresholds-and-grouped-by-fixed-slang-bands-chosen-before-any-score.md>
+[decision-179]: <../backlog/decisions/decision-179 - TASK-16-TASK-17-TASK-18-and-TASK-43-close-unrun-at-the-end-of-the-tech-track-the-cascade-is-estimated-from-the-paired-counts-instead-amending-decision-106-item-4.md>
 [TASK-10]: <../backlog/tasks/task-10 - Implement-latency-weighted-F1-and-early-detection-curves.md>
 [TASK-11]: <../backlog/tasks/task-11 - Run-Sentinel-on-PAN-2012.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-14]: <../backlog/archive/tasks/task-14 - Obtain-ChatCoder2-and-build-PANC.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
-[TASK-17]: <../backlog/tasks/task-17 - Calibration-and-review-threshold-analysis.md>
-[TASK-18]: <../backlog/tasks/task-18 - Evaluate-the-Sentinel-to-d1-cascade.md>
+[TASK-17]: <../backlog/archive/tasks/task-17 - Calibration-and-review-threshold-analysis.md>
+[TASK-18]: <../backlog/archive/tasks/task-18 - Evaluate-the-Sentinel-to-d1-cascade.md>
 [TASK-22]: <../backlog/tasks/task-22 - Frame-the-review-burden-and-operating-threshold.md>
 [TASK-25]: <../backlog/tasks/task-25 - Define-how-strategy-signals-combine-into-a-conversation-level-alert.md>
