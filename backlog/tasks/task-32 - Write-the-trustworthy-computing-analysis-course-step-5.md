@@ -1,11 +1,11 @@
 ---
 id: TASK-32
 title: Write the trustworthy-computing analysis (course step 5)
-status: In Progress
+status: Done
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-08T10:03:17Z'
-updated_date: '2026-12-16T18:57:38Z'
+updated_date: '2026-12-16T19:02:59Z'
 labels:
   - track-policy
 milestone: m-3
@@ -36,9 +36,9 @@ The brief assigns David trustworthy computing (step 5). Assess the detectors and
 <!-- DOD:BEGIN -->
 - [x] #1 If code changed: ruff check and pytest pass
 - [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
-- [ ] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
+- [x] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
 - [x] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
-- [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
+- [x] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -63,6 +63,8 @@ From TASK-38 (2026-12-12, Yai), for the robustness and fairness properties:
 - Transparency for reviewers. Validation holds only new authors (decision-72), so a threshold's promised false-alarm rate describes newcomers. Intervals are also somewhat too narrow, because an author's conversations are flagged together (TASK-37 owns the interval method). TASK-38's notes and the results page have the details.
 
 2026-12-16 (Claude Code, at David's direction): docs/trustworthy-computing.md updated with the results now on main (TASK-11, 13, 15, 28, 37, 38, 39; decisions 154, 156, 179, 180) and an 'Innocent until proven guilty' section for AC #3. An editorial review's fixes were applied: the d1 adult-chat point is scoped as a post-hoc check, the new-author gap is called a diagnostic, safeguards cite the policy analysis where no decision covers them, and d1's failure is scoped to our question set and alert rule. Two of the six recommendations from 2026-12-08 were replaced now that results exist: 'Fairness and validity are not known yet' became 'Validity is measured, and low' and 'Fairness is measured only in part'; 'Draft policy' became 'Privacy first is the goal, not today's choice' (decision-156). Added: 'Scores are not probabilities' (decision-179). DoD #5 and the AC ticks are David's.
+
+2026-12-16: David checked the rendered page on GitHub (DoD #3, tables render well) and attested DoD #5 himself in the project thread; Claude Code ticked both on his word.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
