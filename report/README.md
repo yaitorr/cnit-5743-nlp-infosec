@@ -34,6 +34,10 @@ detectors' sweeps, names each from its own contents, so the two cannot be swappe
 The results page draws it from the same code, at the page's width, so the page, the report and the slides show the same chart. Cite
 a figure by its file name.
 
+Colour names the detector and nothing else: Sentinel blue, d1 orange. Within one detector, a line
+pattern names the target or variant and a marker shape names a group, so the same colour never means
+two things across figures ([decision-187]).
+
 Each figure comes in three forms. The SVG is a vector graphic that Word and PowerPoint place
 directly; the PNG, three times the size, is the fallback for anything that does not take SVG. Both
 are published with the results site after every merge to main. The spec, the Vega-Lite chart both
@@ -47,9 +51,9 @@ are rendered from, is the one committed here.
 
 `sentinel-how-early` serves the brief's first question, *how early*. The top panel shows the share of
 grooming conversations Sentinel has flagged by each message; the bottom panel, the share of harmless
-conversations it has flagged. There are three lines: the reported operating points (skewness at the
-5% and 1% target false-positive rates) and the top-3 mean at 5%, a sensitivity run on timing
-([decision-76]). Grey lines mark message 10, before which skewness cannot score, and message 15, by
+conversations it has flagged. There are three lines, all Sentinel's blue: the reported operating
+points (skewness at the 5% target, solid, and the 1% target, dashed) and the top-3 mean at 5%, dotted,
+a sensitivity run on timing ([decision-76]). Grey lines mark message 10, before which skewness cannot score, and message 15, by
 which a catch counts as early ([decision-53]).
 
 ### How early each detector catches, on the sample both read
@@ -103,8 +107,8 @@ It reads the same two sweeps as `comparison-how-early`, with the same check.
 [spec](figures/sentinel-recall-by-overlap.vl.json)
 
 `sentinel-recall-by-overlap` bears on the brief's open question about Sentinel: does it miss tactics
-that look like nothing in its index? Each row is a length band skewness can flag; its two dots are
-the share of grooming conversations caught with and without a message found word for word on the
+that look like nothing in its index? Each row is a length band skewness can flag; its two dots, a
+circle and a square, are the share of grooming conversations caught with and without a message found word for word on the
 index's harmful side and not its benign side ([decision-135]). Clipped skewness at the 5% target,
 all test chats. In both bands, recall is higher where such a line is present: chats without one are caught less often
 ([decision-139]). That is an association: a line can also appear after Sentinel's first flag. A verbatim line is not
@@ -130,6 +134,20 @@ length here. It is an association, not a cause, and "known" comes from how PAN-2
 from account age. The intervals treat chats as independent although an author's chats tend to be
 flagged or cleared together, so they are too narrow: on the comparison subset, resampling authors made
 this rate's variance 2.5 times as large ([TASK-37]).
+
+### Two people beside groups
+
+[SVG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-false-alarms-by-author-count.svg) ·
+[PNG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-false-alarms-by-author-count.png) ·
+[spec](figures/sentinel-false-alarms-by-author-count.vl.json)
+
+`sentinel-false-alarms-by-author-count` bears on *who is wrongly flagged* ([TASK-15]). Each row is a
+length band skewness can flag; its two dots are the share of PAN-2012's harmless test chats Sentinel
+flags among three or more authors (circle, as in the game-chat figure) and between exactly two
+(square), at clipped skewness and the 5% target. Two-person chats are flagged about three times as often in both bands, so length does
+not explain the gap. A long one-to-one chat is also the form grooming takes. Intervals are in the
+tooltip and the results page's table, and like the chart above they treat chats as independent, so
+they are too narrow.
 
 ### d1 against random flagging
 
@@ -205,7 +223,7 @@ chats as independent, so they are too narrow.
 
 `sentinel-conda-beside-pan2012` answers *who is wrongly flagged* for game chat ([TASK-15]). Each row is
 a length band skewness can flag; its two dots are the share of harmless chats Sentinel flags among
-PAN-2012's test chats with three or more authors and among CONDA's Dota 2 matches, at clipped skewness
+PAN-2012's test chats with three or more authors (circle) and among CONDA's Dota 2 matches (square), at clipped skewness
 and the 5% target, on chats of 6 or more messages with 2 or more authors ([decision-169]). Game chat is
 flagged more in both bands. Over all lengths the two rates look alike only because PAN-2012's group
 chats run longer, which is why the chart compares within each band. It reads two result files, the
@@ -407,6 +425,7 @@ paraphrased, no single conversation's scores, and no figure drawn from `results/
 [decision-174]: <../backlog/decisions/decision-174 - TASK-28s-chance-baseline-is-uniform-over-the-messages-each-detector-can-flag-from-message-10-for-Sentinel-and-message-1-for-d1-and-the-conversations-whose-first-suspicious-line-comes-before-Sentinel-can-flag-are-counted.md>
 [decision-177]: <../backlog/decisions/decision-177 - TASK-28-builds-author-groups-over-validation-and-test-together-as-decision-153-does-and-greys-and-intervals-each-share-by-its-own-denominator.md>
 [decision-182]: <../backlog/decisions/decision-182 - A-report-figure-that-reads-two-results-of-one-type-names-each-from-its-own-contents-and-a-test-draws-it-with-its-sources-in-every-order-and-requires-the-same-chart-sources-stay-positional.md>
+[decision-187]: <../backlog/decisions/decision-187 - In-every-figure-colour-names-the-detector-and-nothing-else-within-one-detector-a-line-pattern-names-the-target-or-variant-and-a-marker-shape-names-a-group.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
 [TASK-28]: <../backlog/tasks/task-28 - Check-whether-first-flags-land-on-suspicious-messages-or-early-small-talk.md>

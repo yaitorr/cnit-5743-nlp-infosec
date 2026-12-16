@@ -1266,6 +1266,7 @@
        "legend": {
         "columns": 2,
         "orient": "top",
+        "symbolSize": 400,
         "title": null
        },
        "scale": {

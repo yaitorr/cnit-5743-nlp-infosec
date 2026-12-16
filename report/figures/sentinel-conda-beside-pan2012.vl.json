@@ -128,12 +128,14 @@
     ]
    },
    "encoding": {
-    "color": {
+    "shape": {
      "field": "group",
      "legend": {
       "direction": "vertical",
       "labelLimit": 0,
       "orient": "top",
+      "symbolFillColor": "#257de0",
+      "symbolStrokeColor": "#257de0",
       "title": null
      },
      "scale": {
@@ -142,8 +144,8 @@
        "CONDA"
       ],
       "range": [
-       "#257de0",
-       "#f47230"
+       "circle",
+       "square"
       ]
      },
      "type": "nominal"
@@ -213,11 +215,13 @@
     }
    },
    "mark": {
+    "color": "#257de0",
+    "filled": true,
     "opacity": 1,
     "size": 110,
     "stroke": "white",
     "strokeWidth": 2,
-    "type": "circle"
+    "type": "point"
    }
   },
   {

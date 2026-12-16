@@ -21,7 +21,9 @@ from grooming_eval.data import Split  # noqa: E402
 from grooming_eval.evaluation import NotPaired, ReportedPoint, Slice, read_sweep  # noqa: E402
 from grooming_eval.figures import (  # noqa: E402
     CONDA_MATCHES,
+    DASHES,
     FIGURES,
+    GROUP_SHAPES,
     MUTED,
     PAN_THREE_PLUS,
     QUESTION_GROUPS,
@@ -29,7 +31,10 @@ from grooming_eval.figures import (  # noqa: E402
     REFERENCE,
     SERIES,
     SLANG_NAMES,
+    THREE_PLUS_AUTHORS,
+    TWO_AUTHORS,
     VALIDATION_NAME,
+    VARIANT_DASH,
     Figure,
     Source,
     caught_against_random,
@@ -39,6 +44,7 @@ from grooming_eval.figures import (  # noqa: E402
     conda_beside_pan2012,
     conda_false_flags_by_slang,
     false_alarms_by_author,
+    false_alarms_by_author_count,
     how_early,
     how_early_panels,
     paired_differences,
@@ -52,6 +58,7 @@ from grooming_eval.questions import load as load_questions  # noqa: E402
 from grooming_eval.report import Rate  # noqa: E402
 from grooming_eval.sentinel_breakdown import (  # noqa: E402
     BREAKDOWN_FILE,
+    AuthorCount,
     BreakdownFile,
     Cell,
     Dimension,
@@ -127,9 +134,16 @@ def test_how_early_draws_caught_on_top_and_flagged_below_in_series_order(sweep):
         "Skewness, 1% target",
         "Top-3 mean, 5% target",
     ]
-    assert colour["scale"]["range"] == list(SERIES)
+    # Every line is Sentinel's: one colour, and a pattern per line (the colour names detectors).
+    assert colour["scale"]["range"] == [SERIES[0]] * 3
+    dash = lines.encoding.strokeDash.to_dict()["scale"]
+    assert dash == {"domain": colour["scale"]["domain"], "range": [*DASHES, VARIANT_DASH]}
+    assert dash["range"] == [[1, 0], [6, 4], [2, 3]]  # solid, dashed, dotted
+    assert len({tuple(d) for d in dash["range"]}) == 3  # with one colour, patterns tell lines apart
+    assert colour["legend"]["symbolSize"] > 100  # Vega's default swatch shows one dash only
     # One legend, above the top panel.
     assert bottom.layer[1].encoding.color.to_dict()["legend"] is None
+    assert bottom.layer[1].encoding.strokeDash.to_dict()["legend"] is None
 
     first = sweep.meta.reported[0]
     assert first.max_fpr == 0.05  # the series above starts at the highest reported target
@@ -152,12 +166,13 @@ def test_how_early_marks_the_skewness_floor_and_the_early_anchor(sweep):
         assert panel.layer[1].encoding.y.to_dict()["axis"]["minExtent"] == 30  # panels align
 
 
-def test_how_early_refuses_more_series_than_colour_slots(sweep):
-    """A fourth series would need a fourth hue; the palette never cycles (dataviz rule)."""
-    extra = ReportedPoint(configuration=CLIPPED_TOP3_MEAN, max_fpr=0.01)
+def test_how_early_refuses_more_targets_than_line_patterns(sweep):
+    """A third reported target would need a third pattern; patterns never cycle, as colours
+    never do."""
+    extra = ReportedPoint(configuration=CLIPPED_TOP3_MEAN, max_fpr=0.025)
     crowded = replace(sweep, meta=replace(sweep.meta, reported=(*sweep.meta.reported, extra)))
     for draw in (how_early, how_early_panels):
-        with pytest.raises(ValueError, match="4 series but 3 colour slots"):
+        with pytest.raises(ValueError, match="3 reported targets but 2 line patterns"):
             draw(crowded)
 
 
@@ -246,6 +261,7 @@ def test_comparison_how_early_colours_by_detector_and_dashes_by_target(pair):
         "range": [SERIES[0], SERIES[0], SERIES[1], SERIES[1]],
     }
     assert encoding["strokeDash"]["scale"] == {"domain": names, "range": [[1, 0], [6, 4]] * 2}
+    assert encoding["color"]["legend"]["symbolSize"] > 100  # a key long enough to show a dash
     assert encoding["color"]["legend"]["columns"] == 2  # a detector per row, a target per column
     below, _ = layer_of(bottom, "line")
     assert below["encoding"]["color"]["legend"] is None
@@ -470,7 +486,7 @@ def tooltip_fields(spec):
 
 def test_recall_by_overlap_draws_one_row_per_band_with_both_rates_on_it():
     chart = recall_by_overlap(a_breakdown())
-    _, points = layer_of(chart, "circle")
+    _, points = layer_of(chart, "point")
     assert [(p["row"], p["group"], p["value"]) for p in points] == [
         ("10–49 messages", "A harmful-only line", 50.0),
         ("10–49 messages", "No harmful-only line", 20.0),
@@ -486,13 +502,13 @@ def test_recall_by_overlap_draws_one_row_per_band_with_both_rates_on_it():
 
 
 def test_recall_by_overlap_reads_the_point_asked_for_on_all_test_chats():
-    _, points = layer_of(recall_by_overlap(a_breakdown(), point=OTHER), "circle")
+    _, points = layer_of(recall_by_overlap(a_breakdown(), point=OTHER), "point")
     assert points[1]["value"] == 2.0  # OTHER's own count; the flagged slice's 1 is a decoy
 
 
 def test_recall_by_overlap_labels_the_lower_rate_on_its_left_and_the_higher_on_its_right():
     chart = recall_by_overlap(a_breakdown())
-    _, points = layer_of(chart, "circle")
+    _, points = layer_of(chart, "point")
     # Whichever group is higher: with is higher in 10-49, without in 50+.
     assert [p["side"] for p in points] == ["right", "left", "left", "right"]
     assert [p["text"] for p in points] == ["50%", "20%", "60%", "90%"]
@@ -505,26 +521,33 @@ def test_recall_by_overlap_labels_the_lower_rate_on_its_left_and_the_higher_on_i
 
 
 def test_recall_by_overlap_keeps_a_tie_in_group_order():
-    _, points = layer_of(recall_by_overlap(a_breakdown(long_band=(60, 60))), "circle")
+    _, points = layer_of(recall_by_overlap(a_breakdown(long_band=(60, 60))), "point")
     assert [p["side"] for p in points[2:]] == ["left", "right"]  # with left, without right
 
 
 def test_recall_by_overlap_carries_each_rates_interval_and_counts_in_its_tooltip():
-    spec, (point, *_) = layer_of(recall_by_overlap(a_breakdown()), "circle")
+    spec, (point, *_) = layer_of(recall_by_overlap(a_breakdown()), "point")
     assert tooltip_fields(spec) == ["row", "group", "value", "interval", "counts"]
     low, high = rate(50, 100).wilson()
     assert (point["low"], point["high"]) == pytest.approx((100 * low, 100 * high))
     assert (point["interval"], point["counts"]) == (rate(50, 100).interval(), "50 / 100")
 
 
-def test_recall_by_overlap_colours_groups_in_fixed_slot_order_with_a_legend():
-    spec, _ = layer_of(recall_by_overlap(a_breakdown()), "circle")
-    colour = spec["encoding"]["color"]
-    assert colour["scale"] == {
+def test_recall_by_overlap_draws_both_groups_in_sentinels_colour_named_by_shape():
+    """Colour names the detector, so both groups are Sentinel's blue; the legend names them by
+    marker shape, in the same blue."""
+    spec, _ = layer_of(recall_by_overlap(a_breakdown()), "point")
+    assert spec["mark"]["color"] == SERIES[0] and "color" not in spec["encoding"]
+    shape = spec["encoding"]["shape"]
+    assert shape["scale"] == {
         "domain": ["A harmful-only line", "No harmful-only line"],
-        "range": list(SERIES[:2]),
+        "range": list(GROUP_SHAPES),
     }
-    assert colour["legend"]["orient"] == "top"
+    assert len(set(shape["scale"]["range"])) == 2  # with one colour, shapes tell groups apart
+    assert spec["mark"]["filled"] is True  # hollow, with its white stroke, the dot would vanish
+    legend = shape["legend"]
+    assert legend["orient"] == "top" and legend["direction"] == "vertical"  # fits a phone
+    assert legend["symbolFillColor"] == legend["symbolStrokeColor"] == SERIES[0]
 
 
 def test_false_alarms_by_author_draws_validation_then_harmless_test_chats_by_author():
@@ -616,7 +639,7 @@ def test_conda_beside_pan2012_pairs_each_flaggable_length_with_pan2012s_group_ch
     """The dumbbell compares like with like: PAN-2012's harmless test chats with three or more
     authors, not all of them, band by band (decision-169). Within these bands the flagged and
     full slices hold the same chats, so this cannot tell the two slices apart."""
-    _, points = layer_of(conda_beside_pan2012(committed_breakdown, conda), "circle")
+    _, points = layer_of(conda_beside_pan2012(committed_breakdown, conda), "point")
     want = []
     for band, row in ((LengthBand.MEDIUM, "10–49"), (LengthBand.LONG, "50+")):
         pan = committed_breakdown.rate(
@@ -632,7 +655,7 @@ def test_conda_beside_pan2012_pairs_each_flaggable_length_with_pan2012s_group_ch
 
 
 def test_conda_beside_pan2012_reads_the_setting_asked_for_on_both_sides(committed_breakdown, conda):
-    _, points = layer_of(conda_beside_pan2012(committed_breakdown, conda, point=OTHER), "circle")
+    _, points = layer_of(conda_beside_pan2012(committed_breakdown, conda, point=OTHER), "point")
     want = [
         rate.counts()
         for band in (LengthBand.MEDIUM, LengthBand.LONG)
@@ -650,7 +673,7 @@ def test_conda_beside_pan2012_shares_one_x_scale_ending_on_a_tick(committed_brea
     """Every layer on [0, top], so the connector cannot stretch the axis, and the last tick is
     the axis's end."""
     chart = conda_beside_pan2012(committed_breakdown, conda)
-    dot, _ = layer_of(chart, "circle")
+    dot, _ = layer_of(chart, "point")
     top = dot["encoding"]["x"]["scale"]["domain"][1]
     rule, _ = layer_of(chart, "rule")
     assert rule["encoding"]["x"]["scale"]["domain"] == [0, top]
@@ -659,7 +682,7 @@ def test_conda_beside_pan2012_shares_one_x_scale_ending_on_a_tick(committed_brea
 
 def test_conda_beside_pan2012_prints_rates_to_one_decimal(committed_breakdown, conda):
     """Rates near 5% would read as equal at whole percents."""
-    _, points = layer_of(conda_beside_pan2012(committed_breakdown, conda), "circle")
+    _, points = layer_of(conda_beside_pan2012(committed_breakdown, conda), "point")
     assert all(p["text"] == f"{p['value']:.1f}%" for p in points)
 
 
@@ -673,9 +696,9 @@ def test_conda_beside_pan2012_keeps_every_dot_and_its_label_inside_the_axis(
     committed_breakdown, conda
 ):
     chart = conda_beside_pan2012(committed_breakdown, conda)
-    dot, points = layer_of(chart, "circle")
+    dot, points = layer_of(chart, "point")
     top = dot["encoding"]["x"]["scale"]["domain"][1]
-    assert top >= max(p["high"] for p in points) and top % 5 == 0
+    assert top >= max(p["high"] for p in points) > top - 5 and top % 5 == 0
     assert dot["encoding"]["x"]["scale"]["padding"] >= 40  # a "0.0%" label left of a dot at 0
 
 
@@ -694,6 +717,98 @@ def test_conda_false_flags_by_slang_draws_the_bands_low_to_high_without_few_labe
 def test_conda_false_flags_by_slang_reads_the_scope_asked_for(conda):
     _, points = layer_of(conda_false_flags_by_slang(conda, scope=Scope.ALL), "circle")
     assert points[0]["counts"] == conda.rate(HEADLINE, Scope.ALL, Grouping.SLANG, "low").counts()
+
+
+def test_conda_beside_pan2012_draws_both_datasets_in_sentinels_colour_named_by_shape(
+    committed_breakdown, conda
+):
+    spec, _ = layer_of(conda_beside_pan2012(committed_breakdown, conda), "point")
+    assert spec["mark"]["color"] == SERIES[0] and "color" not in spec["encoding"]
+    assert spec["mark"]["filled"] is True
+    shape = spec["encoding"]["shape"]
+    assert shape["scale"] == {
+        "domain": [PAN_THREE_PLUS, CONDA_MATCHES],
+        "range": ["circle", "square"],
+    }
+    assert shape["legend"]["direction"] == "vertical"
+
+
+@pytest.mark.parametrize("groups", [("a",), ("a", "b", "c")])
+def test_a_dumbbell_draws_exactly_two_groups(groups):
+    rates = {"10–49": tuple(rate(k, 10) for k, _ in enumerate(groups, 1))}
+    with pytest.raises(ValueError, match=f"draws 2 groups, not {len(groups)}"):
+        figures._dumbbell(
+            rates,
+            groups,
+            colour=SERIES[0],
+            x_title="x",
+            row_title="y",
+            top=100,
+            step=10,
+            decimals=0,
+            width=400,
+        )
+
+
+def test_false_alarms_by_author_count_pairs_three_or_more_authors_with_two_within_each_band(
+    committed_breakdown,
+):
+    """Harmless test chats on the flagged slice, three or more authors beside two, band by band,
+    so a gap is not longer chats' alone; the values are the committed breakdown's. Every chat in
+    these bands has 10+ messages and 2+ authors, so the flagged and full slices hold the same
+    chats there and this cannot tell the two slices apart; a swap of bands or author counts is
+    caught because the committed cells differ."""
+    _, points = layer_of(false_alarms_by_author_count(committed_breakdown), "point")
+    want = []
+    for band, row in ((LengthBand.MEDIUM, "10–49"), (LengthBand.LONG, "50+")):
+        for count, group in (
+            (AuthorCount.THREE_OR_MORE, THREE_PLUS_AUTHORS),
+            (AuthorCount.TWO, TWO_AUTHORS),
+        ):
+            r = committed_breakdown.rate(
+                HEADLINE, Split.TEST, Slice.FLAGGED, False, author_count=count, band=band
+            )
+            want.append((row, group, r.counts(), pytest.approx(100 * r.value)))
+    assert [(p["row"], p["group"], p["counts"], p["value"]) for p in points] == want
+
+
+def test_false_alarms_by_author_count_reads_the_setting_asked_for(committed_breakdown):
+    _, points = layer_of(false_alarms_by_author_count(committed_breakdown, point=OTHER), "point")
+    first = committed_breakdown.rate(
+        OTHER,
+        Split.TEST,
+        Slice.FLAGGED,
+        False,
+        author_count=AuthorCount.THREE_OR_MORE,
+        band=LengthBand.MEDIUM,
+    )
+    assert points[0]["counts"] == first.counts()
+
+
+def test_pan2012s_group_chats_take_the_same_shape_in_both_band_charts(committed_breakdown, conda):
+    """Both charts draw PAN-2012's harmless 3+ author chats, the same rates, and sit next to each
+    other on the page and in the report, so those dots take the same shape (decision-187)."""
+
+    def group_dots(chart, group):
+        spec, points = layer_of(chart, "point")
+        scale = spec["encoding"]["shape"]["scale"]
+        shape = dict(zip(scale["domain"], scale["range"], strict=True))[group]
+        return shape, [(p["row"], p["counts"]) for p in points if p["group"] == group]
+
+    by_author = group_dots(false_alarms_by_author_count(committed_breakdown), THREE_PLUS_AUTHORS)
+    beside = group_dots(conda_beside_pan2012(committed_breakdown, conda), PAN_THREE_PLUS)
+    assert by_author == beside
+    assert by_author[0] == "circle" and len(by_author[1]) == 2
+
+
+def test_false_alarms_by_author_count_ends_its_axis_on_a_tick_above_every_interval(
+    committed_breakdown,
+):
+    dot, points = layer_of(false_alarms_by_author_count(committed_breakdown), "point")
+    top = dot["encoding"]["x"]["scale"]["domain"][1]
+    assert top >= max(p["high"] for p in points) > top - 5 and top % 5 == 0
+    assert "direction" not in dot["encoding"]["shape"]["legend"]  # two short names fit one line
+    assert dot["encoding"]["x"]["axis"]["values"][-1] == top
 
 
 @pytest.mark.parametrize("draw", ["beside", "slang"])

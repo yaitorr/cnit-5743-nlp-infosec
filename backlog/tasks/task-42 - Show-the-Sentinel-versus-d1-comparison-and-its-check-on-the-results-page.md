@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-10T11:54:16Z'
-updated_date: '2026-12-16T17:28:19Z'
+updated_date: '2026-12-16T19:09:18Z'
 labels:
   - track-tech
   - notebook
@@ -28,6 +28,9 @@ documentation:
   - >-
     backlog/decisions/decision-186 -
     The-results-page-cites-no-decision-numbers-in-its-prose-and-one-line-in-its-introduction-links-the-decision-log-on-main.md
+  - >-
+    backlog/decisions/decision-187 -
+    In-every-figure-colour-names-the-detector-and-nothing-else-within-one-detector-a-line-pattern-names-the-target-or-variant-and-a-marker-shape-names-a-group.md
 priority: high
 ordinal: 37000
 ---
@@ -140,4 +143,27 @@ Claude Code, at @yaitorr's direction.
 - Decisions recorded: decision-183 (pairing contract), decision-184 (check display), decision-185 (side by side and the two figures), decision-186 (citations). Brief edits A and B are proposed above, checked against the live brief on 2026-12-16.
 - Checked: ruff clean; environment B passes; lychee 0 errors; page exported and read at desktop width.
 - Definition of Done #5 (can explain the decisions without help) is @yaitorr's to attest to.
+
+Figure fixes after the PR opened (2026-12-16), at Yai's request ('fix the outstanding figure issues and omissions'), carried in PR #70 by Yai's choice:
+- Colour names the detector only (decision-187): sentinel-how-early draws its three lines in Sentinel's blue, solid, dashed and dotted; sentinel-recall-by-overlap and sentinel-conda-beside-pan2012 draw their groups as circle and square in Sentinel's blue.
+- New registered figure sentinel-false-alarms-by-author-count (TASK-15's two-person finding, by length band), placed on the page under 'False positives on harmless chat' and in the report as Figure 13; game chat's figure is now numbered Figure 14.
+- Report tables renumbered in order of first mention: the data profile is Table 1, Sentinel's costs Table 2, the NIST properties Table 3 (there were two Table 2s); both captions now in the figures' style.
+- Slide 6 drops its fourth bullet (first flags do not wait for the marked lines), which its figure does not show; the result stays in the script and the be-ready notes name comparison-first-flag-placement to show if asked. Slide 7's be-ready notes add the two-person finding and its figure. The PowerPoint deck needs the same slide 6 change.
+- No slide shows comparison-caught-against-random: left as is, since slide 6's figure carries the comparison and the random baseline is d1's own result (report Figure 5).
+Code written by Claude Code at Yai's direction.
+
+Correction to the note above: comparison-caught-against-random is not settled. Slide 8's script (David's) says d1 caught less grooming than random flagging would, and nothing on that slide shows it. Whether slide 8 shows the figure is David's call, to be put to him by Yai; nothing was changed.
+
+Brief edits A and B approved by David (dbmn2212) in PR #70's conversation on 2026-12-16, as decision-55 requires. Not yet published to the brief: publishing waits on Yai.
+Correction to the figure-fix note: 'the PowerPoint deck' means the deck in the Slides artifact, which will be exported to PowerPoint once complete (David, PR #70). That deck needs the same slide 6 change.
+
+Review fixes to the figure work (code and editorial reviewers, 2026-12-16):
+- PAN-2012's 3+ author chats are the circle in both sentinel-false-alarms-by-author-count and sentinel-conda-beside-pan2012; a test pins it.
+- The page's callout now states the two-person gap within each length band, worded from the rates.
+- One helper reads the PAN-2012 rate both band charts share. A dumbbell draws exactly two groups.
+- comparison-how-early's spec changed too: longer legend swatches, as every pattern-keyed figure now has. sentinel-recall-by-overlap stacks its legend. Both are recorded in decision-187.
+- Drafts: 🟡 deck markers on slides 5 and 6 (Yai updates the Slides artifact deck after merge, when the site republishes the figure). 🔵 on slide 8 for David's call on comparison-caught-against-random. 🟡 on Claude's new caption sentences in report.md. The Table 2 and 3 captions were only restyled to the figures' form, with no new words, so they carry no marker.
+- Open for Yai: whether d1-question-yes-share keeps filled against hollow circles for its groups or moves to shapes; report/README.md's sizing paragraph under 'Building the figures', stale before this change.
+
+Test fixes from the quality reviewer's mutation runs (2026-12-16): the figure tests now assert that each line keeps its own pattern and each group its own shape, that dots are filled, the legend layout and swatch length, and that each band chart's axis ends on the first 5-point tick above its highest interval. Seven formerly surviving mutations now fail. A Flagged-to-Full slice swap still passes, and cannot be caught with this data: within the 10+ bands both slices hold the same chats, as the test's docstring says.
 <!-- SECTION:NOTES:END -->

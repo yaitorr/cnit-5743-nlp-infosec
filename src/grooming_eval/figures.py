@@ -86,6 +86,15 @@ SLIDE = (640, 360)
 """Width and height in pixels of a figure written for the report and slides (16:9)."""
 FONT, TITLE = 13, 14
 
+DASHES = ([1, 0], [6, 4])
+"""Line patterns by reported target, highest first: solid, then dashed. The key shows each.
+Colour names the detector and nothing else; within one detector, a pattern names the target."""
+VARIANT_DASH = [2, 3]  # a list, as each of DASHES is: Vega-Lite takes it as an array
+"""The sensitivity run's line pattern, dotted, beside the reported targets' ``DASHES``."""
+GROUP_SHAPES = ("circle", "square")
+"""A dumbbell's two groups, as marker shapes in the detector's colour. A group drawn in two
+figures takes the same shape in both (PAN-2012's group chats are the circle)."""
+
 Width = int | Literal["container"]
 """A chart's width: the page's (``"container"``, the default) or a fixed number of pixels."""
 
@@ -122,16 +131,29 @@ def how_early_panels(
 
 
 def _how_early_panels(sweep: SweepFile, width: Width) -> tuple[alt.LayerChart, alt.LayerChart]:
+    # Every line is Sentinel's, so one colour: the reported targets solid then dashed, and the
+    # sensitivity run (``how_early_series``' last) dotted.
     series = how_early_series(sweep)
-    if len(series) > len(SERIES):  # a fourth series would need a fourth hue; slots never cycle
-        raise ValueError(f"{len(series)} series but {len(SERIES)} colour slots")
+    dashes = [*_target_dashes(len(sweep.meta.reported)), VARIANT_DASH]  # refuse before reading
     curves = [
         (label, sweep.curve(configuration, max_fpr=max_fpr, slice_=Slice.FULL))
         for configuration, max_fpr, label in series
     ]
     return _caught_by_message(
-        curves, end=sweep.grid.max_messages, colours=list(SERIES), width=width
+        curves,
+        end=sweep.grid.max_messages,
+        colours=[_detector_colour("sentinel")] * len(series),
+        dashes=dashes,
+        width=width,
     )
+
+
+def _target_dashes(count: int) -> list[list[int]]:
+    """The line patterns of one detector's ``count`` reported targets, highest first; patterns
+    never cycle, so a target past the last one is refused."""
+    if count > len(DASHES):
+        raise ValueError(f"{count} reported targets but {len(DASHES)} line patterns")
+    return list(DASHES[:count])
 
 
 def message_ticks(end: int) -> list[int]:
@@ -155,7 +177,7 @@ def _caught_by_message(
     """Grooming caught (top) and harmless flagged (bottom) by each message, one line per named
     curve, to message ``end``. ``colours`` (and ``dashes``, when given) are the scales' ranges, in
     the curves' order: with dashes, one key in ``key_columns`` columns names each line by both."""
-    # Vega-Lite starts a short range over from its first value; the palette's slots never cycle.
+    # Vega-Lite starts a short range over from its first value, so each line needs its own entry.
     if len(colours) < len(curves) or (dashes is not None and len(dashes) < len(curves)):
         raise ValueError(f"{len(curves)} lines but fewer colours or line patterns")
     rows = []
@@ -176,7 +198,13 @@ def _caught_by_message(
     colour = alt.Color(
         "series:N",
         scale=alt.Scale(domain=labels, range=colours),
-        legend=alt.Legend(title=None, orient="top", columns=key_columns),
+        legend=alt.Legend(
+            title=None,
+            orient="top",
+            columns=key_columns,
+            # A swatch long enough to show two dashes, so solid, dashed and dotted read apart.
+            symbolSize=400 if dashes is not None else alt.Undefined,
+        ),
     )
     # Vega-Lite merges the colour and dash keys into one when both encode the same field.
     dash = (
@@ -337,9 +365,6 @@ def _review_budget() -> tuple[alt.Chart, alt.Chart, alt.Chart]:
 
 # --- Sentinel and d1 on the sample both read (TASK-42) -------------------------------------------
 
-DASHES = ([1, 0], [6, 4])
-"""Line patterns by reported target, highest first: solid, then dashed. The key shows each."""
-
 REVIEW_LABELS = MappingProxyType(
     {
         "sentinel": {"baseline": "middle", "dx": 10, "dy": 6},
@@ -426,8 +451,7 @@ def _comparison_how_early(
     first: SweepFile, second: SweepFile, width: Width, *, key_columns: int
 ) -> tuple[alt.LayerChart, alt.LayerChart]:
     lines = comparison_curves(first, second)
-    if (most := max(Counter(line.detector for line in lines).values())) > len(DASHES):
-        raise ValueError(f"{most} reported targets but {len(DASHES)} line patterns")
+    _target_dashes(max(Counter(line.detector for line in lines).values()))
     rank = {}  # each detector's targets take the patterns in order, highest target first
     dashes = []
     for line in lines:
@@ -551,11 +575,13 @@ def recall_by_overlap(
     return _dumbbell(
         rows,
         groups,
+        colour=_detector_colour("sentinel"),
         x_title="Grooming caught (%)",
         row_title="Length",
         top=100,
         step=10,  # every 5 crowds "95" into "100"
         decimals=0,
+        stacked_legend=True,  # side by side, the two names overflow a phone
         width=width,
     )
 
@@ -564,6 +590,7 @@ def _dumbbell(
     rows: Mapping[str, Sequence[Rate]],
     groups: Sequence[str],
     *,
+    colour: str,
     x_title: str,
     row_title: str,
     title_rows: bool = False,
@@ -574,12 +601,15 @@ def _dumbbell(
     decimals: int,
     width: Width,
 ) -> alt.LayerChart:
-    """Two rates per row, one per group in ``groups``' colour slots, joined by a grey line and
-    labelled on their outer sides; a legend names the groups, one per line when
-    ``stacked_legend`` so a phone fits them. ``row_title`` names the rows in the tooltip, and on
-    the axis too when ``title_rows``, so the rows themselves can be short. ``left_room`` pads the
-    axis in pixels, for a label left of a dot near 0. Wilson 95% intervals and counts are in the
+    """Two rates per row, one per group in ``groups``' marker shapes and in the detector's
+    ``colour``, joined by a grey line and labelled on their outer sides; a legend names the
+    groups by shape, one per line when ``stacked_legend`` so a phone fits them. ``row_title``
+    names the rows in the tooltip, and on the axis too when ``title_rows``, so the rows
+    themselves can be short. ``left_room`` pads the axis in pixels, for a label left of a dot
+    near 0. Wilson 95% intervals and counts are in the
     tooltip."""
+    if len(groups) != len(GROUP_SHAPES):
+        raise ValueError(f"a dumbbell draws {len(GROUP_SHAPES)} groups, not {len(groups)}")
     points, spans = [], []
     for row, rates in rows.items():
         pair = [_dot(row, g, r) for g, r in zip(groups, rates, strict=True)]
@@ -601,13 +631,15 @@ def _dumbbell(
         scale=alt.Scale(domain=[0, top], padding=left_room or alt.Undefined),
         axis=alt.Axis(values=list(range(0, top + 1, step))),
     )
-    color = alt.Color(
+    shape = alt.Shape(
         "group:N",
-        scale=alt.Scale(domain=list(groups), range=list(SERIES[: len(groups)])),
+        scale=alt.Scale(domain=list(groups), range=list(GROUP_SHAPES)),
         legend=alt.Legend(
             title=None,
             orient="top",
             labelLimit=0,
+            symbolFillColor=colour,
+            symbolStrokeColor=colour,
             direction="vertical" if stacked_legend else alt.Undefined,
         ),
     )
@@ -624,9 +656,9 @@ def _dumbbell(
         .encode(x=alt.X("low:Q", scale=alt.Scale(domain=[0, top])), x2="high:Q", y=y)
     )
     data = alt.Chart(alt.Data(values=points))
-    dot = data.mark_circle(size=110, opacity=1, stroke="white", strokeWidth=2).encode(
-        x=x, y=y, color=color, tooltip=tooltip
-    )
+    dot = data.mark_point(
+        size=110, filled=True, opacity=1, color=colour, stroke="white", strokeWidth=2
+    ).encode(x=x, y=y, shape=shape, tooltip=tooltip)
     labels = [
         data.transform_filter(alt.datum.side == side)
         .mark_text(align=align, dx=dx, color=INK, fontSize=FONT - 1)
@@ -668,6 +700,14 @@ FLAGGABLE_BANDS: tuple[LengthBand, ...] = (LengthBand.MEDIUM, LengthBand.LONG)
 """The length bands skewness can flag (10+ messages), where the two datasets are compared."""
 
 
+def _pan_harmless_flagged(
+    breakdown: BreakdownFile, point: str, count: AuthorCount, band: LengthBand
+) -> Rate:
+    """PAN-2012's harmless test chats with ``count`` authors in ``band`` flagged at ``point``,
+    on the flagged slice: the rate both band dumbbells read."""
+    return breakdown.rate(point, Split.TEST, Slice.FLAGGED, False, author_count=count, band=band)
+
+
 def conda_beside_pan2012_rates(
     breakdown: BreakdownFile, conda: FalseFlagsFile, point: str = HEADLINE
 ) -> dict[LengthBand, tuple[Rate, Rate]]:
@@ -676,14 +716,7 @@ def conda_beside_pan2012_rates(
     CONDA's band counts also hold its few two-player matches, none of them flagged."""
     return {
         band: (
-            breakdown.rate(
-                point,
-                Split.TEST,
-                Slice.FLAGGED,
-                False,
-                author_count=AuthorCount.THREE_OR_MORE,
-                band=band,
-            ),
+            _pan_harmless_flagged(breakdown, point, AuthorCount.THREE_OR_MORE, band),
             conda.rate(point, Scope.FLAGGED_SLICE, Grouping.BAND, band),
         )
         for band in FLAGGABLE_BANDS
@@ -705,20 +738,65 @@ def conda_beside_pan2012(
     because PAN-2012's chats run longer, so the comparison is within each band.
     It reads two result files, so its figure names two sources (decision-172)."""
     rates = conda_beside_pan2012_rates(breakdown, conda, point)
+    return _false_alarms_by_band(
+        rates, (PAN_THREE_PLUS, CONDA_MATCHES), stacked_legend=True, width=width
+    )
+
+
+TWO_AUTHORS, THREE_PLUS_AUTHORS = "Two authors", "3+ authors"  # short: phones fit both
+
+
+def false_alarms_by_author_count_rates(
+    breakdown: BreakdownFile, point: str = HEADLINE
+) -> dict[LengthBand, tuple[Rate, Rate]]:
+    """Per flaggable length band, PAN-2012's harmless test chats with three or more authors and
+    those between exactly two flagged at ``point``, on the flagged slice. Three or more come
+    first, as in ``conda_beside_pan2012_rates``, so that group is the circle in both charts."""
+    return {
+        band: (
+            _pan_harmless_flagged(breakdown, point, AuthorCount.THREE_OR_MORE, band),
+            _pan_harmless_flagged(breakdown, point, AuthorCount.TWO, band),
+        )
+        for band in FLAGGABLE_BANDS
+    }
+
+
+def false_alarms_by_author_count(
+    breakdown: BreakdownFile, *, point: str = HEADLINE, width: Width = "container"
+) -> alt.LayerChart:
+    """Harmless chats flagged at one setting, chats with three or more authors beside two-author
+    ones, within each length band Sentinel can flag (``false_alarms_by_author_count_rates``):
+    within a band, so the gap is not the longer chats' alone."""
+    return _false_alarms_by_band(
+        false_alarms_by_author_count_rates(breakdown, point),
+        (THREE_PLUS_AUTHORS, TWO_AUTHORS),
+        width=width,
+    )
+
+
+def _false_alarms_by_band(
+    rates: Mapping[LengthBand, tuple[Rate, Rate]],
+    groups: tuple[str, str],
+    *,
+    stacked_legend: bool = False,
+    width: Width,
+) -> alt.LayerChart:
+    """Sentinel's false-alarm rates for two groups of harmless chats, one row per length band, on
+    an axis ending at the 5-point tick above the highest interval."""
     rows = {band_name(band): pair for band, pair in rates.items()}
     highest = max(r.wilson()[1] for pair in rows.values() for r in pair)
-    top = 5 * math.ceil(highest * 100 / 5)
     return _dumbbell(
         rows,
-        (PAN_THREE_PLUS, CONDA_MATCHES),
+        groups,
+        colour=_detector_colour("sentinel"),
         x_title="Harmless chats flagged (%)",
         row_title="Messages",
         title_rows=True,
-        top=top,
+        top=5 * math.ceil(highest * 100 / 5),
         step=5,
         decimals=1,
         left_room=45,  # a rate near 0 is labelled on its left, clear of the row names
-        stacked_legend=True,
+        stacked_legend=stacked_legend,
         width=width,
     )
 
@@ -1304,6 +1382,9 @@ FIGURES: Mapping[str, Figure] = MappingProxyType(
         "sentinel-how-early": Figure(sources=(SWEEP,), draw=how_early),
         "sentinel-review-cost": Figure(sources=(SWEEP,), draw=review_cost),
         "sentinel-recall-by-overlap": Figure(sources=(BREAKDOWN,), draw=recall_by_overlap),
+        "sentinel-false-alarms-by-author-count": Figure(
+            sources=(BREAKDOWN,), draw=false_alarms_by_author_count
+        ),
         "sentinel-false-alarms-by-author": Figure(
             sources=(BREAKDOWN,), draw=false_alarms_by_author
         ),

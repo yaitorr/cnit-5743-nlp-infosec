@@ -202,9 +202,9 @@ In Milestone 3 we planned to measure early detection on PANC, the benchmark of @
 
 #### Data Quality
 
-Before running anything, we profiled PAN-2012 using counts only (Table 2). Five findings shape how the results should be read.
+Before running anything, we profiled PAN-2012 using counts only (Table 1). Five findings shape how the results should be read.
 
-**Table 2**
+**Table 1**
 
 *Grooming and Harmless Conversations in PAN-2012's Test Split*
 
@@ -260,7 +260,7 @@ At the 5% target, Sentinel catches 29.2% of grooming conversations (1,093 of 3,7
 
 *How Early Sentinel Catches Grooming on the Whole Test Split*
 
-*Insert [`sentinel-how-early`](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-how-early.svg) here.* The share of grooming conversations (top) and of harmless ones (bottom, on its own smaller scale) Sentinel has flagged by each message, at the 5% and 1% targets, with the variant that has no 10-message minimum at 5%. Grey lines mark message 10, before which Sentinel cannot score, and message 15, by which a catch counts as early. **🟡 Claude's draft (2026-12-16): this figure matches the paragraph above, which is the whole test split; both detectors on the subset are Figure 7, in "d1 on the Subset".**
+*Insert [`sentinel-how-early`](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-how-early.svg) here.* The share of grooming conversations (top) and of harmless ones (bottom, on its own smaller scale) Sentinel has flagged by each message, at the 5% target (solid) and the 1% target (dashed), with the variant that has no 10-message minimum at 5% (dotted). Grey lines mark message 10, before which Sentinel cannot score, and message 15, by which a catch counts as early. **🟡 Claude's draft (2026-12-16): this figure matches the paragraph above, which is the whole test split; both detectors on the subset are Figure 7, in "d1 on the Subset".**
 
 Two checks rule out easy explanations. First, the 10-message minimum is not what holds recall down. A variant with no minimum (the mean of each conversation's three highest message scores) catches about the same share at 5% (30.9%) and is not much earlier (12.1% by message 15). Second, the low recall is largely a matter of length. On conversations with at least 6 messages and two authors, the same threshold catches 63.0% of grooming (1,088 of 1,727), but it also flags 10.8% of harmless conversations.
 
@@ -322,7 +322,7 @@ Length confounds this, so the comparison that counts is within the lengths Senti
 
 *Grooming Sentinel Catches by Length, With and Without a Line Found Word for Word Only on Its Index's Grooming Side*
 
-*Insert [`sentinel-recall-by-overlap`](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-recall-by-overlap.svg) here.* The lengths Sentinel can flag, at the 5% target.
+*Insert [`sentinel-recall-by-overlap`](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-recall-by-overlap.svg) here.* The lengths Sentinel can flag, at the 5% target. The circle is conversations with such a line, the square those without. **🟡 Claude's draft sentence (2026-12-16).**
 
 The finding supports "Sentinel leans on repeated lines", not "Sentinel misses unseen tactics". A verbatim line is not a tactic, it may come after Sentinel's first flag, and exact matching misses near-verbatim lines that the embeddings treat alike, so this understates how much Sentinel recalls rather than recognizes.
 
@@ -373,9 +373,11 @@ grooming making up a share π of them:
 
 reviews ≈ *N* × (π × catch rate + (1 − π) × false-alarm rate)
 
-Table 1 gives Sentinel's costs at each operating point we ran.
+Table 2 gives Sentinel's costs at each operating point we ran.
 
-*Table 1. Sentinel on the PAN-2012 test split (155,128 conversations, 3,737 of them grooming).*
+**Table 2**
+
+*Sentinel on the PAN-2012 Test Split (155,128 Conversations, 3,737 of Them Grooming)*
 
 | Target false-alarm rate | Grooming caught | Grooming missed | First reviews per 1,000 conversations, where grooming is rare | Grooming caught by message 15 |
 |---|---|---|---|---|
@@ -392,7 +394,7 @@ Sentinel run (see "How Early: Results").
 
 *Grooming Caught Against First Reviews per 1,000 Conversations Where Grooming Is Rare*
 
-*Insert [`sentinel-review-cost`](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-review-cost.svg) here.* Sentinel on the whole test split: one line through each of its thresholds, with the review budget shaded (10 to 50, working value 25). Across is 1,000 times the false-alarm rate, the first reviews a moderator reads where grooming is rare; up is the share of grooming caught. The 5% and 10% targets share one threshold. **🟡 Claude's draft (2026-12-16): placed so point 1 below has its figure; the numbers are Table 1's.**
+*Insert [`sentinel-review-cost`](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-review-cost.svg) here.* Sentinel on the whole test split: one line through each of its thresholds, with the review budget shaded (10 to 50, working value 25). Across is 1,000 times the false-alarm rate, the first reviews a moderator reads where grooming is rare; up is the share of grooming caught. The 5% and 10% targets share one threshold. **🟡 Claude's draft (2026-12-16): placed so point 1 below has its figure; the numbers are Table 2's.**
 
 Three things follow.
 
@@ -444,7 +446,7 @@ so it would give up d1's earlier flags: on those 26 conversations d1 flags 12.2 
 threshold set for d1 as a second stage alone was not tried.
 
 <!-- Sources: budget [decision-57], k [decision-52], targets [decision-54], early = message 15 [decision-53],
-second review [decision-92], review time [TASK-22] (docs/review-burden.md). Table 1 and the "caught by message
+second review [decision-92], review time [TASK-22] (docs/review-burden.md). Table 2 and the "caught by message
 15" column: results/sentinel_pan2012_sweep.json, clipped skewness, full split, p_anchor 15; the "rare" column is
 1,000 x test false-alarm rate (figure sentinel-review-cost). Median 5 messages: results/pan2012_structure.json.
 Point 3 is Claude's arithmetic on the sweep (Delta FPR 0.0058, Delta recall 0.049 between 2.5% and 5%), using
@@ -458,11 +460,11 @@ the first-flag test, as in "Sentinel Against d1, Conversation by Conversation". 
 
 *Grooming Caught Against First Reviews per 1,000 Conversations Where Grooming Is Rare, on the Shared Subset*
 
-*Insert [`comparison-review-cost`](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-review-cost.svg) here.* Both detectors on the shared subset, each conversation read to its 50th message: one line per detector through each of its thresholds, with the review budget shaded (10 to 50, working value 25). Across is 1,000 times the false-alarm rate, the first reviews a moderator reads where grooming is rare. Only the 5% and 1% targets are labelled. A hollow dot, its label marked †, rests on fewer than 10 catches: d1 at 1% catches 6. On the whole test split, Sentinel's most permissive threshold costs about the same, 27.1 per 1,000, and catches 29.2%, as Table 1 gives; the catches lost on the subset come after message 50. **🟡 Claude's draft (2026-12-16): the figure matches the d1 paragraph above and the video's slide; Table 1 stays the whole test split.**
+*Insert [`comparison-review-cost`](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-review-cost.svg) here.* Both detectors on the shared subset, each conversation read to its 50th message: one line per detector through each of its thresholds, with the review budget shaded (10 to 50, working value 25). Across is 1,000 times the false-alarm rate, the first reviews a moderator reads where grooming is rare. Only the 5% and 1% targets are labelled. A hollow dot, its label marked †, rests on fewer than 10 catches: d1 at 1% catches 6. On the whole test split, Sentinel's most permissive threshold costs about the same, 27.1 per 1,000, and catches 29.2%, as Table 2 gives; the catches lost on the subset come after message 50. **🟡 Claude's draft (2026-12-16): the figure matches the d1 paragraph above and the video's slide; Table 2 stays the whole test split.**
 
 ### Bias and Subjectivity: Who Is Wrongly Flagged
 
-*Rates ([TASK-15]): Yai. Figures: `sentinel-false-alarms-by-author`, `sentinel-conda-beside-pan2012`; `sentinel-conda-by-slang` if there is room.*
+*Rates ([TASK-15]): Yai. Figures: `sentinel-false-alarms-by-author`, `sentinel-false-alarms-by-author-count`, `sentinel-conda-beside-pan2012`; `sentinel-conda-by-slang` if there is room.*
 
 Our bias question is who each detector wrongly flags. PAN-2012's harmless set already includes a hard case, consensual sexual chat between adults, and CONDA adds game chat with trash talk and slang.
 
@@ -472,8 +474,14 @@ Sentinel's false alarms concentrate on longer conversations. Its threshold is ch
 messages, Sentinel flags 14.6% of those between exactly two people (95% interval 14.1–15.1%) and 6.3% of
 those with three or more (6.0–6.7%), at the preferred 5% target. Length does not explain it: two-person
 chats are flagged about three times as often at 10–49 messages (11.1% against 3.6%) and at 50 or more
-(33.4% against 12.3%). A long one-to-one conversation is also the shape grooming takes, so this is the
-group a platform would most want to spare false alarms, and the hardest to.
+(33.4% against 12.3%; Figure 13). A long one-to-one conversation is also the shape grooming takes, so
+this is the group a platform would most want to spare false alarms, and the hardest to.
+
+**Figure 13**
+
+*Long Harmless Conversations Sentinel Flags Among Three or More Authors and Between Two, by Length*
+
+*Insert [`sentinel-false-alarms-by-author-count`](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-false-alarms-by-author-count.svg) here.* PAN-2012's harmless test conversations, at the 5% target. Each row is a length band Sentinel can flag; the circle is conversations with three or more authors, as in Figure 14, the square those between exactly two. **🟡 Claude's draft (2026-12-16).**
 
 **Game chat is flagged more than other group chat of the same length.** We ran Sentinel on all 1,921
 Dota 2 matches in CONDA, each match one conversation, at the thresholds set on PAN-2012; every choice was
@@ -482,7 +490,7 @@ we compare them with PAN-2012's harmless chats of three or more authors ([decisi
 
 - Among matches of 6 or more messages, Sentinel flagged 103 of 1,792 (5.7%; 4.8–6.9%), against 6.3% for
   PAN-2012's group chats. Over all lengths the two look alike.
-- At the same length they do not. Game chat is flagged more at 10–49 messages (5.2%, 4.2–6.5%, against
+- At the same length they do not (Figure 14). Game chat is flagged more at 10–49 messages (5.2%, 4.2–6.5%, against
   3.6%, 3.2–4.0%) and at 50 or more (18.8%, 13.5–25.5%, against 12.3%, 11.5–13.2%). The overall rates
   match only because 41% of PAN-2012's group chats run to 50 messages or more, against 10% of the
   matches.
@@ -490,7 +498,11 @@ we compare them with PAN-2012's harmless chats of three or more authors ([decisi
   the order reverses: game chat is flagged far less (38–40% against 64–77%). Which way game chat fares
   depends on the setting, and at the preferred one it fares worse.
 
-*Insert [`sentinel-conda-beside-pan2012`](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-conda-beside-pan2012.svg) here.* Each row is a length band; the two dots are PAN-2012's harmless chats with three or more authors and CONDA's matches, at the 5% target.
+**Figure 14**
+
+*Harmless Conversations Sentinel Flags in Game Chat and in PAN-2012's Group Chats, by Length*
+
+*Insert [`sentinel-conda-beside-pan2012`](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-conda-beside-pan2012.svg) here.* Each row is a length band; the circle is PAN-2012's harmless chats with three or more authors, the square CONDA's matches, at the 5% target. **🟡 Claude's draft title and shape note (2026-12-16).**
 
 **Slang does not raise the flags at the clipped settings.** CONDA labels words in its training and
 validation files, game slang among them. We grouped matches by their share of labelled words tagged as
@@ -752,7 +764,7 @@ measure them.
 
 We assess both detectors, and the human review around them, against five properties. Each property is
 mapped to a characteristic of trustworthy AI in the NIST AI Risk Management Framework
-[@nist2023airmf]. Table 2 summarises the findings. A cell that waited on a result that did not arrive by the deadline
+[@nist2023airmf]. Table 3 summarises the findings. A cell that waited on a result that did not arrive by the deadline
 reads "not measured". Taxonomies written for language models divide
 the same ground more finely. @liu2023trustworthy list seven categories, among them reliability, fairness,
 explainability and robustness. Two of their subcategories match our results directly. *Disparate
@@ -761,7 +773,9 @@ performance* across groups of users is what the new-author result shows (see "Bi
 d1 is itself a small language model, so their reliability concerns, miscalibrated confidence among
 them, apply to its answers.
 
-*Table 2. Five properties across the two detectors and the review process.*
+**Table 3**
+
+*Five Properties Across the Two Detectors and the Review Process*
 
 | Property (NIST AI RMF) | Sentinel | d1 | Review process |
 |---|---|---|---|

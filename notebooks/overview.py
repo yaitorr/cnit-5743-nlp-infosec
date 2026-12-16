@@ -2309,6 +2309,10 @@ def _(
     from grooming_eval.figures import conda_beside_pan2012 as _conda_beside_pan2012
     from grooming_eval.figures import conda_beside_pan2012_rates as _conda_beside_pan2012_rates
     from grooming_eval.figures import conda_false_flags_by_slang as _conda_false_flags_by_slang
+    from grooming_eval.figures import false_alarms_by_author_count as _false_alarms_by_author_count
+    from grooming_eval.figures import (
+        false_alarms_by_author_count_rates as _false_alarms_by_author_count_rates,
+    )
     from grooming_eval.sentinel_breakdown import ANALYSED as _ANALYSED
     from grooming_eval.sentinel_breakdown import HEADLINE as _HEADLINE
     from grooming_eval.sentinel_breakdown import AuthorCount as _AuthorCount
@@ -2409,10 +2413,18 @@ def _(
         more = _pan(_HEADLINE, Slice.FLAGGED, author_count=_AuthorCount.THREE_OR_MORE)
         if not apart(two, more):
             return ""
-        return (
+        claim = (
             f"Among PAN-2012's harmless chats, two people talking are flagged more than groups "
-            f"({two.percent()} against {more.percent()})."
+            f"({two.percent()} against {more.percent()})"
         )
+        bands = _false_alarms_by_author_count_rates(breakdown, _HEADLINE)
+        if all(apart(two_b, more_b) for more_b, two_b in bands.values()):
+            each = ", ".join(
+                f"{two_b.percent()} against {more_b.percent()} at {_band_name(band)} messages"
+                for band, (more_b, two_b) in bands.items()
+            )
+            claim += f", and within each length band skewness can flag ({each})"
+        return claim + "."
 
     def _slang_claim(point):
         high, low = (
@@ -2461,7 +2473,8 @@ def _(
                 _heading,
                 mo.md(
                     f"""
-                    Who does Sentinel flag when nothing harmful is going on? We ran it on
+                    Who does Sentinel flag when nothing harmful is going on? We look first at
+                    PAN-2012's own harmless test chats, by how many people talk in them, then at
                     {conda.rate(_HEADLINE, _Scope.ALL, _Grouping.TOTAL).n:,} Dota 2 matches from
                     CONDA, a corpus of game chat annotated for toxicity and game slang that
                     holds no grooming, at the thresholds set on PAN-2012. Each match is one
@@ -2471,6 +2484,11 @@ def _(
                     *Sentinel versus d1 on the same conversations*, above.
                     """
                 ),
+                mo.md(
+                    "**PAN-2012's harmless chats flagged, three or more authors beside two**, "
+                    f"by length. {_headline}, {SLICE_NAMES[Slice.FLAGGED].lower()}."
+                ),
+                _false_alarms_by_author_count(breakdown),
                 mo.md(
                     "**Harmless chats flagged, game matches beside PAN-2012's chats with 3+ "
                     f"authors**, by length. {_headline}, "
