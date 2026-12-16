@@ -29,6 +29,8 @@ Management Framework (AI RMF 1.0, NIST AI 100-1, 2023), so the list has a source
 | Privacy | Privacy-enhanced |
 | Robustness | Valid and reliable (NIST discusses robustness there). Security, NIST's separate "secure and resilient", is folded in as one line ([decision-89]) |
 
+Privacy is the property this project weighs most. Our testing asked how early each detector catches grooming and whom it wrongly flags so that we could set those results against what each design has to keep about children's chats. That trade is what the recommendation turns on ([decision-156]).
+
 ## The matrix (AC #1)
 
 | Property | Sentinel | d1 | Review process |
