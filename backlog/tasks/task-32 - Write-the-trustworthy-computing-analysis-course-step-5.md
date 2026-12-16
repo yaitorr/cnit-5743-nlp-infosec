@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-08T10:03:17Z'
-updated_date: '2026-12-16T18:50:54Z'
+updated_date: '2026-12-16T18:57:38Z'
 labels:
   - track-policy
 milestone: m-3
@@ -27,17 +27,17 @@ The brief assigns David trustworthy computing (step 5). Assess the detectors and
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Each property assessed for Sentinel, d1 and the review process, citing the task that supplies the evidence
-- [ ] #2 Gaps and recommendations stated plainly, without overclaiming
-- [ ] #3 Answers the instructor's 'innocent until proven guilty' question
+- [x] #1 Each property assessed for Sentinel, d1 and the review process, citing the task that supplies the evidence
+- [x] #2 Gaps and recommendations stated plainly, without overclaiming
+- [x] #3 Answers the instructor's 'innocent until proven guilty' question
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 If code changed: ruff check and pytest pass
-- [ ] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
+- [x] #1 If code changed: ruff check and pytest pass
+- [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
 - [ ] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
-- [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
+- [x] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
@@ -64,3 +64,9 @@ From TASK-38 (2026-12-12, Yai), for the robustness and fairness properties:
 
 2026-12-16 (Claude Code, at David's direction): docs/trustworthy-computing.md updated with the results now on main (TASK-11, 13, 15, 28, 37, 38, 39; decisions 154, 156, 179, 180) and an 'Innocent until proven guilty' section for AC #3. An editorial review's fixes were applied: the d1 adult-chat point is scoped as a post-hoc check, the new-author gap is called a diagnostic, safeguards cite the policy analysis where no decision covers them, and d1's failure is scoped to our question set and alert rule. Two of the six recommendations from 2026-12-08 were replaced now that results exist: 'Fairness and validity are not known yet' became 'Validity is measured, and low' and 'Fairness is measured only in part'; 'Draft policy' became 'Privacy first is the goal, not today's choice' (decision-156). Added: 'Scores are not probabilities' (decision-179). DoD #5 and the AC ticks are David's.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+docs/trustworthy-computing.md assesses Sentinel, d1 and the review process against five NIST AI RMF properties, ordered by the project's priorities (privacy, transparency, fairness, then accountability and robustness; David, 2026-12-16), with every cell citing the task or decision that supplies its evidence (AC #1). Results come from TASK-11, 13, 15, 28, 37, 38, 39 and TASK-29's index check; d1 on game chat, the consensual-adult case, embedding inversion and calibration are marked not measured (decisions 179, 180). Sections on privacy tensions (led by the central risk that Sentinel's index stores abuse conversations; consent, purpose, hosted models, retention, mosaic effect) and on bias and subjectivity (data, algorithmic, automation, ground truth, including our cost values and the selected expert labels). An 'Innocent until proven guilty' section answers the instructor's question with six safeguards (AC #3). Gaps and recommendations are scoped to what was measured, after an editorial review's 19 fixes (AC #2). No code changed; link, report and hygiene tests pass (environment B; the full suite's 150 setup errors are models not downloaded in the agent's container). Claude Code wrote the page at David's direction; DoD #3 (rendered page inspected) and DoD #5 (owner can explain the decisions) are David's to attest. Risk: rates' intervals treat conversations as independent (TASK-37).
+<!-- SECTION:FINAL_SUMMARY:END -->
