@@ -23,6 +23,7 @@ from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 from statistics import NormalDist
 from types import MappingProxyType
+from typing import NamedTuple
 
 from grooming_eval.data.eval_subset import Group
 from grooming_eval.evaluation import (
@@ -203,6 +204,11 @@ class SampleCheck:
     def z(self) -> float:
         """The width of every cell's intervals: Bonferroni's for ``family`` (decision-151)."""
         return bonferroni_z(self.family)
+
+    @property
+    def level(self) -> float:
+        """Each interval's confidence level, ``1 - ALPHA / family``: 99.375% for 8 tests."""
+        return 1 - ALPHA / self.family
 
     @property
     def passed(self) -> bool:
@@ -438,6 +444,100 @@ def _changes(before: dict[Cell, SweepRow], after: dict[Cell, SweepRow]) -> tuple
         )
         for (configuration, max_fpr, slice_), b in before.items()
         for a in [after[configuration, max_fpr, slice_]]
+    )
+
+
+class Steps(NamedTuple):
+    """One cell's row at each step of the check, at ``EARLY_ANCHOR``: the whole test split, step
+    1's sample, step 2's cut, and step 3's threshold, which is the comparison's row. Each holds
+    its counts, threshold and precision (a population estimate on the three subset rows,
+    decision-115). A ``NamedTuple``, unlike the module's records, so a table can walk the steps
+    in order by name (``_asdict``)."""
+
+    full: SweepRow
+    sample: SweepRow
+    capped: SweepRow
+    comparison: SweepRow
+
+
+def step_rows(
+    check: SubsetCheck,
+    full: SweepFile,
+    sample: SweepFile,
+    capped: SweepFile,
+    comparison: SweepFile,
+    *,
+    configuration: Configuration,
+    max_fpr: float,
+    slice_: Slice,
+) -> Steps:
+    """The cell's ``Steps`` from the check's four sweeps, each the very row ``check`` compared:
+    step 1's counts against the whole split (``PointCheck``), and each change's before and after
+    (``StepChange``). Raises ``ValueError`` if a file is not the evaluation its position names or
+    a row differs from what the check recorded, and ``LookupError`` if the check or a sweep has
+    no such cell. Ties the rows to the check by their counts, so it needs no digests."""
+    files = (
+        (full, FULL_SPLIT, "full-split"),
+        (sample, CHECK_SAMPLE, "sample"),
+        (capped, CHECK_CAP, "capped"),
+        (comparison, COMPARISON, "comparison"),
+    )
+    for sweep, expected, name in files:
+        _check_evaluation(sweep, expected, name)
+    rows = Steps(
+        *(
+            sweep.row(configuration, max_fpr=max_fpr, p_anchor=EARLY_ANCHOR, slice_=slice_)
+            for sweep, _, _ in files
+        )
+    )
+    cell = (configuration, max_fpr, slice_)
+    point = _one(check.sample.points, cell, "step 1 cell")
+    cap = _one(check.cap_change, cell, "step 2 change")
+    threshold = _one(check.threshold_change, cell, "step 3 change")
+    recorded = {
+        "full-split": (
+            point.full_tp,
+            point.full_n_positives,
+            point.full_fp,
+            point.full_n_negatives,
+        ),
+        "sample": (
+            point.sample_tp,
+            point.sample_n_positives,
+            point.sample_fp,
+            point.sample_n_negatives,
+        ),
+    }
+    for name, row in (("full-split", rows.full), ("sample", rows.sample)):
+        if _counts(row)[1:] != recorded[name]:
+            raise ValueError(f"the {name} row is not the one step 1 compared")
+    for name, row, change, side in (
+        ("sample", rows.sample, cap, "before"),
+        ("capped", rows.capped, cap, "after"),
+        ("capped", rows.capped, threshold, "before"),
+        ("comparison", rows.comparison, threshold, "after"),
+    ):
+        if _counts(row) != _change_counts(change, side):
+            raise ValueError(f"the {name} row is not the one the check's next step compared")
+    return rows
+
+
+def _one(entries, cell, what):
+    """The entry of ``entries`` at ``cell``: a configuration, ``max_fpr`` and slice."""
+    found = [e for e in entries if (e.configuration, e.max_fpr, e.slice) == cell]
+    if len(found) != 1:
+        raise LookupError(f"the check holds {len(found)} {what}s at {cell}")
+    return found[0]
+
+
+def _counts(row: SweepRow) -> tuple[float, int, int, int, int]:
+    return (row.threshold, row.tp, row.tp + row.fn, row.fp, row.fp + row.tn)
+
+
+def _change_counts(change: StepChange, side: str) -> tuple[float, int, int, int, int]:
+    return tuple(  # type: ignore[return-value]
+        getattr(change, f"{field}_{side}")
+        for field in ("threshold", "tp", "n_positives", "fp", "n_negatives")
     )
 
 

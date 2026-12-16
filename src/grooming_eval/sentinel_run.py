@@ -423,6 +423,11 @@ figures all read it by this name."""
 SUBSET_SWEEP_FILE: Final = "sentinel_pan2012_subset_sweep.json"
 """The comparison sweep's file name under ``results/``: Sentinel on d1's sample (TASK-39), read
 by the same three by this name."""
+CHECK_SAMPLE_SWEEP_FILE: Final = "sentinel_pan2012_check_sample_sweep.json"
+"""Step 1 of the full-versus-subset check: Sentinel on d1's sample, uncut, with the full split's
+thresholds (TASK-39). The page reads it for that step's row."""
+CHECK_CAP_SWEEP_FILE: Final = "sentinel_pan2012_check_cap_sweep.json"
+"""Step 2 of the check: as step 1, cut at message 50 with d1's unreadable conversations left out."""
 
 REPORTED = (  # the headline, named before the run (decision-76)
     ReportedPoint(configuration=CLIPPED_SKEWNESS, max_fpr=0.05),

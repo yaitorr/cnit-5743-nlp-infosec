@@ -34,6 +34,7 @@ from grooming_eval.evaluation import (
     Grid,
     NotPaired,
     ReportedPoint,
+    Slice,
     check_paired,
     describe,
     first_reviews_per_thousand,
@@ -51,7 +52,8 @@ from grooming_eval.pairing import (
     read_sources,
 )
 from grooming_eval.private_io import REPO_ROOT
-from grooming_eval.subset_check import check_from_document, sweep_digest
+from grooming_eval.report import Z_95, Rate, one_step_below
+from grooming_eval.subset_check import check_from_document, step_rows, sweep_digest
 from grooming_eval.uncertainty import Estimand
 
 RESULTS = REPO_ROOT / "results"
@@ -206,6 +208,8 @@ def test_sources_are_read_in_their_roles_and_dependents_may_be_missing(tmp_path)
         "d1": False,
         "uncertainty": True,
         "check": True,
+        "check_sample_sweep": True,
+        "check_cap_sweep": True,
         "placement": True,
     }
     assert read["d1"].sha256 == Committed.read(RESULTS / SOURCES["d1"]).sha256
@@ -214,7 +218,7 @@ def test_sources_are_read_in_their_roles_and_dependents_may_be_missing(tmp_path)
 def test_each_committed_sweeps_bytes_digest_is_its_sweep_digest(committed):
     """The check and placement stored ``sweep_digest`` (of ``sweep_text``); the page hashes file
     bytes. Equal only while ``write_sweep`` writes that text byte for byte, pinned here."""
-    for name in ("full", "sentinel", "d1"):
+    for name in ("full", "sentinel", "d1", "check_sample_sweep", "check_cap_sweep"):
         assert committed[name].sha256 == sweep_digest(committed[name].sweep)
 
 
@@ -438,3 +442,104 @@ def test_a_sweep_reporting_two_configurations_has_no_one_labelled_curve(committe
     two = replace(sweep, meta=replace(sweep.meta, reported=(first, second)))
     with pytest.raises(ValueError, match="reports one configuration"):
         detector_of(two)
+
+
+# --- The check's step sweeps, which the page's step table reads ---------------------------------
+
+STEP_ROLES = [("check_sample_sweep", "step 1"), ("check_cap_sweep", "step 2")]
+
+
+@pytest.mark.parametrize(("role", "step"), STEP_ROLES)
+def test_a_rerun_step_sweep_the_check_was_not_computed_from_is_refused(committed, role, step):
+    rerun = replace(committed[role], sha256="e" * 64)
+    assert broken(committed, **{role: rerun}) == (
+        f"the subset check was not computed from the committed {step} sweep",
+    )
+
+
+@pytest.mark.parametrize(("role", "step"), STEP_ROLES)
+def test_the_whole_check_cannot_be_verified_without_its_step_sweeps(committed, role, step):
+    """The check names their digests; without the file the page would show unverified rows."""
+    assert broken(committed, **{role: None}) == (f"the subset check's {step} sweep is missing",)
+
+
+def test_a_step_sweep_passed_in_the_wrong_role_is_named(committed):
+    swapped = {
+        "check_sample_sweep": committed["check_cap_sweep"],
+        "check_cap_sweep": committed["check_sample_sweep"],
+    }
+    assert broken(committed, **swapped) == (
+        "the file passed as step 1's sweep is step 2 of the subset check",
+        "the file passed as step 2's sweep is step 1 of the subset check",
+    )
+
+
+def test_without_a_check_the_step_sweeps_are_not_read(committed):
+    """Nothing could verify them, and the page shows no step table without the check."""
+    check_sources(
+        **committed | {"check": None, "check_sample_sweep": committed["sentinel"]},
+    )
+
+
+def committed_steps(committed, point):
+    return step_rows(
+        committed["check"],
+        *(committed[role].sweep for role in ("full", "check_sample_sweep", "check_cap_sweep")),
+        committed["sentinel"].sweep,
+        configuration=point.configuration,
+        max_fpr=point.max_fpr,
+        slice_=point.slice,
+    )
+
+
+def test_the_committed_step_rows_are_the_checks_at_every_reported_cell(committed):
+    """The page's step table reads these files through ``step_rows``, which refuses a row the
+    check did not compare."""
+    reported = [p for p in committed["check"].sample.points if p.reported]
+    assert len(reported) == 4  # clipped skewness at 5% and 1%, on both slices
+    for point in reported:
+        rows = committed_steps(committed, point)
+        assert (rows.full.tp, rows.sample.tp) == (point.full_tp, point.sample_tp)
+
+
+def test_the_first_run_decision_151_records_is_what_the_committed_check_fails_at_95(committed):
+    """The page states decision-151's history as fixed text: at 95% per test the first run failed
+    one, the 1% target's false-alarm rate on all test chats, 65 of 6,289 against 1,200 of
+    151,391. The committed check must still reproduce it, or the page and the decision disagree."""
+    check = committed["check"].sample
+    failing = [
+        (p.max_fpr, p.slice, name)
+        for p in check.points
+        if p.reported
+        for at_95 in [replace(p, z=Z_95)]
+        for name, passed in (
+            ("recall", at_95.recall_in_interval or p.all_positives_reached),
+            ("false alarms", at_95.fpr_in_interval),
+        )
+        if not passed
+    ]
+    assert failing == [(0.01, Slice.FULL, "false alarms")]
+    (point,) = [
+        p for p in check.points if p.reported and (p.max_fpr, p.slice) == (0.01, Slice.FULL)
+    ]
+    assert (point.sample_fp, point.sample_n_negatives) == (65, 6289)
+    assert (point.full_fp, point.full_n_negatives) == (1200, 151391)
+    sample, whole = Rate(65, 6289), Rate(1200, 151391)
+    assert (sample.interval(2), whole.percent(2)) == ("0.81–1.32", "0.79%")
+    assert check.passed  # and at the corrected width it passes
+
+
+def test_what_the_page_says_of_the_committed_steps_still_holds(committed):
+    """The page computes these from the files and words them for today's: if a rerun changes
+    them, this fails before the page silently says less."""
+    excluded = committed["check"].excluded
+    (strict,) = [
+        p
+        for p in committed["check"].sample.points
+        if p.reported and (p.max_fpr, p.slice) == (0.01, Slice.FULL)
+    ]
+    rows = committed_steps(committed, strict)
+    assert sum(excluded[Group.TEST_POSITIVES]) == 0  # step 2's drop is all after message 50
+    assert rows.full.threshold == rows.sample.threshold == rows.capped.threshold
+    assert one_step_below(rows.comparison.threshold, rows.capped.threshold)
+    assert (rows.comparison.tp - rows.capped.tp, rows.comparison.fp - rows.capped.fp) == (6, 0)

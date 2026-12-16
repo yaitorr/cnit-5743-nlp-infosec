@@ -234,10 +234,12 @@ def _(mo):
             return precision(row)
         return Over(f"{100 * row.precision:.1f}% (adjusted)", row.tp)
 
-    def threshold_text(threshold):
+    def threshold_text(threshold, *, exact=False):
+        """The threshold as the page writes it; ``exact`` to every digit, where two thresholds
+        may differ only in the last one."""
         if flags_any_positive_score(threshold):
             return "any score above 0"
-        return f"score ≥ {threshold:.3g}"
+        return f"score ≥ {threshold!r}" if exact else f"score ≥ {threshold:.3g}"
 
     def lines(first, *rest):
         """A table cell of one line in normal type and the rest in small type."""
@@ -396,14 +398,17 @@ def _(mo):
         flags_any_positive_score,
         greying_note,
         half_caught_text,
+        lines,
         operating_tabs,
         precision,
+        precision_cell,
         results_table,
         share_caught_by,
         share_flagged_by,
         target_cell,
         target_name,
         targets_by_threshold,
+        threshold_text,
         validation_false_alarms,
     )
 
@@ -1242,13 +1247,17 @@ def _(mo, placement, results_dir, uncertainty):
     from grooming_eval.subset_check import SubsetCheck as _SubsetCheck
 
     class _Paired(_NamedTuple):
-        """The two comparison sweeps and Sentinel's full-versus-subset check (shown from
-        Layer 4 on), once ``check_sources`` has found them one comparison with everything the
-        page shows."""
+        """The two comparison sweeps, Sentinel's whole-test-split sweep, and the full-versus-
+        subset check with its two step sweeps, once ``check_sources`` has found them one
+        comparison with everything the page shows."""
 
         sentinel: _SweepFile
         d1: _SweepFile
-        check: _SubsetCheck | None  # None before TASK-39's check is committed
+        full: _SweepFile
+        # None until TASK-39's check is committed; ``check_sources`` then requires both sweeps.
+        check: _SubsetCheck | None
+        check_sample_sweep: _SweepFile | None
+        check_cap_sweep: _SweepFile | None
 
     # ``paired`` is None while a sweep is missing (sections show what is to come) or when the
     # files are refused (``refused`` lists why, and every paired section is withheld).
@@ -1261,7 +1270,18 @@ def _(mo, placement, results_dir, uncertainty):
         except _NotPaired as _error:
             refused = _error.problems
         else:
-            paired = _Paired(_sources["sentinel"].sweep, _sources["d1"].sweep, _sources["check"])
+            _check = _sources["check"]
+            paired = _Paired(
+                _sources["sentinel"].sweep,
+                _sources["d1"].sweep,
+                # The global ``sentinel`` reads this file too; this copy is the checked one.
+                _sources["full"].sweep,
+                _check,
+                *(
+                    None if _check is None else _sources[role].sweep
+                    for role in ("check_sample_sweep", "check_cap_sweep")
+                ),
+            )
 
     def withheld(what: str):
         """What a paired section shows in place of its numbers when the files are refused."""
@@ -1353,6 +1373,238 @@ def _(mo, paired, refused, results_table):
                     },
                 ),
                 _floor,
+            ],
+            gap=1,
+        )
+    _out
+    return
+
+
+@app.cell
+def _(
+    Rate,
+    SLICE_NAMES,
+    Slice,
+    caught,
+    configuration_name,
+    false_alarms,
+    lines,
+    mo,
+    paired,
+    pending,
+    precision_cell,
+    refused,
+    results_table,
+    target_name,
+    threshold_text,
+    withheld,
+):
+
+    from grooming_eval.data.eval_subset import Group as _Group
+    from grooming_eval.report import one_step_below as _one_step_below
+    from grooming_eval.subset_check import step_rows as _step_rows
+
+    _title = mo.md("#### How far the sample sits from the whole test split")
+    if refused:
+        _out = mo.vstack([_title, withheld("the full-versus-subset check")])
+    elif paired is None:
+        _out = mo.md("")
+    elif paired.check is None:
+        _out = mo.vstack(
+            [
+                _title,
+                pending(
+                    "TASK-39",
+                    "Sentinel on the sample against Sentinel on the whole test split, one "
+                    "change at a time.",
+                ),
+            ]
+        )
+    else:
+        _check = paired.check.sample
+        _level = f"{100 * _check.level:.1f}%"
+        _reported = [p for p in _check.points if p.reported]
+        (_configuration,) = {p.configuration for p in _reported}  # one reported configuration
+        _targets = sorted({p.max_fpr for p in _reported}, reverse=True)
+        _slices = list(dict.fromkeys(p.slice for p in _reported))
+        _files = (paired.full, paired.check_sample_sweep, paired.check_cap_sweep, paired.sentinel)
+
+        def _rows_of(max_fpr, slice_):
+            return _step_rows(
+                paired.check,
+                *_files,
+                configuration=_configuration,
+                max_fpr=max_fpr,
+                slice_=slice_,
+            )
+
+        def _threshold(value, before):
+            if value == before:
+                return "same"
+            if before is not None and _one_step_below(value, before):
+                return f"one step lower: {threshold_text(value, exact=True)}"
+            return threshold_text(value, exact=True)
+
+        def _tested(rate):
+            """Step 1's rate with the interval it was judged by, at the check's width."""
+            return lines(rate.percent(), f"{_level}: {rate.interval(z=_check.z)}", rate.counts())
+
+        _step_names = {
+            "full": "Whole test split",
+            "sample": "1. The sample",
+            "capped": "2. Cut at message 50",
+            "comparison": "3. The sample's own threshold",
+        }
+
+        def _table(slice_):
+            table = []
+            for max_fpr in _targets:
+                before = None
+                for step, row in _rows_of(max_fpr, slice_)._asdict().items():
+                    tested = step == "sample"
+                    table.append(
+                        {
+                            "Target": target_name(max_fpr),
+                            "Step": _step_names[step],
+                            "Threshold": _threshold(row.threshold, before),
+                            "Grooming caught": _tested(caught(row)) if tested else caught(row),
+                            "Harmless flagged": _tested(false_alarms(row))
+                            if tested
+                            else false_alarms(row),
+                            "Precision": precision_cell(row),
+                        }
+                    )
+                    before = row.threshold
+            return results_table(
+                table,
+                intervals=False,
+                tooltips={
+                    "Step": "Each step changes one thing from the row above it.",
+                    "Precision": "On the sample's rows, adjusted to the whole test split's mix "
+                    "(decision-115); not one of the check's tests.",
+                },
+            )
+
+        # What the prose states, each from the files.
+        _main, _strict = _targets[0], _targets[-1]
+        _cut = _rows_of(_main, Slice.FULL)
+        _moved = _rows_of(_strict, Slice.FULL)
+        _left_out_grooming = sum(paired.check.excluded[_Group.TEST_POSITIVES])
+        if _check.passed:
+            _verdict = (
+                f"Step 1 passed: at the reported points, the whole split's rate lies inside the "
+                f"sample's interval in all {_check.family} tests."
+            )
+        elif _check.differences:
+            _verdict = "**Step 1 failed:** a threshold or setting differs from the whole split's."
+        else:
+            _verdict = "**Step 1 failed:** a whole-split rate lies outside the sample's interval."
+        _cut_text = (
+            f"Cutting at message 50 lowers grooming caught at the {target_name(_main)} target from "
+            f"{_cut.sample.tp:,} to {_cut.capped.tp:,} of {_cut.capped.tp + _cut.capped.fn:,}"
+            + (
+                ": the catches that come after message 50, since no grooming conversation was "
+                "left out as unreadable."
+                if not _left_out_grooming
+                else f", with {_left_out_grooming} grooming conversations left out as unreadable."
+            )
+        )
+        _gained = _moved.comparison.tp - _moved.capped.tp
+        _more_fp = _moved.comparison.fp - _moved.capped.fp
+        _shift = (
+            f" At the {target_name(_strict)} target, step 3's threshold is one floating-point "
+            f"step below step 2's"
+            + (
+                ", which is the whole split's"
+                if _moved.capped.threshold == _moved.full.threshold
+                else ""
+            )
+            + f", and it catches {_gained} more grooming "
+            + ("conversation" if _gained == 1 else "conversations")
+            + f" ({_moved.capped.tp:,} to {_moved.comparison.tp:,}) and "
+            + (f"{_more_fp} more harmless" if _more_fp else "no more harmless")
+            + " ones: a conversation is flagged when its score reaches the threshold, so these "
+            "score exactly the lower value."
+            if _one_step_below(_moved.comparison.threshold, _moved.capped.threshold)
+            else ""
+        )
+
+        def _inside(sample, full, judged):
+            """The whole split's rate against the sample's interval, with the check's verdict."""
+            where = "in" if judged else "<strong>outside</strong>"
+            return lines(
+                f"{full.percent()} {where} {sample.interval(z=_check.z)}",
+                f"sample {sample.percent()}",
+            )
+
+        def _other_row(p):
+            sample_recall = Rate(p.sample_tp, p.sample_n_positives)
+            full_recall = Rate(p.full_tp, p.full_n_positives)
+            return {
+                "Configuration": configuration_name(p.configuration),
+                "Target": target_name(p.max_fpr),
+                "Slice": SLICE_NAMES[p.slice],
+                # With every positive reached, recall is judged equal or not, not by interval.
+                "Grooming caught": lines(
+                    f"{full_recall.percent()} {'=' if p.tp_equal else '≠'} sample",
+                    "every grooming conversation read",
+                )
+                if p.all_positives_reached
+                else _inside(sample_recall, full_recall, p.recall_in_interval),
+                "Harmless flagged": _inside(
+                    Rate(p.sample_fp, p.sample_n_negatives),
+                    Rate(p.full_fp, p.full_n_negatives),
+                    p.fpr_in_interval,
+                ),
+                "Passes": "yes" if p.passed else "no",
+            }
+
+        _others = sorted(
+            (p for p in _check.points if not p.reported),
+            key=lambda p: (
+                configuration_name(p.configuration),
+                -p.max_fpr,
+                list(SLICE_NAMES).index(p.slice),
+            ),
+        )
+        _against = f"The whole split's rate against the sample's {_level} interval."
+        _out = mo.vstack(
+            [
+                _title,
+                mo.md(
+                    f"""
+                    Sentinel was read both ways, so its rows on the sample can be set against
+                    the whole test split one change at a time. Step 1 reads the sample with the
+                    whole split's thresholds, which tests the sampling and the prevalence
+                    correction alone. Step 2 cuts every conversation at message 50 and leaves out
+                    the conversations d1 could not read. Step 3 sets the thresholds on the
+                    sample's own held-out harmless conversations, which gives the comparison's
+                    rows. {_verdict} These are {_level} intervals, one per test so that all
+                    {_check.family} together carry at most a 5% chance of a false failure
+                    (Bonferroni, z = {_check.z:.2f}), wider than the 95% intervals elsewhere on
+                    this page. The correction was chosen after the first run, judged at 95% per
+                    test, failed one: at the 1% target on all test chats, the sample flagged 65
+                    of 6,289 harmless conversations, whose 95% interval, 0.81% to 1.32%, just
+                    misses the whole split's 0.79% (1,200 of 151,391) (decision-151).
+
+                    {_cut_text}{_shift}
+                    """
+                ),
+                mo.ui.tabs({SLICE_NAMES[s]: _table(s) for s in _slices}),
+                mo.accordion(
+                    {
+                        f"The other {len(_others)} cells of step 1, which do not decide it": (
+                            results_table(
+                                [_other_row(p) for p in _others],
+                                intervals=False,
+                                tooltips={
+                                    "Grooming caught": _against,
+                                    "Harmless flagged": _against,
+                                },
+                            )
+                        )
+                    }
+                ),
             ],
             gap=1,
         )

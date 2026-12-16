@@ -24,6 +24,8 @@ from typing import Any
 
 from grooming_eval.d1_results import SWEEP_FILE as D1_SWEEP_FILE
 from grooming_eval.evaluation import (
+    CHECK_CAP,
+    CHECK_SAMPLE,
     COMPARISON,
     FULL_SPLIT,
     Committed,
@@ -34,7 +36,12 @@ from grooming_eval.evaluation import (
 )
 from grooming_eval.placement_results import PLACEMENT_FILE, PlacementFile, read_placement
 from grooming_eval.report import DETECTOR_NAMES
-from grooming_eval.sentinel_run import SUBSET_SWEEP_FILE, SWEEP_FILE
+from grooming_eval.sentinel_run import (
+    CHECK_CAP_SWEEP_FILE,
+    CHECK_SAMPLE_SWEEP_FILE,
+    SUBSET_SWEEP_FILE,
+    SWEEP_FILE,
+)
 from grooming_eval.subset_check import SUBSET_CHECK_FILE, SampleCheck, SubsetCheck, read_check
 from grooming_eval.uncertainty import UNCERTAINTY_FILE, ComparisonUncertainty, read_uncertainty
 
@@ -45,6 +52,8 @@ SOURCES: Mapping[str, str] = MappingProxyType(
         "d1": D1_SWEEP_FILE.name,
         "uncertainty": UNCERTAINTY_FILE.name,
         "check": SUBSET_CHECK_FILE,
+        "check_sample_sweep": CHECK_SAMPLE_SWEEP_FILE,
+        "check_cap_sweep": CHECK_CAP_SWEEP_FILE,
         "placement": PLACEMENT_FILE.name,
     }
 )
@@ -56,6 +65,8 @@ _READERS = {
     "d1": Committed.read,
     "uncertainty": read_uncertainty,
     "check": read_check,
+    "check_sample_sweep": Committed.read,
+    "check_cap_sweep": Committed.read,
     "placement": read_placement,
 }
 
@@ -113,6 +124,8 @@ def check_sources(
     d1: Committed,
     uncertainty: ComparisonUncertainty | None = None,
     check: SampleCheck | SubsetCheck | None = None,
+    check_sample_sweep: Committed | None = None,
+    check_cap_sweep: Committed | None = None,
     placement: PlacementFile | None = None,
 ) -> None:
     """Raise ``NotPaired``, with every problem, unless the files describe one comparison:
@@ -123,12 +136,16 @@ def check_sources(
     * the uncertainty result names ``sentinel`` and ``d1`` as its sources;
     * the check is the whole check (all three steps, not step 1 alone), starting at ``full`` and
       ending at ``sentinel``, on ``sentinel``'s sample (each group's realized count and id hash);
+    * with the whole check, ``check_sample_sweep`` and ``check_cap_sweep`` are there and are
+      steps 1 and 2's sweeps, the very files it was computed from (it names their digests, so it
+      cannot be verified without them); without a check they are not read;
     * each placement row reproduces the sweep of its evaluation and detector: ``full`` for
       Sentinel's whole-test-set rows, ``sentinel`` or ``d1`` for comparison rows.
 
     A dependent file passed as ``None`` is not checked: the caller passes what it shows."""
     problems = paired_problems(sentinel.sweep, d1.sweep)
     problems += _mismatches(full, sentinel, d1, uncertainty, check, placement)
+    problems += _step_mismatches(check, check_sample_sweep, check_cap_sweep)
     if problems:
         raise NotPaired(problems)
 
@@ -187,3 +204,23 @@ def _check_mismatches(check: SubsetCheck, full: Committed, sentinel: Committed) 
                 counts.realized_ids_sha256,
             ):
                 yield f"the subset check realized a different {group} sample"
+
+
+def _step_mismatches(
+    check: SampleCheck | SubsetCheck | None,
+    check_sample_sweep: Committed | None,
+    check_cap_sweep: Committed | None,
+) -> Iterator[str]:
+    if not isinstance(check, SubsetCheck):  # no check, or one stopping at step 1 (refused above)
+        return
+    inputs = check.sample.inputs
+    for name, committed, evaluation, digest in (
+        ("step 1", check_sample_sweep, CHECK_SAMPLE, inputs.sample_sha256),
+        ("step 2", check_cap_sweep, CHECK_CAP, inputs.capped_sha256),
+    ):
+        if committed is None:
+            yield f"the subset check's {name} sweep is missing"
+        elif committed.sweep.evaluation != evaluation:
+            yield f"the file passed as {name}'s sweep is {describe(committed.sweep.evaluation)}"
+        elif committed.sha256 != digest:
+            yield f"the subset check was not computed from the committed {name} sweep"

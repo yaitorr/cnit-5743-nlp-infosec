@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-10T11:54:16Z'
-updated_date: '2026-12-16T11:49:43Z'
+updated_date: '2026-12-16T16:36:11Z'
 labels:
   - track-tech
   - notebook
@@ -98,4 +98,6 @@ Claude Code's drafts, for @yaitorr to refine; each is marked 🟡 where it lands
   - The old Figures 7–10 are now 8–11.
   - Figure 11 (`comparison-review-cost`) has a caption, and the d1 paragraph in the review-cost section points to it with the subset numbers.
   - Every number comes from the committed sweeps.
+
+Layer 4 (2026-12-16, Claude Code at Yai's direction): the full-versus-subset check is on the page, under 'How far the sample sits from the whole test split'. One tab per slice; rows are the whole split and steps 1-3 at both targets; 99.4% intervals on step 1 only; the other 28 step-1 cells in an accordion. Yai's choices after the architectural, quality and code reviews: (1) decision-151's history is fixed text with its recorded counts, and a committed-file test pins that today's check still reproduces them; (2) with the whole check committed, check_sources requires both step sweeps (check_sample_sweep, check_cap_sweep) and checks their digests, and without a check it does not read them; (3) subset_check.step_rows takes the check and refuses any row whose counts or threshold differ from what the check recorded. The page's other step prose is computed from the files, and a committed-file test pins what it says today (no grooming conversation left out as unreadable; step 3 one float below step 2 at 1%, +6 caught, +0 harmless). Reuses report.caught/false_alarms, precision_cell, threshold_text(exact=True), Rate.interval(z=...), report.one_step_below and PointCheck's own verdicts.
 <!-- SECTION:NOTES:END -->
