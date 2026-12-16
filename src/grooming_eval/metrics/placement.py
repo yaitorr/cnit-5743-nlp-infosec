@@ -42,17 +42,23 @@ class FlagPlacement:
     ``n_groups_measured`` is the number of distinct groups among the measured, when the caller
     passed group keys (decision-176: author groups), else ``None``.
 
+    ``earliest_flag`` and ``prefix_cap`` are the inputs of that name, carried so a row read back
+    from a file says what its baseline, forced count and beyond-reach count are relative to, as
+    ``OperatingPoint`` carries its ``max_fpr``.
+
     ``median_first_flag_measured`` and ``median_first_suspicious_measured`` are over the measured,
     as ``statistics.median`` gives them (so they can end in .5), and ``None`` when nothing is
     measured. They are not ``report.median_first_flag``, which is the lower median over all true
     positives. The share is read beside them, since the baseline ignores the detector's timing
     above its earliest possible flag (decision-174).
 
-    Construction raises ``ValueError`` unless the three groups add up to ``tp``, ``n_forced <=
+    Construction raises ``ValueError`` unless every count is a non-negative integer,
+    ``expected_at_or_after`` is finite, ``earliest_flag`` is at least 1 and at most ``prefix_cap``
+    when that is set, the three groups add up to ``tp``, ``n_forced <=
     n_at_or_after <= n_measured``, ``n_forced <= expected_at_or_after <= n_measured``,
     ``n_groups_measured`` is at most ``n_measured`` (and at least 1 when anything is measured), and
-    the medians are ``None`` exactly when nothing is measured. So a row read back from JSON is
-    checked as one computed here is.
+    the medians are ``None`` exactly when nothing is measured, with ``median_first_flag_measured``
+    at least ``earliest_flag``. So a row read back from JSON is checked as one computed here is.
     """
 
     tp: int
@@ -65,6 +71,8 @@ class FlagPlacement:
     n_groups_measured: int | None
     median_first_flag_measured: float | None
     median_first_suspicious_measured: float | None
+    earliest_flag: int
+    prefix_cap: int | None
 
     def __post_init__(self) -> None:
         raise NotImplementedError
@@ -112,7 +120,9 @@ def flag_placement(
       (``harness.first_flag``), ``None`` if never. A true positive is a positive with a flag.
     - ``first_suspicious[i]``: its lowest labelled suspicious message, ``None`` if none.
     - ``lengths[i]``: how many messages the detector read: the conversation's length, or
-      ``prefix_cap`` if that is smaller.
+      ``prefix_cap`` if that is smaller. 0 for a conversation with no kept messages, which the
+      loader keeps (decision-3); such a row can have neither a flag nor a first-suspicious
+      position.
     - ``groups[i]`` (optional): an opaque key, equal for conversations in one group.
 
     ``earliest_flag`` is the first message at which the detector can flag at all, ``f``: Sentinel's
@@ -125,12 +135,14 @@ def flag_placement(
     chance that a flag placed uniformly over messages ``f..n`` lands at or after ``s`` is
     ``(n - max(s, f) + 1) / (n - f + 1)``; ``expected_at_or_after`` sums it.
 
-    Every row is checked, not only true positives. Raises ``ValueError`` when the sequences differ
-    in length; when a flag, a first-suspicious position, a length, ``earliest_flag`` or
-    ``prefix_cap`` is not an integer of at least 1 (``None`` allowed where the types say so); when
+    Every row is checked, not only true positives. Raises ``ValueError`` when the sequences
+    (``groups`` included, when given) differ in length; when a length is not an integer of at least
+    0; when a flag, a first-suspicious position, ``earliest_flag`` or ``prefix_cap`` is not an
+    integer of at least 1 (``None`` allowed where the types say so); when
     a length exceeds ``prefix_cap``; when a flag lies past its length or before ``earliest_flag``;
     or when a first-suspicious position lies past its length other than beyond the cap (``s >
     n`` is allowed only with ``prefix_cap`` set and ``n == prefix_cap``). Each means the wrong cap,
-    length, detector or row alignment was passed.
+    length, detector or row alignment was passed. A negative with a first-suspicious position is
+    not refused: whether labelled lines imply a positive is the dataset's rule, not this module's.
     """
     raise NotImplementedError

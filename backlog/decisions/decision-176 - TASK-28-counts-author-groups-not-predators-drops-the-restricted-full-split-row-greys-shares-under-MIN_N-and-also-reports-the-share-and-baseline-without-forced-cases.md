@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-16T00:54:37Z'
 id: decision-176
 title: >-
   TASK-28 counts author groups, not predators, drops the restricted full-split
@@ -11,7 +12,7 @@ status: accepted
 
 <!-- SECTION:CONTEXT:BEGIN -->
 The architectural review of TASK-28's metric contract found two parts of decision-175 that cannot be carried out as written, and two gaps.
-- Distinct predators (item 3): the PAN-2012 loader refuses the test split's predator list on purpose, so no test label can reach an index or threshold (data/pan2012.py, PAN2012.predators). The project's clustering unit is the author group (uncertainty.author_group_of, decision-153), which can be computed over any conversations, the full split included.
+- Distinct predators (item 3): the PAN-2012 loader refuses the test split's predator list on purpose, so no test label can reach an index or threshold (src/grooming_eval/data/pan2012.py, PAN2012.predators). The project's clustering unit is the author group (uncertainty.author_group_of, decision-153), which can be computed over any conversations, the full split included.
 - The full split restricted to s <= 50 (item 2) is not on one definition with the capped rows, since its lengths and flags stay uncapped; the Sentinel row on the shared subset is already the like-for-like comparison with d1.
 - The plan proposed a new minimum n for greying, while the page already greys rates under report.MIN_N = 10.
 - Forced cases (decision-174 item 3) add exactly 1 to both the at-or-after count and the chance expectation, so for Sentinel they push the share and the baseline towards 1 together and hide the gap between them.
