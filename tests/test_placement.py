@@ -298,10 +298,15 @@ def test_a_cap_below_the_earliest_possible_flag_is_refused():
         flag_placement([], [], [], [], earliest_flag=10, prefix_cap=5)
 
 
-def test_a_length_past_the_cap_is_refused():
-    """The caller cut the scores but not the lengths: a silent error without this check."""
+@ANY_ROW
+def test_a_length_past_the_cap_is_refused(label, flag):
+    """The caller cut the scores but not the lengths: a silent error without this check. The
+    first suspicious message (20) and any flag (12) lie inside the cap, so no other check (the
+    result's median bounds included) can refuse the row."""
     with pytest.raises(ValueError):
-        flag_placement([True], [12], [55], [60], earliest_flag=10, prefix_cap=50)
+        flag_placement(
+            [label], [None if flag is None else 12], [20], [60], earliest_flag=10, prefix_cap=50
+        )
 
 
 @pytest.mark.parametrize("label", [True, False], ids=["positive", "negative"])
