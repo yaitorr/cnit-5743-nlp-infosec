@@ -5,10 +5,12 @@
 # ///
 """Run the test suite in environment A and in the single environment B, and fail if either fails.
 
-Until TASK-26 settles Spike B, work happens in B and A stays the reference (decision-32), so every
-change must keep passing in both:
+Until TASK-26 settles Spike B, work happens in B and A stays the reference (decision-32). A change
+to src/, scripts/, tests/, a pyproject.toml, a uv.lock or .python-version must keep passing in both;
+any other change needs only B (decision-181):
 
-    uv run --no-project scripts/test_envs.py              # A, then B
+    uv run --no-project scripts/test_envs.py              # A, then B: code changes
+    uv run --no-project scripts/test_envs.py --env B      # B only: everything else
     uv run --no-project scripts/test_envs.py --env B -- -k spike_b   # one environment, pytest args
 
 Each run sets the switches that turn "package or model missing" skips into failures for the
