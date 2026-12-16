@@ -2766,6 +2766,7 @@
        "legend": {
         "columns": 1,
         "orient": "top",
+        "symbolSize": 400,
         "title": null
        },
        "scale": {
@@ -2776,8 +2777,33 @@
         ],
         "range": [
          "#257de0",
-         "#f47230",
-         "#00b894"
+         "#257de0",
+         "#257de0"
+        ]
+       },
+       "type": "nominal"
+      },
+      "strokeDash": {
+       "field": "series",
+       "scale": {
+        "domain": [
+         "Skewness, 5% target",
+         "Skewness, 1% target",
+         "Top-3 mean, 5% target"
+        ],
+        "range": [
+         [
+          1,
+          0
+         ],
+         [
+          6,
+          4
+         ],
+         [
+          2,
+          3
+         ]
         ]
        },
        "type": "nominal"
@@ -5586,8 +5612,34 @@
         ],
         "range": [
          "#257de0",
-         "#f47230",
-         "#00b894"
+         "#257de0",
+         "#257de0"
+        ]
+       },
+       "type": "nominal"
+      },
+      "strokeDash": {
+       "field": "series",
+       "legend": null,
+       "scale": {
+        "domain": [
+         "Skewness, 5% target",
+         "Skewness, 1% target",
+         "Top-3 mean, 5% target"
+        ],
+        "range": [
+         [
+          1,
+          0
+         ],
+         [
+          6,
+          4
+         ],
+         [
+          2,
+          3
+         ]
         ]
        },
        "type": "nominal"

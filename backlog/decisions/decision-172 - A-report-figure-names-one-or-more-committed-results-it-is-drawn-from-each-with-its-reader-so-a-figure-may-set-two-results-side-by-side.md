@@ -1,11 +1,12 @@
 ---
-updated_date: '2026-12-15T22:29:40Z'
+superseded_by: decision-182
+updated_date: '2026-12-16T11:49:43Z'
 id: decision-172
 title: >-
   A report figure names one or more committed results it is drawn from, each
   with its reader, so a figure may set two results side by side
 date: '2026-12-15T22:25:12Z'
-status: accepted
+status: superseded
 ---
 ## Context
 

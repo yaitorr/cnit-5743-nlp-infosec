@@ -1,0 +1,3 @@
+# Committed results are compared by the SHA-256 of their bytes (grooming_eval.pairing), so their
+# line endings must not change on checkout (TASK-42).
+results/*.json text eol=lf

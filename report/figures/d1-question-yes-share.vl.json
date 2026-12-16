@@ -1067,15 +1067,16 @@
     ]
    },
    "encoding": {
-    "fill": {
+    "shape": {
      "field": "group",
      "legend": {
       "direction": "vertical",
+      "labelLimit": 0,
       "orient": "top",
+      "symbolFillColor": "#f47230",
       "symbolSize": 80,
       "symbolStrokeColor": "#f47230",
-      "symbolStrokeWidth": 2,
-      "symbolType": "circle"
+      "title": null
      },
      "scale": {
       "domain": [
@@ -1083,15 +1084,10 @@
        "Harmless, test"
       ],
       "range": [
-       "#f47230",
-       "white"
+       "circle",
+       "square"
       ]
      },
-     "sort": [
-      "Grooming",
-      "Harmless, test"
-     ],
-     "title": null,
      "type": "nominal"
     },
     "tooltip": [
@@ -1158,18 +1154,15 @@
     }
    },
    "mark": {
+    "color": "#f47230",
+    "filled": true,
     "opacity": 1,
     "size": 80,
-    "stroke": "#f47230",
-    "strokeWidth": 2,
-    "type": "circle"
+    "stroke": "white",
+    "strokeWidth": 1.5,
+    "type": "point"
    }
   }
  ],
- "resolve": {
-  "legend": {
-   "color": "independent"
-  }
- },
  "width": 640
 }
