@@ -33,6 +33,9 @@ from comparison_uncertainty import (
 )
 
 from grooming_eval.d1_results import COMBINED_CACHE, read_gate_file
+from grooming_eval.data.eval_subset import evaluation_order
+from grooming_eval.data.pan2012 import Pan2012
+from grooming_eval.data.splits import evaluation_split
 from grooming_eval.evaluation import COMPARISON, FULL_SPLIT, Sampling, SweepInput
 from grooming_eval.placement_results import (
     PLACEMENT_FILE,
@@ -124,8 +127,11 @@ def main(argv: list[str] | None = None) -> int:
     if full.sweep.evaluation != FULL_SPLIT:
         raise SystemExit("the Sentinel full-split sweep is not the full split's")
     check_committed(subset.sweep, d1.sweep, read_gate_file(args.gate_file).rule_fingerprint)
-    order, _ = run_d1_pan2012.order_and_carve_out(args.data)
-    conversations = {c.id: c for _, c in order}
+    split = evaluation_split(Pan2012(args.data))
+    held_out = [*split.validation, *split.test]
+    # d1's order covers the subset sample only; the full split needs every held-out conversation.
+    conversations = {c.id: c for c in held_out}
+    order = run_d1_pan2012.attach(evaluation_order(held_out), held_out)
     full_entry, subset_entry, sampling = sentinel_entries(args, full, subset)
     d1_entry, d1_sampling = d1_input(args, order)
     if not sampling == d1_sampling == subset.sweep.sampling:  # check_committed: == d1's sweep's
