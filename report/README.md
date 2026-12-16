@@ -29,9 +29,14 @@ and method notes behind each figure. The report can point readers there for deta
 ## Figures
 
 Each figure below is drawn from committed results only ([decision-39]), and names the result files it
-reads ([decision-144], [decision-172]). The results page draws it from
-the same code, at the page's width, so the page, the report and the slides show the same chart. Cite
+reads ([decision-144], [decision-172]). A figure that reads two results of one type, such as both
+detectors' sweeps, names each from its own contents, so the two cannot be swapped ([decision-182]).
+The results page draws it from the same code, at the page's width, so the page, the report and the slides show the same chart. Cite
 a figure by its file name.
+
+Colour names the detector and nothing else: Sentinel blue, d1 orange. Within one detector, a line
+pattern names the target or variant and a marker shape names a group, so the same colour never means
+two things across figures ([decision-187]).
 
 Each figure comes in three forms. The SVG is a vector graphic that Word and PowerPoint place
 directly; the PNG, three times the size, is the fallback for anything that does not take SVG. Both
@@ -46,10 +51,25 @@ are rendered from, is the one committed here.
 
 `sentinel-how-early` serves the brief's first question, *how early*. The top panel shows the share of
 grooming conversations Sentinel has flagged by each message; the bottom panel, the share of harmless
-conversations it has flagged. There are three lines: the reported operating points (skewness at the
-5% and 1% target false-positive rates) and the top-3 mean at 5%, a sensitivity run on timing
-([decision-76]). Grey lines mark message 10, before which skewness cannot score, and message 15, by
+conversations it has flagged. There are three lines, all Sentinel's blue: the reported operating
+points (skewness at the 5% target, solid, and the 1% target, dashed) and the top-3 mean at 5%, dotted,
+a sensitivity run on timing ([decision-76]). Grey lines mark message 10, before which skewness cannot score, and message 15, by
 which a catch counts as early ([decision-53]).
+
+### How early each detector catches, on the sample both read
+
+[SVG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-how-early.svg) ·
+[PNG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-how-early.png) ·
+[spec](figures/comparison-how-early.vl.json)
+
+`comparison-how-early` is `sentinel-how-early` for both detectors on PAN-2012's shared subset, the
+random sample d1 read ([decision-77]), where both are cut at message 50. Colour names the detector
+(Sentinel blue, d1 orange) and the line pattern the target: solid at 5%, dashed at 1%. The key names
+all four lines. The same grey lines mark messages 10 and 15. The figure reads Sentinel's comparison
+sweep and d1's, and refuses to draw unless they are one comparison (same sample, grid, evaluation and
+reported targets); each line takes its name from its own file, so the two cannot be swapped. Whether
+the results drawn from those sweeps (the intervals, the subset check) still match them is checked by
+the test suite over the committed files, not by the figure.
 
 ### What a review threshold costs
 
@@ -63,11 +83,22 @@ Each dot is one threshold Sentinel could run at: across, the first reviews it wo
 conversations on a platform where grooming is rare (a person reads every flag, and nearly every flag
 there is a false alarm); up, the share of grooming it catches. Targets that chose the same threshold
 share a dot ("5% = 10% target"). A key above the plot names the shaded band, [decision-57]'s plausible
-review budget of 10 to 50 per 1,000; the labelled line is its working value, 25. d1's curve on the
-same axes is still to come (below).
+review budget of 10 to 50 per 1,000; the labelled line is its working value, 25.
 
 The second reviews before a report to NCMEC ([decision-92]) and the load at the test split's own, much
 higher, prevalence are on the results page's table, not in the figure.
+
+### What a review threshold costs, both detectors
+
+[SVG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-review-cost.svg) ·
+[PNG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-review-cost.png) ·
+[spec](figures/comparison-review-cost.vl.json)
+
+`comparison-review-cost` sets d1's curve beside Sentinel's on the same axes and the same budget, on
+the shared subset, so Sentinel's dots here are its comparison rows, not the whole test split's above.
+Only the reported targets, 5% and 1%, are labelled; the others are in the page's tooltip. A hollow dot,
+its label marked †, rests on fewer than 10 catches (d1 at 1%), as the page's tables grey such values.
+It reads the same two sweeps as `comparison-how-early`, with the same check.
 
 ### What Sentinel's catches rest on
 
@@ -76,8 +107,8 @@ higher, prevalence are on the results page's table, not in the figure.
 [spec](figures/sentinel-recall-by-overlap.vl.json)
 
 `sentinel-recall-by-overlap` bears on the brief's open question about Sentinel: does it miss tactics
-that look like nothing in its index? Each row is a length band skewness can flag; its two dots are
-the share of grooming conversations caught with and without a message found word for word on the
+that look like nothing in its index? Each row is a length band skewness can flag; its two dots, a
+circle and a square, are the share of grooming conversations caught with and without a message found word for word on the
 index's harmful side and not its benign side ([decision-135]). Clipped skewness at the 5% target,
 all test chats. In both bands, recall is higher where such a line is present: chats without one are caught less often
 ([decision-139]). That is an association: a line can also appear after Sentinel's first flag. A verbatim line is not
@@ -104,6 +135,20 @@ from account age. The intervals treat chats as independent although an author's 
 flagged or cleared together, so they are too narrow: on the comparison subset, resampling authors made
 this rate's variance 2.5 times as large ([TASK-37]).
 
+### Two people beside groups
+
+[SVG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-false-alarms-by-author-count.svg) ·
+[PNG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-false-alarms-by-author-count.png) ·
+[spec](figures/sentinel-false-alarms-by-author-count.vl.json)
+
+`sentinel-false-alarms-by-author-count` bears on *who is wrongly flagged* ([TASK-15]). Each row is a
+length band skewness can flag; its two dots are the share of PAN-2012's harmless test chats Sentinel
+flags among three or more authors (circle, as in the game-chat figure) and between exactly two
+(square), at clipped skewness and the 5% target. Two-person chats are flagged about three times as often in both bands, so length does
+not explain the gap. A long one-to-one chat is also the form grooming takes. Intervals are in the
+tooltip and the results page's table, and like the chart above they treat chats as independent, so
+they are too narrow.
+
 ### d1 against random flagging
 
 [SVG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-caught-against-random.svg) ·
@@ -123,7 +168,7 @@ diagonal. d1's points sit on or below it, Sentinel's well above.
 [spec](figures/d1-question-yes-share.vl.json)
 
 `d1-question-yes-share` explains d1's result. For each of its 15 questions, the share of grooming
-(filled) and harmless (hollow) test chats on which it answers yes, P(yes) of at least 0.5 at some
+(circle) and harmless (square) test chats on which it answers yes, P(yes) of at least 0.5 at some
 prefix, with 95% Wilson intervals, sorted by how much more often it says yes on grooming. A grey tick
 gives the share on harmless validation chats, where the thresholds are set: on 12 of 15 questions it
 sits right of the test chats'. Three questions separate grooming from both harmless groups, their
@@ -178,7 +223,7 @@ chats as independent, so they are too narrow.
 
 `sentinel-conda-beside-pan2012` answers *who is wrongly flagged* for game chat ([TASK-15]). Each row is
 a length band skewness can flag; its two dots are the share of harmless chats Sentinel flags among
-PAN-2012's test chats with three or more authors and among CONDA's Dota 2 matches, at clipped skewness
+PAN-2012's test chats with three or more authors (circle) and among CONDA's Dota 2 matches (square), at clipped skewness
 and the 5% target, on chats of 6 or more messages with 2 or more authors ([decision-169]). Game chat is
 flagged more in both bands. Over all lengths the two rates look alike only because PAN-2012's group
 chats run longer, which is why the chart compares within each band. It reads two result files, the
@@ -197,11 +242,7 @@ score ([decision-168]); matches with fewer than 10 labelled words are left out. 
 as above. At this setting the slang-heaviest matches are flagged least; without the clip the order
 reverses among matches of 10 or more messages, and slang is not crossed with length.
 
-### Figures still to come
-
-Two figures still lack d1, whose
-results have landed: its lines on `sentinel-how-early` and its curve on `sentinel-review-cost`; no task
-owns them yet. A test fails if a figure in `FIGURES` has no SVG, PNG and spec link here.
+A test fails if a figure in `FIGURES` has no SVG, PNG and spec link here.
 
 ## Building the figures
 
@@ -383,6 +424,8 @@ paraphrased, no single conversation's scores, and no figure drawn from `results/
 [decision-172]: <../backlog/decisions/decision-172 - A-report-figure-names-one-or-more-committed-results-it-is-drawn-from-each-with-its-reader-so-a-figure-may-set-two-results-side-by-side.md>
 [decision-174]: <../backlog/decisions/decision-174 - TASK-28s-chance-baseline-is-uniform-over-the-messages-each-detector-can-flag-from-message-10-for-Sentinel-and-message-1-for-d1-and-the-conversations-whose-first-suspicious-line-comes-before-Sentinel-can-flag-are-counted.md>
 [decision-177]: <../backlog/decisions/decision-177 - TASK-28-builds-author-groups-over-validation-and-test-together-as-decision-153-does-and-greys-and-intervals-each-share-by-its-own-denominator.md>
+[decision-182]: <../backlog/decisions/decision-182 - A-report-figure-that-reads-two-results-of-one-type-names-each-from-its-own-contents-and-a-test-draws-it-with-its-sources-in-every-order-and-requires-the-same-chart-sources-stay-positional.md>
+[decision-187]: <../backlog/decisions/decision-187 - In-every-figure-colour-names-the-detector-and-nothing-else-within-one-detector-a-line-pattern-names-the-target-or-variant-and-a-marker-shape-names-a-group.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
 [TASK-28]: <../backlog/tasks/task-28 - Check-whether-first-flags-land-on-suspicious-messages-or-early-small-talk.md>

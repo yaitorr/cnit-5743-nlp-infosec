@@ -41,6 +41,7 @@ from grooming_eval.evaluation import (
     CHECK_CAP,
     CHECK_SAMPLE,
     COMPARISON,
+    EARLY_ANCHOR,
     FULL_SPLIT,
     HIGHEST_SCORE,
     NearRule,
@@ -63,6 +64,7 @@ from grooming_eval.subset_check import (
     check_document,
     check_from_document,
     sample_check,
+    step_rows,
     subset_check,
     sweep_digest,
 )
@@ -626,3 +628,88 @@ def test_the_three_subset_files_must_share_the_realized_sample():
 def test_the_whole_check_refuses_files_in_the_wrong_places():
     with pytest.raises(ValueError, match="evaluation"):
         subset_check(full(), sample(), comparison(), capped())
+
+
+# --- Each step's row, for the results page (TASK-42 AC #4) ---------------------------------------
+
+
+def files():
+    return full(), sample(), capped(), comparison()
+
+
+def test_each_steps_row_is_the_row_the_check_compared():
+    check = subset_check(*files())
+    for slice_ in (Slice.FULL, Slice.FLAGGED):
+        rows = step_rows(check, *files(), configuration=CONFIG, max_fpr=0.2, slice_=slice_)
+        for row, sweep in zip(rows, files(), strict=True):
+            assert row == sweep.row(CONFIG, max_fpr=0.2, p_anchor=EARLY_ANCHOR, slice_=slice_)
+    # The synthetic world's step 2 loses p1, caught only at message 51 (see step 2's test).
+    rows = step_rows(check, *files(), configuration=CONFIG, max_fpr=0.2, slice_=Slice.FULL)
+    assert (rows.sample.tp, rows.capped.tp, rows.sample.precision) == (
+        3,
+        2,
+        next(
+            p.sample_precision
+            for p in check.sample.points
+            if (p.configuration, p.max_fpr, p.slice) == (CONFIG, 0.2, Slice.FULL)
+        ),
+    )
+
+
+@pytest.mark.parametrize(
+    ("position", "name"), [(0, "full-split"), (1, "sample"), (2, "capped"), (3, "comparison")]
+)
+def test_step_rows_refuses_a_file_of_another_evaluation_in_each_position(position, name):
+    """The slip this guards: the page passing the comparison sweep where the full split goes."""
+    given = list(files())
+    given[position] = given[3] if position != 3 else given[2]
+    with pytest.raises(ValueError, match=f"the {name} file has evaluation"):
+        step_rows(
+            subset_check(*files()), *given, configuration=CONFIG, max_fpr=0.2, slice_=Slice.FULL
+        )
+
+
+def changed(check, field, entry_field, step, slice_=Slice.FULL):
+    """``check`` with one recorded count one higher at 0.2 on ``slice_``."""
+    entries = getattr(check, field) if field != "points" else check.sample.points
+    bumped = tuple(
+        replace(e, **{entry_field: getattr(e, entry_field) + 1})
+        if (e.max_fpr, e.slice) == (0.2, slice_)
+        else e
+        for e in entries
+    )
+    if field == "points":
+        return replace(check, sample=replace(check.sample, points=bumped))
+    return replace(check, **{field: bumped})
+
+
+@pytest.mark.parametrize(
+    ("field", "entry_field", "row"),
+    [
+        ("points", "full_tp", "full-split"),
+        ("points", "sample_n_negatives", "sample"),
+        ("cap_change", "tp_before", "sample"),
+        ("cap_change", "fp_after", "capped"),
+        ("threshold_change", "n_positives_before", "capped"),
+        ("threshold_change", "tp_after", "comparison"),
+    ],
+)
+def test_step_rows_refuses_a_row_the_check_did_not_compare(field, entry_field, row):
+    """Each step's row must be the very one the check recorded, so a sweep rerun after the check
+    cannot fill the table with numbers the check never judged."""
+    check = changed(subset_check(*files()), field, entry_field, row)
+    with pytest.raises(ValueError, match=f"the {row} row is not"):
+        step_rows(check, *files(), configuration=CONFIG, max_fpr=0.2, slice_=Slice.FULL)
+
+
+def test_step_rows_names_a_cell_the_check_does_not_hold():
+    with pytest.raises(LookupError):
+        step_rows(
+            subset_check(*files()), *files(), configuration=OTHER, max_fpr=0.3, slice_=Slice.FULL
+        )
+
+
+def test_a_checks_level_is_each_intervals_bonferroni_confidence():
+    check = subset_check(*files()).sample
+    assert check.level == pytest.approx(1 - ALPHA / check.family)
+    assert NormalDist().cdf(check.z) == pytest.approx(1 - (1 - check.level) / 2)

@@ -85,12 +85,12 @@ class Rate:
     def _mark(self) -> str:
         return "" if self.reliable or not self.n else UNRELIABLE
 
-    def interval(self, digits: int = 1, *, per: int = 100) -> str:
-        """``"27.8–30.7"`` in percent (or per ``per``), or ``""`` for no conversations. Adds
-        decimals, up to three, until the two bounds read differently, so a narrow interval such as
-        ``"0.66–0.75"`` does not show as ``"0.7–0.7"``. An interval narrower than that (rates
-        around one in a million) still reads alike at three decimals."""
-        bounds = self.wilson()
+    def interval(self, digits: int = 1, *, per: int = 100, z: float = Z_95) -> str:
+        """``"27.8–30.7"`` in percent (or per ``per``), or ``""`` for no conversations, at width
+        ``z`` (95% by default). Adds decimals, up to three, until the two bounds read differently,
+        so a narrow interval such as ``"0.66–0.75"`` does not show as ``"0.7–0.7"``. An interval
+        narrower than that (rates around one in a million) still reads alike at three decimals."""
+        bounds = self.wilson(z)
         if bounds is None:
             return ""
         for places in range(digits, max(digits, 3) + 1):
@@ -198,6 +198,12 @@ def flags_any_positive_score(threshold: float) -> bool:
     """Whether ``threshold`` is the smallest float above 0, which ``threshold_at_fpr`` returns when
     the scores tied at 0 must stay unflagged: the threshold then flags any score above 0."""
     return threshold == math.nextafter(0.0, math.inf)
+
+
+def one_step_below(lower: float, higher: float) -> bool:
+    """Whether ``lower`` is the float just below ``higher``: no score lies strictly between them,
+    so a threshold moved from one to the other flags exactly the scores equal to ``lower`` too."""
+    return lower == math.nextafter(higher, -math.inf)
 
 
 def share_caught_by(curve: SweepCurve, message: int) -> Rate:
