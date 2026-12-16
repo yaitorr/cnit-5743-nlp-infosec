@@ -19,14 +19,15 @@ findings.
 ## Properties
 
 We use the task's five properties, each mapped to a characteristic of trustworthy AI in the NIST AI Risk
-Management Framework (AI RMF 1.0, NIST AI 100-1, 2023), so the list has a source:
+Management Framework (AI RMF 1.0, NIST AI 100-1, 2023), so the list has a source. They are listed in our
+order of priority: privacy, transparency and fairness first, then accountability and robustness.
 
 | Property | NIST AI RMF characteristic |
 |---|---|
-| Transparency | Accountable and transparent; explainable and interpretable |
-| Accountability | Accountable and transparent |
-| Fairness | Fair, with harmful bias managed |
 | Privacy | Privacy-enhanced |
+| Transparency | Accountable and transparent; explainable and interpretable |
+| Fairness | Fair, with harmful bias managed |
+| Accountability | Accountable and transparent |
 | Robustness | Valid and reliable (NIST discusses robustness there). Security, NIST's separate "secure and resilient", is folded in as one line ([decision-89]) |
 
 Privacy is the property this project weighs most. Our testing asked how early each detector catches grooming and whom it wrongly flags so that we could set those results against what each design has to keep about children's chats. That trade is what the recommendation turns on ([decision-156]). Transparency comes second: a person reviews every flag, so the reviewer has to see why a chat was flagged, and for Sentinel that explanation itself trades against privacy. Fairness comes third: who carries the false alarms, since each one puts a person's chat in front of a reviewer.
@@ -35,11 +36,63 @@ Privacy is the property this project weighs most. Our testing asked how early ea
 
 | Property | Sentinel | d1 | Review process |
 |---|---|---|---|
-| **Transparency** | Gives a similarity score to stored examples. It cannot say which warning sign it saw. Showing the reviewer the nearest stored examples would explain more, but it would show stored chat text. | Gives a probability for each named question, so a reviewer sees which signals scored high, though not proof of why. Deception (q13) is shown to the reviewer but not scored. | The reviewer sees the signals that fired. The decision and its reason are recorded (policy analysis). |
-| **Accountability** | No decision of its own: every alert goes to a human ([decision-28]). | Same. | Every alert is reviewed by a person. A second, independent review comes before any report to NCMEC, except in imminent danger ([decision-92]). The moderation record is kept ([decision-91]). The report to NCMEC states what a person confirmed (policy analysis, section 2a). A cleared case is undone and never becomes a training positive ([decision-95]). |
-| **Fairness** | Among harmless test chats of 6 or more messages and 2 or more authors, it flags 17.2% of those whose authors appear nowhere on its index side, against 5.6% of those whose authors do ([TASK-38]). This is a diagnostic of how thresholds carry over, not a measured bias: "known" comes from how PAN-2012 was split, not account age. Long chats between exactly two people are flagged about three times as often as group chats of the same length. Game chat (CONDA) is flagged more than PAN-2012's group chats of the same length (5.2% against 3.6% at 10 to 49 messages), and slang-heavy matches are flagged least at this setting ([TASK-15]). | On the comparison subset it flags more harmless chats than Sentinel overall (4.0% against 2.7%) and fewer long ones (4.4 points fewer) ([TASK-37]). Its alert questions say yes at least as often on harmless test chats as on grooming ones, in a check run after the test read ([TASK-13]); that harmless side includes consensual adult chat, which was not measured on its own ([TASK-47]). Game chat: not measured. | Reviewers carry the false-alarm cost; review burden is set in [decision-52] and [decision-54]. Reviewer bias: not measured. |
 | **Privacy** | A saved index keeps every example message as plain text beside its embeddings, and by default each score returns up to five stored messages from other people's chats ([TASK-29], docs/index-retention.md; [decision-131]). Saving it without text is a mitigation whose resistance to embedding inversion was not tested ([TASK-16]). | Keeps nothing of its own, but needs the conversation so far (up to 50 messages in our comparison) on every call ([decision-133]). | Every stored chat has a deletion date: 90 days for unflagged and cleared chats, at least a year for reported ones ([decision-90]). The recommendation is Sentinel for now, with its index under these rules ([decision-156]). |
+| **Transparency** | Gives a similarity score to stored examples. It cannot say which warning sign it saw. Showing the reviewer the nearest stored examples would explain more, but it would show stored chat text. | Gives a probability for each named question, so a reviewer sees which signals scored high, though not proof of why. Deception (q13) is shown to the reviewer but not scored. | The reviewer sees the signals that fired. The decision and its reason are recorded (policy analysis). |
+| **Fairness** | Among harmless test chats of 6 or more messages and 2 or more authors, it flags 17.2% of those whose authors appear nowhere on its index side, against 5.6% of those whose authors do ([TASK-38]). This is a diagnostic of how thresholds carry over, not a measured bias: "known" comes from how PAN-2012 was split, not account age. Long chats between exactly two people are flagged about three times as often as group chats of the same length. Game chat (CONDA) is flagged more than PAN-2012's group chats of the same length (5.2% against 3.6% at 10 to 49 messages), and slang-heavy matches are flagged least at this setting ([TASK-15]). | On the comparison subset it flags more harmless chats than Sentinel overall (4.0% against 2.7%) and fewer long ones (4.4 points fewer) ([TASK-37]). Its alert questions say yes at least as often on harmless test chats as on grooming ones, in a check run after the test read ([TASK-13]); that harmless side includes consensual adult chat, which was not measured on its own ([TASK-47]). Game chat: not measured. | Reviewers carry the false-alarm cost; review burden is set in [decision-52] and [decision-54]. Reviewer bias: not measured. |
+| **Accountability** | No decision of its own: every alert goes to a human ([decision-28]). | Same. | Every alert is reviewed by a person. A second, independent review comes before any report to NCMEC, except in imminent danger ([decision-92]). The moderation record is kept ([decision-91]). The report to NCMEC states what a person confirmed (policy analysis, section 2a). A cleared case is undone and never becomes a training positive ([decision-95]). |
 | **Robustness** | Catches 29.2% of grooming on the full test split, 10.5% by message 15 ([TASK-11]); 22.9% on the shared subset ([TASK-39]), 21.3 points more than d1 on the same chats ([TASK-37]). It catches 5 of the 1,853 grooming test chats with one author (0.3%), against 57.7% of those with several ([TASK-38]'s breakdown). Its catches lean on lines repeated word for word from its index ([TASK-38]), and its first flags land earlier than chance would put them, not at the lines PAN-2012 marks as suspicious ([TASK-28]). Evasion is not tested. | With our question set and alert rule, it catches 1.6% of grooming on the subset, fewer than flagging at random would, and no ablation does better than random flagging ([TASK-13]). On the 26 grooming chats both detectors catch, it flags 12.2 messages sooner (8.2 when held to message 10) ([TASK-37]). Evasion is not tested. It runs its own code when loaded, which was read before use and is pinned (docs/d1-environment.md). | A second, independent review before any report guards against one reviewer's false positive. Agreement between reviewers: not measured. |
+
+## Privacy tensions
+
+### Data minimization vs model performance
+
+- **Sentinel** gets better as its index grows, but each indexed example is a stored conversation.
+  Minimizing the index costs recall.
+- **d1** stores nothing, but it reads better with longer windows of conversation. Minimizing the window
+  costs the signals that need history (the threat model's implicit forms).
+- **Review cost** was lowered from k = 100 to k = 50 partly for privacy ([decision-52]): fewer reviews means
+  fewer people reading children's chats.
+
+### Overall retention
+
+| What | Kept for | Source |
+|---|---|---|
+| Unflagged chats | Deleted 90 days after scoring | Policy analysis, section 3 ([decision-90]) |
+| Chats cleared at review | Text deleted 90 days after the decision; the moderation record is kept | Policy analysis, section 3 ([decision-90]) |
+| Reported chats | At least 1 year (REPORT Act), then deleted unless law enforcement asks | Policy analysis, section 2 ([decision-90]) |
+| Moderation records (flag, score, decision, dates) | Kept, to see patterns over time | Policy analysis, section 3 ([decision-90], [decision-91]) |
+| Sentinel's index | The same deletion dates as the chats it holds, and rebuilt without overturned cases; the recommendation keeps it under these rules ([decision-156]) | [decision-90], [decision-95], [TASK-29] |
+
+The moderation record outlives the chats it came from, and so does the index unless a platform applies
+those dates to it.
+
+### Aggregation and the mosaic effect
+
+Pieces that are harmless alone can add up to a sensitive profile:
+
+- **A moderation record kept over time:** each flag, score and review date.
+- **Per-strategy contributions across many conversations:** which grooming signals a person's chats trip.
+- **d1's age-evidence answer (q01),** which is an inference that a user is a minor.
+- **A platform's age check,** such as Roblox's age bands.
+
+Linked, these profile a person, including someone a reviewer cleared. A cleared person's record still says
+they were flagged.
+
+Our repository already keeps per-conversation output out of anything published, and commits only
+aggregates ([decision-40]).
+
+### Other privacy concerns
+
+- **Chilling effect and notice.** Children who know their chat is scanned may self-censor, including about
+  things they should be able to talk about. The policy analysis assumes a pending flag is invisible to the
+  user (section 2a), which is in tension with telling users that chat is monitored. A platform needs a
+  general notice even if individual flags stay hidden.
+- **Sensitive inferences.** Besides age (q01), the questions can imply a child's sexuality, and an extremism
+  detector would imply religion or politics. These inferences should not be stored beyond the review.
+- **Rights requests.** COPPA lets a parent review and delete a child's personal information. The moderation
+  record that the policy analysis keeps has to fit that, or say on what legal ground it is kept.
+- **Insider access.** Reviewers read children's chats. Access should be limited to the alert under review,
+  logged, and audited.
 
 ## Bias and subjectivity
 
@@ -107,58 +160,6 @@ Three layers of judgment sit under every number we report:
 
 Each layer bounds what our results can claim. A detector that matches the labels perfectly matches these
 judgments, not the truth.
-
-## Privacy tensions
-
-### Data minimization vs model performance
-
-- **Sentinel** gets better as its index grows, but each indexed example is a stored conversation.
-  Minimizing the index costs recall.
-- **d1** stores nothing, but it reads better with longer windows of conversation. Minimizing the window
-  costs the signals that need history (the threat model's implicit forms).
-- **Review cost** was lowered from k = 100 to k = 50 partly for privacy ([decision-52]): fewer reviews means
-  fewer people reading children's chats.
-
-### Overall retention
-
-| What | Kept for | Source |
-|---|---|---|
-| Unflagged chats | Deleted 90 days after scoring | Policy analysis, section 3 ([decision-90]) |
-| Chats cleared at review | Text deleted 90 days after the decision; the moderation record is kept | Policy analysis, section 3 ([decision-90]) |
-| Reported chats | At least 1 year (REPORT Act), then deleted unless law enforcement asks | Policy analysis, section 2 ([decision-90]) |
-| Moderation records (flag, score, decision, dates) | Kept, to see patterns over time | Policy analysis, section 3 ([decision-90], [decision-91]) |
-| Sentinel's index | The same deletion dates as the chats it holds, and rebuilt without overturned cases; the recommendation keeps it under these rules ([decision-156]) | [decision-90], [decision-95], [TASK-29] |
-
-The moderation record outlives the chats it came from, and so does the index unless a platform applies
-those dates to it.
-
-### Aggregation and the mosaic effect
-
-Pieces that are harmless alone can add up to a sensitive profile:
-
-- **A moderation record kept over time:** each flag, score and review date.
-- **Per-strategy contributions across many conversations:** which grooming signals a person's chats trip.
-- **d1's age-evidence answer (q01),** which is an inference that a user is a minor.
-- **A platform's age check,** such as Roblox's age bands.
-
-Linked, these profile a person, including someone a reviewer cleared. A cleared person's record still says
-they were flagged.
-
-Our repository already keeps per-conversation output out of anything published, and commits only
-aggregates ([decision-40]).
-
-### Other privacy concerns
-
-- **Chilling effect and notice.** Children who know their chat is scanned may self-censor, including about
-  things they should be able to talk about. The policy analysis assumes a pending flag is invisible to the
-  user (section 2a), which is in tension with telling users that chat is monitored. A platform needs a
-  general notice even if individual flags stay hidden.
-- **Sensitive inferences.** Besides age (q01), the questions can imply a child's sexuality, and an extremism
-  detector would imply religion or politics. These inferences should not be stored beyond the review.
-- **Rights requests.** COPPA lets a parent review and delete a child's personal information. The moderation
-  record that the policy analysis keeps has to fit that, or say on what legal ground it is kept.
-- **Insider access.** Reviewers read children's chats. Access should be limited to the alert under review,
-  logged, and audited.
 
 ## Innocent until proven guilty (AC #3)
 
