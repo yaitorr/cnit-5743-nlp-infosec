@@ -44,6 +44,15 @@ Privacy is the property this project weighs most. Our testing asked how early ea
 
 ## Privacy tensions
 
+### The central risk: Sentinel's index is a store of abuse conversations
+
+Sentinel's harmful side is made of grooming conversations, kept word for word: the index holds the
+messages themselves, not only their embeddings ([TASK-29]). A breach, an insider or a legal demand on the
+index exposes children's abuse conversations, and every new confirmed case that grows the index adds to
+that store. d1 keeps no such store. Saving the index without text reduces the risk, but whether its
+embeddings can be turned back into text was not tested ([TASK-16]). This is why privacy first stays the
+goal even though the recommendation is Sentinel for now, under the deletion rules ([decision-156]).
+
 ### Data minimization vs model performance
 
 - **Sentinel** gets better as its index grows, but each indexed example is a stored conversation.
@@ -91,6 +100,13 @@ aggregates ([decision-40]).
   detector would imply religion or politics. These inferences should not be stored beyond the review.
 - **Rights requests.** COPPA lets a parent review and delete a child's personal information. The moderation
   record that the policy analysis keeps has to fit that, or say on what legal ground it is kept.
+- **Consent and purpose.** Users may accept that chat is scanned for safety; that is not the same as
+  agreeing that their chats become examples in a detector's index, kept and compared against other people's
+  chats. Moderation data collected for safety should also not be reused for other purposes, such as
+  advertising or profiling, without a stated legal ground.
+- **Where the model runs.** We ran d1 on our own machines. A platform that calls a hosted model instead
+  sends children's chats to a vendor, which adds a processor, its retention and its access to the
+  privacy cost.
 - **Insider access.** Reviewers read children's chats. Access should be limited to the alert under review,
   logged, and audited.
 
@@ -119,6 +135,8 @@ but its thresholds are set on it.
 - **Language and dialect.** d1 is run in English and PAN-2012 is English. Non-native speakers, regional
   dialects and code-switching may score differently; this was not measured. Slang was compared for Sentinel
   only: at the preferred setting, the slangiest game matches are flagged least ([TASK-15]).
+- **Neurodivergent and atypical communication.** Blunt, literal, repetitive or very persistent styles
+  may trip questions about pressure or secrecy, as dialect can. This is a concern, not a measured finding.
 - **Feedback loops.** If reviewed alerts were used to retrain a detector or grow Sentinel's index, it would
   learn from its own flags, mistakes included. Training on reviewed chats is out of scope here; a platform
   that adds it needs a check against this.
@@ -144,12 +162,17 @@ A reviewer shown a high score may defer to it.
 
 ### Subjectivity in ground truth
 
-Three layers of judgment sit under every number we report:
+Several layers of judgment sit under every number we report:
 
 - **PAN-2012's labels.** They mark who was caught in a sting, not a clinical or legal finding. Its
-  "suspicious" lines were marked by annotators.
+  "suspicious" lines were marked by annotators, and only in conversations the 2012 competition's systems
+  submitted: 834 of the 3,737 grooming test conversations have any ([TASK-28]). Even the expert labels are
+  a selected sample.
 - **Our coding choices.** The taxonomy, the yes/no criteria and the alert weights are our own choices.
   They are recorded, but they are still judgments.
+- **Our cost values.** How much a miss costs against an unnecessary review (k = 50, [decision-52]), the
+  review budget of about 25 per 1,000 ([decision-57]) and the 5% target ([decision-54]) are value
+  judgments, set as working values and expected to change with a platform's own data.
 - **Reviewer decisions.** They are judgments, and no agreement rate between reviewers is measured. Fatigue,
   repeated exposure to abusive content, and a 5 to 7 minute working budget per review
   (docs/review-burden.md) shape them too, apart from any automation bias.
@@ -210,7 +233,7 @@ The recommendations below are proposals for a platform, for the report to adopt 
   stored chat text. If a platform uses it, it should show similarity scores, not stored examples.
 - **Automation bias is mitigated only by design.** We recommend a periodic audit of a sample of review
   decisions, and measuring how often reviewers agree.
-- **Ground truth is a judgment.** The report should state the three layers above beside every headline
+- **Ground truth is a judgment.** The report should state the layers above beside every headline
   number.
 - **Retention needs enforcing everywhere.** [decision-90] already gives indexes and backups the chats'
   deletion dates; a platform has to apply them to Sentinel's index, and give the moderation record a
@@ -241,6 +264,7 @@ The recommendations below are proposals for a platform, for the report to adopt 
 [decision-40]: <../backlog/decisions/decision-40 - Statistics-over-conversations-may-be-committed-at-any-granularity-per-conversation-rows-chat-text-and-the-data-itself-stay-out.md>
 [decision-52]: <../backlog/decisions/decision-52 - One-missed-grooming-conversation-costs-as-much-as-about-50-unnecessary-reviews-k-50.md>
 [decision-54]: <../backlog/decisions/decision-54 - Evaluate-false-positive-rates-of-2.5-5-preferred-and-10-fixed-on-held-out-data-with-1-for-comparison-only.md>
+[decision-57]: <../backlog/decisions/decision-57 - Plausible-review-capacity-is-10-to-50-reviews-per-1000-conversations-with-25-as-the-working-value.md>
 [decision-89]: <../backlog/decisions/decision-89 - The-trustworthy-computing-page-assesses-five-NIST-mapped-properties-plus-bias-and-subjectivity-summarising-other-tasks-findings-and-marking-unmeasured-cells.md>
 [decision-90]: <../backlog/decisions/decision-90 - Every-stored-chat-carries-a-deletion-date-text-of-unflagged-and-review-cleared-chats-is-deleted-90-days-after-scoring-or-review-whatever-the-users-ages-and-only-the-moderation-record-is-kept.md>
 [decision-91]: <../backlog/decisions/decision-91 - The-moderation-record-of-a-cleared-flag-is-kept-so-repeated-reviews-can-show-a-pattern-and-is-not-shared-with-the-user.md>
