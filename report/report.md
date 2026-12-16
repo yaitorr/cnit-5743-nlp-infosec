@@ -944,24 +944,32 @@ Decisions [decision-90] (90 days), [decision-91] (record kept, not shared), [dec
 
 ## Limitations and Future Work
 
-*Owner: both. Cover:*
+### Limitations
 
-- *2012 data and adult decoys. No real children's writing.*
-- *Segments, not whole chats. Single-author chats.*
-- *Hand-set weights. One platform's view.*
-- *d1 not run on game chat; the consensual-adult case not measured ([decision-171]; specified as [TASK-47], not run). CONDA is one game's
-  public chat among players of unknown age, so it stands for game chat, not for children's chat.*
-- *Overlap with Sentinel's index counted only for verbatim lines; near-verbatim overlap not measured
-  (specified as [TASK-44], not run). See "What Sentinel's Catches Rest On".*
-- *Inversion ([TASK-16]) and calibration ([TASK-17]) were not run: name them as open questions. The cascade
-  ([TASK-18]) was estimated from the paired results instead of run (see "What a Review Threshold Costs"). All three:
-  [decision-179].*
+**The data are old, adult and cut short.** PAN-2012's grooming side comes from 2012 sting logs in which adult volunteers posed as children, so no conversation contains a real child's writing, and the platforms, slang and tactics are more than a decade old. Its organizers cut chats at gaps of 25 minutes, so "how early" is measured within segments, not whole grooming relationships, and half the grooming segments are 5 messages or shorter. Half also have a single author, and Sentinel catches almost none of those (0.3%), mostly because they end before message 10 (see "How Early: Results"). CONDA is one game's public chat among players of unknown age: it stands for game chat, not for children's chat.
+
+**Our choices are our own.** The taxonomy, the yes/no questions and the alert weights were set by hand from one research team's reading of grooming [@ringenberg2022scoping]. We tested them on one corpus and see each conversation as a single platform would, without the move to another app that often follows.
 
 **d1's weights could not be corrected after the test read.** A check run afterwards found that the questions that drive alerts (explicit sexualization, secrecy, coercion) answer yes about as often on PAN-2012's harmless chats, which include sexual chat between adults, as on grooming, while three questions say yes more often on grooming than on both kinds of harmless chat, probing whether a speaker is supervised by most; proposing to meet separates it from harmless test chats but not from the validation chats the thresholds are set on. Reweighting toward those questions might help, but the rule was frozen before the test read, and changing it now would tune it on the test set. Future work could set the weights on held-out grooming and harmless conversations and test them on a set the weights never saw (results/d1_pan2012_question_share.json, [TASK-13]).
 
 **The probability cuts went untested.** Our cost weighting ([decision-52]) set two cuts on the combined score, if it is a calibrated probability: 0.02 at k = 50 and 0.04 at k = 25, both at PAN-2012's prevalence and to be rescaled for a real platform. Calibration ([TASK-17]) was not run, and neither detector's score is a probability, so neither cut was tested; the thresholds we report rest on the target false-alarm rates instead ([decision-54], [decision-179]). A platform that wants to set its threshold from the cost of a miss would first need a calibrated score at its own prevalence.
 
 **Newcomers may bear more false alarms.** Long harmless chats by authors absent from Sentinel's index side are flagged about three times as often as those by authors present there. If this carries over to a platform, newcomers, whose messages are not yet in an index, would be wrongly flagged more often than established users. We did not measure this: "known" here reflects how PAN-2012 was split, not how long anyone used a platform, and the result is not controlled for length.
+
+**Some planned checks were not run.** d1 was not run on game chat, and the consensual-adult case, explicit chat between adults that PAN-2012 counts as harmless, was not measured ([decision-171]; [TASK-47]). Overlap with Sentinel's index was counted only for verbatim lines ([TASK-44]). The embedding-inversion test ([TASK-16]) and calibration ([TASK-17]) closed unrun and stay open questions, and the cascade ([TASK-18]) was bounded from the paired results instead of run ([decision-179]).
+
+### If We Had More Time
+
+Each of these follows from a result above or a check we specified and did not run.
+
+- **Can Sentinel's index be read back?** Run the embedding-inversion test ([TASK-16]). Our recommendation rests on keeping the index under policy; if its embeddings can be turned back into chat text, a text-free index protects less than it seems.
+- **Set the threshold from the cost of a miss.** Calibrate the combined score and test the 0.02 and 0.04 cuts ([TASK-17]), at a platform's own prevalence.
+- **Run the cascade** ([TASK-18]) rather than bound it, with d1 at a threshold of its own.
+- **Fit d1's weights properly.** Set them on held-out grooming and harmless conversations, leaning on the questions that separate the two, and test them on conversations the weights never saw.
+- **Cover the cases we could not.** Run d1 on game chat and measure the consensual-adult case ([TASK-47]); measure near-verbatim overlap with Sentinel's index ([TASK-44]).
+- **Catch what ends early.** Break down Sentinel's variant without the 10-message minimum by length and author count, and test whether any detector catches grooming that ends within a few messages.
+- **Newcomers and aged accounts.** Repeat the new-author comparison controlled for length, and test whether an offender who builds a harmless history is flagged less often.
+- **Build the dataset that is missing.** Moderation records from a real platform, used under an IRB and with consent, labelled by more than one person, with the hard middle cases our instructor raised (see "The Dataset Gap and the Dataset We Would Build", [TASK-33]).
 
 ## References
 
@@ -1004,6 +1012,7 @@ with pinpoints, and listed through `nocite` in the front matter.*
 [TASK-17]: <../backlog/archive/tasks/task-17 - Calibration-and-review-threshold-analysis.md>
 [TASK-18]: <../backlog/archive/tasks/task-18 - Evaluate-the-Sentinel-to-d1-cascade.md>
 [TASK-28]: <../backlog/tasks/task-28 - Check-whether-first-flags-land-on-suspicious-messages-or-early-small-talk.md>
+[TASK-33]: <../backlog/tasks/task-33 - Compare-grooming-with-extremist-recruitment-and-design-the-dataset-that-would-fill-the-gap.md>
 [TASK-35]: <../backlog/tasks/task-35 - Fix-a-shared-seeded-PAN-2012-evaluation-subset-that-d1-can-afford.md>
 [TASK-38]: <../backlog/tasks/task-38 - Break-down-Sentinels-catches-and-misses-by-verbatim-overlap-with-its-index-length-and-author-count.md>
 [TASK-39]: <../backlog/tasks/task-39 - Report-Sentinel-on-the-evaluation-subset-and-check-it-against-its-full-split-results.md>
