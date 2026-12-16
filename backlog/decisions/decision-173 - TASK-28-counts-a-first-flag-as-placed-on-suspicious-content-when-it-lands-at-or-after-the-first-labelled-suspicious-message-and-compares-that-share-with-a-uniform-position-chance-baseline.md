@@ -1,11 +1,13 @@
 ---
+superseded_by: decision-174
+updated_date: '2026-12-16T00:23:13Z'
 id: decision-173
 title: >-
   TASK-28 counts a first flag as placed on suspicious content when it lands at
   or after the first labelled suspicious message, and compares that share with a
   uniform-position chance baseline
 date: '2026-12-16T00:09:21Z'
-status: accepted
+status: superseded
 ---
 ## Context
 

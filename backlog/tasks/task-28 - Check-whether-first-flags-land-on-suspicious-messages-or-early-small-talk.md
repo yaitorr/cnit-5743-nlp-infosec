@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-07T10:23:23Z'
-updated_date: '2026-12-16T00:10:06Z'
+updated_date: '2026-12-16T00:23:13Z'
 labels:
   - metrics
   - track-tech
@@ -20,6 +20,9 @@ documentation:
   - >-
     backlog/decisions/decision-173 -
     TASK-28-counts-a-first-flag-as-placed-on-suspicious-content-when-it-lands-at-or-after-the-first-labelled-suspicious-message-and-compares-that-share-with-a-uniform-position-chance-baseline.md
+  - >-
+    backlog/decisions/decision-174 -
+    TASK-28s-chance-baseline-is-uniform-over-the-messages-each-detector-can-flag-from-message-10-for-Sentinel-and-message-1-for-d1-and-the-conversations-whose-first-suspicious-line-comes-before-Sentinel-can-flag-are-counted.md
 priority: high
 type: feature
 ordinal: 27000
@@ -35,7 +38,7 @@ PAN-2012 marks predators' suspicious lines, which the loader keeps as Conversati
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A metric over true positives gives the share first flagged at or after the first labelled suspicious message, beside a uniform-position chance baseline with its limit stated (decision-173), taking labels, first-flag positions, first-suspicious positions and conversation lengths capped where the evaluation caps prefixes only (no dataset dependency, like TASK-10)
+- [ ] #1 A metric over true positives gives the share first flagged at or after the first labelled suspicious message, beside a chance baseline uniform over the messages the detector can flag, with its limit stated (decision-174), taking labels, first-flag positions, first-suspicious positions, conversation lengths capped where the evaluation caps prefixes, and the detector's earliest possible flag only (no dataset dependency, like TASK-10)
 - [ ] #2 Positives whose suspicious set is empty or unjudged are counted and reported separately, never dropped
 - [ ] #3 Tests use hand-computed examples, including flags before, at and after the first suspicious message
 - [ ] #4 Reported for each detector at the TASK-11 and TASK-13 operating points, with n, as committed aggregates
@@ -54,18 +57,19 @@ PAN-2012 marks predators' suspicious lines, which the loader keeps as Conversati
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-Serves the brief's "how early" question: whether early flags come from suspicious content or from opening small talk (An et al., 2025). Settled with Yai: decision-173 (at-or-after rule, uniform-position chance baseline).
+Serves the brief's "how early" question: whether early flags come at or after the first message PAN-2012 marks as suspicious, rather than before it (An et al., 2025). Settled with Yai: decision-173 (at-or-after rule), superseded for the baseline by decision-174 (uniform over the messages each detector can flag: from 10 for Sentinel, 1 for d1). Revised after the alignment review (2026-12-15).
 
-1. Metric, src/grooming_eval/metrics/placement.py (pure, like TASK-10): flag_placement(labels, first_flags, first_suspicious, lengths) -> FlagPlacement, a frozen dataclass of counts only: true positives; unlabelled (suspicious set empty or unjudged, criterion #2); beyond reach (first suspicious message past the messages read, possible only under a cap: OPEN QUESTION Q1); measured; at or after; expected at or after under chance (sum of (n - s + 1) / n) and its variance (sum of p(1 - p)). Properties: share and baseline. Validation errors for mismatched lengths and flags past the conversation's length. Exported from grooming_eval.metrics.
-2. Tests, tests/test_placement.py: hand-computed examples with flags before, at and after the first suspicious message, unlabelled and beyond-reach positives, negatives and misses ignored, the baseline on a two-conversation example, and the validation errors.
-3. Uncertainty (OPEN QUESTION Q2): Wilson interval on the share via report.Rate, and a one-number check against chance, z = (k - sum p) / sqrt(sum p(1 - p)) (normal approximation to the Poisson-binomial count under chance), treating conversations as independent, the caveat TASK-37 states.
-4. Script, scripts/first_flag_placement.py: for Sentinel on the full test split (no cap), Sentinel on the shared subset (cap 50) and d1 on the subset (cap 50), at the reported operating points (5% and 1%, full slice), read thresholds from the committed sweep files, compute first flags from the private run records (sentinel_run.scored and harness.first_flag; d1_eval.first_flags), and write results/first_flag_placement.json: counts, share, baseline, z, coverage per evaluation (labelled positives of all and of the subset), provenance. No per-conversation output is committed.
-5. Reader-facing: fill report/report.md's TASK-28 marker, report/video/slides.md's first-flag slide, and the notebooks/overview.py section (callout to a table read from the committed JSON); state the coverage limits (criterion #5) and the baseline's limit (decision-173); inspect the rendered page at desktop and 375 px.
-6. Checks: ruff, pytest, scripts/test_envs.py (environments A and B); quality reviewer on the tests, architectural reviewer on the new metric signature, code reviewer, editorial reviewer before the pull request.
+1. Metric, src/grooming_eval/metrics/placement.py (pure, like TASK-10): flag_placement(labels, first_flags, first_suspicious, lengths, *, earliest_flag) -> FlagPlacement, a frozen dataclass of counts: true positives; no marked line (criterion #2; on the test split None means no line submitted); beyond reach (s > n under a cap: Q1); measured; at or after; forced (s <= earliest_flag, decision-174 item 3); expected at or after under chance (sum of (n - max(s, f) + 1) / (n - f + 1)); median first flag and median s over the measured. Properties: share and baseline. ValueError for mismatched lengths, a flag past n or before f. Exported from grooming_eval.metrics. No variance field unless Q2 adds it.
+2. Tests, tests/test_placement.py: hand-computed flags before, at and after s; f = 1 and f = 10 with s below, at and above f; no-marked-line and beyond-reach positives; negatives and misses ignored; the baseline on a two-conversation example; the validation errors.
+3. Uncertainty (Q2): Wilson interval on the share via report.Rate, labelled as assuming independence; the number of distinct predators among the measured true positives, an aggregate, beside it.
+4. Script, scripts/first_flag_placement.py, for three evaluations at the reported points (5% and 1%; full slice primary, the 6+ messages and 2+ authors slice also written): Sentinel on the full test split (no cap, f = 10); Sentinel on the subset (prefixes capped at 50, realized ids checked against realized_ids_sha256, f = 10); d1 on the subset (cap 50, f = 1, n = min(length, 50) computed beside d1_eval.FirstFlag, no change to its shape). Thresholds read from the committed sweep files; the recomputed true-positive counts asserted equal to the committed rows (1,093 and 427; 738 and 366; 51 and 6). Full-split Sentinel also restricted to s <= 50 as a sensitivity (Q1). Writes results/first_flag_placement.json: counts, share, Wilson interval, baseline, forced count, medians, distinct predators, coverage (labelled positives of all and of the subset), provenance. A minimum n for showing a share, fixed before reading: below it the share is shown greyed with its n. Nothing per-conversation is committed.
+5. Reader-facing: fill report/report.md's TASK-28 marker, report/video/slides.md's first-flag slide and the notebooks/overview.py section from the committed JSON. Headline: the subset for the Sentinel-d1 comparison, the full split for Sentinel alone. Each share read against its own baseline, never one detector's share against the other's. Say "before the first marked line", not small talk. State the coverage limits (criterion #5), the baseline's limit and Sentinel's floor (decision-174), and one caveat that the 2012 lines were partly chosen by what other systems found while Sentinel leans on lines repeated from its index (decision-139). Inspect the rendered page at desktop and 375 px.
+6. Checks: ruff, pytest, scripts/test_envs.py (A and B); quality reviewer on the tests, architectural reviewer on the new metric signature, code reviewer, editorial reviewer before the pull request.
+7. Notes: propose in this task's notes, per decision-55, the optional brief edit to An et al.'s reference line ("...whether early flags come at or after the first message PAN-2012 marks as suspicious, rather than before it"), for a team member's approval in the pull request.
 
-Open questions for Yai:
-Q1. Under the 50-message cap, a positive whose first suspicious line is past message 50 can only be flagged before it. Report these separately as beyond reach (recommended) or count them as flagged before?
-Q2. Add the z check against chance beside the Wilson interval (recommended), or the interval only?
+Open questions for Yai (recommendations in steps 3 and 4):
+Q1. Positives whose first marked line is past message 50 under the cap: counted separately as beyond reach, plus full-split Sentinel restricted to s <= 50 so all three evaluations share one definition?
+Q2. Wilson interval labelled as assuming independence plus the count of distinct predators, and no z test against chance?
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
