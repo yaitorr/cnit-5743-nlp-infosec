@@ -250,7 +250,8 @@ def test_sequences_of_different_lengths_are_refused(field):
 BAD_POSITIONS = pytest.mark.parametrize(
     "bad", [0, -2, 2.0, True], ids=["zero", "negative", "float", "bool"]
 )
-# Rows of each kind, as (label, flag): every row is checked, not only true positives.
+# Every row is checked, not only true positives: refusals are tried on rows of each kind.
+# FLAGGED_ROWS gives the label of a flagged row; ANY_ROW gives (label, flag) for all four kinds.
 FLAGGED_ROWS = pytest.mark.parametrize("label", [True, False], ids=["true-pos", "false-pos"])
 ANY_ROW = pytest.mark.parametrize(
     ("label", "flag"),
@@ -309,7 +310,7 @@ def test_a_length_past_the_cap_is_refused(label, flag):
         )
 
 
-@pytest.mark.parametrize("label", [True, False], ids=["positive", "negative"])
+@FLAGGED_ROWS
 def test_a_flag_past_its_length_is_refused_on_every_row(label):
     with pytest.raises(ValueError):
         flag_placement([label], [6], [None], [5], earliest_flag=1, prefix_cap=None)
@@ -320,7 +321,7 @@ def test_a_flag_on_an_empty_conversation_is_refused():
         flag_placement([False], [1], [None], [0], earliest_flag=1, prefix_cap=None)
 
 
-@pytest.mark.parametrize("label", [True, False], ids=["positive", "negative"])
+@FLAGGED_ROWS
 def test_a_flag_before_the_earliest_possible_flag_is_refused_on_every_row(label):
     """Sentinel cannot flag before message 10: a flag at 9 means the wrong detector or floor."""
     with pytest.raises(ValueError):
@@ -464,24 +465,26 @@ def brute_force(floor, cap, rows):
             measured_groups.add(group)
             measured_flags.append(flag)
             measured_firsts.append(s)
-    return dict(
+    counts = dict(
         tp=tp,
         n_unmarked=unmarked,
         n_beyond_reach=beyond,
         n_measured=len(measured_flags),
         n_at_or_after=at_or_after,
         n_forced=forced,
-        expected=expected,
         n_groups_measured=len(measured_groups),
         median_first_flag_measured=median(measured_flags) if measured_flags else None,
         median_first_suspicious_measured=median(measured_firsts) if measured_firsts else None,
     )
+    return counts, expected
 
 
 @given(evaluations())
 def test_generated_inputs_match_a_brute_force_count(evaluation):
     floor, cap, rows, with_groups = evaluation
-    columns = [list(column) for column in zip(*rows, strict=True)] if rows else [[]] * 5
+    columns = (
+        [list(column) for column in zip(*rows, strict=True)] if rows else [[] for _ in range(5)]
+    )
     labels, flags, firsts, lengths, groups = columns
     result = flag_placement(
         labels,
@@ -492,18 +495,13 @@ def test_generated_inputs_match_a_brute_force_count(evaluation):
         prefix_cap=cap,
         groups=groups if with_groups else None,
     )
-    oracle = brute_force(floor, cap, rows)
-    expected = oracle.pop("expected")
+    oracle, expected = brute_force(floor, cap, rows)
     if not with_groups:
         oracle["n_groups_measured"] = None
     assert {key: getattr(result, key) for key in oracle} == oracle
     assert result.expected_at_or_after == float(expected)
     assert result.tp == latency_f1(labels, flags).tp
-    measured, forced, at_or_after = (
-        oracle["n_measured"],
-        oracle["n_forced"],
-        oracle["n_at_or_after"],
-    )
+    measured, forced, at_or_after = (oracle[k] for k in ("n_measured", "n_forced", "n_at_or_after"))
     if measured:
         assert result.share == pytest.approx(float(Fraction(at_or_after, measured)), rel=1e-12)
         assert result.baseline == pytest.approx(float(expected / measured), rel=1e-12)

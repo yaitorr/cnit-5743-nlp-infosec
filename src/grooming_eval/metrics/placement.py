@@ -20,9 +20,25 @@ from dataclasses import dataclass
 from fractions import Fraction
 from statistics import median
 
-from grooming_eval.metrics._positions import check_positions, is_position, is_whole
+from grooming_eval.metrics._checks import check_ints, check_positions, is_int_at_least, is_position
 
-_COUNTS = ("tp", "n_unmarked", "n_beyond_reach", "n_measured", "n_at_or_after", "n_forced")
+
+def _effective_cap(earliest_flag: int, prefix_cap: int | None) -> float:
+    """Check the floor and the cap, and return the cap as a bound: ``inf`` when there is none."""
+    if not is_position(earliest_flag):
+        raise ValueError(f"earliest_flag must be an integer of at least 1, got {earliest_flag!r}")
+    if prefix_cap is None:
+        return math.inf
+    if not is_int_at_least(prefix_cap, earliest_flag):
+        raise ValueError(
+            f"prefix_cap must be None or an integer of at least earliest_flag ({earliest_flag}), "
+            f"got {prefix_cap!r}"
+        )
+    return prefix_cap
+
+
+# Every integer count field of FlagPlacement: __post_init__ checks each one's type and sign.
+_COUNT_FIELDS = ("tp", "n_unmarked", "n_beyond_reach", "n_measured", "n_at_or_after", "n_forced")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -34,7 +50,8 @@ class FlagPlacement:
     same flags.
 
     - ``n_unmarked``: no labelled suspicious message. The input does not tell an unjudged
-      conversation from a judged one with none labelled, so both land here (criterion #2).
+      conversation from a judged one with none labelled, so both land here; they are counted,
+      never dropped.
     - ``n_beyond_reach``: the first labelled message lies past the evaluation's prefix cap, so the
       detector could only flag before it. Left out of the share and the baseline (decision-177).
     - ``n_measured``: the rest. Every other count and value is over these only.
@@ -59,21 +76,9 @@ class FlagPlacement:
     positives. The share is read beside them, since the baseline ignores the detector's timing
     above its earliest possible flag (decision-174).
 
-    Construction raises ``ValueError`` unless:
-
-    - every count is an integer (not a bool or a float) of at least 0, and the three groups add up
-      to ``tp``;
-    - ``n_forced <= n_at_or_after <= n_measured`` and ``n_forced <= expected_at_or_after <=
-      n_measured``, with ``expected_at_or_after`` finite;
-    - ``n_groups_measured`` is ``None`` or at most ``n_measured``, and at least 1 when anything is
-      measured;
-    - ``earliest_flag`` is an integer of at least 1, and ``prefix_cap`` is ``None`` or an integer
-      of at least ``earliest_flag``; ``n_beyond_reach`` is 0 when ``prefix_cap`` is ``None``;
-    - both medians are ``None`` exactly when nothing is measured; otherwise
-      ``median_first_flag_measured`` lies between ``earliest_flag`` and ``prefix_cap`` (when set),
-      and ``median_first_suspicious_measured`` is at least 1 and at most ``prefix_cap``.
-
-    So a row read back from JSON is checked as one computed here is.
+    Construction checks the counts' types and signs, that the three groups add up to ``tp``, and
+    the bounds between the counts, the expectation, the group count, the medians, the floor and the
+    cap, so a row read back from JSON is checked as one computed here is.
     """
 
     tp: int
@@ -90,49 +95,53 @@ class FlagPlacement:
     prefix_cap: int | None
 
     def __post_init__(self) -> None:
-        if not is_position(self.earliest_flag):
-            raise ValueError(
-                f"earliest_flag must be an integer of at least 1, got {self.earliest_flag!r}"
-            )
-        if self.prefix_cap is not None and not is_whole(
-            self.prefix_cap, at_least=self.earliest_flag
-        ):
-            raise ValueError(
-                f"prefix_cap must be None or an integer of at least earliest_flag "
-                f"({self.earliest_flag}), got {self.prefix_cap!r}"
-            )
-        if bad := [name for name in _COUNTS if not is_whole(getattr(self, name), at_least=0)]:
+        cap = _effective_cap(self.earliest_flag, self.prefix_cap)
+        if bad := [name for name in _COUNT_FIELDS if not is_int_at_least(getattr(self, name), 0)]:
             raise ValueError(f"counts must be integers of at least 0: {bad}")
-        if self.n_unmarked + self.n_beyond_reach + self.n_measured != self.tp:
-            raise ValueError("unmarked, beyond reach and measured do not add up to tp")
+        groups = (self.n_unmarked, self.n_beyond_reach, self.n_measured)
+        if sum(groups) != self.tp:
+            raise ValueError(
+                f"unmarked, beyond reach and measured {groups} do not add up to tp {self.tp}"
+            )
         if self.n_beyond_reach and self.prefix_cap is None:
-            raise ValueError("beyond reach needs a prefix cap")
+            raise ValueError(f"{self.n_beyond_reach} beyond reach with no prefix cap")
         if not self.n_forced <= self.n_at_or_after <= self.n_measured:
-            raise ValueError("needs n_forced <= n_at_or_after <= n_measured")
+            raise ValueError(
+                "needs n_forced <= n_at_or_after <= n_measured, got "
+                f"{(self.n_forced, self.n_at_or_after, self.n_measured)}"
+            )
+        expected = self.expected_at_or_after
         # A NaN fails the comparison too; isfinite also refuses an infinity.
-        if not (
-            math.isfinite(self.expected_at_or_after)
-            and self.n_forced <= self.expected_at_or_after <= self.n_measured
-        ):
-            raise ValueError("needs a finite n_forced <= expected_at_or_after <= n_measured")
-        if self.n_groups_measured is not None and not (
-            is_whole(self.n_groups_measured, at_least=min(self.n_measured, 1))
-            and self.n_groups_measured <= self.n_measured
-        ):
-            raise ValueError("n_groups_measured must lie between 1 and n_measured")
-        self._check_medians()
+        if not (math.isfinite(expected) and self.n_forced <= expected <= self.n_measured):
+            raise ValueError(
+                f"needs n_forced ({self.n_forced}) <= expected_at_or_after ({expected!r}) <= "
+                f"n_measured ({self.n_measured})"
+            )
+        if self.n_groups_measured is not None:
+            lowest = 1 if self.n_measured else 0  # each measured row is in some group
+            if not (
+                is_int_at_least(self.n_groups_measured, lowest)
+                and self.n_groups_measured <= self.n_measured
+            ):
+                raise ValueError(
+                    f"n_groups_measured must be an integer from {lowest} to n_measured "
+                    f"({self.n_measured}), got {self.n_groups_measured!r}"
+                )
+        self._check_medians(cap)
 
-    def _check_medians(self) -> None:
+    def _check_medians(self, cap: float) -> None:
         flag, first = self.median_first_flag_measured, self.median_first_suspicious_measured
         if not self.n_measured:
             if flag is not None or first is not None:
-                raise ValueError("medians over nothing measured must be None")
+                raise ValueError(f"medians {flag!r}, {first!r} over nothing measured")
             return
-        cap = math.inf if self.prefix_cap is None else self.prefix_cap
         if flag is None or first is None:
-            raise ValueError("medians are needed when anything is measured")
+            raise ValueError(f"medians {flag!r}, {first!r} missing with {self.n_measured} measured")
         if not (self.earliest_flag <= flag <= cap and 1 <= first <= cap):
-            raise ValueError("a median lies outside the messages it can fall on")
+            raise ValueError(
+                f"median flag {flag!r} outside {self.earliest_flag}..{cap}, or median first "
+                f"suspicious message {first!r} outside 1..{cap}"
+            )
 
     @property
     def share(self) -> float | None:
@@ -194,24 +203,22 @@ def flag_placement(
     chance that a flag placed uniformly over messages ``f..n`` lands at or after ``s`` is
     ``(n - max(s, f) + 1) / (n - f + 1)``; ``expected_at_or_after`` sums it.
 
-    Every row is checked, not only true positives. Raises ``ValueError`` when the sequences
-    (``groups`` included, when given) differ in length; when a length is not an integer of at least
-    0; when a flag, a first-suspicious position, ``earliest_flag`` or ``prefix_cap`` is not an
-    integer of at least 1 (``None`` allowed where the types say so); when ``prefix_cap`` is below
-    ``earliest_flag``; when a length exceeds ``prefix_cap``; when a flag lies past its length or
-    before ``earliest_flag``;
-    or when a first-suspicious position lies past its length other than beyond the cap (``s >
-    n`` is allowed only with ``prefix_cap`` set and ``n == prefix_cap``). Each means the wrong cap,
-    length, detector or row alignment was passed. A negative with a first-suspicious position is
+    Every row is checked, not only true positives. Raises ``ValueError`` when:
+
+    - the sequences (``groups`` included, when given) differ in length;
+    - a flag or first-suspicious position is neither ``None`` nor an integer of at least 1, or a
+      length is not an integer of at least 0;
+    - ``earliest_flag`` is not an integer of at least 1, or ``prefix_cap`` is neither ``None`` nor
+      an integer of at least ``earliest_flag``;
+    - a length exceeds ``prefix_cap``, a flag lies outside ``earliest_flag..n``, or a
+      first-suspicious position lies past ``n`` other than beyond the cap (``s > n`` is allowed
+      only when ``n == prefix_cap``).
+
+    Each means the wrong cap, length, detector or row alignment was passed. A negative with a
+    first-suspicious position is
     not refused: whether labelled lines imply a positive is the dataset's rule, not this module's.
     """
-    if not is_position(earliest_flag):
-        raise ValueError(f"earliest_flag must be an integer of at least 1, got {earliest_flag!r}")
-    if prefix_cap is not None and not is_whole(prefix_cap, at_least=earliest_flag):
-        raise ValueError(
-            f"prefix_cap must be None or an integer of at least earliest_flag ({earliest_flag}), "
-            f"got {prefix_cap!r}"
-        )
+    cap = _effective_cap(earliest_flag, prefix_cap)
     columns = {
         "labels": labels,
         "flagged_at": flagged_at,
@@ -223,11 +230,7 @@ def flag_placement(
     if len({len(column) for column in columns.values()}) > 1:
         sizes = ", ".join(f"{name} {len(column)}" for name, column in columns.items())
         raise ValueError(f"the sequences differ in length ({sizes})")
-    check_positions(flagged_at)
-    check_positions(first_suspicious, what="first-suspicious positions")
-    if bad := [i for i, n in enumerate(lengths) if not is_whole(n, at_least=0)]:
-        raise ValueError(f"lengths must be integers of at least 0; bad at index {bad[:5]}")
-    _check_rows(flagged_at, first_suspicious, lengths, earliest_flag, prefix_cap)
+    _check_rows(flagged_at, first_suspicious, lengths, earliest_flag, prefix_cap, cap)
 
     tp = unmarked = beyond_reach = at_or_after = forced = 0
     expected = Fraction(0)
@@ -272,9 +275,13 @@ def _check_rows(
     lengths: Sequence[int],
     earliest_flag: int,
     prefix_cap: int | None,
+    cap: float,
 ) -> None:
-    """Refuse a row whose length, flag or first-suspicious position cannot fit its evaluation."""
-    cap = math.inf if prefix_cap is None else prefix_cap
+    """Refuse a row whose flag, first-suspicious position or length is malformed or cannot fit its
+    evaluation."""
+    check_positions(flagged_at, what="flag positions")
+    check_positions(first_suspicious, what="first-suspicious positions")
+    check_ints(lengths, minimum=0, what="lengths", allow_none=False)
     for i, (flag, s, n) in enumerate(zip(flagged_at, first_suspicious, lengths, strict=True)):
         if n > cap:
             raise ValueError(f"row {i}: length {n} exceeds the prefix cap {prefix_cap}")

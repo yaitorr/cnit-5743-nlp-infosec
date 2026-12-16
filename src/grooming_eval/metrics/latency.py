@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from itertools import accumulate
 
-from grooming_eval.metrics._positions import check_positions, is_position
+from grooming_eval.metrics._checks import check_positions, is_position
 from grooming_eval.scores import nan_positions
 
 DEFAULT_P = math.log(3) / 89
@@ -131,7 +131,7 @@ def speed_from_counts(latency_counts: Mapping[int, int], *, p: float = DEFAULT_P
     if any(count < 0 for count in latency_counts.values()):
         raise ValueError("a latency count cannot be below 0")
     ordered = sorted((latency, count) for latency, count in latency_counts.items() if count)
-    check_positions([latency for latency, _ in ordered])
+    check_positions([latency for latency, _ in ordered], what="latencies")
     n = sum(count for _, count in ordered)
     if not n:
         return None
@@ -374,7 +374,7 @@ def flag_rate_by_k(flagged_at: Sequence[int | None], max_messages: int) -> FlagR
         raise ValueError("the group is empty, so its rate is undefined")
     if max_messages < 1:
         raise ValueError(f"max_messages must be at least 1, got {max_messages}")
-    check_positions(flagged_at)
+    check_positions(flagged_at, what="flag positions")
     new_flags = Counter(flag for flag in flagged_at if flag is not None)
     messages_seen = range(1, max_messages + 1)
     return FlagRates(
@@ -427,7 +427,7 @@ def _split_by_label(
         raise ValueError(
             f"labels and flagged_at differ in length ({len(labels)} vs {len(flagged_at)})"
         )
-    check_positions(flagged_at)
+    check_positions(flagged_at, what="flag positions")
     # The check above gives the readable message; strict=True is the project's zip rule (B905).
     pairs = list(zip(labels, flagged_at, strict=True))
     positives = [flag for label, flag in pairs if label]
