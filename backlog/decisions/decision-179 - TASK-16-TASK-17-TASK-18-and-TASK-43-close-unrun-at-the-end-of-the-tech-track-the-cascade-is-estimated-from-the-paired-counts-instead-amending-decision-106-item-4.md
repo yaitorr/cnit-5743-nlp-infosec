@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-16T10:22:12Z'
+updated_date: '2026-12-16T19:19:46Z'
 id: decision-179
 title: >-
   TASK-16, TASK-17, TASK-18 and TASK-43 close unrun at the end of the tech
@@ -24,6 +24,8 @@ The tech track ends on 2026-12-16 and the authors move to the report and video (
 5. All four are archived, unrun, with a note pointing here, as TASK-14 was.
 
 Agreed by Yai on 2026-12-16. David is asked to confirm items 2 and 3 in the pull request.
+
+David confirmed items 2 and 3 on 2026-12-16, in PR #70's conversation because #68 had merged. On item 2 he asked that the report name the untested probability cuts as a limitation, and will write that sentence himself. On item 3 he added that inversion is also a consideration for any future deployment and testing. He took the retention count (his item c of 2026-12-07) for his policy section, derived from the review-cost figures already in the report. He approved the proposed brief edit there with that addition on the inversion line, and it was published on 2026-12-16.
 <!-- SECTION:DECISION:END -->
 
 ## Consequences

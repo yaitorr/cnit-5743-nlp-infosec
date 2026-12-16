@@ -20,11 +20,8 @@ conversation is printed or written.
 """
 
 import argparse
-import json
 import sys
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
-from hashlib import sha256
 from pathlib import Path
 
 import d1_pan2012_results  # the sibling scripts: each detector's record choice
@@ -38,12 +35,14 @@ from grooming_eval.d1_run import D1Record
 from grooming_eval.data import Conversation
 from grooming_eval.evaluation import (
     COMPARISON,
+    Committed,
     Configuration,
+    NotPaired,
     Sampling,
     Slice,
     SweepFile,
     SweepInput,
-    parse_sweep,
+    check_paired,
 )
 from grooming_eval.private_io import REPO_ROOT
 from grooming_eval.sentinel_run import CachedConversation
@@ -74,20 +73,6 @@ chosen for no other reason."""
 say = run_d1_pan2012.say
 
 
-@dataclass(frozen=True, slots=True)
-class Committed:
-    """One committed comparison sweep, parsed from the bytes its SHA-256 was taken of."""
-
-    sweep: SweepFile
-    sha256: str
-
-    @classmethod
-    def read(cls, path: Path) -> "Committed":
-        data = path.read_bytes()
-        sweep = parse_sweep(json.loads(data.decode("utf-8")), source=str(path))
-        return cls(sweep=sweep, sha256=sha256(data).hexdigest())
-
-
 def reported_configuration(sweep: SweepFile, name: str) -> Configuration:
     """The one configuration ``sweep`` reports (decision-54). Raises ``SystemExit`` otherwise."""
     configurations = {point.configuration for point in sweep.meta.reported}
@@ -97,14 +82,14 @@ def reported_configuration(sweep: SweepFile, name: str) -> Configuration:
 
 
 def check_committed(sentinel: SweepFile, d1: SweepFile, gate_fingerprint: str) -> None:
-    """Refuse, before any cache is read, unless both committed sweeps are the comparison step's
-    and share one sampling, and d1's reports the frozen rule: its configuration, the fingerprint
-    its sweep recorded, and the fingerprint the test-read gate was opened for (decision-152
-    item 3)."""
-    if not sentinel.evaluation == d1.evaluation == COMPARISON:
-        raise SystemExit("both committed sweeps must be the comparison step's")
-    if sentinel.sampling != d1.sampling:
-        raise SystemExit("the two committed sweeps were drawn from different samplings")
+    """Refuse, before any cache is read, unless both committed sweeps pass ``check_paired`` (the
+    comparison step, one grid, one sampling) and d1's reports the frozen rule: its configuration,
+    the fingerprint its sweep recorded, and the fingerprint the test-read gate was opened for
+    (decision-152 item 3)."""
+    try:
+        check_paired(sentinel, d1)  # the contract the results page reads them under (TASK-42)
+    except NotPaired as error:
+        raise SystemExit(str(error)) from error
     reported_configuration(sentinel, "Sentinel")
     if reported_configuration(d1, "d1") != d1_pan2012_results.REPORTED[0].configuration:
         raise SystemExit(f"d1's sweep does not report {MAIN.name}")

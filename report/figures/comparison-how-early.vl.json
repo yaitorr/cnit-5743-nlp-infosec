@@ -1,0 +1,2720 @@
+{
+ "$schema": "https://vega.github.io/schema/vega-lite/v6.4.1.json",
+ "config": {
+  "axis": {
+   "domainColor": "#e7e7e7",
+   "gridColor": "#e7e7e7",
+   "labelColor": "#666666",
+   "labelFontSize": 12,
+   "tickColor": "#e7e7e7",
+   "titleColor": "#191919",
+   "titleFontSize": 14,
+   "titleFontWeight": "normal"
+  },
+  "axisX": {
+   "grid": false
+  },
+  "background": "white",
+  "font": "Helvetica, Arial, sans-serif",
+  "legend": {
+   "labelColor": "#191919",
+   "labelFontSize": 13,
+   "symbolStrokeWidth": 3
+  },
+  "padding": 8,
+  "view": {
+   "continuousHeight": 300,
+   "continuousWidth": 300,
+   "stroke": null
+  }
+ },
+ "spacing": 8,
+ "vconcat": [
+  {
+   "height": 162,
+   "layer": [
+    {
+     "data": {
+      "values": [
+       {
+        "message": 10
+       },
+       {
+        "message": 15
+       }
+      ]
+     },
+     "encoding": {
+      "x": {
+       "field": "message",
+       "type": "quantitative"
+      }
+     },
+     "mark": {
+      "color": "#b8b8b8",
+      "type": "rule"
+     }
+    },
+    {
+     "data": {
+      "values": [
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 1,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 2,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 3,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 4,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 5,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 6,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 7,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 8,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 9,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 7.391304347826087,
+        "flagged": 0.6681514476614699,
+        "message": 10,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 8.229813664596273,
+        "flagged": 0.779510022271715,
+        "message": 11,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 8.726708074534162,
+        "flagged": 0.811326757874642,
+        "message": 12,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 9.254658385093167,
+        "flagged": 0.9067769646834235,
+        "message": 13,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 9.84472049689441,
+        "flagged": 0.9863188036907413,
+        "message": 14,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 10.341614906832298,
+        "flagged": 1.0022271714922049,
+        "message": 15,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 10.869565217391305,
+        "flagged": 1.1613108495068405,
+        "message": 16,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 11.73913043478261,
+        "flagged": 1.2408526885141584,
+        "message": 17,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 12.173913043478262,
+        "flagged": 1.3522112631244034,
+        "message": 18,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 12.826086956521738,
+        "flagged": 1.4158447343302578,
+        "message": 19,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 13.29192546583851,
+        "flagged": 1.4953865733375755,
+        "message": 20,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 13.788819875776397,
+        "flagged": 1.5431116767419664,
+        "message": 21,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 14.472049689440993,
+        "flagged": 1.590836780146357,
+        "message": 22,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 14.813664596273291,
+        "flagged": 1.6385618835507476,
+        "message": 23,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 15.093167701863354,
+        "flagged": 1.7181037225580655,
+        "message": 24,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 15.372670807453416,
+        "flagged": 1.7499204581609926,
+        "message": 25,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 15.745341614906833,
+        "flagged": 1.7976455615653835,
+        "message": 26,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 16.242236024844722,
+        "flagged": 1.813553929366847,
+        "message": 27,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 16.459627329192546,
+        "flagged": 1.845370664969774,
+        "message": 28,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 16.925465838509318,
+        "flagged": 1.8612790327712376,
+        "message": 29,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 17.17391304347826,
+        "flagged": 1.8930957683741647,
+        "message": 30,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 17.577639751552795,
+        "flagged": 2.0203627107858733,
+        "message": 31,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 17.981366459627328,
+        "flagged": 2.115812917594655,
+        "message": 32,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 18.509316770186334,
+        "flagged": 2.1635380209990456,
+        "message": 33,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 18.819875776397517,
+        "flagged": 2.211263124403436,
+        "message": 34,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 19.099378881987576,
+        "flagged": 2.2271714922048997,
+        "message": 35,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 19.25465838509317,
+        "flagged": 2.2271714922048997,
+        "message": 36,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 19.53416149068323,
+        "flagged": 2.2748965956092904,
+        "message": 37,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 19.751552795031056,
+        "flagged": 2.290804963410754,
+        "message": 38,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 20.15527950310559,
+        "flagged": 2.3862551702195356,
+        "message": 39,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 20.496894409937887,
+        "flagged": 2.402163538020999,
+        "message": 40,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 20.74534161490683,
+        "flagged": 2.402163538020999,
+        "message": 41,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 21.149068322981368,
+        "flagged": 2.4498886414253898,
+        "message": 42,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 21.428571428571427,
+        "flagged": 2.481705377028317,
+        "message": 43,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 21.459627329192546,
+        "flagged": 2.5294304804327075,
+        "message": 44,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 21.832298136645964,
+        "flagged": 2.5612472160356345,
+        "message": 45,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 22.049689440993788,
+        "flagged": 2.593063951638562,
+        "message": 46,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 22.267080745341616,
+        "flagged": 2.624880687241489,
+        "message": 47,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 22.546583850931675,
+        "flagged": 2.6726057906458798,
+        "message": 48,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 22.763975155279503,
+        "flagged": 2.6885141584473433,
+        "message": 49,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 22.919254658385093,
+        "flagged": 2.6885141584473433,
+        "message": 50,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 1,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 2,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 3,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 4,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 5,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 6,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 7,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 8,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 9,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 7.391304347826087,
+        "flagged": 0.6681514476614699,
+        "message": 10,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 8.229813664596273,
+        "flagged": 0.779510022271715,
+        "message": 11,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 8.726708074534162,
+        "flagged": 0.811326757874642,
+        "message": 12,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 9.254658385093167,
+        "flagged": 0.9067769646834235,
+        "message": 13,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 9.84472049689441,
+        "flagged": 0.9863188036907413,
+        "message": 14,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 10.248447204968944,
+        "flagged": 0.9863188036907413,
+        "message": 15,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 10.248447204968944,
+        "flagged": 0.9863188036907413,
+        "message": 16,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 10.248447204968944,
+        "flagged": 0.9863188036907413,
+        "message": 17,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 10.248447204968944,
+        "flagged": 1.0022271714922049,
+        "message": 18,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 10.372670807453416,
+        "flagged": 1.0022271714922049,
+        "message": 19,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 10.434782608695652,
+        "flagged": 1.0022271714922049,
+        "message": 20,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 10.434782608695652,
+        "flagged": 1.0181355392936684,
+        "message": 21,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 10.496894409937887,
+        "flagged": 1.0181355392936684,
+        "message": 22,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 10.621118012422361,
+        "flagged": 1.0181355392936684,
+        "message": 23,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 10.745341614906833,
+        "flagged": 1.0181355392936684,
+        "message": 24,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 10.93167701863354,
+        "flagged": 1.0181355392936684,
+        "message": 25,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.08695652173913,
+        "flagged": 1.034043907095132,
+        "message": 26,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.149068322981366,
+        "flagged": 1.034043907095132,
+        "message": 27,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.149068322981366,
+        "flagged": 1.034043907095132,
+        "message": 28,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.211180124223603,
+        "flagged": 1.034043907095132,
+        "message": 29,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.24223602484472,
+        "flagged": 1.034043907095132,
+        "message": 30,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.24223602484472,
+        "flagged": 1.034043907095132,
+        "message": 31,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.24223602484472,
+        "flagged": 1.034043907095132,
+        "message": 32,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.24223602484472,
+        "flagged": 1.034043907095132,
+        "message": 33,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.24223602484472,
+        "flagged": 1.034043907095132,
+        "message": 34,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.24223602484472,
+        "flagged": 1.034043907095132,
+        "message": 35,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.24223602484472,
+        "flagged": 1.034043907095132,
+        "message": 36,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.273291925465838,
+        "flagged": 1.034043907095132,
+        "message": 37,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.304347826086957,
+        "flagged": 1.034043907095132,
+        "message": 38,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.335403726708075,
+        "flagged": 1.034043907095132,
+        "message": 39,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.335403726708075,
+        "flagged": 1.034043907095132,
+        "message": 40,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.335403726708075,
+        "flagged": 1.034043907095132,
+        "message": 41,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.335403726708075,
+        "flagged": 1.034043907095132,
+        "message": 42,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.366459627329192,
+        "flagged": 1.034043907095132,
+        "message": 43,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.366459627329192,
+        "flagged": 1.034043907095132,
+        "message": 44,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.366459627329192,
+        "flagged": 1.034043907095132,
+        "message": 45,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.366459627329192,
+        "flagged": 1.034043907095132,
+        "message": 46,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.366459627329192,
+        "flagged": 1.034043907095132,
+        "message": 47,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.366459627329192,
+        "flagged": 1.034043907095132,
+        "message": 48,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.366459627329192,
+        "flagged": 1.034043907095132,
+        "message": 49,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.366459627329192,
+        "flagged": 1.034043907095132,
+        "message": 50,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 0.6211180124223602,
+        "flagged": 0.6363347120585428,
+        "message": 1,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 0.8695652173913043,
+        "flagged": 1.5749284123448934,
+        "message": 2,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 0.9006211180124224,
+        "flagged": 2.2748965956092904,
+        "message": 3,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 0.9937888198757764,
+        "flagged": 2.768055997454661,
+        "message": 4,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.1180124223602483,
+        "flagged": 2.9112313076678333,
+        "message": 5,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.1801242236024845,
+        "flagged": 3.022589882278078,
+        "message": 6,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.1801242236024845,
+        "flagged": 3.149856824689787,
+        "message": 7,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.2111801242236024,
+        "flagged": 3.1975819280941775,
+        "message": 8,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.2422360248447204,
+        "flagged": 3.2612153993000317,
+        "message": 9,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.2422360248447204,
+        "flagged": 3.34075723830735,
+        "message": 10,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.2422360248447204,
+        "flagged": 3.4202990773146675,
+        "message": 11,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.2732919254658386,
+        "flagged": 3.4521158129175946,
+        "message": 12,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.3043478260869565,
+        "flagged": 3.4998409163219852,
+        "message": 13,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.3043478260869565,
+        "flagged": 3.4998409163219852,
+        "message": 14,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.3354037267080745,
+        "flagged": 3.515749284123449,
+        "message": 15,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.3664596273291925,
+        "flagged": 3.547566019726376,
+        "message": 16,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.3664596273291925,
+        "flagged": 3.5793827553293034,
+        "message": 17,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.3975155279503106,
+        "flagged": 3.6111994909322305,
+        "message": 18,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.3975155279503106,
+        "flagged": 3.690741329939548,
+        "message": 19,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.3975155279503106,
+        "flagged": 3.690741329939548,
+        "message": 20,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.4285714285714286,
+        "flagged": 3.7066496977410117,
+        "message": 21,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.4285714285714286,
+        "flagged": 3.7066496977410117,
+        "message": 22,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.4285714285714286,
+        "flagged": 3.7225580655424753,
+        "message": 23,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.4906832298136645,
+        "flagged": 3.738466433343939,
+        "message": 24,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.4906832298136645,
+        "flagged": 3.770283168946866,
+        "message": 25,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.4906832298136645,
+        "flagged": 3.770283168946866,
+        "message": 26,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5217391304347827,
+        "flagged": 3.770283168946866,
+        "message": 27,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5217391304347827,
+        "flagged": 3.7861915367483294,
+        "message": 28,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5217391304347827,
+        "flagged": 3.8020999045497934,
+        "message": 29,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5217391304347827,
+        "flagged": 3.8020999045497934,
+        "message": 30,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5217391304347827,
+        "flagged": 3.8020999045497934,
+        "message": 31,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5217391304347827,
+        "flagged": 3.818008272351257,
+        "message": 32,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5217391304347827,
+        "flagged": 3.8339166401527205,
+        "message": 33,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5527950310559007,
+        "flagged": 3.8339166401527205,
+        "message": 34,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5527950310559007,
+        "flagged": 3.849825007954184,
+        "message": 35,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.8657333757556476,
+        "message": 36,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.8975501113585747,
+        "message": 37,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.913458479160038,
+        "message": 38,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.9452752147629653,
+        "message": 39,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.9452752147629653,
+        "message": 40,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.9452752147629653,
+        "message": 41,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.9452752147629653,
+        "message": 42,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.9452752147629653,
+        "message": 43,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.9452752147629653,
+        "message": 44,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.9452752147629653,
+        "message": 45,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.9770919503658924,
+        "message": 46,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.9770919503658924,
+        "message": 47,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.9770919503658924,
+        "message": 48,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.9770919503658924,
+        "message": 49,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.9770919503658924,
+        "message": 50,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 0.09316770186335403,
+        "flagged": 0.047725103404390706,
+        "message": 1,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.12422360248447205,
+        "flagged": 0.2704422526248807,
+        "message": 2,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.12422360248447205,
+        "flagged": 0.4772510340439071,
+        "message": 3,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.12422360248447205,
+        "flagged": 0.6204263442570792,
+        "message": 4,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.12422360248447205,
+        "flagged": 0.6363347120585428,
+        "message": 5,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.12422360248447205,
+        "flagged": 0.6363347120585428,
+        "message": 6,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.6522430798600064,
+        "message": 7,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.6840598154629335,
+        "message": 8,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.6840598154629335,
+        "message": 9,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.699968183264397,
+        "message": 10,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7158765510658607,
+        "message": 11,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7158765510658607,
+        "message": 12,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7317849188673242,
+        "message": 13,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7317849188673242,
+        "message": 14,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7317849188673242,
+        "message": 15,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7476932866687878,
+        "message": 16,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.779510022271715,
+        "message": 17,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.779510022271715,
+        "message": 18,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 19,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 20,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 21,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 22,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 23,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 24,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 25,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 26,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 27,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 28,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 29,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 30,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 31,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 32,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 33,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 34,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 35,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 36,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 37,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 38,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 39,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 40,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 41,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 42,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 43,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 44,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 45,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 46,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 47,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 48,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 49,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 50,
+        "series": "d1, 1% target"
+       }
+      ]
+     },
+     "encoding": {
+      "color": {
+       "field": "series",
+       "legend": {
+        "columns": 2,
+        "orient": "top",
+        "symbolSize": 400,
+        "title": null
+       },
+       "scale": {
+        "domain": [
+         "Sentinel, 5% target",
+         "Sentinel, 1% target",
+         "d1, 5% target",
+         "d1, 1% target"
+        ],
+        "range": [
+         "#257de0",
+         "#257de0",
+         "#f47230",
+         "#f47230"
+        ]
+       },
+       "type": "nominal"
+      },
+      "strokeDash": {
+       "field": "series",
+       "scale": {
+        "domain": [
+         "Sentinel, 5% target",
+         "Sentinel, 1% target",
+         "d1, 5% target",
+         "d1, 1% target"
+        ],
+        "range": [
+         [
+          1,
+          0
+         ],
+         [
+          6,
+          4
+         ],
+         [
+          1,
+          0
+         ],
+         [
+          6,
+          4
+         ]
+        ]
+       },
+       "type": "nominal"
+      },
+      "tooltip": [
+       {
+        "field": "series",
+        "title": "Line",
+        "type": "nominal"
+       },
+       {
+        "field": "message",
+        "title": "Messages seen",
+        "type": "quantitative"
+       },
+       {
+        "field": "caught",
+        "format": ".1f",
+        "title": "Grooming caught (%)",
+        "type": "quantitative"
+       }
+      ],
+      "x": {
+       "axis": {
+        "labels": false,
+        "title": null,
+        "values": [
+         1,
+         10,
+         15,
+         30,
+         50
+        ]
+       },
+       "field": "message",
+       "scale": {
+        "domain": [
+         1,
+         50
+        ],
+        "nice": false
+       },
+       "type": "quantitative"
+      },
+      "y": {
+       "axis": {
+        "minExtent": 30
+       },
+       "field": "caught",
+       "scale": {
+        "domainMin": 0
+       },
+       "title": "Grooming caught (%)",
+       "type": "quantitative"
+      }
+     },
+     "mark": {
+      "strokeWidth": 2,
+      "type": "line"
+     }
+    }
+   ],
+   "width": 640
+  },
+  {
+   "height": 108,
+   "layer": [
+    {
+     "data": {
+      "values": [
+       {
+        "message": 10
+       },
+       {
+        "message": 15
+       }
+      ]
+     },
+     "encoding": {
+      "x": {
+       "field": "message",
+       "type": "quantitative"
+      }
+     },
+     "mark": {
+      "color": "#b8b8b8",
+      "type": "rule"
+     }
+    },
+    {
+     "data": {
+      "values": [
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 1,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 2,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 3,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 4,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 5,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 6,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 7,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 8,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 9,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 7.391304347826087,
+        "flagged": 0.6681514476614699,
+        "message": 10,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 8.229813664596273,
+        "flagged": 0.779510022271715,
+        "message": 11,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 8.726708074534162,
+        "flagged": 0.811326757874642,
+        "message": 12,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 9.254658385093167,
+        "flagged": 0.9067769646834235,
+        "message": 13,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 9.84472049689441,
+        "flagged": 0.9863188036907413,
+        "message": 14,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 10.341614906832298,
+        "flagged": 1.0022271714922049,
+        "message": 15,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 10.869565217391305,
+        "flagged": 1.1613108495068405,
+        "message": 16,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 11.73913043478261,
+        "flagged": 1.2408526885141584,
+        "message": 17,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 12.173913043478262,
+        "flagged": 1.3522112631244034,
+        "message": 18,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 12.826086956521738,
+        "flagged": 1.4158447343302578,
+        "message": 19,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 13.29192546583851,
+        "flagged": 1.4953865733375755,
+        "message": 20,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 13.788819875776397,
+        "flagged": 1.5431116767419664,
+        "message": 21,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 14.472049689440993,
+        "flagged": 1.590836780146357,
+        "message": 22,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 14.813664596273291,
+        "flagged": 1.6385618835507476,
+        "message": 23,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 15.093167701863354,
+        "flagged": 1.7181037225580655,
+        "message": 24,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 15.372670807453416,
+        "flagged": 1.7499204581609926,
+        "message": 25,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 15.745341614906833,
+        "flagged": 1.7976455615653835,
+        "message": 26,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 16.242236024844722,
+        "flagged": 1.813553929366847,
+        "message": 27,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 16.459627329192546,
+        "flagged": 1.845370664969774,
+        "message": 28,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 16.925465838509318,
+        "flagged": 1.8612790327712376,
+        "message": 29,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 17.17391304347826,
+        "flagged": 1.8930957683741647,
+        "message": 30,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 17.577639751552795,
+        "flagged": 2.0203627107858733,
+        "message": 31,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 17.981366459627328,
+        "flagged": 2.115812917594655,
+        "message": 32,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 18.509316770186334,
+        "flagged": 2.1635380209990456,
+        "message": 33,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 18.819875776397517,
+        "flagged": 2.211263124403436,
+        "message": 34,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 19.099378881987576,
+        "flagged": 2.2271714922048997,
+        "message": 35,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 19.25465838509317,
+        "flagged": 2.2271714922048997,
+        "message": 36,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 19.53416149068323,
+        "flagged": 2.2748965956092904,
+        "message": 37,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 19.751552795031056,
+        "flagged": 2.290804963410754,
+        "message": 38,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 20.15527950310559,
+        "flagged": 2.3862551702195356,
+        "message": 39,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 20.496894409937887,
+        "flagged": 2.402163538020999,
+        "message": 40,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 20.74534161490683,
+        "flagged": 2.402163538020999,
+        "message": 41,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 21.149068322981368,
+        "flagged": 2.4498886414253898,
+        "message": 42,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 21.428571428571427,
+        "flagged": 2.481705377028317,
+        "message": 43,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 21.459627329192546,
+        "flagged": 2.5294304804327075,
+        "message": 44,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 21.832298136645964,
+        "flagged": 2.5612472160356345,
+        "message": 45,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 22.049689440993788,
+        "flagged": 2.593063951638562,
+        "message": 46,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 22.267080745341616,
+        "flagged": 2.624880687241489,
+        "message": 47,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 22.546583850931675,
+        "flagged": 2.6726057906458798,
+        "message": 48,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 22.763975155279503,
+        "flagged": 2.6885141584473433,
+        "message": 49,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 22.919254658385093,
+        "flagged": 2.6885141584473433,
+        "message": 50,
+        "series": "Sentinel, 5% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 1,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 2,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 3,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 4,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 5,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 6,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 7,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 8,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 0.0,
+        "flagged": 0.0,
+        "message": 9,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 7.391304347826087,
+        "flagged": 0.6681514476614699,
+        "message": 10,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 8.229813664596273,
+        "flagged": 0.779510022271715,
+        "message": 11,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 8.726708074534162,
+        "flagged": 0.811326757874642,
+        "message": 12,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 9.254658385093167,
+        "flagged": 0.9067769646834235,
+        "message": 13,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 9.84472049689441,
+        "flagged": 0.9863188036907413,
+        "message": 14,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 10.248447204968944,
+        "flagged": 0.9863188036907413,
+        "message": 15,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 10.248447204968944,
+        "flagged": 0.9863188036907413,
+        "message": 16,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 10.248447204968944,
+        "flagged": 0.9863188036907413,
+        "message": 17,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 10.248447204968944,
+        "flagged": 1.0022271714922049,
+        "message": 18,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 10.372670807453416,
+        "flagged": 1.0022271714922049,
+        "message": 19,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 10.434782608695652,
+        "flagged": 1.0022271714922049,
+        "message": 20,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 10.434782608695652,
+        "flagged": 1.0181355392936684,
+        "message": 21,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 10.496894409937887,
+        "flagged": 1.0181355392936684,
+        "message": 22,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 10.621118012422361,
+        "flagged": 1.0181355392936684,
+        "message": 23,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 10.745341614906833,
+        "flagged": 1.0181355392936684,
+        "message": 24,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 10.93167701863354,
+        "flagged": 1.0181355392936684,
+        "message": 25,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.08695652173913,
+        "flagged": 1.034043907095132,
+        "message": 26,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.149068322981366,
+        "flagged": 1.034043907095132,
+        "message": 27,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.149068322981366,
+        "flagged": 1.034043907095132,
+        "message": 28,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.211180124223603,
+        "flagged": 1.034043907095132,
+        "message": 29,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.24223602484472,
+        "flagged": 1.034043907095132,
+        "message": 30,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.24223602484472,
+        "flagged": 1.034043907095132,
+        "message": 31,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.24223602484472,
+        "flagged": 1.034043907095132,
+        "message": 32,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.24223602484472,
+        "flagged": 1.034043907095132,
+        "message": 33,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.24223602484472,
+        "flagged": 1.034043907095132,
+        "message": 34,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.24223602484472,
+        "flagged": 1.034043907095132,
+        "message": 35,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.24223602484472,
+        "flagged": 1.034043907095132,
+        "message": 36,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.273291925465838,
+        "flagged": 1.034043907095132,
+        "message": 37,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.304347826086957,
+        "flagged": 1.034043907095132,
+        "message": 38,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.335403726708075,
+        "flagged": 1.034043907095132,
+        "message": 39,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.335403726708075,
+        "flagged": 1.034043907095132,
+        "message": 40,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.335403726708075,
+        "flagged": 1.034043907095132,
+        "message": 41,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.335403726708075,
+        "flagged": 1.034043907095132,
+        "message": 42,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.366459627329192,
+        "flagged": 1.034043907095132,
+        "message": 43,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.366459627329192,
+        "flagged": 1.034043907095132,
+        "message": 44,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.366459627329192,
+        "flagged": 1.034043907095132,
+        "message": 45,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.366459627329192,
+        "flagged": 1.034043907095132,
+        "message": 46,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.366459627329192,
+        "flagged": 1.034043907095132,
+        "message": 47,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.366459627329192,
+        "flagged": 1.034043907095132,
+        "message": 48,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.366459627329192,
+        "flagged": 1.034043907095132,
+        "message": 49,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 11.366459627329192,
+        "flagged": 1.034043907095132,
+        "message": 50,
+        "series": "Sentinel, 1% target"
+       },
+       {
+        "caught": 0.6211180124223602,
+        "flagged": 0.6363347120585428,
+        "message": 1,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 0.8695652173913043,
+        "flagged": 1.5749284123448934,
+        "message": 2,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 0.9006211180124224,
+        "flagged": 2.2748965956092904,
+        "message": 3,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 0.9937888198757764,
+        "flagged": 2.768055997454661,
+        "message": 4,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.1180124223602483,
+        "flagged": 2.9112313076678333,
+        "message": 5,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.1801242236024845,
+        "flagged": 3.022589882278078,
+        "message": 6,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.1801242236024845,
+        "flagged": 3.149856824689787,
+        "message": 7,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.2111801242236024,
+        "flagged": 3.1975819280941775,
+        "message": 8,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.2422360248447204,
+        "flagged": 3.2612153993000317,
+        "message": 9,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.2422360248447204,
+        "flagged": 3.34075723830735,
+        "message": 10,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.2422360248447204,
+        "flagged": 3.4202990773146675,
+        "message": 11,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.2732919254658386,
+        "flagged": 3.4521158129175946,
+        "message": 12,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.3043478260869565,
+        "flagged": 3.4998409163219852,
+        "message": 13,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.3043478260869565,
+        "flagged": 3.4998409163219852,
+        "message": 14,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.3354037267080745,
+        "flagged": 3.515749284123449,
+        "message": 15,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.3664596273291925,
+        "flagged": 3.547566019726376,
+        "message": 16,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.3664596273291925,
+        "flagged": 3.5793827553293034,
+        "message": 17,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.3975155279503106,
+        "flagged": 3.6111994909322305,
+        "message": 18,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.3975155279503106,
+        "flagged": 3.690741329939548,
+        "message": 19,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.3975155279503106,
+        "flagged": 3.690741329939548,
+        "message": 20,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.4285714285714286,
+        "flagged": 3.7066496977410117,
+        "message": 21,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.4285714285714286,
+        "flagged": 3.7066496977410117,
+        "message": 22,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.4285714285714286,
+        "flagged": 3.7225580655424753,
+        "message": 23,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.4906832298136645,
+        "flagged": 3.738466433343939,
+        "message": 24,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.4906832298136645,
+        "flagged": 3.770283168946866,
+        "message": 25,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.4906832298136645,
+        "flagged": 3.770283168946866,
+        "message": 26,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5217391304347827,
+        "flagged": 3.770283168946866,
+        "message": 27,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5217391304347827,
+        "flagged": 3.7861915367483294,
+        "message": 28,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5217391304347827,
+        "flagged": 3.8020999045497934,
+        "message": 29,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5217391304347827,
+        "flagged": 3.8020999045497934,
+        "message": 30,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5217391304347827,
+        "flagged": 3.8020999045497934,
+        "message": 31,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5217391304347827,
+        "flagged": 3.818008272351257,
+        "message": 32,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5217391304347827,
+        "flagged": 3.8339166401527205,
+        "message": 33,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5527950310559007,
+        "flagged": 3.8339166401527205,
+        "message": 34,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5527950310559007,
+        "flagged": 3.849825007954184,
+        "message": 35,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.8657333757556476,
+        "message": 36,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.8975501113585747,
+        "message": 37,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.913458479160038,
+        "message": 38,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.9452752147629653,
+        "message": 39,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.9452752147629653,
+        "message": 40,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.9452752147629653,
+        "message": 41,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.9452752147629653,
+        "message": 42,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.9452752147629653,
+        "message": 43,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.9452752147629653,
+        "message": 44,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.9452752147629653,
+        "message": 45,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.9770919503658924,
+        "message": 46,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.9770919503658924,
+        "message": 47,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.9770919503658924,
+        "message": 48,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.9770919503658924,
+        "message": 49,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 1.5838509316770186,
+        "flagged": 3.9770919503658924,
+        "message": 50,
+        "series": "d1, 5% target"
+       },
+       {
+        "caught": 0.09316770186335403,
+        "flagged": 0.047725103404390706,
+        "message": 1,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.12422360248447205,
+        "flagged": 0.2704422526248807,
+        "message": 2,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.12422360248447205,
+        "flagged": 0.4772510340439071,
+        "message": 3,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.12422360248447205,
+        "flagged": 0.6204263442570792,
+        "message": 4,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.12422360248447205,
+        "flagged": 0.6363347120585428,
+        "message": 5,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.12422360248447205,
+        "flagged": 0.6363347120585428,
+        "message": 6,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.6522430798600064,
+        "message": 7,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.6840598154629335,
+        "message": 8,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.6840598154629335,
+        "message": 9,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.699968183264397,
+        "message": 10,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7158765510658607,
+        "message": 11,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7158765510658607,
+        "message": 12,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7317849188673242,
+        "message": 13,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7317849188673242,
+        "message": 14,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7317849188673242,
+        "message": 15,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7476932866687878,
+        "message": 16,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.779510022271715,
+        "message": 17,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.779510022271715,
+        "message": 18,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 19,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 20,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 21,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 22,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 23,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 24,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 25,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 26,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 27,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 28,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 29,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 30,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 31,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 32,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 33,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 34,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.15527950310559005,
+        "flagged": 0.7954183900731785,
+        "message": 35,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 36,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 37,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 38,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 39,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 40,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 41,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 42,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 43,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 44,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 45,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 46,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 47,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 48,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 49,
+        "series": "d1, 1% target"
+       },
+       {
+        "caught": 0.18633540372670807,
+        "flagged": 0.7954183900731785,
+        "message": 50,
+        "series": "d1, 1% target"
+       }
+      ]
+     },
+     "encoding": {
+      "color": {
+       "field": "series",
+       "legend": null,
+       "scale": {
+        "domain": [
+         "Sentinel, 5% target",
+         "Sentinel, 1% target",
+         "d1, 5% target",
+         "d1, 1% target"
+        ],
+        "range": [
+         "#257de0",
+         "#257de0",
+         "#f47230",
+         "#f47230"
+        ]
+       },
+       "type": "nominal"
+      },
+      "strokeDash": {
+       "field": "series",
+       "legend": null,
+       "scale": {
+        "domain": [
+         "Sentinel, 5% target",
+         "Sentinel, 1% target",
+         "d1, 5% target",
+         "d1, 1% target"
+        ],
+        "range": [
+         [
+          1,
+          0
+         ],
+         [
+          6,
+          4
+         ],
+         [
+          1,
+          0
+         ],
+         [
+          6,
+          4
+         ]
+        ]
+       },
+       "type": "nominal"
+      },
+      "tooltip": [
+       {
+        "field": "series",
+        "title": "Line",
+        "type": "nominal"
+       },
+       {
+        "field": "message",
+        "title": "Messages seen",
+        "type": "quantitative"
+       },
+       {
+        "field": "flagged",
+        "format": ".1f",
+        "title": "Harmless flagged (%)",
+        "type": "quantitative"
+       }
+      ],
+      "x": {
+       "axis": {
+        "labels": true,
+        "title": "Messages seen",
+        "values": [
+         1,
+         10,
+         15,
+         30,
+         50
+        ]
+       },
+       "field": "message",
+       "scale": {
+        "domain": [
+         1,
+         50
+        ],
+        "nice": false
+       },
+       "type": "quantitative"
+      },
+      "y": {
+       "axis": {
+        "minExtent": 30
+       },
+       "field": "flagged",
+       "scale": {
+        "domainMin": 0
+       },
+       "title": "Harmless flagged (%)",
+       "type": "quantitative"
+      }
+     },
+     "mark": {
+      "strokeWidth": 2,
+      "type": "line"
+     }
+    }
+   ],
+   "width": 640
+  }
+ ]
+}

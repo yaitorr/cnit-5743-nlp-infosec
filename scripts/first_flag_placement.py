@@ -24,7 +24,6 @@ import run_d1_pan2012
 import run_sentinel_pan2012
 from comparison_uncertainty import (
     D1_SWEEP,
-    Committed,
     check_committed,
     d1_input_with_records,
     only,
@@ -36,7 +35,7 @@ from grooming_eval.d1_results import COMBINED_CACHE, read_gate_file
 from grooming_eval.data.eval_subset import evaluation_order
 from grooming_eval.data.pan2012 import Pan2012
 from grooming_eval.data.splits import evaluation_split
-from grooming_eval.evaluation import COMPARISON, FULL_SPLIT, Sampling, SweepInput
+from grooming_eval.evaluation import COMPARISON, FULL_SPLIT, Committed, Sampling, SweepInput
 from grooming_eval.placement_results import (
     PLACEMENT_FILE,
     PLACEMENT_SCHEMA,

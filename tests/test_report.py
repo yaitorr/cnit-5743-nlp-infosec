@@ -1,5 +1,6 @@
 """How the results page states a number: hand-checked values, edges and the greying rule."""
 
+import math
 import re
 from dataclasses import replace
 
@@ -29,6 +30,7 @@ from grooming_eval.report import (
     first_reviews,
     median_first_flag,
     missed,
+    one_step_below,
     precision,
     reviews_per_thousand,
     second_reviews,
@@ -84,6 +86,24 @@ def test_a_rate_under_the_minimum_is_marked_unreliable(n, marked):
     rate = Rate(1, n)
     assert rate.reliable is not marked
     assert rate.percent().endswith(UNRELIABLE) is marked
+
+
+def test_an_interval_can_be_drawn_at_another_width():
+    """The subset check's step 1 is judged at a Bonferroni width, not at 95%."""
+    rate = Rate(65, 6289)
+    assert rate.interval(2) == "0.81–1.32"  # 95%
+    low, high = rate.wilson(2.734)
+    assert rate.interval(2, z=2.734) == f"{100 * low:.2f}–{100 * high:.2f}"
+    assert rate.interval(2, z=2.734) != rate.interval(2)
+
+
+def test_one_step_below_holds_only_for_adjacent_floats():
+    higher = 0.26726124191242445
+    lower = math.nextafter(higher, -math.inf)
+    assert one_step_below(lower, higher)
+    assert not one_step_below(higher, higher)
+    assert not one_step_below(math.nextafter(lower, -math.inf), higher)
+    assert not one_step_below(higher, lower)  # above, not below
 
 
 def test_a_rate_over_no_conversations_has_no_value_or_interval():
