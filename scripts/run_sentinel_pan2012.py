@@ -85,6 +85,7 @@ from grooming_eval.sentinel_run import (
     CLIP_CUT_OFF,
     NEAR_TOLERANCE_MULTIPLE,
     SCORER_OPTIONS,
+    SUBSET_SWEEP_FILE,
     SWEEP_FILE,
     CachedConversation,
     IndexInputs,
@@ -103,6 +104,7 @@ from grooming_eval.sentinel_run import (
 )
 from grooming_eval.sentinel_subset import subset_order, subset_sweep
 from grooming_eval.subset_check import (
+    SUBSET_CHECK_FILE,
     SampleCheck,
     check_from_document,
     sample_check,
@@ -122,8 +124,8 @@ EVAL_COUNTS = REPO_ROOT / "results" / "pan2012_eval_subset_counts.json"  # TASK-
 CHECK_SAMPLE_SWEEP = REPO_ROOT / "results" / "sentinel_pan2012_check_sample_sweep.json"
 SAMPLE_CHECK = d1_results.CHECK_SAMPLE  # one path: d1's gate checks this file (decision-130)
 CHECK_CAP_SWEEP = REPO_ROOT / "results" / "sentinel_pan2012_check_cap_sweep.json"
-COMPARISON_SWEEP = REPO_ROOT / "results" / "sentinel_pan2012_subset_sweep.json"
-SUBSET_CHECK = REPO_ROOT / "results" / "sentinel_pan2012_subset_check.json"
+COMPARISON_SWEEP = REPO_ROOT / "results" / SUBSET_SWEEP_FILE
+SUBSET_CHECK = REPO_ROOT / "results" / SUBSET_CHECK_FILE
 NOISE_FLOOR = REPO_ROOT / "results" / "sentinel_noise_floor.json"
 
 CHUNK = 4096  # distinct texts per call to Sentinel: sets progress granularity, not the scores

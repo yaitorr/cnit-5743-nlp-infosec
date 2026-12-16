@@ -28,6 +28,7 @@ from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence, Set
 from dataclasses import asdict, dataclass, field, fields, replace
 from enum import StrEnum
 from fractions import Fraction
+from hashlib import sha256
 from operator import attrgetter
 from pathlib import Path
 from types import MappingProxyType
@@ -275,6 +276,33 @@ CHECK_CAP = Evaluation(
     prefix_cap=PREFIX_CAP,
 )
 """Step 2 of TASK-39's check: the sample capped at 50, still at the full split's thresholds."""
+
+EVALUATION_NAMES: Mapping[Evaluation, str] = MappingProxyType(
+    {
+        FULL_SPLIT: "the whole test split",
+        COMPARISON: "the comparison",
+        CHECK_SAMPLE: "step 1 of the subset check",
+        CHECK_CAP: "step 2 of the subset check",
+    }
+)
+"""How a reader-facing message names each evaluation a real run uses (``describe``)."""
+
+
+def describe(evaluation: Evaluation) -> str:
+    """``evaluation`` for a reader of the results page: its name, or its settings in words."""
+    if name := EVALUATION_NAMES.get(evaluation):
+        return name
+    where = {EvaluationSet.FULL_SPLIT: "the whole test split", EvaluationSet.SUBSET: "the sample"}
+    source = {
+        ThresholdSource.VALIDATION: "all held-out harmless chats",
+        ThresholdSource.SUBSET_VALIDATION: "the sample's held-out harmless chats",
+    }
+    cap = f"cut at message {evaluation.prefix_cap}" if evaluation.prefix_cap else "uncut"
+    return (
+        f"{where[evaluation.evaluation_set]}, {cap}, thresholds from "
+        f"{source[evaluation.threshold_source]}"
+    )
+
 
 GRIDS: Mapping[Evaluation, Grid] = MappingProxyType(
     {FULL_SPLIT: GRID, COMPARISON: SUBSET_GRID, CHECK_SAMPLE: GRID, CHECK_CAP: SUBSET_GRID}
@@ -1189,6 +1217,23 @@ def read_sweep(path: Path) -> SweepFile:
     return parse_sweep(json.loads(path.read_text(encoding="utf-8")), source=str(path))
 
 
+@dataclass(frozen=True, slots=True)
+class Committed:
+    """A committed sweep and the SHA-256 of its file's bytes, parsed from those bytes, so a digest
+    another result stored can be checked against the file it names (``pairing.check_sources``).
+    Equal to ``subset_check.sweep_digest`` of the sweep while ``write_sweep`` writes ``sweep_text``
+    byte for byte."""
+
+    sweep: SweepFile
+    sha256: str
+
+    @classmethod
+    def read(cls, path: Path) -> "Committed":
+        data = path.read_bytes()
+        sweep = parse_sweep(json.loads(data.decode("utf-8")), source=str(path))
+        return cls(sweep=sweep, sha256=sha256(data).hexdigest())
+
+
 def parse_sweep(document: Mapping[str, object], *, source: str = "sweep") -> SweepFile:
     """``read_sweep`` on a document already parsed from JSON; ``source`` names it in errors."""
     if document.get("schema") == 2:
@@ -1230,6 +1275,77 @@ def parse_sweep(document: Mapping[str, object], *, source: str = "sweep") -> Swe
             for curve in document["curves"]
         ),
     )
+
+
+# --- Pairing two detectors' files (TASK-42) -------------------------------------------------------
+
+
+class NotPaired(ValueError):
+    """Files that are not one comparison, with each reason in ``problems``, so a reader can list
+    them and tell this refusal from a malformed file's ``ValueError``."""
+
+    def __init__(self, problems: Iterable[str]) -> None:
+        self.problems = tuple(problems)
+        super().__init__("not one comparison: " + "; ".join(self.problems))
+
+
+def paired_problems(first: SweepFile, second: SweepFile) -> list[str]:
+    """Why ``first`` and ``second`` cannot be read side by side, empty when they can. Both must be
+    ``COMPARISON`` files (decision-78), swept over one grid, so every cell of one has its twin in
+    the other (decision-39), and report the same target rates, so the side by side sets point
+    against point (decision-76). They must be on one sample: equal ``sampling`` (decision-114),
+    which compares each group's counts and realized-id hash and ignores ``left_out``. Names groups
+    and settings, never an id. Which detector each file is is the caller's to check
+    (``pairing.check_sources``)."""
+    problems = [
+        f"the {name} file is not the comparison but {describe(sweep.evaluation)}"
+        for name, sweep in (("first", first), ("second", second))
+        if sweep.evaluation != COMPARISON
+    ]
+    problems += [
+        f"the grids differ in their {label}: {_listed(name, getattr(first.grid, name))} and "
+        f"{_listed(name, getattr(second.grid, name))}"
+        for name, label in _GRID_LABELS.items()
+        if getattr(first.grid, name) != getattr(second.grid, name)
+    ]
+    if first.sampling is not None and second.sampling is not None:
+        problems += [
+            f"the {group} group differs"
+            for group, counts in first.sampling.groups.items()
+            if counts != second.sampling.groups[group]
+        ]
+        if first.sampling.populations != second.sampling.populations:
+            problems.append("the slices' populations differ")
+    targets = [tuple(sorted({p.max_fpr for p in s.meta.reported})) for s in (first, second)]
+    if targets[0] != targets[1]:
+        problems.append(
+            f"the reported targets differ: {_listed('max_fprs', targets[0])} and "
+            f"{_listed('max_fprs', targets[1])}"
+        )
+    return problems
+
+
+_GRID_LABELS = {
+    "max_fprs": "targets",
+    "p_anchors": "latency anchors",
+    "max_messages": "last message",
+    "slices": "slices",
+}
+"""Each ``Grid`` field as a reader-facing problem names it; a test keeps it complete."""
+
+
+def _listed(name: str, value: object) -> str:
+    """A grid setting in words: targets in percent, a tuple as ``[a, b]``."""
+    if not isinstance(value, tuple):
+        return str(value)
+    shown = [f"{100 * v:g}%" for v in value] if name == "max_fprs" else map(str, value)
+    return f"[{', '.join(shown)}]"
+
+
+def check_paired(first: SweepFile, second: SweepFile) -> None:
+    """Raise ``NotPaired`` with every ``paired_problems``, if any."""
+    if problems := paired_problems(first, second):
+        raise NotPaired(problems)
 
 
 def json_number(value: float) -> float | str:

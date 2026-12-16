@@ -13,11 +13,12 @@ more series has a legend.
 """
 
 import math
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any, Final, Literal
+from typing import Any, Final, Literal, NamedTuple
 
 import altair as alt
 
@@ -29,17 +30,22 @@ from grooming_eval.evaluation import (
     EARLY_ANCHOR,
     Configuration,
     Slice,
+    SweepCurve,
     SweepFile,
+    SweepRow,
     read_sweep,
 )
+from grooming_eval.pairing import SOURCES, by_detector
 from grooming_eval.palette import BAND, GRID, INK, MUTED, REFERENCE, SERIES
 from grooming_eval.placement_results import PLACEMENT_FILE, PlacementFile, read_placement
 from grooming_eval.questions import load as load_questions
 from grooming_eval.report import (
     AGGREGATOR_NAMES,
     DETECTOR_NAMES,
+    MIN_N,
     REVIEW_BUDGET,
     REVIEW_BUDGET_RANGE,
+    UNRELIABLE,
     Rate,
     caught,
     false_alarms,
@@ -119,9 +125,41 @@ def _how_early_panels(sweep: SweepFile, width: Width) -> tuple[alt.LayerChart, a
     series = how_early_series(sweep)
     if len(series) > len(SERIES):  # a fourth series would need a fourth hue; slots never cycle
         raise ValueError(f"{len(series)} series but {len(SERIES)} colour slots")
+    curves = [
+        (label, sweep.curve(configuration, max_fpr=max_fpr, slice_=Slice.FULL))
+        for configuration, max_fpr, label in series
+    ]
+    return _caught_by_message(
+        curves, end=sweep.grid.max_messages, colours=list(SERIES), width=width
+    )
+
+
+def message_ticks(end: int) -> list[int]:
+    """The messages a caught-by-message chart marks on its axis, to ``end``: the first, the
+    skewness floor, the early anchor, then round numbers. Its table of the same numbers uses them
+    too."""
+    return [m for m in (1, DEFAULT_MIN_SIZE_OF_SCORES, EARLY_ANCHOR, 30, 50, 100) if m < end] + [
+        end
+    ]
+
+
+def _caught_by_message(
+    curves: Sequence[tuple[str, SweepCurve]],
+    *,
+    end: int,
+    colours: list[str],
+    dashes: list[list[int]] | None = None,
+    key_columns: int = 1,
+    width: Width,
+) -> tuple[alt.LayerChart, alt.LayerChart]:
+    """Grooming caught (top) and harmless flagged (bottom) by each message, one line per named
+    curve, to message ``end``. ``colours`` (and ``dashes``, when given) are the scales' ranges, in
+    the curves' order: with dashes, one key in ``key_columns`` columns names each line by both."""
+    # Vega-Lite starts a short range over from its first value; the palette's slots never cycle.
+    if len(colours) < len(curves) or (dashes is not None and len(dashes) < len(curves)):
+        raise ValueError(f"{len(curves)} lines but fewer colours or line patterns")
     rows = []
-    for configuration, max_fpr, label in series:
-        curve = sweep.curve(configuration, max_fpr=max_fpr, slice_=Slice.FULL)
+    for label, curve in curves:
         rows += [
             {
                 "series": label,
@@ -133,12 +171,18 @@ def _how_early_panels(sweep: SweepFile, width: Width) -> tuple[alt.LayerChart, a
                 curve.messages_seen, curve.positives_flagged, curve.negatives_flagged, strict=True
             )
         ]
-    end = sweep.grid.max_messages
-    ticks = [1, DEFAULT_MIN_SIZE_OF_SCORES, EARLY_ANCHOR, 30, 50, 100, end]
+    ticks = message_ticks(end)
+    labels = [label for label, _ in curves]
     colour = alt.Color(
         "series:N",
-        scale=alt.Scale(domain=[label for *_, label in series], range=list(SERIES)),
-        legend=alt.Legend(title=None, orient="top", columns=1),
+        scale=alt.Scale(domain=labels, range=colours),
+        legend=alt.Legend(title=None, orient="top", columns=key_columns),
+    )
+    # Vega-Lite merges the colour and dash keys into one when both encode the same field.
+    dash = (
+        {"strokeDash": alt.StrokeDash("series:N", scale=alt.Scale(domain=labels, range=dashes))}
+        if dashes is not None
+        else {}
     )
     references = (
         alt.Chart(alt.Data(values=[{"message": m} for m in ticks[1:3]]))
@@ -165,6 +209,7 @@ def _how_early_panels(sweep: SweepFile, width: Width) -> tuple[alt.LayerChart, a
                     axis=alt.Axis(minExtent=30),
                 ),
                 color=colour.legend(None) if bottom else colour,
+                **{k: v.legend(None) if bottom else v for k, v in dash.items()},
                 tooltip=[
                     alt.Tooltip("series:N", title="Line"),
                     alt.Tooltip("message:Q", title="Messages seen"),
@@ -207,17 +252,51 @@ def review_cost(sweep: SweepFile, *, width: Width = "container") -> alt.LayerCha
                 "place": "last" if i == last else "below",
             }
         )
-    low, high = REVIEW_BUDGET_RANGE
+    x, y = _review_axes(points)
+    data = alt.Chart(alt.Data(values=points))
+    curve = data.mark_line(
+        color=SERIES[0], strokeWidth=2, point=alt.OverlayMarkDef(size=90, color=SERIES[0])
+    ).encode(
+        x=x,
+        y=y,
+        order=alt.Order("cost:Q"),
+        tooltip=[
+            alt.Tooltip("target:N", title="Target"),
+            alt.Tooltip("cost:Q", title="First reviews per 1,000, grooming rare", format=".1f"),
+            alt.Tooltip("caught:Q", title="Grooming caught (%)", format=".1f"),
+        ],
+    )
+    placements = {
+        "below": {"align": "left", "baseline": "top", "dx": 8, "dy": 6},
+        "last": {"align": "left", "baseline": "bottom", "dx": 6, "dy": -8},
+    }
+    labels = [
+        data.transform_filter(alt.datum.place == place)
+        .mark_text(color=INK, fontSize=FONT, lineBreak="\n", **style)
+        .encode(x="cost:Q", y="caught:Q", text="label:N")
+        for place, style in placements.items()
+    ]
+    return _configure(
+        alt.layer(*_review_budget(), curve, *labels).properties(width=width, height=SLIDE[1] - 70)
+    )
+
+
+def _review_axes(points: Sequence[Mapping[str, Any]]) -> tuple[alt.X, alt.Y]:
+    """Reviews per 1,000 across, past the budget range and every point; grooming caught up."""
+    high = REVIEW_BUDGET_RANGE[1]
     x = alt.X(
         "cost:Q",
         title=["First reviews per 1,000 conversations,", "where grooming is rare"],
         scale=alt.Scale(domain=[0, max(high, *(p["cost"] for p in points)) * 1.2], nice=False),
     )
     y = alt.Y("caught:Q", title="Grooming caught (%)", scale=alt.Scale(domain=[0, 100]))
-    data = alt.Chart(alt.Data(values=points))
+    return x, y
 
-    # The budget range is read from a key above the plot, and the working value's line is named
-    # where it ends, so the plot carries only that name and the points' labels.
+
+def _review_budget() -> tuple[alt.Chart, alt.Chart, alt.Chart]:
+    """decision-57's budget: its range shaded, named in a key above the plot, and its working
+    value a line named where it ends, so the plot itself carries only that name."""
+    low, high = REVIEW_BUDGET_RANGE
     band = (
         alt.Chart(
             alt.Data(values=[{"low": low, "high": high, "name": f"Review budget, {low}–{high}"}])
@@ -253,30 +332,190 @@ def review_cost(sweep: SweepFile, *, width: Width = "container") -> alt.LayerCha
     budget_label = budget_data.mark_text(
         align="left", baseline="top", dx=4, dy=2, color=MUTED, fontSize=FONT - 1
     ).encode(x="cost:Q", y="caught:Q", text="name:N")
-    curve = data.mark_line(
-        color=SERIES[0], strokeWidth=2, point=alt.OverlayMarkDef(size=90, color=SERIES[0])
-    ).encode(
-        x=x,
-        y=y,
-        order=alt.Order("cost:Q"),
-        tooltip=[
-            alt.Tooltip("target:N", title="Target"),
-            alt.Tooltip("cost:Q", title="First reviews per 1,000, grooming rare", format=".1f"),
-            alt.Tooltip("caught:Q", title="Grooming caught (%)", format=".1f"),
-        ],
-    )
-    placements = {
-        "below": {"align": "left", "baseline": "top", "dx": 8, "dy": 6},
-        "last": {"align": "left", "baseline": "bottom", "dx": 6, "dy": -8},
+    return band, budget, budget_label
+
+
+# --- Sentinel and d1 on the sample both read (TASK-42) -------------------------------------------
+
+DASHES = ([1, 0], [6, 4])
+"""Line patterns by reported target, highest first: solid, then dashed. The key shows each."""
+
+REVIEW_LABELS = MappingProxyType(
+    {
+        "sentinel": {"baseline": "middle", "dx": 10, "dy": 6},
+        "d1": {"baseline": "bottom", "dx": 6, "dy": -4},
     }
+)
+"""Where ``comparison_review_cost`` puts each detector's labels: right of the dot, never left,
+where a narrow page would push them into the y axis. Tuned to the committed curves: Sentinel's
+rises to the right, so its labels sit just below it; d1's lies along the floor, so its labels sit
+above it, clear of Sentinel's. A rerun that changes the curves' shapes may need them moved."""
+
+
+class ComparisonCurve(NamedTuple):
+    """One reported point's caught-by-message curve on the sample, for a comparison chart."""
+
+    detector: str
+    max_fpr: float
+    curve: SweepCurve
+
+
+def comparison_curves(*sweeps: SweepFile) -> list[ComparisonCurve]:
+    """Each detector's curve at each of its reported targets, on all test chats: detectors in
+    ``DETECTOR_NAMES`` order (``pairing.by_detector``), targets highest first. The chart and the
+    page's table of the same numbers both read this."""
+    return [
+        ComparisonCurve(
+            detector,
+            point.max_fpr,
+            sweep.curve(point.configuration, max_fpr=point.max_fpr, slice_=Slice.FULL),
+        )
+        for detector, sweep in by_detector(*sweeps)
+        for point in sorted(sweep.meta.reported, key=lambda p: -p.max_fpr)
+    ]
+
+
+class ComparisonThresholds(NamedTuple):
+    """One detector's distinct thresholds on the sample, as ``report.targets_by_threshold``
+    groups them, and the targets it reports."""
+
+    detector: str
+    reported: frozenset[float]
+    groups: list[tuple[list[float], SweepRow]]
+
+
+def comparison_thresholds(*sweeps: SweepFile) -> list[ComparisonThresholds]:
+    """Each detector's reported configuration at each distinct threshold, on all test chats, in
+    ``DETECTOR_NAMES`` order. The chart and the page's tables both read this."""
+    return [
+        ComparisonThresholds(
+            detector,
+            frozenset(p.max_fpr for p in sweep.meta.reported),
+            targets_by_threshold(sweep, sweep.meta.reported[0].configuration, Slice.FULL),
+        )
+        for detector, sweep in by_detector(*sweeps)
+    ]
+
+
+def _detector_colour(detector: str) -> str:
+    """The detector's fixed slot: Sentinel first, d1 second (``palette``)."""
+    return SERIES[list(DETECTOR_NAMES).index(detector)]
+
+
+def comparison_how_early(
+    first: SweepFile, second: SweepFile, *, width: Width = SLIDE[0]
+) -> alt.VConcatChart:
+    """``how_early`` for both detectors on the sample both read, to message 50 where it is
+    capped: each at its reported targets, coloured by detector and dashed by target. One chart,
+    for the report and slides, its key a detector per row and a target per column; the page shows
+    ``comparison_how_early_panels``."""
+    panels = _comparison_how_early(first, second, width, key_columns=len(DASHES))
+    return _configure(alt.vconcat(*panels, spacing=8))
+
+
+def comparison_how_early_panels(
+    first: SweepFile, second: SweepFile, *, width: Width = "container"
+) -> tuple[alt.LayerChart, alt.LayerChart]:
+    """``comparison_how_early``'s two panels as two charts, for the page (``how_early_panels``),
+    its key one line per row so it fits a phone."""
+    top, bottom = _comparison_how_early(first, second, width, key_columns=1)
+    return _configure(top), _configure(bottom)
+
+
+def _comparison_how_early(
+    first: SweepFile, second: SweepFile, width: Width, *, key_columns: int
+) -> tuple[alt.LayerChart, alt.LayerChart]:
+    lines = comparison_curves(first, second)
+    if (most := max(Counter(line.detector for line in lines).values())) > len(DASHES):
+        raise ValueError(f"{most} reported targets but {len(DASHES)} line patterns")
+    rank = {}  # each detector's targets take the patterns in order, highest target first
+    dashes = []
+    for line in lines:
+        dashes.append(DASHES[rank.setdefault(line.detector, 0)])
+        rank[line.detector] += 1
+    return _caught_by_message(
+        [
+            (f"{DETECTOR_NAMES[line.detector]}, {target_name(line.max_fpr)} target", line.curve)
+            for line in lines
+        ],
+        end=first.grid.max_messages,
+        colours=[_detector_colour(line.detector) for line in lines],
+        dashes=dashes,
+        key_columns=key_columns,
+        width=width,
+    )
+
+
+def comparison_review_cost(
+    first: SweepFile, second: SweepFile, *, width: Width = "container"
+) -> alt.LayerChart:
+    """``review_cost`` for both detectors on the sample both read: one line per detector through
+    each distinct threshold of its reported configuration, on all test chats. Only the reported
+    targets are labelled; the others are in the tooltip and the page's table. A point resting on
+    fewer than ``MIN_N`` catches is hollow and its label marked ``UNRELIABLE``, as the page's
+    tables grey it.
+
+    On the sample, the false-alarm rate is that of the sampled harmless test conversations, a
+    random sample of them, so the cost estimates the same quantity as on the whole split."""
+    points = []
+    for detector, reported, groups in comparison_thresholds(first, second):
+        if detector not in REVIEW_LABELS:
+            raise KeyError(f"no label placement for {detector}'s points")
+        for targets, row in groups:
+            target = f"{' = '.join(target_name(f) for f in targets)} target"
+            thin = row.tp < MIN_N
+            label = f"{target}{UNRELIABLE if thin else ''}" if reported & set(targets) else ""
+            points.append(
+                {
+                    "id": detector,
+                    "detector": DETECTOR_NAMES[detector],
+                    "target": target,
+                    "label": label,
+                    "cost": 1000 * false_alarms(row).value,
+                    "caught": 100 * caught(row).value,
+                    "catches": row.tp,
+                    "thin": thin,
+                }
+            )
+    x, y = _review_axes(points)
+    names = list(DETECTOR_NAMES.values())
+    colour = alt.Color(
+        "detector:N",
+        title=None,
+        scale=alt.Scale(domain=names, range=[_detector_colour(d) for d in DETECTOR_NAMES]),
+        # In the plot's top right, which no point reaches: beside the budget's key above, the
+        # two would not fit a phone's width.
+        legend=alt.Legend(orient="top-right", symbolType="circle", fillColor="white", padding=4),
+    )
+    tooltip = [
+        alt.Tooltip("detector:N", title="Detector"),
+        alt.Tooltip("target:N", title="Target"),
+        alt.Tooltip("cost:Q", title="First reviews per 1,000, grooming rare", format=".1f"),
+        alt.Tooltip("caught:Q", title="Grooming caught (%)", format=".1f"),
+        alt.Tooltip("catches:Q", title="Grooming chats caught"),
+    ]
+    data = alt.Chart(alt.Data(values=points))
+    line = data.mark_line(strokeWidth=2).encode(
+        x=x, y=y, color=colour, order=alt.Order("cost:Q"), tooltip=tooltip
+    )
+    solid = (
+        data.transform_filter(~alt.datum.thin)
+        .mark_circle(size=90, opacity=1, stroke="white", strokeWidth=2)
+        .encode(x="cost:Q", y="caught:Q", color=colour, tooltip=tooltip)
+    )
+    hollow = (
+        data.transform_filter(alt.datum.thin)
+        .mark_point(size=90, filled=False, strokeWidth=2, opacity=1)
+        .encode(x="cost:Q", y="caught:Q", color=colour, tooltip=tooltip)
+    )
     labels = [
-        data.transform_filter(alt.datum.place == place)
-        .mark_text(color=INK, fontSize=FONT, lineBreak="\n", **style)
+        data.transform_filter(alt.datum.id == detector)
+        .mark_text(align="left", color=INK, fontSize=FONT - 1, **REVIEW_LABELS[detector])
         .encode(x="cost:Q", y="caught:Q", text="label:N")
-        for place, style in placements.items()
+        for detector in dict.fromkeys(p["id"] for p in points)
     ]
     return _configure(
-        alt.layer(band, budget, budget_label, curve, *labels).properties(
+        alt.layer(*_review_budget(), line, solid, hollow, *labels).properties(
             width=width, height=SLIDE[1] - 70
         )
     )
@@ -1034,7 +1273,9 @@ class Figure:
     that draws them at a keyword ``width``. Each figure names its own sources, so a figure drawn
     from a new result file (d1's, say) needs only a new entry, and one that sets two results side
     by side names both. Sources reach ``draw`` by position: the test that draws every figure
-    catches a wrong count or type, not two same-typed sources swapped."""
+    catches a wrong count or type. Two sources of one type cannot be told apart by position, so
+    such a figure names each result from its own contents (``pairing.by_detector``), and a test
+    draws it with those sources in every order and requires the same chart."""
 
     sources: tuple[Source, ...]
     draw: Callable[..., alt.TopLevelMixin]
@@ -1050,6 +1291,8 @@ class Figure:
 
 
 SWEEP = Source(f"results/{SWEEP_FILE}", read_sweep)
+SUBSET_SWEEP = Source(f"results/{SOURCES['sentinel']}", read_sweep)
+D1_SWEEP = Source(f"results/{SOURCES['d1']}", read_sweep)
 BREAKDOWN = Source(f"results/{BREAKDOWN_FILE}", read_breakdown)
 UNCERTAINTY = Source(f"results/{UNCERTAINTY_FILE.name}", read_uncertainty)
 QUESTION_SHARE = Source(f"results/{QUESTION_SHARE_FILE.name}", read_question_share)
@@ -1063,6 +1306,10 @@ FIGURES: Mapping[str, Figure] = MappingProxyType(
         "sentinel-recall-by-overlap": Figure(sources=(BREAKDOWN,), draw=recall_by_overlap),
         "sentinel-false-alarms-by-author": Figure(
             sources=(BREAKDOWN,), draw=false_alarms_by_author
+        ),
+        "comparison-how-early": Figure(sources=(SUBSET_SWEEP, D1_SWEEP), draw=comparison_how_early),
+        "comparison-review-cost": Figure(
+            sources=(SUBSET_SWEEP, D1_SWEEP), draw=comparison_review_cost
         ),
         "comparison-caught-against-random": Figure(
             sources=(UNCERTAINTY,), draw=caught_against_random

@@ -51,6 +51,21 @@ conversations it has flagged. There are three lines: the reported operating poin
 ([decision-76]). Grey lines mark message 10, before which skewness cannot score, and message 15, by
 which a catch counts as early ([decision-53]).
 
+### How early each detector catches, on the sample both read
+
+[SVG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-how-early.svg) ·
+[PNG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-how-early.png) ·
+[spec](figures/comparison-how-early.vl.json)
+
+`comparison-how-early` is `sentinel-how-early` for both detectors on PAN-2012's shared subset, the
+random sample d1 read ([decision-77]), where both are cut at message 50. Colour names the detector
+(Sentinel blue, d1 orange) and the line pattern the target: solid at 5%, dashed at 1%. The key names
+all four lines. The same grey lines mark messages 10 and 15. The figure reads Sentinel's comparison
+sweep and d1's, and refuses to draw unless they are one comparison (same sample, grid, evaluation and
+reported targets); each line takes its name from its own file, so the two cannot be swapped. Whether
+the results drawn from those sweeps (the intervals, the subset check) still match them is checked by
+the test suite over the committed files, not by the figure.
+
 ### What a review threshold costs
 
 [SVG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-review-cost.svg) ·
@@ -63,11 +78,22 @@ Each dot is one threshold Sentinel could run at: across, the first reviews it wo
 conversations on a platform where grooming is rare (a person reads every flag, and nearly every flag
 there is a false alarm); up, the share of grooming it catches. Targets that chose the same threshold
 share a dot ("5% = 10% target"). A key above the plot names the shaded band, [decision-57]'s plausible
-review budget of 10 to 50 per 1,000; the labelled line is its working value, 25. d1's curve on the
-same axes is still to come (below).
+review budget of 10 to 50 per 1,000; the labelled line is its working value, 25.
 
 The second reviews before a report to NCMEC ([decision-92]) and the load at the test split's own, much
 higher, prevalence are on the results page's table, not in the figure.
+
+### What a review threshold costs, both detectors
+
+[SVG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-review-cost.svg) ·
+[PNG](http://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-review-cost.png) ·
+[spec](figures/comparison-review-cost.vl.json)
+
+`comparison-review-cost` sets d1's curve beside Sentinel's on the same axes and the same budget, on
+the shared subset, so Sentinel's dots here are its comparison rows, not the whole test split's above.
+Only the reported targets, 5% and 1%, are labelled; the others are in the page's tooltip. A hollow dot,
+its label marked †, rests on fewer than 10 catches (d1 at 1%), as the page's tables grey such values.
+It reads the same two sweeps as `comparison-how-early`, with the same check.
 
 ### What Sentinel's catches rest on
 
@@ -197,11 +223,7 @@ score ([decision-168]); matches with fewer than 10 labelled words are left out. 
 as above. At this setting the slang-heaviest matches are flagged least; without the clip the order
 reverses among matches of 10 or more messages, and slang is not crossed with length.
 
-### Figures still to come
-
-Two figures still lack d1, whose
-results have landed: its lines on `sentinel-how-early` and its curve on `sentinel-review-cost`; no task
-owns them yet. A test fails if a figure in `FIGURES` has no SVG, PNG and spec link here.
+A test fails if a figure in `FIGURES` has no SVG, PNG and spec link here.
 
 ## Building the figures
 

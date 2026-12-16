@@ -493,6 +493,16 @@ def check_document(check: SampleCheck | SubsetCheck) -> dict[str, object]:
     return document
 
 
+SUBSET_CHECK_FILE = "sentinel_pan2012_subset_check.json"
+"""The whole check's file name under ``results/`` (TASK-39): the run script writes it, the
+results page and ``pairing`` read it by this name."""
+
+
+def read_check(path: Path) -> SampleCheck | SubsetCheck:
+    """``check_from_document`` on the JSON file at ``path``."""
+    return check_from_document(json.loads(path.read_text("utf-8")))
+
+
 def check_from_document(document: Mapping[str, object]) -> SampleCheck | SubsetCheck:
     """Read ``check_document``'s output back. Raises ``ValueError`` on another kind or schema, a
     missing or mistyped field, or if a stored property value, the stored family or width, or the

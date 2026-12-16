@@ -28,7 +28,7 @@
 > [!WARNING]
 > **Missing across the whole deck**
 > - **🔴 The d1 half of the instructor's point that ambiguous cases are the hard ones** (slide 6, [TASK-13] and [TASK-43]). Her other points are answered below.
-> - **🔴 d1 on the remaining slides ([TASK-13] has run).** Slide 6 now compares the two; slide 10 still needs d1's curve, and slide 13's d1 row its ablation result.
+> - **🔴 d1 on the remaining slides ([TASK-13] has run).** Slides 6 and 10 now compare the two; slide 13's d1 row still needs its ablation result.
 > - **🔴 What the false-positive rates mean for the people flagged ([TASK-23]).** [TASK-15]'s rates are on slide 7.
 > - **🔴 The privacy write-up ([TASK-24]) and trustworthy computing ([TASK-32]: a December 8 draft on its branch, needs updating).** Slides 8 and 11 are drafted from what is merged and from the decisions behind them.
 
@@ -256,20 +256,26 @@
 
 *Trustworthy computing and policy (David) · 6:45–7:30 · ~110 words*
 
-![Grooming caught against first reviews per 1,000 conversations where grooming is rare, with the review budget shaded](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-review-cost.png)
+![Grooming caught against first reviews per 1,000 conversations where grooming is rare, for Sentinel and d1 on the same conversations, with the review budget shaded](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-review-cost.png)
 
-- About **27 reviews per 1,000** chats, against a budget of 25 (10 to 50), and **71%** of grooming still missed
-- **🔴 d1's curve on the same axes ([TASK-13])**
+- Both detectors on the same sample of chats, each read to its 50th message
+- Sentinel: about **27 reviews per 1,000** chats, against a budget of 25 (10 to 50), and **77%** of grooming still missed
+- d1: about **40 reviews per 1,000** at its 5% target, and **98%** of grooming missed
+
+> [!WARNING]
+> **🟡 New figure and numbers (2026-12-16, Claude's draft for David).** The figure was Sentinel on the whole test split, where it misses 71%; it is now both detectors on the subset they share, where both are cut at message 50, so Sentinel misses 77%. The script's closing line on longer chats moved to the notes below to keep the slot at ~110 words. Check the bullets and script against the deck, whose "Will change" tag on this slide can come off once David agrees.
 
 ### Script
 
-**David:** This is where our two halves meet. Every alert is read by a person, a moderator, so alerts cost staff time. Across is how many conversations a moderator must read per thousand where grooming is rare; up is how much grooming gets caught. The shaded band is what a moderation team can realistically read. At its most permissive, Sentinel costs about twenty-seven reviews per thousand, near our working budget of twenty-five, and still misses seventy-one percent of grooming. That's on PAN-2012's mostly short chats. Among longer chats it's about four times as many. **🔴 One sentence on d1's curve.**
+**David:** This is where our two halves meet. Every alert is read by a person, a moderator, so alerts cost staff time. Across is how many conversations a moderator must read per thousand where grooming is rare; up is how much grooming gets caught. The shaded band is what a moderation team can realistically read. Both detectors are on the same chats here, each read to its fiftieth message. At its most permissive, Sentinel costs about twenty-seven reviews per thousand, near our working budget of twenty-five, and still misses about three quarters of grooming. d1, at its five percent target, costs about forty and catches under two percent: more staff time for almost nothing.
 
 > [!NOTE]
 > **Be ready to answer:**
 > - Where the budget comes from: [decision-57], David's framing of the review burden, with 5 to 7 minutes a review.
-> - Why "where grooming is rare": at the test split's 2.4% it is 33 per 1,000.
-> - What the long-chat rate is: 10.8% of harmless test chats of 6 or more messages, and 18.0% on validation.
+> - Why 77% missed here and 71% in the report's Table 1: the figure is the shared subset, cut at message 50; on the whole test split, read to the end, Sentinel catches 29.2% at the same cost (27 per 1,000). The catches it loses come after message 50.
+> - d1's other points: 19 reviews per 1,000 and 1.0% caught at 2.5%; 79 and 3.9% at 10%. Its 1% point rests on 6 catches (the hollow dot, marked †), too few to read.
+> - Why "where grooming is rare": at the test split's 2.4% it is 33 per 1,000 for Sentinel on the whole split, and 39 for d1 adjusted from the subset.
+> - What the long-chat rate is (cut from the script for time): PAN-2012's chats are mostly short; among those of 6 or more messages, Sentinel flags 10.8% of harmless test chats, about four times as many, and 18.0% on validation.
 > - What second reviews add: before a report to NCMEC ([decision-92]), 7 per 1,000 at the test split's prevalence. That assumes the first reviewer confirms every catch and clears every false alarm.
 >
 > - The 1-in-400 crossover: from the 2.5% to the 5% target costs about 5 unnecessary reviews per extra catch, so with k = 50 the trade pays off down to a prevalence of about 1 conversation in 400. Provisional by design: the report notes the prevalence and reasoning, to adjust as the data is better understood.

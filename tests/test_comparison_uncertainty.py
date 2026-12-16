@@ -105,7 +105,7 @@ def test_matching_committed_files_pass():
                 validation=REALIZED_VALIDATION[1:],
             ),
             None,
-            "different samplings",
+            "group differs",
         ),
         (dict(configuration=replace(D1, score="ablation")), None, "does not report"),
         (dict(fingerprint="f" * 64), None, "not computed with"),
@@ -135,7 +135,7 @@ def test_a_sweep_from_another_step_is_refused():
         sampling=comparison_sampling(),
     )
     assert step_2.sampling == sweep_file(D1).sampling
-    with pytest.raises(SystemExit, match="comparison step"):
+    with pytest.raises(SystemExit, match="not the comparison"):
         script.check_committed(step_2, sweep_file(D1), MAIN.fingerprint())
 
 

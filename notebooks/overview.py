@@ -160,6 +160,7 @@ def _(mo):
     from grooming_eval.evaluation import EARLY_ANCHOR, EvaluationSet, Slice
     from grooming_eval.report import (
         AGGREGATOR_NAMES,
+        DETECTOR_NAMES,
         MIN_N,
         SCORE_NAMES,
         UNRELIABLE,
@@ -374,6 +375,7 @@ def _(mo):
         return f"Values over fewer than {MIN_N} conversations are greyed out and marked †."
 
     return (
+        DETECTOR_NAMES,
         EARLY_ANCHOR,
         NEAR_TOOLTIP,
         Over,
@@ -388,6 +390,7 @@ def _(mo):
         false_alarms,
         flags_any_positive_score,
         greying_note,
+        half_caught_text,
         operating_tabs,
         precision,
         results_table,
@@ -981,11 +984,14 @@ def _(
     greying_note,
     mo,
     operating_tabs,
+    paired,
     pending,
+    refused,
     results_table,
     share_caught_by,
     target_name,
     uncertainty,
+    withheld,
 ):
     from grooming_eval.alert_rule import MAIN as _MAIN
     from grooming_eval.d1_results import SATURATION as _SATURATION
@@ -994,9 +1000,12 @@ def _(
     from grooming_eval.figures import caught_against_random as _caught_against_random
     from grooming_eval.figures import question_yes_share as _question_yes_share
 
-    # Each figure shows only when its committed result is there, like the tables around it.
-    _against_random = (
-        [
+    # Each figure shows only when its committed result is there, like the tables around it, and
+    # one that pairs the detectors only when their files pair.
+    if refused:
+        _against_random = [withheld("both detectors against random flagging")]
+    elif uncertainty is not None and paired is not None:
+        _against_random = [
             mo.md(
                 "**Against random flagging.** Both detectors on the same conversations, at both "
                 "targets, with 95% intervals that resample authors (next section). Flagging at "
@@ -1005,9 +1014,8 @@ def _(
             ),
             _caught_against_random(uncertainty),
         ]
-        if uncertainty is not None
-        else []
-    )
+    else:
+        _against_random = []
     _rule_fails = []
     _intro = mo.md(
         """
@@ -1123,11 +1131,6 @@ def _(
                 ),
                 _question_yes_share(d1_question_share),
             ]
-        from grooming_eval.data.eval_subset import Group as _Group
-
-        _positives = d1.sampling.groups[_Group.TEST_POSITIVES]
-        _negatives = d1.sampling.groups[_Group.TEST_NEGATIVES]
-        _validation = d1.sampling.groups[_Group.VALIDATION_NEGATIVES]
         _tiles = mo.hstack(
             [
                 mo.stat(_caught.percent(), label="Grooming caught", caption=_caught.counts()),
@@ -1173,22 +1176,16 @@ def _(
             f"{_age['test-negatives'].percent()} of harmless ones. Removing the age discount "
             "(the no-booster variation) raises the share caught slightly and lowers false "
             "alarms, but still catches less than random flagging.",
-            "- **Thresholds and sample differ from Sentinel's.** d1 costs far more to run, so it "
-            "read a fixed random subset (TASK-35), capped at 50 messages, and its thresholds were "
-            f"set on that subset's {_validation.realized - _validation.unreadable:,} held-out "
-            "harmless conversations (decision-78). The run stopped at a fixed clock time, chosen "
-            "before any score was seen (decision-106), after "
-            f"{_positives.realized:,} of the {_positives.population:,} grooming test "
-            f"conversations ({100 * _positives.realized / _positives.population:.0f}%) and "
-            f"{_negatives.realized - _negatives.unreadable:,} harmless ones; what it read is "
-            "still a random sample. These rows are therefore not comparable row by row with "
-            "Sentinel's above.",
+            "- **A sample, not the whole test split.** d1 costs far more to run, so it read a "
+            "random sample of the test split, each conversation up to its 50th message, and its "
+            "thresholds were set on that sample's held-out harmless conversations (decision-78). "
+            "Sentinel's rows above are on the whole test split; Sentinel was also run on d1's "
+            "sample, and *Sentinel versus d1 on the same conversations*, below, gives the sample "
+            "and sets the two side by side.",
             "- **Rates within one label** need no correction. Precision and false alarms per "
             "catch are adjusted to the whole test split's mix, assuming the conversations left "
-            "out behave like those scored (decision-115). Their intervals are in the next "
-            "section.",
-            "- **Comparing the two detectors** on the same conversations, with intervals and "
-            "paired tests, is in the next section.",
+            "out behave like those scored (decision-115). Their intervals are in the comparison "
+            "below.",
             "- Intervals are 95% Wilson intervals, holding the threshold fixed. "
             + greying_note(d1),
         ]
@@ -1230,40 +1227,235 @@ def _(results_dir):
 
 
 @app.cell
+def _(mo, placement, results_dir, uncertainty):
+    from typing import NamedTuple as _NamedTuple
+
+    from grooming_eval.evaluation import NotPaired as _NotPaired
+    from grooming_eval.evaluation import SweepFile as _SweepFile
+    from grooming_eval.pairing import check_sources as _check_sources
+    from grooming_eval.pairing import read_sources as _read_sources
+    from grooming_eval.subset_check import SubsetCheck as _SubsetCheck
+
+    class _Paired(_NamedTuple):
+        """The two comparison sweeps and Sentinel's full-versus-subset check (shown from
+        Layer 4 on), once ``check_sources`` has found them one comparison with everything the
+        page shows."""
+
+        sentinel: _SweepFile
+        d1: _SweepFile
+        check: _SubsetCheck | None  # None before TASK-39's check is committed
+
+    # ``paired`` is None while a sweep is missing (sections show what is to come) or when the
+    # files are refused (``refused`` lists why, and every paired section is withheld).
+    paired, refused = None, ()
+    if (_sources := _read_sources(results_dir)) is not None:
+        # Check the very objects the page shows, which other cells read.
+        _sources |= {"uncertainty": uncertainty, "placement": placement}
+        try:
+            _check_sources(**_sources)
+        except _NotPaired as _error:
+            refused = _error.problems
+        else:
+            paired = _Paired(_sources["sentinel"].sweep, _sources["d1"].sweep, _sources["check"])
+
+    def withheld(what: str):
+        """What a paired section shows in place of its numbers when the files are refused."""
+        return mo.callout(
+            mo.md(
+                f"**Withheld: {what}.** The comparison's files do not describe one comparison; "
+                "*Sentinel versus d1 on the same conversations* lists why."
+            ),
+            kind="warn",
+        )
+
+    return paired, refused, withheld
+
+
+@app.cell
+def _(mo, paired, refused, results_table):
+    from grooming_eval.data import eval_subset as _eval_subset
+
+    _heading = mo.md("### Sentinel versus d1 on the same conversations")
+    if refused:
+        _out = mo.vstack(
+            [
+                _heading,
+                mo.callout(
+                    mo.md(
+                        "**The comparison is withheld.** Its files do not describe one "
+                        "comparison, so no number from them is shown:\n\n"
+                        + "\n".join(f"- {problem}" for problem in refused)
+                    ),
+                    kind="danger",
+                ),
+            ]
+        )
+    elif paired is None:
+        _out = _heading  # the sections below say what is still to come
+    else:
+        _sampling = paired.d1.sampling  # check_sources found it equal to Sentinel's
+        _names = {
+            _eval_subset.Group.TEST_POSITIVES: "Grooming, test",
+            _eval_subset.Group.TEST_NEGATIVES: "Harmless, test",
+            _eval_subset.Group.VALIDATION_NEGATIVES: "Harmless, held out",
+        }
+
+        def _row(group):
+            counts = _sampling.groups[group]
+            return {
+                "Group": _names[group],
+                "In PAN-2012": f"{counts.population:,}",
+                # decision-77's plan; a group with no target is read whole
+                "Planned": f"{_eval_subset.TARGETS[group] or counts.population:,}",
+                "Read": f"{counts.realized:,} ({counts.realized / counts.population:.1%})",
+                "Left out": f"{counts.unreadable + counts.failed:,}",
+                "Scored": f"{counts.scored:,}",
+            }
+
+        _floor = (
+            mo.callout(
+                mo.md(
+                    "**Below the floor.** A harmless group stopped short of "
+                    f"{_eval_subset.FLOOR:,} conversations, the fewest decision-77 planned to "
+                    "report on, so every comparison row below is reported as below the floor "
+                    "(decision-106)."
+                ),
+                kind="warn",
+            )
+            if _sampling.below_floor
+            else mo.md("")
+        )
+        _out = mo.vstack(
+            [
+                _heading,
+                mo.md(
+                    "d1 is too slow to read every test conversation, so both detectors are "
+                    "compared on a random sample of PAN-2012 (decision-77): each group is read "
+                    "in its own salted hash order, every conversation up to its 50th message, "
+                    "and both thresholds are set on the same held-out harmless conversations "
+                    "(decision-78). The run stopped at a clock time fixed before any score was "
+                    "seen (decision-106), short of the plan but still a random sample of each "
+                    "group. The few conversations d1 could not read or kept failing on are left "
+                    "out of both detectors' rows."
+                ),
+                results_table(
+                    [_row(g) for g in _eval_subset.Group],
+                    tooltips={
+                        "Planned": "decision-77's target for the group.",
+                        "Left out": "Read, but too long for d1 or failed on every try; left "
+                        "out of both detectors' rows.",
+                        "Scored": "What every comparison row below counts.",
+                    },
+                ),
+                _floor,
+            ],
+            gap=1,
+        )
+    _out
+    return
+
+
+@app.cell
 def _(
+    DETECTOR_NAMES,
+    EARLY_ANCHOR,
+    SKEWNESS_FLOOR,
+    mo,
+    paired,
+    refused,
+    results_table,
+    share_caught_by,
+    share_flagged_by,
+    withheld,
+):
+    from grooming_eval.figures import comparison_curves as _comparison_curves
+    from grooming_eval.figures import comparison_how_early_panels as _panels
+    from grooming_eval.figures import message_ticks as _message_ticks
+
+    _title = mo.md("#### How early each detector catches")
+    if refused:
+        _out = mo.vstack([_title, withheld("how early each detector catches")])
+    elif paired is None:
+        _out = mo.md("")
+    else:
+        _lines = _comparison_curves(paired.sentinel, paired.d1)  # the chart's own lines
+        _main = max(line.max_fpr for line in _lines)
+        _main_curve = {line.detector: line.curve for line in _lines if line.max_fpr == _main}
+        _end = paired.sentinel.grid.max_messages
+
+        def _caught_at(detector, message):
+            return share_caught_by(_main_curve[detector], message).percent()
+
+        def _flagged_at(detector, message):
+            return share_flagged_by(_main_curve[detector], message).percent()
+
+        _caught_panel, _flagged_panel = _panels(paired.sentinel, paired.d1)
+        _named = [(f"{DETECTOR_NAMES[line.detector]}, {line.max_fpr:.0%}", line) for line in _lines]
+        _rows = [
+            {"By message": str(m)}
+            | {name: share_caught_by(line.curve, m) for name, line in _named}
+            | {f"False alarms, {name}": share_flagged_by(line.curve, m) for name, line in _named}
+            for m in _message_ticks(_end)
+        ]
+        _out = mo.vstack(
+            [
+                _title,
+                mo.md(
+                    f"""
+                    The share of grooming conversations first flagged by each message (top), and
+                    of harmless ones (bottom, on its own smaller scale), for both detectors at
+                    their reported targets, to message {_end}, where the sample was cut. At the
+                    {_main:.0%} target, by message {EARLY_ANCHOR} Sentinel has caught
+                    {_caught_at("sentinel", EARLY_ANCHOR)} of grooming conversations and d1
+                    {_caught_at("d1", EARLY_ANCHOR)}; by message {_end},
+                    {_caught_at("sentinel", _end)} and {_caught_at("d1", _end)}. d1 can flag from
+                    the first message, Sentinel not before message {SKEWNESS_FLOOR} (grey line),
+                    and by message {_end} d1 has flagged {_flagged_at("d1", _end)} of harmless
+                    conversations, Sentinel {_flagged_at("sentinel", _end)}.
+                    """
+                ),
+                _caught_panel,
+                _flagged_panel,
+                mo.accordion({"The chart as a table": results_table(_rows, intervals=False)}),
+            ]
+        )
+    _out
+    return
+
+
+@app.cell
+def _(
+    DETECTOR_NAMES,
+    EARLY_ANCHOR,
     MIN_N,
     Over,
     Rate,
     SLICE_NAMES,
     Slice,
-    d1,
+    half_caught_text,
     lines,
     mo,
+    paired,
     pending,
-    results_dir,
+    refused,
     results_table,
+    share_caught_by,
     uncertainty,
 ):
-    from grooming_eval.evaluation import read_sweep as _read_sweep
     from grooming_eval.figures import LEAD_TEXT as _LEAD_TEXT
     from grooming_eval.figures import SENTINEL_AHEAD as _SENTINEL_AHEAD
     from grooming_eval.figures import SHORT_SLICE_NAMES as _SHORT_SLICE_NAMES
     from grooming_eval.figures import paired_differences as _paired_differences
-    from grooming_eval.report import DETECTOR_NAMES as _DETECTOR_NAMES
     from grooming_eval.report import flags_any_positive_score as _at_floor
     from grooming_eval.uncertainty import SENTINEL_FLOOR, TEST_LEVEL, Estimand, Outcome, Verdict
 
-    _intro = mo.md("### Sentinel versus d1 on the same conversations")
-    if uncertainty is None:
-        _out = mo.vstack(
-            [
-                _intro,
-                pending(
-                    "TASK-37",
-                    "Intervals that account for authors writing many conversations, and paired "
-                    "tests of whether the two detectors differ beyond chance.",
-                ),
-            ]
+    if refused or paired is None:
+        _out = mo.md("")  # the sample cell above says why, or what is still to come
+    elif uncertainty is None:
+        _out = pending(
+            "TASK-37",
+            "Intervals that account for authors writing many conversations, and paired "
+            "tests of whether the two detectors differ beyond chance.",
         )
     else:
         _u = uncertainty
@@ -1336,9 +1528,9 @@ def _(
             Estimand.RECALL: "Grooming caught",
             Estimand.FALSE_POSITIVE_RATE: "Harmless chats flagged",
             Estimand.PRECISION: "Precision (adjusted)",
-            Estimand.F_LATENCY: "Latency-weighted F1",
-            Estimand.FIRST_REVIEWS_PER_THOUSAND: "First reviews per 1,000",
-            Estimand.SECOND_REVIEWS_PER_THOUSAND: "Second reviews per 1,000",
+            Estimand.F_LATENCY: "Latency-weighted F1 (adjusted)",
+            Estimand.FIRST_REVIEWS_PER_THOUSAND: "First reviews per 1,000 (adjusted)",
+            Estimand.SECOND_REVIEWS_PER_THOUSAND: "Second reviews per 1,000 (adjusted)",
         }
 
         def _value(estimand, value):
@@ -1378,21 +1570,56 @@ def _(
         _rows_of[2:2] = [(Estimand.F_LATENCY, a) for a in _anchors]
         _targets = sorted({p.max_fpr for p in _u.points}, reverse=True)
         _detectors = ("sentinel", "d1")
+        _sweeps = {"sentinel": (paired.sentinel, _u.sentinel), "d1": (paired.d1, _u.d1)}
+        _early_rows = (f"Caught by message {EARLY_ANCHOR}", "Half caught by message")
+
+        def _earliness(detector, max_fpr, slice_):
+            """How early, from the detector's comparison sweep: within one label, so not adjusted,
+            and with no interval from the author resampling."""
+            sweep, configuration = _sweeps[detector]
+            row = sweep.row(
+                configuration, max_fpr=max_fpr, p_anchor=sweep.grid.p_anchors[0], slice_=slice_
+            )
+            curve = sweep.curve(configuration, max_fpr=max_fpr, slice_=slice_)
+            early = share_caught_by(curve, EARLY_ANCHOR)
+            low, high = early.wilson()
+            # Greyed by the detector's catches, like every other row of its column.
+            return {
+                _early_rows[0]: Over(
+                    lines(
+                        early.percent(),
+                        f"95%: [{100 * low:.1f}%, {100 * high:.1f}%]",
+                        early.counts(),
+                    ),
+                    row.tp,
+                ),
+                _early_rows[1]: Over(half_caught_text(curve, row), row.tp),
+            }
 
         def _point_table(slice_):
+            columns = [(d, f) for f in _targets for d in _detectors]
+            early = {(d, f): _earliness(d, f, slice_) for d, f in columns}
             return results_table(
                 [
                     {
                         "": _names[e] + ("" if a is None else f" (p = {a})"),
                         **{
-                            f"{_DETECTOR_NAMES[d]} at {f:.0%}": _point_cell(
+                            f"{DETECTOR_NAMES[d]} at {f:.0%}": _point_cell(
                                 _points[d, f, slice_, e, a]
                             )
-                            for f in _targets
-                            for d in _detectors
+                            for d, f in columns
                         },
                     }
                     for e, a in _rows_of
+                ]
+                + [
+                    {
+                        "": name,
+                        **{
+                            f"{DETECTOR_NAMES[d]} at {f:.0%}": early[d, f][name] for d, f in columns
+                        },
+                    }
+                    for name in _early_rows
                 ]
             )
 
@@ -1406,7 +1633,7 @@ def _(
             {
                 "": f"{_names[e]}, {SLICE_NAMES[s].lower()}",
                 **{
-                    f"{_DETECTOR_NAMES[d]} at {f:.0%}": _effect(_points[d, f, s, e, None])
+                    f"{DETECTOR_NAMES[d]} at {f:.0%}": _effect(_points[d, f, s, e, None])
                     for f in _targets
                     for d in _detectors
                 },
@@ -1418,7 +1645,7 @@ def _(
             {
                 "": f"{_names[e]}, {SLICE_NAMES[s].lower()}",
                 **{
-                    f"{_DETECTOR_NAMES[d]} at {f:.0%}": "+"
+                    f"{DETECTOR_NAMES[d]} at {f:.0%}": "+"
                     + f"{100 * _points[d, f, s, e, None].threshold_noise:.1f}"
                     for f in _targets
                     for d in _detectors
@@ -1430,16 +1657,17 @@ def _(
         _by_group = {g.group.value: g for g in _u.groups.by_group}
         _negatives = _by_group["test-negatives"]
         _held_validation = _by_group["validation-negatives"].held_fixed_conversations
-        _subset = _read_sweep(results_dir / "sentinel_pan2012_subset_sweep.json")
-        _floor_row = _subset.row(
+        _floor_row = paired.sentinel.row(
             _u.sentinel,
             max_fpr=0.05,
-            p_anchor=_subset.grid.p_anchors[0],
+            p_anchor=paired.sentinel.grid.p_anchors[0],
             slice_=Slice.FULL,
         )
         _floor_share = Rate(_floor_row.validation_n_flagged, _floor_row.validation_n_negatives)
         _floored = _at_floor(_floor_row.threshold)
-        _d1_row = d1.row(_u.d1, max_fpr=0.05, p_anchor=d1.grid.p_anchors[0], slice_=Slice.FULL)
+        _d1_row = paired.d1.row(
+            _u.d1, max_fpr=0.05, p_anchor=paired.d1.grid.p_anchors[0], slice_=Slice.FULL
+        )
         _d1_share = Rate(_d1_row.validation_n_flagged, _d1_row.validation_n_negatives)
         _full_first = _tests[Slice.FULL, Outcome.FIRST_FLAG]
         _floor_note = (
@@ -1489,7 +1717,6 @@ def _(
         )
         _out = mo.vstack(
             [
-                _intro,
                 mo.md(
                     f"""
                     Both detectors on the conversations both read, at the 5% target. One author
@@ -1573,14 +1800,22 @@ def _(
                             "difference changes sign. Precision and reviews left out assume the "
                             "remaining harmless chats stand for the whole population "
                             "(decision-115).",
-                            "- **Precision, F1 and reviews** are adjusted to the whole test "
-                            "split's mix of grooming and harmless chats (decision-115) in every "
-                            "round, so their intervals include that adjustment's uncertainty "
-                            "(decision-163).",
+                            "- **Adjusted** rows (precision, F1 and reviews) are scaled to the "
+                            "whole test split's mix of grooming and harmless chats "
+                            "(decision-115), because the sample holds far more grooming than the "
+                            "test split does. The adjustment is redone in every round, so their "
+                            "intervals include its uncertainty (decision-163). Rates within one "
+                            "label, grooming caught and harmless flagged, need none.",
                             "- *If independent* is the 95% Wilson interval, treating every "
                             "conversation as an independent draw at a fixed threshold, as "
                             "elsewhere on this page. A value resting on fewer than "
                             f"{MIN_N} catches (or false alarms) is greyed out and marked †.",
+                            f"- **How early** (the last two rows): the share of all "
+                            f"grooming conversations caught by message {EARLY_ANCHOR}, the last "
+                            "at which a catch counts as early (decision-53), and the message by "
+                            "which half of those caught were first flagged. Both come from each "
+                            "detector's counts on the sample, with a 95% Wilson interval for the "
+                            "share and no author resampling.",
                         ]
                     )
                 ),
@@ -1635,15 +1870,27 @@ def _(results_dir):
 
 
 @app.cell
-def _(MIN_N, Over, Slice, lines, mo, pending, placement, results_table, target_name):
+def _(
+    DETECTOR_NAMES,
+    MIN_N,
+    Over,
+    Slice,
+    lines,
+    mo,
+    pending,
+    placement,
+    refused,
+    results_table,
+    target_name,
+    withheld,
+):
     from grooming_eval.evaluation import EvaluationSet as _EvaluationSet
     from grooming_eval.figures import first_flag_placement as _first_flag_placement
 
-    # Not ``_DETECTOR_NAMES``: marimo refuses one private alias imported in two cells.
-    from grooming_eval.report import DETECTOR_NAMES as _detector_names
-
     _title = mo.md("### Do first flags land on suspicious messages?")
-    if placement is None:
+    if refused:
+        _out = mo.vstack([_title, withheld("where each detector's first flags land")])
+    elif placement is None:
         _out = mo.vstack(
             [
                 _title,
@@ -1681,7 +1928,7 @@ def _(MIN_N, Over, Slice, lines, mo, pending, placement, results_table, target_n
             )
             return {
                 "Detector": lines(
-                    f"{_detector_names[r.configuration.detector]}, {target_name(r.max_fpr)}", where
+                    f"{DETECTOR_NAMES[r.configuration.detector]}, {target_name(r.max_fpr)}", where
                 ),
                 "At or after": r.share_rate,
                 "Chance": Over(f"{100 * p.baseline:.1f}%", p.n_measured),
@@ -2006,7 +2253,6 @@ def _(
     configuration_name,
     false_alarms,
     mo,
-    pending,
     results_table,
     sentinel,
     target_cell,
@@ -2030,14 +2276,8 @@ def _(
         ### Reviews and missed cases
         """
     )
-    _later = pending(
-        "TASK-42 and TASK-17, if time allows",
-        "d1's review-cost curve (its precision and false alarms per catch, adjusted to the whole "
-        "test split, are in d1's section above), and how well each detector's scores are "
-        "calibrated.",
-    )
     if sentinel is None:
-        _out = mo.vstack([_heading, _later])
+        _out = _heading
     else:
         _config = sentinel.meta.reported[0].configuration
         _main = max(p.max_fpr for p in sentinel.meta.reported if p.configuration == _config)
@@ -2103,10 +2343,83 @@ def _(
                         ]
                     )
                 ),
-                _later,
             ]
         )
     _out
+    return
+
+
+@app.cell
+def _(
+    DETECTOR_NAMES,
+    MIN_N,
+    PerThousand,
+    caught,
+    false_alarms,
+    mo,
+    paired,
+    refused,
+    results_table,
+    target_cell,
+    withheld,
+):
+    from grooming_eval.evaluation import first_reviews_per_thousand as _first_per_thousand
+    from grooming_eval.evaluation import second_reviews_per_thousand as _second_per_thousand
+    from grooming_eval.figures import comparison_review_cost as _comparison_review_cost
+    from grooming_eval.figures import comparison_thresholds as _comparison_thresholds
+
+    _title = mo.md("### Both detectors, on the same conversations")
+    if refused:
+        _out = mo.vstack([_title, withheld("each detector's review cost")])
+    elif paired is None:
+        _out = mo.md("")
+    else:
+        _tabs = {
+            DETECTOR_NAMES[_detector]: results_table(
+                [
+                    {
+                        "Target": target_cell(_fs, _r.threshold),
+                        "Grooming caught": caught(_r),
+                        "First reviews where grooming is rare": PerThousand(false_alarms(_r)),
+                        "First reviews per 1,000 (adjusted)": f"{_first_per_thousand(_r):.1f}",
+                        "Second reviews per 1,000 (adjusted)": f"{_second_per_thousand(_r):.1f}",
+                    }
+                    for _fs, _r in _groups
+                ],
+                tooltips={
+                    "First reviews where grooming is rare": "About the false-alarm rate times "
+                    "1,000: the chart's axis, as above and as decision-57's budget assumes.",
+                    "First reviews per 1,000 (adjusted)": "Per 1,000 test conversations, at "
+                    "the whole test split's prevalence (decision-115).",
+                    "Second reviews per 1,000 (adjusted)": "One per grooming conversation "
+                    "caught, at the whole test split's prevalence (decision-92).",
+                },
+            )
+            for _detector, _, _groups in _comparison_thresholds(paired.sentinel, paired.d1)
+        }
+        _out = mo.vstack(
+            [
+                _title,
+                mo.md(
+                    "The same trade-off for both detectors on the sample both read. Sentinel's "
+                    "dots here are its rows on the sample, not on the whole test split above, so "
+                    "the two curves sit on the same conversations. A hollow dot rests on fewer "
+                    f"than {MIN_N} catches. Each tab gives one detector's thresholds; the "
+                    "adjusted columns are scaled to the whole test split's mix, as in the "
+                    "comparison above."
+                ),
+                _comparison_review_cost(paired.sentinel, paired.d1),
+                mo.ui.tabs(_tabs),
+            ],
+            gap=1,
+        )
+    _out
+    return
+
+
+@app.cell
+def _(pending):
+    pending("TASK-17, if time allows", "How well each detector's scores are calibrated.")
     return
 
 

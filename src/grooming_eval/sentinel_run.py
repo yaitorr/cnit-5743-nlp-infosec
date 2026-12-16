@@ -420,6 +420,9 @@ CLIPPED_TOP3_MEAN = Configuration(detector="sentinel", score="clipped", aggregat
 SWEEP_FILE: Final = "sentinel_pan2012_sweep.json"
 """The committed sweep's file name under ``results/``; the run script, the page and the report's
 figures all read it by this name."""
+SUBSET_SWEEP_FILE: Final = "sentinel_pan2012_subset_sweep.json"
+"""The comparison sweep's file name under ``results/``: Sentinel on d1's sample (TASK-39), read
+by the same three by this name."""
 
 REPORTED = (  # the headline, named before the run (decision-76)
     ReportedPoint(configuration=CLIPPED_SKEWNESS, max_fpr=0.05),
