@@ -1,10 +1,12 @@
 ---
+superseded_by: decision-176
+updated_date: '2026-12-16T00:51:34Z'
 id: decision-175
 title: >-
   TASK-28 leaves positives past the 50-message cap out as beyond reach and
   reports Wilson intervals with distinct predators, not a test against chance
 date: '2026-12-16T00:24:40Z'
-status: accepted
+status: superseded
 ---
 ## Context
 

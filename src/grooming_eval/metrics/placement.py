@@ -1,20 +1,20 @@
 """Where first flags land: at or after the first labelled suspicious message, and chance (TASK-28).
 
-Latency-weighted F1 credits any flag on a grooming conversation, so a flag raised on harmless
+Latency-weighted F1 credits any flag on a positive conversation, so a flag raised on harmless
 opening messages counts as early detection (An et al., 2025). This module asks, of the true
-positives, how many were first flagged at or after the first message the annotators marked as
-suspicious (decision-173), and how many a flag placed by chance would put there (decision-174).
+positives, how many were first flagged at or after the first message labelled as suspicious, and
+how many a flag placed by chance would put there (decision-174).
 
-Like ``latency``, it takes plain values only: labels, first-flag positions, first-suspicious
-positions and lengths, all 1-based message counts (decision-3). No dataset, id or text, so every
-result holds counts and values only and can be committed.
+Like ``latency``, it takes plain values only: labels, flag positions, first-suspicious positions
+and lengths, all 1-based message counts (decision-3), plus optional opaque group keys. No dataset,
+id or text, so every result holds counts and values only and can be committed.
 
-The first labelled line marks where judged-suspicious content starts, not where grooming starts:
-unlabelled lines are not benign (decision-5). A flag before it is "before the first marked line",
-not "on small talk".
+The first labelled message marks where judged-suspicious content starts, not where the harm
+starts: unlabelled messages are not benign (decision-5). A flag before it is "before the first
+marked message", not "on small talk".
 """
 
-from collections.abc import Sequence
+from collections.abc import Hashable, Sequence
 from dataclasses import dataclass
 
 
@@ -22,39 +22,52 @@ from dataclasses import dataclass
 class FlagPlacement:
     """Where one detector's true positives were first flagged, at one threshold.
 
-    Every true positive falls in exactly one of three groups, so ``n_true_positives ==
-    n_unmarked + n_beyond_reach + n_measured``:
+    Every true positive falls in exactly one of three groups, so ``tp == n_unmarked +
+    n_beyond_reach + n_measured``. ``tp`` equals ``LatencyF1.tp`` and a sweep row's ``tp`` for the
+    same flags.
 
-    - ``n_unmarked``: no labelled suspicious message (on PAN-2012's test split, no line was
-      submitted for it). Counted, never dropped (criterion #2).
-    - ``n_beyond_reach``: the first labelled message lies past the messages read, which only a
-      prefix cap allows. The detector could only flag before it, so it is left out of the share and
-      the baseline (decision-175).
-    - ``n_measured``: the rest. The share and the baseline are over these only.
+    - ``n_unmarked``: no labelled suspicious message. The input does not tell an unjudged
+      conversation from a judged one with none labelled, so both land here (criterion #2).
+    - ``n_beyond_reach``: the first labelled message lies past the evaluation's prefix cap, so the
+      detector could only flag before it. Left out of the share and the baseline (decision-176).
+    - ``n_measured``: the rest. Every other count and value is over these only.
 
     Of the measured, ``n_at_or_after`` were first flagged at or after the first labelled message,
     and ``n_forced`` had that message at or before the detector's earliest possible flag, so landed
-    at or after it whatever the detector read (decision-174, item 3). Every forced one is also at
-    or after: ``n_forced <= n_at_or_after``.
+    at or after it whatever the detector read (decision-174, item 3). ``expected_at_or_after`` is
+    how many a flag placed uniformly over the messages the detector can flag would put at or after
+    it (decision-174): a sum of probabilities, computed exactly and rounded once. Each forced one
+    adds exactly 1 to both counts.
 
-    ``expected_at_or_after`` is the number of measured true positives a flag placed uniformly at
-    random over the messages the detector can flag would put at or after the first labelled message
-    (decision-174). It is a sum of probabilities, so not a whole number.
+    ``n_groups_measured`` is the number of distinct groups among the measured, when the caller
+    passed group keys (decision-176: author groups), else ``None``.
 
-    ``median_first_flag`` and ``median_first_suspicious`` are over the measured true positives,
-    so the share can be read beside the detector's timing (the baseline's limit, decision-174).
-    Both are ``None`` when nothing is measured, and can end in .5, as ``statistics.median`` gives.
+    ``median_first_flag_measured`` and ``median_first_suspicious_measured`` are over the measured,
+    as ``statistics.median`` gives them (so they can end in .5), and ``None`` when nothing is
+    measured. They are not ``report.median_first_flag``, which is the lower median over all true
+    positives. The share is read beside them, since the baseline ignores the detector's timing
+    above its earliest possible flag (decision-174).
+
+    Construction raises ``ValueError`` unless the three groups add up to ``tp``, ``n_forced <=
+    n_at_or_after <= n_measured``, ``n_forced <= expected_at_or_after <= n_measured``,
+    ``n_groups_measured`` is at most ``n_measured`` (and at least 1 when anything is measured), and
+    the medians are ``None`` exactly when nothing is measured. So a row read back from JSON is
+    checked as one computed here is.
     """
 
-    n_true_positives: int
+    tp: int
     n_unmarked: int
     n_beyond_reach: int
     n_measured: int
     n_at_or_after: int
     n_forced: int
     expected_at_or_after: float
-    median_first_flag: float | None
-    median_first_suspicious: float | None
+    n_groups_measured: int | None
+    median_first_flag_measured: float | None
+    median_first_suspicious_measured: float | None
+
+    def __post_init__(self) -> None:
+        raise NotImplementedError
 
     @property
     def share(self) -> float | None:
@@ -67,37 +80,57 @@ class FlagPlacement:
         when nothing is measured."""
         raise NotImplementedError
 
+    @property
+    def unforced_share(self) -> float | None:
+        """The share over the measured that are not forced, ``(n_at_or_after - n_forced) /
+        (n_measured - n_forced)``, or ``None`` when every measured one is forced (decision-176)."""
+        raise NotImplementedError
+
+    @property
+    def unforced_baseline(self) -> float | None:
+        """The baseline over the same conversations, ``(expected_at_or_after - n_forced) /
+        (n_measured - n_forced)``, or ``None`` when every measured one is forced."""
+        raise NotImplementedError
+
 
 def flag_placement(
     labels: Sequence[bool],
-    first_flags: Sequence[int | None],
+    flagged_at: Sequence[int | None],
     first_suspicious: Sequence[int | None],
     lengths: Sequence[int],
     *,
     earliest_flag: int,
+    prefix_cap: int | None,
+    groups: Sequence[Hashable] | None = None,
 ) -> FlagPlacement:
     """Where the true positives among these conversations were first flagged.
 
-    The four sequences describe the same conversations, index by index:
+    The sequences describe the same conversations, index by index:
 
     - ``labels[i]``: the conversation-level truth, read by its truth value.
-    - ``first_flags[i]``: the message at which the detector first flagged it
+    - ``flagged_at[i]``: the message at which the detector first flagged it
       (``harness.first_flag``), ``None`` if never. A true positive is a positive with a flag.
     - ``first_suspicious[i]``: its lowest labelled suspicious message, ``None`` if none.
-    - ``lengths[i]``: how many messages the detector read: the conversation's length, already capped
-      by the caller where the evaluation caps prefixes (50 on the shared subset).
+    - ``lengths[i]``: how many messages the detector read: the conversation's length, or
+      ``prefix_cap`` if that is smaller.
+    - ``groups[i]`` (optional): an opaque key, equal for conversations in one group.
 
-    ``earliest_flag`` is the first message at which the detector can flag at all, ``f``: 10 for
-    Sentinel, whose skewness is 0 below ten scores, and 1 for d1 (decision-174). It comes from the
-    detector's configuration, never from the data.
+    ``earliest_flag`` is the first message at which the detector can flag at all, ``f``: Sentinel's
+    skewness floor (``detectors.sentinel.DEFAULT_MIN_SIZE_OF_SCORES``, 10) or 1 for d1
+    (decision-174). ``prefix_cap`` is the evaluation's cap on messages read (a sweep file's
+    ``evaluation.prefix_cap``: ``None`` on the full split, 50 on the shared subset), required so a
+    caller states it rather than leaving it implied by the lengths.
 
     For a measured true positive with ``n`` messages read and first labelled message ``s``, the
     chance that a flag placed uniformly over messages ``f..n`` lands at or after ``s`` is
     ``(n - max(s, f) + 1) / (n - f + 1)``; ``expected_at_or_after`` sums it.
 
-    Negatives and missed positives are ignored. Raises ``ValueError`` when the sequences differ in
-    length, when a position or length is not an integer of at least 1, when ``earliest_flag`` is
-    not, or when a flag lies past its conversation's length or before ``earliest_flag``: either
-    means the wrong cap, length or detector was passed.
+    Every row is checked, not only true positives. Raises ``ValueError`` when the sequences differ
+    in length; when a flag, a first-suspicious position, a length, ``earliest_flag`` or
+    ``prefix_cap`` is not an integer of at least 1 (``None`` allowed where the types say so); when
+    a length exceeds ``prefix_cap``; when a flag lies past its length or before ``earliest_flag``;
+    or when a first-suspicious position lies past its length other than beyond the cap (``s >
+    n`` is allowed only with ``prefix_cap`` set and ``n == prefix_cap``). Each means the wrong cap,
+    length, detector or row alignment was passed.
     """
     raise NotImplementedError
