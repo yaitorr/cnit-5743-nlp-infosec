@@ -1,11 +1,11 @@
 ---
 id: TASK-23
 title: Interpret false-positive patterns on benign chat
-status: In Progress
+status: Done
 assignee:
   - '@dbmn2212'
 created_date: '2026-11-24T10:36:00Z'
-updated_date: '2026-12-16T19:32:57Z'
+updated_date: '2026-12-16T19:34:44Z'
 labels:
   - track-policy
   - bias
@@ -25,14 +25,14 @@ TASK-15 produces false-positive rates; this task asks what they mean. Which harm
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Written interpretation of which kinds of benign chat are flagged, drawn from aggregate results only: Sentinel on PAN-2012 and CONDA, d1 on PAN-2012 only (decision-171)
-- [ ] #2 Harm of a false flag described for the people involved and for the platform, keeping a cleared flag apart from a wrong report; the consensual-adult hard case in PAN-2012 described, not measured (TASK-47 closed unrun, decision-180)
-- [ ] #3 Limits of the evidence stated (dataset differences, operating threshold chosen)
+- [x] #1 Written interpretation of which kinds of benign chat are flagged, drawn from aggregate results only: Sentinel on PAN-2012 and CONDA, d1 on PAN-2012 only (decision-171)
+- [x] #2 Harm of a false flag described for the people involved and for the platform, keeping a cleared flag apart from a wrong report; the consensual-adult hard case in PAN-2012 described, not measured (TASK-47 closed unrun, decision-180)
+- [x] #3 Limits of the evidence stated (dataset differences, operating threshold chosen)
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Decisions and reasoning written down, and the owner can explain them without help
+- [x] #1 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -63,4 +63,12 @@ Proposed brief edit (decision-55; published only after a team member approves it
 - Now: after decision-171, 'what they mean for the people flagged' is listed under next.
 - Contradicted by: TASK-23 now interprets the rates in the report ('What a false flag costs').
 - New: move it to done as 'What the false alarms mean for the people flagged: a cleared flag is a reviewer reading a private chat, deleted after 90 days; a wrong report is rarer and cannot be withdrawn. On our data the intrusion falls most on long one-to-one chats. Adult cybersex was described, not measured.' The update line says so.
+
+2026-12-16: David attested DoD #1 in his own words in the project thread ('attest done for task-23').
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Interpreted TASK-15/TASK-38's false-alarm rates for the people flagged. The report's Bias section gains 'What a false flag costs': a cleared flag (the common case: a reviewer reads a private chat, the person is told only on request, the text is deleted after 90 days) kept apart from a wrong report (two reviewers, cannot be withdrawn); the consensual-adult case described, not measured (TASK-47 closed unrun); the platform's cost (about four in five first reviews are false alarms at PAN-2012's prevalence, automation bias). Sentinel spreads the intrusion onto long one-to-one chats, game chat at equal length at the preferred setting, and, as a diagnostic, authors new to its index. d1 is covered on PAN-2012 only (decision-171). Slide 7 carries David's line. ACs #1-#2 reworded to what was measurable. Plan alignment-reviewed and diff editorial-reviewed; drafted by Claude Code at David's direction. Follow-up: the brief edit in the notes needs a team member's approval in PR 72; slide 7's script runs slightly over its word budget.
+<!-- SECTION:FINAL_SUMMARY:END -->
