@@ -592,9 +592,9 @@ def sweep(
         raise ValueError(f"near_tolerance must be finite and at least 0, got {near_tolerance}")
     _check_evaluation(evaluation, grid, sampling)
     cap = evaluation.prefix_cap
-    test = [_capped(r, cap) for r in only(Split.TEST, test)]
+    test = [capped(r, cap) for r in only(Split.TEST, test)]
     if evaluation.threshold_source is ThresholdSource.SUBSET_VALIDATION:
-        validation = [_capped(r, cap) for r in validation]
+        validation = [capped(r, cap) for r in validation]
     negatives = selection_negatives(validation)
     if sampling is not None:
         check_sampled_records(evaluation, sampling, validation, test)
@@ -702,7 +702,7 @@ def _check_evaluation(evaluation: Evaluation, grid: Grid, sampling: Sampling | N
         )
 
 
-def _capped(record: ScoredConversation, cap: int | None) -> ScoredConversation:
+def capped(record: ScoredConversation, cap: int | None) -> ScoredConversation:
     """``record`` scored up to message ``cap`` only; unchanged without a cap."""
     if cap is None or len(record.scores) <= cap:
         return record
