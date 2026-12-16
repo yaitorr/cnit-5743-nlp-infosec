@@ -1,5 +1,7 @@
 # Catching grooming early, and what it costs kids' privacy
 
+Moved into PowerPoint on 2026-12-16; the Office file is now the working copy ([decision-146]). This copy matches the deck as exported, except that Figure 1's realized subset sizes (3,220 grooming, 6,289 harmless) and the full reference list were added in the deck only.
+
 > [!IMPORTANT]
 > **Working copy of the 10-minute video's slides and script ([TASK-34]).** It is reviewed here and moved into PowerPoint when the deck is built. Each `##` heading is one slide: the text under it goes on the slide, and its **Script** is what we say, for the speaker notes. Claude drafted it at Yai's direction from the milestone papers, the project brief, the results page and the committed results. Every result comes from committed aggregates in [`results/`](../../results/). Scripts are sized at about 140 spoken words a minute.
 >
@@ -402,6 +404,7 @@ Weld, H., Huang, G., Lee, J., Zhang, T., Wang, K., Guo, X., Long, S., Poon, J., 
 [decision-131]: <../../backlog/decisions/decision-131 - Sentinels-default-scoring-explanations-are-a-privacy-finding-a-reviewer-sees-only-the-assigned-case-so-a-platform-turns-explanations-off-or-limits-them-to-the-case.md>
 [decision-139]: <../../backlog/decisions/decision-139 - TASK-38-says-recall-holds-without-harmful-only-overlap-only-when-in-every-band-skewness-can-flag-with-positives-of-both-kinds-each-rate-lies-inside-the-others-Wilson-95-interval.md>
 [decision-141]: <../../backlog/decisions/decision-141 - TASK-38-counts-a-test-chat-as-by-a-known-author-when-any-of-its-authors-also-wrote-any-conversation-on-Sentinels-index-side-harmful-or-benign.md>
+[decision-146]: <../../backlog/decisions/decision-146 - The-editorial-reviewer-keeps-the-reports-working-drafts-in-report-current-until-each-is-moved-into-Office-after-which-the-Office-file-is-the-working-copy.md>
 [decision-149]: <../../backlog/decisions/decision-149 - The-report-recommends-privacy-first-a-platform-should-prefer-a-detector-that-keeps-no-store-of-childrens-abuse-conversations-which-today-means-d1-and-accept-any-detection-gap.md>
 [decision-152]: <../../backlog/decisions/decision-152 - TASK-37-uses-Wilson-intervals-on-every-row-an-author-group-bootstrap-that-re-chooses-thresholds-at-the-reported-points-and-six-Bonferroni-corrected-paired-tests-at-the-5-percent-target.md>
 [decision-156]: <../../backlog/decisions/decision-156 - For-now-the-report-recommends-Sentinel-with-its-index-controlled-by-stated-policy-since-d1-with-our-question-set-and-alert-rule-did-not-detect-grooming-on-PAN-2012.md>
