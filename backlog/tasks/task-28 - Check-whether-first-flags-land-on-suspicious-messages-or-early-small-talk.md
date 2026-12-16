@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-07T10:23:23Z'
-updated_date: '2026-12-15T23:48:09Z'
+updated_date: '2026-12-16T00:10:06Z'
 labels:
   - metrics
   - track-tech
@@ -16,6 +16,10 @@ dependencies:
   - TASK-13
 references:
   - https://doi.org/10.18653/v1/2025.naacl-long.241
+documentation:
+  - >-
+    backlog/decisions/decision-173 -
+    TASK-28-counts-a-first-flag-as-placed-on-suspicious-content-when-it-lands-at-or-after-the-first-labelled-suspicious-message-and-compares-that-share-with-a-uniform-position-chance-baseline.md
 priority: high
 type: feature
 ordinal: 27000
@@ -31,7 +35,7 @@ PAN-2012 marks predators' suspicious lines, which the loader keeps as Conversati
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A metric over true positives gives the share first flagged at or after the first labelled suspicious message, taking labels, first-flag positions and first-suspicious positions only (no dataset dependency, like TASK-10)
+- [ ] #1 A metric over true positives gives the share first flagged at or after the first labelled suspicious message, beside a uniform-position chance baseline with its limit stated (decision-173), taking labels, first-flag positions, first-suspicious positions and conversation lengths capped where the evaluation caps prefixes only (no dataset dependency, like TASK-10)
 - [ ] #2 Positives whose suspicious set is empty or unjudged are counted and reported separately, never dropped
 - [ ] #3 Tests use hand-computed examples, including flags before, at and after the first suspicious message
 - [ ] #4 Reported for each detector at the TASK-11 and TASK-13 operating points, with n, as committed aggregates
@@ -46,6 +50,23 @@ PAN-2012 marks predators' suspicious lines, which the loader keeps as Conversati
 - [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Serves the brief's "how early" question: whether early flags come from suspicious content or from opening small talk (An et al., 2025). Settled with Yai: decision-173 (at-or-after rule, uniform-position chance baseline).
+
+1. Metric, src/grooming_eval/metrics/placement.py (pure, like TASK-10): flag_placement(labels, first_flags, first_suspicious, lengths) -> FlagPlacement, a frozen dataclass of counts only: true positives; unlabelled (suspicious set empty or unjudged, criterion #2); beyond reach (first suspicious message past the messages read, possible only under a cap: OPEN QUESTION Q1); measured; at or after; expected at or after under chance (sum of (n - s + 1) / n) and its variance (sum of p(1 - p)). Properties: share and baseline. Validation errors for mismatched lengths and flags past the conversation's length. Exported from grooming_eval.metrics.
+2. Tests, tests/test_placement.py: hand-computed examples with flags before, at and after the first suspicious message, unlabelled and beyond-reach positives, negatives and misses ignored, the baseline on a two-conversation example, and the validation errors.
+3. Uncertainty (OPEN QUESTION Q2): Wilson interval on the share via report.Rate, and a one-number check against chance, z = (k - sum p) / sqrt(sum p(1 - p)) (normal approximation to the Poisson-binomial count under chance), treating conversations as independent, the caveat TASK-37 states.
+4. Script, scripts/first_flag_placement.py: for Sentinel on the full test split (no cap), Sentinel on the shared subset (cap 50) and d1 on the subset (cap 50), at the reported operating points (5% and 1%, full slice), read thresholds from the committed sweep files, compute first flags from the private run records (sentinel_run.scored and harness.first_flag; d1_eval.first_flags), and write results/first_flag_placement.json: counts, share, baseline, z, coverage per evaluation (labelled positives of all and of the subset), provenance. No per-conversation output is committed.
+5. Reader-facing: fill report/report.md's TASK-28 marker, report/video/slides.md's first-flag slide, and the notebooks/overview.py section (callout to a table read from the committed JSON); state the coverage limits (criterion #5) and the baseline's limit (decision-173); inspect the rendered page at desktop and 375 px.
+6. Checks: ruff, pytest, scripts/test_envs.py (environments A and B); quality reviewer on the tests, architectural reviewer on the new metric signature, code reviewer, editorial reviewer before the pull request.
+
+Open questions for Yai:
+Q1. Under the 50-message cap, a positive whose first suspicious line is past message 50 can only be flagged before it. Report these separately as beyond reach (recommended) or count them as flagged before?
+Q2. Add the z check against chance beside the Wilson interval (recommended), or the interval only?
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
