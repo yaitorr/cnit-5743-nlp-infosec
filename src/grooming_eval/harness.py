@@ -8,7 +8,7 @@ Scoring and deciding are separate steps (decision-33):
    output is what a run saves (per-conversation outputs only under ``results/private/``).
 2. ``first_flag`` turns one conversation's scores and a threshold into the index of the first
    message at which the score reaches the threshold, or ``None``. It is cheap, so a threshold can be
-   chosen (TASK-11) or swept (TASK-10, TASK-17) without scoring again.
+   chosen (TASK-11) or swept (TASK-10) without scoring again.
 
 Positions are ``Message.index`` values: 1-based counts of non-empty messages, so "flagged at 7"
 means "after seven messages had been seen" (decision-3).

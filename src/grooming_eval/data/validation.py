@@ -3,7 +3,7 @@
 Loaders emit only ``Split.TRAIN`` and ``Split.TEST`` (decision-72). ``carve_out`` re-tags a share of
 train as ``Split.VALIDATION``, so ``only(Split.TRAIN, ...)`` rejects those conversations when an
 index is built, and every detector's operating threshold is chosen on conversations the index never
-saw (TASK-11, reused by TASK-13, TASK-17 and TASK-18).
+saw (TASK-11, reused by every later evaluation).
 
 **Grouped by author.** PAN-2012 cuts long chats into segments, and one person writes many of them
 (train's 142 predators average about 14 positive segments each). Conversations that share any author
