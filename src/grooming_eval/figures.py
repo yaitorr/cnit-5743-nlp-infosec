@@ -24,8 +24,16 @@ import altair as alt
 from grooming_eval.d1_results import QUESTION_SHARE_FILE, read_question_share
 from grooming_eval.data import Split
 from grooming_eval.detectors.sentinel import DEFAULT_MIN_SIZE_OF_SCORES
-from grooming_eval.evaluation import EARLY_ANCHOR, Configuration, Slice, SweepFile, read_sweep
+from grooming_eval.evaluation import (
+    COMPARISON,
+    EARLY_ANCHOR,
+    Configuration,
+    Slice,
+    SweepFile,
+    read_sweep,
+)
 from grooming_eval.palette import BAND, GRID, INK, MUTED, REFERENCE, SERIES
+from grooming_eval.placement_results import PLACEMENT_FILE, PlacementFile, read_placement
 from grooming_eval.questions import load as load_questions
 from grooming_eval.report import (
     AGGREGATOR_NAMES,
@@ -904,6 +912,97 @@ def _lead_panel(points: list[dict], unit: str, width: Width) -> alt.LayerChart:
     return alt.layer(zero, interval, dot, name).properties(width=width, height=64 * len(points))
 
 
+CHANCE = "Chance"  # short, so a phone fits the key; the caption says what chance is
+
+
+def first_flag_placement(result: PlacementFile, *, width: Width = "container") -> alt.LayerChart:
+    """Of the grooming chats each detector catches on the shared subset, the share first flagged
+    at or after the first line PAN-2012 marks as suspicious, against the share a flag placed at
+    random among the messages the detector can flag would give (decision-174), on all chats.
+
+    A dumbbell per detector and target: the share in the detector's slot with its Wilson 95%
+    interval, chance as a grey dot, joined by a grey line, so the gap to chance is what the eye
+    reads. Each share is read against its own chance, which differs by detector because Sentinel
+    cannot flag before message 10. Rows the page greys (``Rate.reliable``) are left out; the
+    tooltip gives the counts and author groups. Not ``_dumbbell``: one end of each pair is a
+    plain number with no interval, in a third, grey slot."""
+    rows = [
+        r
+        for r in result.rows
+        if r.evaluation == COMPARISON and r.slice is Slice.FULL and r.share_rate.reliable
+    ]
+    if not rows:
+        raise ValueError("first_flag_placement: no reliable comparison row, nothing to draw")
+    shares, chances, spans = [], [], []
+    for r in rows:
+        detector, target = DETECTOR_NAMES[r.configuration.detector], target_name(r.max_fpr)
+        row = f"{detector}\n{target} target"  # two lines on the axis, so a phone keeps room
+        context = {
+            "label": f"{detector}, {target} target",
+            "groups": f"{r.placement.n_groups_measured:,}",
+        }
+        share = _dot(row, detector, r.share_rate) | context
+        chance = {"row": row, "group": CHANCE, "value": 100 * r.placement.baseline} | context
+        pair = [share, chance]
+        low, high = sorted(pair, key=lambda d: d["value"])  # stable: a tie keeps share left
+        low["side"], high["side"] = "left", "right"
+        for d in pair:
+            d["text"] = f"{d['value']:.0f}%"
+        shares.append(share)
+        chances.append(chance)
+        spans.append({"row": row, "low": low["value"], "high": high["value"]})
+    order = [s["row"] for s in spans]
+    groups = [*DETECTOR_NAMES.values(), CHANCE]
+    # Vega draws a label split into a list on several lines.
+    axis = alt.Axis(labelPadding=8, labelLimit=0, labelExpr="split(datum.label, '\\n')")
+    y = alt.Y("row:N", title=None, sort=order, axis=axis)
+    x = alt.X(
+        "value:Q",
+        title=["Caught chats first flagged at or after", "the first marked line (%)"],
+        scale=alt.Scale(domain=[0, 100]),
+        axis=alt.Axis(values=list(range(0, 101, 20))),
+    )
+    color = alt.Color(
+        "group:N",
+        scale=alt.Scale(domain=groups, range=[*SERIES[: len(DETECTOR_NAMES)], REFERENCE]),
+        legend=alt.Legend(title=None, orient="top", symbolType="circle", labelLimit=0),
+    )
+    tooltip = [
+        alt.Tooltip("label:N", title="Detector"),
+        alt.Tooltip("group:N", title="Point"),
+        alt.Tooltip("value:Q", title="At or after (%)", format=".1f"),
+        alt.Tooltip("interval:N", title="95% interval"),
+        alt.Tooltip("counts:N", title="Chats measured"),
+        alt.Tooltip("groups:N", title="Author groups"),
+    ]
+    points = shares + chances
+    data = alt.Chart(alt.Data(values=points))
+    connector = (
+        alt.Chart(alt.Data(values=spans))
+        .mark_rule(color=REFERENCE, strokeWidth=2)
+        .encode(x=alt.X("low:Q", scale=alt.Scale(domain=[0, 100])), x2="high:Q", y=y)
+    )
+    interval = (
+        (alt.Chart(alt.Data(values=shares)))
+        .mark_rule(strokeWidth=2, strokeCap="round")
+        .encode(x="low:Q", x2="high:Q", y=y, color=color, tooltip=tooltip)
+    )
+    dot = data.mark_circle(size=110, opacity=1, stroke="white", strokeWidth=2).encode(
+        x=x, y=y, color=color, tooltip=tooltip
+    )
+    labels = [
+        data.transform_filter(alt.datum.side == side)
+        .mark_text(align=align, dx=dx, dy=-12, color=INK, fontSize=FONT - 1)
+        .encode(x="value:Q", y=y, text="text:N")
+        for side, align, dx in (("left", "right", -2), ("right", "left", 2))
+    ]
+    return _configure(
+        alt.layer(connector, interval, dot, *labels).properties(
+            width=width, height=60 * len(spans) + 20
+        )
+    )
+
+
 def _dot(row: str, group: str, rate: Rate) -> dict:
     """A plotted rate in percent, with its Wilson 95% interval and counts for the tooltip."""
     if not rate.n:
@@ -955,6 +1054,7 @@ BREAKDOWN = Source(f"results/{BREAKDOWN_FILE}", read_breakdown)
 UNCERTAINTY = Source(f"results/{UNCERTAINTY_FILE.name}", read_uncertainty)
 QUESTION_SHARE = Source(f"results/{QUESTION_SHARE_FILE.name}", read_question_share)
 CONDA_FALSE_FLAGS = Source(f"results/{CONDA_FILE}", read_false_flags)
+PLACEMENT = Source(f"results/{PLACEMENT_FILE.name}", read_placement)
 
 FIGURES: Mapping[str, Figure] = MappingProxyType(
     {
@@ -969,6 +1069,7 @@ FIGURES: Mapping[str, Figure] = MappingProxyType(
         ),
         "d1-question-yes-share": Figure(sources=(QUESTION_SHARE,), draw=question_yes_share),
         "comparison-paired-differences": Figure(sources=(UNCERTAINTY,), draw=paired_differences),
+        "comparison-first-flag-placement": Figure(sources=(PLACEMENT,), draw=first_flag_placement),
         "sentinel-conda-beside-pan2012": Figure(
             sources=(BREAKDOWN, CONDA_FALSE_FLAGS), draw=conda_beside_pan2012
         ),

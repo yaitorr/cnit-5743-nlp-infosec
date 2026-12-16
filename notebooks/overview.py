@@ -8,8 +8,9 @@ Rules for any notebook that gets exported (the site is PUBLIC); see AGENTS.md:
 
 Layout (decision-39, TASK-11 AC #9): one section per question of the project brief, one subsection
 per experiment task. A task fills its subsection when it lands; until then the subsection says what
-it will show. Results are read from committed sweeps through grooming_eval.evaluation.read_sweep,
-so every detector's file is read the same way.
+it will show, and if the task was dropped unrun, what it would have shown and why. Results are read
+from committed sweeps through grooming_eval.evaluation.read_sweep, so every detector's file is read
+the same way.
 """
 
 import marimo
@@ -39,7 +40,11 @@ def _(mo):
         """A placeholder for a section whose experiment has not landed yet."""
         return mo.callout(mo.md(f"**Not run yet ({task}).** {shows}"), kind="neutral")
 
-    return (pending,)
+    def dropped(task: str, note: str):
+        """A note for a planned section whose experiment was dropped without running."""
+        return mo.callout(mo.md(f"**Dropped ({task}).** {note}"), kind="neutral")
+
+    return dropped, pending
 
 
 @app.cell
@@ -1625,30 +1630,141 @@ def _(
 
 
 @app.cell
-def _(mo, pending):
-    mo.vstack(
-        [
-            mo.md("### Do first flags land on suspicious messages?"),
-            pending(
-                "TASK-28",
-                "Of the grooming conversations each detector catches, the share first flagged at "
-                "or after the first message PAN-2012's annotators marked as suspicious. Only test "
-                "conversations with such a mark count; the rest are reported separately.",
-            ),
-        ]
-    )
+def _(results_dir):
+    from grooming_eval.placement_results import PLACEMENT_FILE as _PLACEMENT_FILE
+    from grooming_eval.placement_results import read_placement as _read_placement
+
+    _path = results_dir / _PLACEMENT_FILE.name
+    placement = _read_placement(_path) if _path.exists() else None
+    return (placement,)
+
+
+@app.cell
+def _(MIN_N, Over, Slice, lines, mo, pending, placement, results_table, target_name):
+    from grooming_eval.evaluation import EvaluationSet as _EvaluationSet
+    from grooming_eval.figures import first_flag_placement as _first_flag_placement
+
+    # Not ``_DETECTOR_NAMES``: marimo refuses one private alias imported in two cells.
+    from grooming_eval.report import DETECTOR_NAMES as _detector_names
+
+    _title = mo.md("### Do first flags land on suspicious messages?")
+    if placement is None:
+        _out = mo.vstack(
+            [
+                _title,
+                pending(
+                    "TASK-28",
+                    "Of the grooming conversations each detector catches, the share first "
+                    "flagged at or after the first message PAN-2012's annotators marked as "
+                    "suspicious.",
+                ),
+            ]
+        )
+    else:
+
+        def _row(r):
+            p = r.placement
+            where = (
+                "Full split"
+                if r.evaluation.evaluation_set is _EvaluationSet.FULL_SPLIT
+                else f"Shared subset (to message {r.evaluation.prefix_cap})"
+            )
+            unforced = (
+                {
+                    "Without forced": r.unforced_rate,
+                    "Chance without forced": Over(
+                        f"{100 * p.unforced_baseline:.1f}%", r.unforced_rate.n
+                    ),
+                }
+                if r.unforced_rate.n
+                else {"Without forced": "", "Chance without forced": ""}
+            )
+            medians = (
+                f"{p.median_first_flag_measured:g} / {p.median_first_suspicious_measured:g}"
+                if p.median_first_flag_measured is not None
+                else "withheld"
+            )
+            return {
+                "Detector": lines(
+                    f"{_detector_names[r.configuration.detector]}, {target_name(r.max_fpr)}", where
+                ),
+                "At or after": r.share_rate,
+                "Chance": Over(f"{100 * p.baseline:.1f}%", p.n_measured),
+                **unforced,
+                "Median flag / marked line": Over(medians, p.n_measured),
+                "Author groups": Over(f"{p.n_groups_measured:,}", p.n_measured),
+                "Caught: unmarked / past the cap": (
+                    f"{p.n_unmarked:,} / {p.n_beyond_reach:,} of {p.tp:,}"
+                ),
+                "Marked grooming chats": f"{r.n_positives_marked:,} of {r.n_positives:,}",
+            }
+
+        _full = [r for r in placement.rows if r.slice is Slice.FULL]
+        _rows = [_row(r) for r in _full]
+        # The headline is read off the result, so a rebuilt file cannot leave it stale.
+        _below = all(
+            r.share_rate.value < r.placement.baseline for r in _full if r.share_rate.reliable
+        )
+        _headline = (
+            "**Every share falls below chance**: first flags come earlier than flags placed at "
+            "random would, so they do not wait for the marked content."
+            if _below
+            else "**Not every share falls below chance**: the table gives each against its own."
+        )
+        _out = mo.vstack(
+            [
+                _title,
+                mo.md(
+                    f"""
+                    Of the grooming conversations each detector catches, the share it first flags
+                    at or after the first line PAN-2012's expert judged suspicious, against
+                    **chance**: the share a flag placed at random among the messages the detector
+                    can flag would give. Sentinel cannot flag before message 10 and d1 can from
+                    message 1, so each share is read against its own chance, never against the
+                    other detector's share. Only conversations with a marked line it could reach
+                    are placed; the last two columns say how many. {_headline} Chance ignores each
+                    detector's timing beyond its floor, so a detector that tends to flag early
+                    lands below it whatever the content: read each share beside its medians. A
+                    flag before the marked line is not a flag on harmless talk: an unmarked line
+                    is unjudged, not benign, and grooming may start before the first marked one.
+                    The marked lines are only those the 2012 competition's systems submitted and
+                    one expert judged, so the conversations that have them may differ from the
+                    rest.
+                    """
+                ),
+                _first_flag_placement(placement),
+                mo.md(
+                    f"""
+                    The chart shows the shared subset; the table adds the full split. All test
+                    chats, not only the longer slice. "Without forced" leaves out catches whose
+                    first marked line comes at or before the detector's first possible flag, where
+                    any flag lands at or after it. Medians are over the placed catches and withheld
+                    below {MIN_N}. The 95% intervals treat chats as independent, so they are too
+                    narrow; the author groups column counts the groups of conversations linked by
+                    shared authors behind each share.
+                    """
+                ),
+                results_table(_rows),
+            ],
+            gap=1,
+        )
+    _out
     return
 
 
 @app.cell
-def _(mo, pending):
+def _(dropped, mo):
     mo.vstack(
         [
             mo.md("### Sentinel screening for d1 (cascade)"),
-            pending(
-                "TASK-18, if time allows",
-                "Whether letting d1 look only at what Sentinel flags keeps the catches and cuts "
-                "the false alarms, compared with each detector alone.",
+            dropped(
+                "TASK-18",
+                "A cascade, in which d1 reads only what Sentinel flags and an alert needs both, "
+                "catches only the grooming conversations both detectors catch at their own "
+                "thresholds (see *Sentinel versus d1 on the same conversations*, above), and "
+                "alerts no earlier than Sentinel. Because d1 catches less than random flagging, "
+                "that leaves very few, so the cascade was not run. A separate threshold for d1 "
+                "as a second stage was not tried.",
             ),
         ]
     )
@@ -1897,6 +2013,7 @@ def _(
     Rate,
     Slice,
     configuration_name,
+    dropped,
     false_alarms,
     mo,
     pending,
@@ -1923,11 +2040,20 @@ def _(
         ### Reviews and missed cases
         """
     )
-    _later = pending(
-        "TASK-42 and TASK-17, if time allows",
-        "d1's review-cost curve (its precision and false alarms per catch, adjusted to the whole "
-        "test split, are in d1's section above), and how well each detector's scores are "
-        "calibrated.",
+    _later = mo.vstack(
+        [
+            pending(
+                "TASK-42",
+                "d1's review-cost curve (its precision and false alarms per catch, adjusted to "
+                "the whole test split, are in d1's section above).",
+            ),
+            dropped(
+                "TASK-17",
+                "How well each detector's scores are calibrated. With d1 confirming about one "
+                "flag in a hundred, calibrating it would add little, and time ran out; "
+                "thresholds here come from target false-alarm rates instead.",
+            ),
+        ]
     )
     if sentinel is None:
         _out = mo.vstack([_heading, _later])
@@ -2055,25 +2181,29 @@ def _(SLICE_NAMES, Slice, Split, breakdown, mo, point_name):
 
 
 @app.cell
-def _(mo, pending):
+def _(dropped, mo):
     mo.vstack(
         [
             mo.md(
                 """
                 ## What does each design keep?
+
+                Checked against the pinned code: a saved Sentinel index keeps the text it was
+                built from, in plaintext, next to the embeddings, so reading it needs no attack. By
+                default, scoring with it also hands back the text of the nearest stored messages.
+                d1 keeps nothing itself, but needs the conversation's text so far on every call,
+                where Sentinel, as this project runs it, needs each message's text only once. The
+                evidence, with links to the code, is in
+                [what each detector keeps](https://github.com/yaitorr/cnit-5743-nlp-infosec/blob/main/docs/index-retention.md).
                 """
             ),
-            pending(
-                "TASK-29",
-                "What a saved Sentinel index keeps (the text it was built from, its embeddings or "
-                "both), checked against the pinned code, and what Sentinel and d1 each keep and "
-                "need as input.",
-            ),
             mo.md("### Can stored embeddings be turned back into text?"),
-            pending(
-                "TASK-16, stretch goal",
-                "How much text an inversion model recovers from Sentinel's embeddings, measured "
-                "first on harmless text and reported in aggregate only.",
+            dropped(
+                "TASK-16",
+                "How much text an inversion model recovers from Sentinel's embeddings. The only "
+                "inversion model for Sentinel's encoder has never been checked, and there was "
+                "no time to check it, so this stays an open question: we cannot rule out that "
+                "an index saved without its text can be read back.",
             ),
         ]
     )

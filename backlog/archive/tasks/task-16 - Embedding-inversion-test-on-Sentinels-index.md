@@ -4,7 +4,7 @@ title: Embedding-inversion test on Sentinel's index
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-11T23:46:38Z'
+updated_date: '2026-12-16T10:12:27Z'
 labels:
   - privacy
   - experiment
@@ -22,6 +22,9 @@ documentation:
     backlog/decisions/decision-59 -
     Open-tasks-carry-a-priority-for-the-final-week-and-a-task-never-ranks-above-a-task-it-depends-on.md
   - docs/index-retention.md
+  - >-
+    backlog/decisions/decision-179 -
+    TASK-16-TASK-17-TASK-18-and-TASK-43-close-unrun-at-the-end-of-the-tech-track-the-cascade-is-estimated-from-the-paired-counts-instead-amending-decision-106-item-4.md
 priority: medium
 type: spike
 ordinal: 16000
@@ -58,4 +61,6 @@ Inversion model for the chosen encoder (all-MiniLM-L6-v2): vec2text/sbert-L6-128
 2026-12-07 (agreed with Yai): split for the final week. What the index keeps and the comparison with d1 (former acceptance criteria #1 and #4) moved to TASK-29, which is High and needs no TASK-11 run; this task keeps the inversion experiment at Medium. It keeps its ID because decision-9 names TASK-16 as the task that validates the MiniLM inversion model. TASK-29 states which cases inversion still matters for.
 
 2026-12-11, from TASK-29 (Claude Code at Yai's direction; docs/index-retention.md): inversion is the question only when embeddings travel without text. (1) An embeddings-only index: built through the constructor with no corpus, or saved with corpus.json emptied or removed; its explanations then name row numbers, not text. (2) embeddings.safetensors alone, leaked or copied, including the local temporary copy an S3 save or load makes. In both the attacker has 384-number all-MiniLM-L6-v2 vectors and nothing else. tests/test_sentinel_smoke.py builds the embeddings-only case on synthetic text, which can be the starting point for AC #1.
+
+2026-12-16 (Claude Code, at Yai's direction): closed unrun at the end of the tech track and archived, decision-179. Its reasoning for this task is item 3 there.
 <!-- SECTION:NOTES:END -->

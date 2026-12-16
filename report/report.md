@@ -250,7 +250,7 @@ d1 costs far more to run than Sentinel: about 1,700 machine-hours for the full t
 
 ### How Early: Results
 
-*Owner: Yai. Sources: [decision-140] (reweighting), [decision-141] (known authors), [decision-135] and [decision-139] (verbatim overlap).*
+*Owner: Yai. Sources: [decision-140] (reweighting), [decision-141] (known authors), [decision-135] and [decision-139] (verbatim overlap), [TASK-28] and [decision-174] (where first flags land).*
 
 #### Sentinel on the Full Test Split
 
@@ -322,7 +322,17 @@ The finding supports "Sentinel leans on repeated lines", not "Sentinel misses un
 
 #### Do First Flags Land on Suspicious Messages?
 
-**🔴 [TASK-28]: of the grooming conversations each detector catches, the share first flagged at or after the first labeled suspicious line. Only the 834 test conversations with such a line count; the other 2,903 are reported separately. The first labeled line marks where content judged suspicious starts, not where grooming starts.**
+Latency-weighted F1 rewards an early flag wherever it lands [@an2025revisiting]. So we asked how many of its placed catches each detector first flags at or after the first line PAN-2012's expert judged suspicious, against chance: a flag placed at random among the messages the detector can flag, from message 10 for Sentinel and message 1 for d1. Each share is read against its own chance, not against the other detector's share. Every share falls below chance (Figure 9, the shared subset). At the 5% target, Sentinel first flags 48.6% of its placed catches at or after the marked line (151 of 311; 95% interval 43.1% to 54.1%) against 65.9% by chance, and d1 28.6% (6 of 21, from 13 author groups; 13.8% to 50.0%) against 57.8%. At the 1% target Sentinel's share is 28.0% (40 of 143) against 65.7%, and on the full split 23.8% (51 of 214) against 71.9%: at least half of those first flags come at message 10, the first it can score, while the median first marked line is message 26. Leaving out the catches whose marked line comes at or before message 10, where any Sentinel flag lands at or after it, widens each of Sentinel's gaps. First flags come earlier than flags placed at random would: they do not wait for the marked content.
+
+That is all the check shows. Chance ignores each detector's timing beyond its floor, so a detector that tends to flag early among the messages it can flag lands below chance whatever the content; the medians are the check on that (Sentinel's median first flag is message 18 against a median first marked line of 22, on the subset at 5%). A flag before the first marked line is not a flag on harmless talk: an unmarked line is unjudged, not benign, and grooming may start before it ([decision-5]). The marked lines are only those the 2012 participants' systems submitted and one expert judged [@inches2012overview], so the 834 of 3,737 grooming test conversations that have one (702 of the subset's 3,220) may differ from the rest, and Sentinel's reliance on lines repeated from its index ([decision-139]) may favor content those systems also found. Catches without a marked line (464 of Sentinel's 1,093 at the 5% target), and on the subset those whose line comes after message 50, cannot be placed. The intervals treat conversations as independent, while Sentinel's 311 placed catches on the subset come from 101 author groups, so they are too narrow.
+
+**Figure 9**
+
+*Caught Grooming Conversations First Flagged at or After the First Marked Suspicious Line, Against Chance*
+
+*Insert [`comparison-first-flag-placement`](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-first-flag-placement.svg) here.* The shared subset, all test chats. Each colored dot is a detector's share with its 95% Wilson interval; the grey dot is chance for that detector. d1 at the 1% target (3 conversations) is left out.
+
+<!-- Sources: results/first_flag_placement.json ([TASK-28]): at-or-after rule [decision-173]; chance uniform over the messages each detector can flag, forced cases [decision-174]; beyond reach, author groups, greying [decision-177]; loader checked against the runs, medians withheld below 10, Wilson intervals on read [decision-178]. Coverage counts: the same file's n_positives_marked. -->
 
 ### What a Review Threshold Costs
 
@@ -409,18 +419,31 @@ reached, but it depends on how common grooming is: at a platform's prevalence it
 **d1.** At its 5% target d1 asks for about 39 first reviews per 1,000 conversations at the test
 split's prevalence, against Sentinel's 33.5 counted the same way, but confirms almost none: its precision, adjusted from
 the subset to the test split's mix, is about 1.0%, or about 100 unnecessary reviews per catch, twice
-the 50 we accept. Two analyses were not run: calibrating the combined score to a probability, and
-a cascade with Sentinel as a first screen (see "Limitations and Future Work").
+the 50 we accept. We did not calibrate the combined score to a probability (see "Limitations and
+Future Work").
+
+**A cascade.** We planned a cascade in which d1 takes a closer look at what Sentinel flags, and an alert
+needs both. We did not run it, because the paired results already bound what it would do at d1's own
+threshold. At the 5% target on the subset, both detectors flag 26 of the 3,220 grooming conversations
+(0.8%) and 16 of the 6,286 harmless ones (0.25%), so a cascade would catch at most 26 and flag at most
+16: d1 would read only what Sentinel has already flagged, and could not flag what it never flags on its
+own. In these counts, d1 agrees with 3.5% of Sentinel's catches (26 of 738) but with 9.5% of its false
+alarms (16 of 169); we did not test that difference. A cascade also alerts no earlier than Sentinel,
+so it would give up d1's earlier flags: on those 26 conversations d1 flags 12.2 messages sooner. A
+threshold set for d1 as a second stage alone was not tried.
 
 <!-- Sources: budget [decision-57], k [decision-52], targets [decision-54], early = message 15 [decision-53],
 second review [decision-92], review time [TASK-22] (docs/review-burden.md). Table 1 and the "caught by message
 15" column: results/sentinel_pan2012_sweep.json, clipped skewness, full split, p_anchor 15; the "rare" column is
 1,000 x test false-alarm rate (figure sentinel-review-cost). Median 5 messages: results/pan2012_structure.json.
 Point 3 is Claude's arithmetic on the sweep (Delta FPR 0.0058, Delta recall 0.049 between 2.5% and 5%), using
-the equation in docs/review-burden.md: kept by David 2026-12-14, values provisional. d1's reviews and adjusted precision: results/d1_pan2012_sweep.json ([TASK-13]; population estimate, [decision-115]). Pending: [TASK-17],
-[TASK-18]. -->
+the equation in docs/review-burden.md: kept by David 2026-12-14, values provisional. d1's reviews and adjusted precision: results/d1_pan2012_sweep.json ([TASK-13]; population estimate, [decision-115]). Cascade:
+results/pan2012_comparison_uncertainty.json ([TASK-37]), 5% target, full subset: both caught = 26 (the first-flag test's
+both_caught); both flagged = Sentinel's 169 false flags minus McNemar's 153 Sentinel-only (Claude's arithmetic). 12.2 messages:
+the first-flag test, as in "Sentinel Against d1, Conversation by Conversation". [TASK-17] and
+[TASK-18] closed unrun ([decision-179]). -->
 
-**Figure 9**
+**Figure 10**
 
 *Grooming Caught Against First Reviews per 1,000 Conversations Where Grooming Is Rare*
 
@@ -617,7 +640,7 @@ at the same false-alarm rate, a platform should switch to it. ([decision-156])
 [decision-131] (neighbour text is a privacy finding), [decision-133] (inputs differ in kind), [decision-90]
 (90-day deletion incl. indexes), [decision-95] (prefer no example corpus; overturned cases out of training),
 COPPA reading from docs/policy-analysis.md section 3, legal status from the TASK-24 outline (checked 2026-12-09).
-[TASK-24] itself is To Do: this section is its draft. d1's results: [TASK-13]. Pending: [TASK-16]. Recommendation: [decision-156], which supersedes [decision-149] (privacy first). -->
+[TASK-24] itself is To Do: this section is its draft. d1's results: [TASK-13]. [TASK-16] closed unrun ([decision-179]). Recommendation: [decision-156], which supersedes [decision-149] (privacy first). -->
 
 ### The Dataset Gap and the Dataset We Would Build
 
@@ -915,9 +938,13 @@ Decisions [decision-90] (90 days), [decision-91] (record kept, not shared), [dec
 - *2012 data and adult decoys. No real children's writing.*
 - *Segments, not whole chats. Single-author chats.*
 - *Hand-set weights. One platform's view.*
-- *d1 not run on game chat; the consensual-adult case not measured ([decision-171], follow-up [TASK-47]). CONDA is one game's
+- *d1 not run on game chat; the consensual-adult case not measured ([decision-171]; specified as [TASK-47], not run). CONDA is one game's
   public chat among players of unknown age, so it stands for game chat, not for children's chat.*
-- *Say what happened to [TASK-16] (inversion), [TASK-17] (calibration) and [TASK-18] (cascade).*
+- *Overlap with Sentinel's index counted only for verbatim lines; near-verbatim overlap not measured
+  (specified as [TASK-44], not run). See "What Sentinel's Catches Rest On".*
+- *Inversion ([TASK-16]) and calibration ([TASK-17]) were not run: name them as open questions. The cascade
+  ([TASK-18]) was estimated from the paired results instead of run (see "What a Review Threshold Costs"). All three:
+  [decision-179].*
 
 **🔵 Yai's point for this section, to merge in:** d1's weights could not be corrected after the test read. A check run afterwards found that the questions that drive alerts (explicit sexualization, secrecy, coercion) answer yes about as often on PAN-2012's harmless chats, which include sexual chat between adults, as on grooming, while three questions say yes more often on grooming than on both kinds of harmless chat, probing whether a speaker is supervised by most; proposing to meet separates it from harmless test chats but not from the validation chats the thresholds are set on. Reweighting toward those questions might help, but the rule was frozen before the test read, and changing it now would tune it on the test set. Future work could set the weights on held-out grooming and harmless conversations and test them on a set the weights never saw (results/d1_pan2012_question_share.json, [TASK-13]).
 
@@ -934,6 +961,7 @@ with pinpoints, and listed through `nocite` in the front matter.*
 
 <!-- Backlog links, generated by scripts/link_backlog_refs.py: rerun it, do not edit. -->
 
+[decision-5]: <../backlog/decisions/decision-5 - Message-level-labels-are-a-set-of-indices-on-the-conversation-absence-means-unjudged.md>
 [decision-6]: <../backlog/decisions/decision-6 - Mojibake-is-recorded-as-a-shortcut-not-repaired-by-the-cleaner.md>
 [decision-47]: <../backlog/decisions/decision-47 - Assume-PANC-will-not-be-obtained-PAN-2012-is-the-evaluation-dataset.md>
 [decision-53]: <../backlog/decisions/decision-53 - Early-means-within-15-non-empty-messages-so-the-runs-latency-penalty-uses-p-ln3-14.md>
@@ -953,13 +981,16 @@ with pinpoints, and listed through `nocite` in the front matter.*
 [decision-168]: <../backlog/decisions/decision-168 - CONDA-is-scored-by-Sentinel-only-one-conversation-per-match-at-PAN-2012s-full-split-thresholds-and-grouped-by-fixed-slang-bands-chosen-before-any-score.md>
 [decision-169]: <../backlog/decisions/decision-169 - CONDA-counts-are-also-given-on-PAN-2012s-flagged-slice-and-the-PAN-2012-breakdown-gains-an-author_count-dimension-of-0-1-2-and-3-authors-beside-its-one-or-several-authors.md>
 [decision-171]: <../backlog/decisions/decision-171 - TASK-15-reports-Sentinel-alone-on-CONDA-drops-the-cleaner-ablation-and-keeps-the-results-page-amending-decision-106-item-3-and-decision-6.md>
+[decision-174]: <../backlog/decisions/decision-174 - TASK-28s-chance-baseline-is-uniform-over-the-messages-each-detector-can-flag-from-message-10-for-Sentinel-and-message-1-for-d1-and-the-conversations-whose-first-suspicious-line-comes-before-Sentinel-can-flag-are-counted.md>
+[decision-179]: <../backlog/decisions/decision-179 - TASK-16-TASK-17-TASK-18-and-TASK-43-close-unrun-at-the-end-of-the-tech-track-the-cascade-is-estimated-from-the-paired-counts-instead-amending-decision-106-item-4.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
-[TASK-16]: <../backlog/tasks/task-16 - Embedding-inversion-test-on-Sentinels-index.md>
-[TASK-17]: <../backlog/tasks/task-17 - Calibration-and-review-threshold-analysis.md>
-[TASK-18]: <../backlog/tasks/task-18 - Evaluate-the-Sentinel-to-d1-cascade.md>
+[TASK-16]: <../backlog/archive/tasks/task-16 - Embedding-inversion-test-on-Sentinels-index.md>
+[TASK-17]: <../backlog/archive/tasks/task-17 - Calibration-and-review-threshold-analysis.md>
+[TASK-18]: <../backlog/archive/tasks/task-18 - Evaluate-the-Sentinel-to-d1-cascade.md>
 [TASK-28]: <../backlog/tasks/task-28 - Check-whether-first-flags-land-on-suspicious-messages-or-early-small-talk.md>
 [TASK-35]: <../backlog/tasks/task-35 - Fix-a-shared-seeded-PAN-2012-evaluation-subset-that-d1-can-afford.md>
 [TASK-38]: <../backlog/tasks/task-38 - Break-down-Sentinels-catches-and-misses-by-verbatim-overlap-with-its-index-length-and-author-count.md>
 [TASK-39]: <../backlog/tasks/task-39 - Report-Sentinel-on-the-evaluation-subset-and-check-it-against-its-full-split-results.md>
-[TASK-47]: <../backlog/tasks/task-47 - Measure-false-flags-on-consensual-adult-chat-in-PAN-2012s-harmless-set.md>
+[TASK-44]: <../backlog/archive/tasks/task-44 - Measure-near-verbatim-overlap-between-test-chats-and-Sentinels-index.md>
+[TASK-47]: <../backlog/archive/tasks/task-47 - Measure-false-flags-on-consensual-adult-chat-in-PAN-2012s-harmless-set.md>

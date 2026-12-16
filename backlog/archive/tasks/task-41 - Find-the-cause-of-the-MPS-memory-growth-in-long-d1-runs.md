@@ -4,12 +4,17 @@ title: Find the cause of the MPS memory growth in long d1 runs
 status: To Do
 assignee: []
 created_date: '2026-12-10T11:44:31Z'
+updated_date: '2026-12-16T10:27:15Z'
 labels:
   - d1
   - track-tech
 milestone: m-1
 dependencies:
   - TASK-13
+documentation:
+  - >-
+    backlog/decisions/decision-180 -
+    TASK-41-TASK-44-and-TASK-47-close-unrun-at-the-end-of-the-tech-track-the-report-names-near-verbatim-overlap-and-the-consensual-adult-case-as-limitations.md
 priority: low
 ordinal: 37000
 ---
@@ -35,3 +40,9 @@ During TASK-13's PAN-2012 run on 2026-12-10, one long-lived process scoring d1-o
 - [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-16 (Claude Code, at Yai's direction): closed unrun at the end of the tech track and archived, decision-180. Its reasoning for this task is item 3 there.
+<!-- SECTION:NOTES:END -->

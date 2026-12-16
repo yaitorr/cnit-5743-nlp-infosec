@@ -1,5 +1,5 @@
 """What a Sentinel run needs besides the detector, shared by every task that reuses its index,
-cache or threshold (TASK-11; TASK-15, 16, 18, 26, 28 and 29 read what it leaves):
+cache or threshold (TASK-11; TASK-15, 26, 28, 29, 37 and 39 read what it leaves):
 
 * **Settings.** ``fixed_settings`` is the one record of what a run is under (carve-out, leakage
   minimum, encoder revision, Sentinel commit, device, ``top_k``, index ratio and seed);
@@ -21,8 +21,8 @@ cache or threshold (TASK-11; TASK-15, 16, 18, 26, 28 and 29 read what it leaves)
 
 Everything but ``build_index``, ``load_index``, ``configurations`` and ``sweep_inputs`` (which
 take Sentinel's aggregators), ``sentinel_commit`` and ``fixed_settings`` (which records the commit)
-runs without Sentinel installed. So TASK-18's second stage, in d1's environment, can read the cache
-but cannot rebuild Sentinel's per-configuration scores from it.
+runs without Sentinel installed. So code in the d1-only environment (the ``d1`` extra) can read the
+cache but cannot rebuild Sentinel's per-configuration scores from it.
 """
 
 from __future__ import annotations

@@ -1,10 +1,12 @@
 ---
+superseded_by: decision-181
+updated_date: '2026-12-16T10:48:52Z'
 id: decision-32
 title: >-
   Work continues in environment B; A stays the reference, and the suite must
   pass in both until TASK-26
 date: '2026-12-05T19:40:57Z'
-status: accepted
+status: superseded
 ---
 ## Context
 

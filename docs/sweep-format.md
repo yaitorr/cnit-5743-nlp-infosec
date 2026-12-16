@@ -2,8 +2,8 @@
 
 A sweep is one detector's results over a grid fixed before the run ([decision-39]), on one evaluation set
 ([decision-114]), written as one JSON file under `results/` and committed. [TASK-11] writes the first one, `results/sentinel_pan2012_sweep.json`;
-[TASK-13] (d1) and [TASK-18] (the cascade) write theirs in the same format, so the results notebook reads
-every detector the same way.
+[TASK-13] (d1) writes its own in the same format, so the results notebook reads every detector the same way.
+The cascade ([TASK-18]) would have too; it closed unrun ([decision-179]).
 
 Read and write a sweep only through `grooming_eval.evaluation`: `write_sweep` checks what may be
 committed, and `read_sweep` rebuilds the typed records (`parse_sweep` does the same for a document
@@ -188,8 +188,9 @@ new field. A grouping from another dataset goes in that dataset's own aggregate 
 [decision-122]: <../backlog/decisions/decision-122 - A-subset-file-hashes-each-groups-realized-ids-and-the-two-detectors-sweeps-share-one-private-list-of-left-out-conversations.md>
 [decision-125]: <../backlog/decisions/decision-125 - The-clipped-near-rule-takes-the-prefix-cap-as-a-required-argument-so-a-capped-sweeps-near-counts-read-only-messages-up-to-the-cap.md>
 [decision-168]: <../backlog/decisions/decision-168 - CONDA-is-scored-by-Sentinel-only-one-conversation-per-match-at-PAN-2012s-full-split-thresholds-and-grouped-by-fixed-slang-bands-chosen-before-any-score.md>
+[decision-179]: <../backlog/decisions/decision-179 - TASK-16-TASK-17-TASK-18-and-TASK-43-close-unrun-at-the-end-of-the-tech-track-the-cascade-is-estimated-from-the-paired-counts-instead-amending-decision-106-item-4.md>
 [TASK-10]: <../backlog/tasks/task-10 - Implement-latency-weighted-F1-and-early-detection-curves.md>
 [TASK-11]: <../backlog/tasks/task-11 - Run-Sentinel-on-PAN-2012.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
-[TASK-18]: <../backlog/tasks/task-18 - Evaluate-the-Sentinel-to-d1-cascade.md>
+[TASK-18]: <../backlog/archive/tasks/task-18 - Evaluate-the-Sentinel-to-d1-cascade.md>
