@@ -188,7 +188,7 @@
 
 **Yai:** Among chats of six or more messages, Sentinel flags harmless chats by people whose chats aren't already in its index seventeen percent of the time, against under six percent for people who are. It's an association, not a cause. We also ran Sentinel on CONDA: chat from matches of Dota 2, an online team game, labelled for toxicity, so it has plenty of trash talk and no grooming. Compared with other group chats of the same length, Sentinel flags game chat more often, about five percent against under four for medium-length chats. Slang isn't what trips it: the slangiest matches are flagged least. We didn't get to the consensual adult chats in PAN-2012's harmless set, or to d1 on game chat.
 
-**David:** A false flag means a stranger reads your private chat. You're never told, and it's deleted after ninety days. That cost falls hardest on long one-to-one chats, on gamers, and on people the index hasn't seen. A false report is rarer, needs two reviewers, and can't be taken back.
+**David:** Behind each of those rates is a person whose private chat a stranger reads. Most are cleared, and the text is deleted after ninety days. On our data, that intrusion lands most on long one-to-one chats, the same shape grooming takes.
 
 > [!NOTE]
 > **Be ready to answer:**

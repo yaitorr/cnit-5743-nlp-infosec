@@ -531,12 +531,14 @@ them apart: every flag goes to a person, and a report needs a second, independen
 ([decision-92]).
 
 - *Flagged, then cleared.* This is the common case. A reviewer reads a private conversation, both sides of
-  it, and the people in it are not told ([decision-91]). The text is deleted 90 days after the decision and
-  kept out of every index and training set ([decision-90], [decision-95]); only the moderation record stays.
-  The harm is the intrusion itself, and by the rates above Sentinel spreads it unevenly: onto long
-  one-to-one conversations, onto game chat at the same length, and onto people its index has not seen.
-- *Wrongly reported.* Rarer, because it takes two reviewers to agree, but heavier: a report cannot be
-  withdrawn once it is sent (see "Innocent Until Proven Guilty").
+  it, and the people in it are told only if they ask (see "Innocent Until Proven Guilty"). The text is
+  deleted 90 days after the decision, indexes included ([decision-90]); the moderation record stays,
+  unshared ([decision-91]). The harm is the intrusion itself. By the rates above, Sentinel spreads it
+  unevenly: most onto long one-to-one conversations, more onto game chat than other group chat of the same
+  length at the preferred setting, and, as a diagnostic rather than a measured bias, onto authors its index
+  has not seen.
+- *Wrongly reported.* Rarer, because two reviewers must agree, but heavier: a report cannot be withdrawn
+  once it is sent (see "Innocent Until Proven Guilty").
 - *The consensual-adult hard case.* Explicit chat between adults is legal, and a flag puts the most
   intimate kind of conversation in front of a reviewer. d1's explicit questions answer yes about as often
   on PAN-2012's harmless chats, which include such chat, as on grooming, but we did not measure which
@@ -547,10 +549,10 @@ them apart: every flag goes to a person, and a report needs a second, independen
   Threshold Costs"). Each costs reviewer time, and a queue of mostly false alarms invites the automation
   bias that would weaken the human check every flag relies on (see "Trustworthy Computing").
 
-Two more limits apply to the game-chat result: it holds at the preferred, clipped setting and reverses
-without clipping, and CONDA was scored at thresholds set on PAN-2012 ([decision-168]). The cautions above
-apply to every rate in this section: they are per conversation, not per person, on a sting corpus and one
-game, at a threshold set on newcomers.
+These are rates per conversation, not per person, and every caution above applies to them.
+
+<!-- Sources: precision 21.0% at the 5% target: results/sentinel_pan2012_sweep.json; d1's question shares:
+results/d1_pan2012_question_share.json ([TASK-13]); told only on request: [decision-93]. -->
 
 **What we could not measure.** Three questions in this section are not measured:
 
@@ -999,7 +1001,6 @@ with pinpoints, and listed through `nocite` in the front matter.*
 [decision-90]: <../backlog/decisions/decision-90 - Every-stored-chat-carries-a-deletion-date-text-of-unflagged-and-review-cleared-chats-is-deleted-90-days-after-scoring-or-review-whatever-the-users-ages-and-only-the-moderation-record-is-kept.md>
 [decision-91]: <../backlog/decisions/decision-91 - The-moderation-record-of-a-cleared-flag-is-kept-so-repeated-reviews-can-show-a-pattern-and-is-not-shared-with-the-user.md>
 [decision-92]: <../backlog/decisions/decision-92 - Every-flag-gets-human-review-and-a-report-to-NCMEC-needs-a-second-independent-review-first-except-where-a-child-is-in-imminent-danger.md>
-[decision-95]: <../backlog/decisions/decision-95 - The-policy-analysis-adopts-four-safeguards-proposed-in-review-undo-platform-actions-after-a-cleared-report-keep-overturned-reports-out-of-training-prefer-detectors-that-keep-no-example-text-and-re-check-weights-under-age-bands.md>
 [decision-106]: <../backlog/decisions/decision-106 - If-a-d1-run-slips-what-finished-is-reported-with-its-size-PAN-2012-may-run-until-its-target-but-no-later-than-noon-on-2026-12-14-and-CONDA-takes-the-rest-of-the-day.md>
 [decision-135]: <../backlog/decisions/decision-135 - TASK-38-counts-a-conversation-as-overlapping-Sentinels-index-when-one-of-its-messages-is-verbatim-on-the-harmful-side-and-not-on-the-benign-side-benign-or-both-sides-matches-are-a-separate-context-group.md>
 [decision-139]: <../backlog/decisions/decision-139 - TASK-38-says-recall-holds-without-harmful-only-overlap-only-when-in-every-band-skewness-can-flag-with-positives-of-both-kinds-each-rate-lies-inside-the-others-Wilson-95-interval.md>
