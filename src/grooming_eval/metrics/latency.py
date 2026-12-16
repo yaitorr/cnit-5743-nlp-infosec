@@ -2,8 +2,8 @@
 
 The scoring functions take plain values: a label per conversation and the position at which it was
 first flagged (``harness.first_flag``'s return value, ``None`` if never). Only ``threshold_at_fpr``
-takes scores. No function needs a dataset, an id or any text, so Sentinel, d1 and the cascade are
-scored the same way, and every result holds counts and values only.
+takes scores. No function needs a dataset, an id or any text, so every detector is scored the
+same way, and every result holds counts and values only.
 
 Latency follows Vogt et al. (2021), Sec. 3.2.2: a flag raised on message ``l`` (1-based, counting
 non-empty messages, decision-3) has latency ``l``, so a flag on the first message has penalty 0.

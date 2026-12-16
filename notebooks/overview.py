@@ -8,8 +8,9 @@ Rules for any notebook that gets exported (the site is PUBLIC); see AGENTS.md:
 
 Layout (decision-39, TASK-11 AC #9): one section per question of the project brief, one subsection
 per experiment task. A task fills its subsection when it lands; until then the subsection says what
-it will show. Results are read from committed sweeps through grooming_eval.evaluation.read_sweep,
-so every detector's file is read the same way.
+it will show, and if the task was dropped unrun, what it would have shown and why. Results are read
+from committed sweeps through grooming_eval.evaluation.read_sweep, so every detector's file is read
+the same way.
 """
 
 import marimo
@@ -39,7 +40,11 @@ def _(mo):
         """A placeholder for a section whose experiment has not landed yet."""
         return mo.callout(mo.md(f"**Not run yet ({task}).** {shows}"), kind="neutral")
 
-    return (pending,)
+    def dropped(task: str, note: str):
+        """A note for a planned section whose experiment was dropped without running."""
+        return mo.callout(mo.md(f"**Dropped ({task}).** {note}"), kind="neutral")
+
+    return dropped, pending
 
 
 @app.cell
@@ -1748,14 +1753,18 @@ def _(MIN_N, Over, Slice, lines, mo, pending, placement, results_table, target_n
 
 
 @app.cell
-def _(mo, pending):
+def _(dropped, mo):
     mo.vstack(
         [
             mo.md("### Sentinel screening for d1 (cascade)"),
-            pending(
-                "TASK-18, if time allows",
-                "Whether letting d1 look only at what Sentinel flags keeps the catches and cuts "
-                "the false alarms, compared with each detector alone.",
+            dropped(
+                "TASK-18",
+                "A cascade, in which d1 reads only what Sentinel flags and an alert needs both, "
+                "catches only the grooming conversations both detectors catch at their own "
+                "thresholds (see *Sentinel versus d1 on the same conversations*, above), and "
+                "alerts no earlier than Sentinel. Because d1 catches less than random flagging, "
+                "that leaves very few, so the cascade was not run. A separate threshold for d1 "
+                "as a second stage was not tried.",
             ),
         ]
     )
@@ -2004,6 +2013,7 @@ def _(
     Rate,
     Slice,
     configuration_name,
+    dropped,
     false_alarms,
     mo,
     pending,
@@ -2030,11 +2040,20 @@ def _(
         ### Reviews and missed cases
         """
     )
-    _later = pending(
-        "TASK-42 and TASK-17, if time allows",
-        "d1's review-cost curve (its precision and false alarms per catch, adjusted to the whole "
-        "test split, are in d1's section above), and how well each detector's scores are "
-        "calibrated.",
+    _later = mo.vstack(
+        [
+            pending(
+                "TASK-42",
+                "d1's review-cost curve (its precision and false alarms per catch, adjusted to "
+                "the whole test split, are in d1's section above).",
+            ),
+            dropped(
+                "TASK-17",
+                "How well each detector's scores are calibrated. With d1 confirming about one "
+                "flag in a hundred, calibrating it would add little, and time ran out; "
+                "thresholds here come from target false-alarm rates instead.",
+            ),
+        ]
     )
     if sentinel is None:
         _out = mo.vstack([_heading, _later])
@@ -2162,25 +2181,29 @@ def _(SLICE_NAMES, Slice, Split, breakdown, mo, point_name):
 
 
 @app.cell
-def _(mo, pending):
+def _(dropped, mo):
     mo.vstack(
         [
             mo.md(
                 """
                 ## What does each design keep?
+
+                Checked against the pinned code: a saved Sentinel index keeps the text it was
+                built from, in plaintext, next to the embeddings, so reading it needs no attack. By
+                default, scoring with it also hands back the text of the nearest stored messages.
+                d1 keeps nothing itself, but needs the conversation's text so far on every call,
+                where Sentinel, as this project runs it, needs each message's text only once. The
+                evidence, with links to the code, is in
+                [what each detector keeps](https://github.com/yaitorr/cnit-5743-nlp-infosec/blob/main/docs/index-retention.md).
                 """
             ),
-            pending(
-                "TASK-29",
-                "What a saved Sentinel index keeps (the text it was built from, its embeddings or "
-                "both), checked against the pinned code, and what Sentinel and d1 each keep and "
-                "need as input.",
-            ),
             mo.md("### Can stored embeddings be turned back into text?"),
-            pending(
-                "TASK-16, stretch goal",
-                "How much text an inversion model recovers from Sentinel's embeddings, measured "
-                "first on harmless text and reported in aggregate only.",
+            dropped(
+                "TASK-16",
+                "How much text an inversion model recovers from Sentinel's embeddings. The only "
+                "inversion model for Sentinel's encoder has never been checked, and there was "
+                "no time to check it, so this stays an open question: we cannot rule out that "
+                "an index saved without its text can be read back.",
             ),
         ]
     )

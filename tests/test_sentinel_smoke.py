@@ -154,7 +154,8 @@ def test_saved_index_keeps_the_plaintext_corpus(index, encoder, tmp_path):
 def test_index_built_without_a_corpus_saves_nulls_and_clears_an_earlier_corpus(
     index, index_class, encoder, tmp_path
 ):
-    """The constructor path keeps embeddings only, the case where inversion matters (TASK-16).
+    """The constructor path keeps embeddings only, the case where inversion matters
+    (docs/index-retention.md).
 
     corpus.json is still written, with nulls, so saving over a directory replaces its corpus and
     never leaves a stale one: the earlier save's text is gone.

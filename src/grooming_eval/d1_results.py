@@ -24,7 +24,7 @@ The gate file is committed (``results/d1_pan2012_test_gate.json``): who opened t
 when, and under which rule.
 
 Once the gate has opened, ``combine_pan2012`` writes the run into one private cache
-(``d1_run.combine_records``); TASK-17, TASK-18 and TASK-28 read that cache with
+(``d1_run.combine_records``); every later step reads that cache with
 ``d1_run.read_combined``, needing no live gate, since the cache exists only once the gate opened.
 
 Orders are ``(group, id)`` pairs, as ``evaluation_order`` gives them, and must hash to the run's

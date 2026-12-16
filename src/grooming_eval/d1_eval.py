@@ -10,8 +10,8 @@
 - ``age_share``: how often q01 (age evidence) answers yes, by group (decision-121), for TASK-30.
 - ``sweep_inputs``: one ``SweepInput`` per rule, with decision-120's near tolerance; the caller
   passes TASK-39's evaluation set, subset grid and sampling to ``sweep_all`` (decisions 114, 115).
-- ``record_contributions``: per-conversation output for TASK-17, which the caller keeps under
-  ``results/private/``.
+- ``record_contributions``: each prefix's score split into its terms (TASK-25 AC #6);
+  per-conversation, so ``results/private/`` only if kept.
 
 Everything else returned is counts, rates, medians or thresholds. Nothing here reads chat text.
 """
@@ -59,7 +59,7 @@ def prefix_scores(
 def record_contributions(
     rule: AlertRule, record: D1Record, question_ids: Sequence[str]
 ) -> tuple[Contributions, ...]:
-    """``alert_rule.contributions`` for every prefix of a scored record (TASK-17, TASK-25 AC #6).
+    """``alert_rule.contributions`` for every prefix of a scored record (TASK-25 AC #6).
     Per-conversation output: ``results/private/`` only."""
     if record.status is not Status.SCORED:
         raise ValueError(f"a {record.status} record has no answers to score")

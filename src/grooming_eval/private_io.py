@@ -4,9 +4,9 @@
 ``tests/test_repo_hygiene.py`` fails if anything under them is tracked (AGENTS.md, decision-40).
 
 **How.** ``write_records`` / ``read_records`` are the shared file mechanics for every
-per-conversation file (the Sentinel cache, d1's per-prefix answers in TASK-13, the cascade's handoff
-in TASK-18): gzipped JSON lines, strict JSON (no NaN or infinity), a header line naming the record
-``kind``, its ``schema`` version and the run's ``provenance``, and an atomic replace on success.
+per-conversation file (the Sentinel cache, d1's per-prefix answers in TASK-13): gzipped JSON lines,
+strict JSON (no NaN or infinity), a header line naming the record ``kind``, its ``schema`` version
+and the run's ``provenance``, and an atomic replace on success.
 Each task keeps its own record type and converts it to and from a plain mapping; only the mechanics
 are shared. ``replacing`` gives the same atomic replace to committed files (the sweep).
 """
