@@ -140,7 +140,7 @@ answer is d1's probability of "yes", weighted by the role its strategy form play
 
 | Signals | Weight |
 |---|---|
-| Explicit sexualization and secrecy, the strongest signals (secrecy can alert alone; sexualization cannot, see below) | 1.0 |
+| Explicit sexualization and secrecy, the strongest signals (at the 5% target with a minor evident, secrecy alerts alone and sexualization does not; see below) | 1.0 |
 | Explicit coercion, raised once so it can alert alone (see below) | 1.19 |
 | Trust, enticements, isolation, and the implicit forms of risk assessment, sexualization, secrecy and coercion | 0.3 |
 | Media progression and meeting, which are common in harmless chat between players | 0.1 |
@@ -264,7 +264,7 @@ At the 5% target, Sentinel catches 29.2% of grooming conversations (1,093 of 3,7
 
 Two checks rule out easy explanations. First, the 10-message minimum is not what holds recall down. A variant with no minimum (the mean of each conversation's three highest message scores) catches about the same share at 5% (30.9%) and is not much earlier (12.1% by message 15). Second, the low recall is largely a matter of length. On conversations with at least 6 messages and two authors, the same threshold catches 63.0% of grooming (1,088 of 1,727), but it also flags 10.8% of harmless conversations.
 
-Most of what Sentinel misses has a single author. Half the grooming test conversations (1,853 of 3,737) have one, and Sentinel catches 5 of them (0.3%), against 1,088 of the 1,884 with several authors (57.7%), so one-author conversations make up about 70% of its misses (1,848 of 2,644). Length explains nearly all of this: 1,829 of the one-author conversations end before message 10, the first Sentinel can score. Of the 24 that run 10 to 49 messages it catches 5 (21%, against 39% of several-author conversations that long), too few to say whether a single author lowers recall beyond length. For a platform, the lesson is the same as above: a detector that needs ten messages cannot see a contact that ends sooner.
+Most of what Sentinel misses has a single author. Half the grooming test conversations (1,853 of 3,737, counting 13 with no messages) have one, and Sentinel catches 5 of them (0.3%), against 1,088 of the 1,884 with several authors (57.7%), so one-author conversations make up about 70% of its misses (1,848 of 2,644). Length explains nearly all of this: 1,829 of the one-author conversations end before message 10, the first Sentinel can score. Of the 24 that run 10 to 49 messages it catches 5 (21%, against 39% of several-author conversations that long), too few to say whether a single author lowers recall beyond length. For a platform, the lesson is about length: grooming that ends within a few messages gives Sentinel too little to go on.
 
 <!-- Source: results/sentinel_pan2012_breakdown.json (test, clipped-skewness@0.05, full; authors one/several, and author_count by band). -->
 
@@ -897,10 +897,11 @@ accurate information, early enough to protect a child, with as few people as pos
      deleted unless law enforcement asks for longer.
    - *Copies:* logs, backups, indexes and training sets follow the same dates.
 
-   At our 5% target and the test split's prevalence, this puts at most about 7 conversations per 1,000
-   on the one-year clock: the confirmed catches sent to a second review. The other 26 or so flagged per
-   1,000 are cleared and, like every unflagged chat, deleted after 90 days, with only their moderation
-   record kept. This is our arithmetic from the review costs in "What a Review Threshold Costs"; a
+   With Sentinel at our 5% target and the test split's prevalence, about 7 conversations per 1,000
+   would be confirmed at first review and go to a second review, and those it confirms are reported and
+   kept a year. The other 26 or so flagged per 1,000 are cleared and, like every unflagged chat, deleted
+   after 90 days, with only their moderation record kept. These counts assume first reviewers judge
+   correctly; a false alarm wrongly confirmed would add to the year-long store. This is our arithmetic from the review costs in "What a Review Threshold Costs"; a
    platform where grooming is rarer would keep fewer.
 
    No law sets 90 days. COPPA and California's privacy law require only "no longer than reasonably
@@ -958,7 +959,7 @@ Decisions [decision-90] (90 days), [decision-91] (record kept, not shared), [dec
 
 **d1's weights could not be corrected after the test read.** A check run afterwards found that the questions that drive alerts (explicit sexualization, secrecy, coercion) answer yes about as often on PAN-2012's harmless chats, which include sexual chat between adults, as on grooming, while three questions say yes more often on grooming than on both kinds of harmless chat, probing whether a speaker is supervised by most; proposing to meet separates it from harmless test chats but not from the validation chats the thresholds are set on. Reweighting toward those questions might help, but the rule was frozen before the test read, and changing it now would tune it on the test set. Future work could set the weights on held-out grooming and harmless conversations and test them on a set the weights never saw (results/d1_pan2012_question_share.json, [TASK-13]).
 
-**The probability cuts went untested.** Our cost weighting ([decision-52]) set two cuts on a calibrated score: 0.02 at k = 50 and 0.04 at k = 25. Calibration was not run, and Sentinel's score is not a probability, so neither cut was tested; the thresholds we report rest on the target false-alarm rates instead ([decision-54], [decision-179]). A platform that wants to set its threshold from the cost of a miss would first need a calibrated score.
+**The probability cuts went untested.** Our cost weighting ([decision-52]) set two cuts on the combined score, if it is a calibrated probability: 0.02 at k = 50 and 0.04 at k = 25, both at PAN-2012's prevalence and to be rescaled for a real platform. Calibration ([TASK-17]) was not run, and neither detector's score is a probability, so neither cut was tested; the thresholds we report rest on the target false-alarm rates instead ([decision-54], [decision-179]). A platform that wants to set its threshold from the cost of a miss would first need a calibrated score at its own prevalence.
 
 **Newcomers may bear more false alarms.** Long harmless chats by authors absent from Sentinel's index side are flagged about three times as often as those by authors present there. If this carries over to a platform, newcomers, whose messages are not yet in an index, would be wrongly flagged more often than established users. We did not measure this: "known" here reflects how PAN-2012 was split, not how long anyone used a platform, and the result is not controlled for length.
 
