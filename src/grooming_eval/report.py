@@ -1,6 +1,6 @@
 """Numbers as the results page shows them: a rate with its count, its 95% interval and whether it
 rests on too few conversations to read (TASK-11 AC #7), and what a detection curve says about
-timing. Every detector's section uses these, so d1's and the cascade's read the same way.
+timing. Every detector's section uses these, so every detector's reads the same way.
 
 Everything here works from committed aggregates (``evaluation.SweepCurve``, row counts), never from
 per-conversation data.
@@ -150,7 +150,7 @@ def targets_by_threshold(
     ]
 
 
-# --- What review costs (TASK-17 AC #2 at the operating points run; docs/review-burden.md) --------
+# --- What review costs at the reported operating points (docs/review-burden.md) -----------------
 
 REVIEW_BUDGET = 25
 """Reviews per 1,000 conversations a platform can plausibly absorb: the working value of

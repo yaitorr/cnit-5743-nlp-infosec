@@ -1,7 +1,7 @@
 """From scored conversations to the committed sweep: the glue between the harness and the metrics.
 
 The metrics take plain values (decision-42); this module maps ``ScoredConversation`` records to
-them, for every detector (Sentinel in TASK-11, d1 in TASK-13, the cascade in TASK-18):
+them, for every detector (Sentinel in TASK-11, d1 in TASK-13):
 
 * ``selection_negatives``: the negatives' score sequences a threshold is chosen on. It refuses any
   record that is not ``Split.VALIDATION`` (TASK-11 AC #3, decision-72).
@@ -12,7 +12,7 @@ them, for every detector (Sentinel in TASK-11, d1 in TASK-13, the cascade in TAS
   ``GRID`` is that grid, shared by every detector. A ``NearRule`` says which flags noise could
   flip, and every row names it; ``HIGHEST_SCORE`` is the default.
 * ``sweep_all``: every configuration's ``SweepInput`` into one ``SweepFile``, the committed file
-  TASK-13 and TASK-18 reuse, with ``write_sweep`` / ``read_sweep`` (``parse_sweep``).
+  every later task reads, with ``write_sweep`` / ``read_sweep`` (``parse_sweep``).
 * ``Evaluation``: which test conversations, prefixes and validation negatives a file's rows are
   computed on, one of four (decision-114); a subset run also needs its ``Sampling``, built by
   ``subset_sampling`` from the committed counts. Subset rows carry population estimates
@@ -83,7 +83,7 @@ class Configuration:
     """Labels of one detector setting. The notebook filters every detector's rows on these keys.
 
     For example ``Configuration(detector="sentinel", score="clipped", aggregator="skewness")``; d1
-    and the cascade fill ``score`` and ``aggregator`` with their own names (TASK-13, TASK-18).
+    fills ``score`` and ``aggregator`` with its own names (TASK-13).
     """
 
     detector: str
@@ -606,8 +606,8 @@ def sweep(
     so each configuration passes its own (for Sentinel, 10 x noise_floor, decision-35) and every
     row records it (decision-81). ``near.build(near_tolerance)`` decides which flags count as
     near, and every row records ``near.name``. It has no default: ``HIGHEST_SCORE`` fits a score
-    that moves smoothly with its inputs, and one that jumps (Sentinel's clipped score, a cascade's
-    gate) needs its own rule, so every caller chooses (decision-97).
+    that moves smoothly with its inputs, and one that jumps (Sentinel's clipped score) needs its own
+    rule, so every caller chooses (decision-97).
 
     For each ``max_fpr``: one threshold from ``threshold_at_fpr(selection_negatives(validation))``,
     applied unchanged to every slice of ``test`` (decision-75); ``latency_f1`` at each anchor's

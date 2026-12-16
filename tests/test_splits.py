@@ -1,7 +1,7 @@
 """The split every detector is evaluated on: train's index side, the carved-out validation, test.
 
-TASK-11 builds it for Sentinel; TASK-13 (d1) and TASK-18 (the cascade) take the same one, so all
-three choose thresholds on the same validation and report on the same test.
+TASK-11 builds it for Sentinel and TASK-13 (d1) takes the same one, so both choose thresholds on
+the same validation and report on the same test.
 """
 
 import pytest
