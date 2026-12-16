@@ -930,7 +930,7 @@ def test_question_names_cover_exactly_the_shipped_questions():
 
 
 def test_question_yes_share_plots_each_groups_rate_with_its_wilson_interval(question_share):
-    _, rows = layer_of(question_yes_share(question_share), "circle")
+    _, rows = layer_of(question_yes_share(question_share), "point")
     assert len(rows) == len(QUESTION_GROUPS) * len(QUESTION_NAMES)
     by = {(r["row"].removesuffix(" ★"), r["group"]): r for r in rows}
     for question, groups in question_share.items():
@@ -955,9 +955,36 @@ def test_question_yes_share_marks_validation_with_a_grey_tick_and_its_own_key(qu
     assert MUTED not in SERIES  # grey, not a series colour
     assert tick["encoding"]["color"]["scale"] == {"domain": [VALIDATION_NAME], "range": [MUTED]}
     assert tick["encoding"]["color"]["legend"]["symbolStrokeColor"] == MUTED
-    dot, _ = layer_of(chart, "circle")
+    dot, _ = layer_of(chart, "point")
     assert tick["encoding"]["y"] == dot["encoding"]["y"]  # on the dots' sorted rows
-    assert chart.to_dict()["resolve"]["legend"]["color"] == "independent"  # its own key
+    assert tick["encoding"]["color"]["legend"]["orient"] == "bottom"  # its own key, below
+
+
+def test_question_yes_share_draws_both_groups_in_d1s_colour_named_by_shape(question_share):
+    """Both groups are d1's, so one colour; the legend names them by shape, grooming the circle
+    (decision-187). Hollow is not used: elsewhere it marks a result to read with caution."""
+    assert QUESTION_GROUPS == {"test-positives": "Grooming", "test-negatives": "Harmless, test"}
+    chart = question_yes_share(question_share)
+    spec, rows = layer_of(chart, "point")
+    assert set(spec["encoding"]) == {"x", "y", "shape", "tooltip"}  # nothing else varies by group
+    assert spec["mark"]["color"] == SERIES[1]
+    assert spec["mark"]["filled"] is True and not {"fill", "fillOpacity"} & spec["mark"].keys()
+    shape = spec["encoding"]["shape"]
+    assert shape["scale"] == {
+        "domain": ["Grooming", "Harmless, test"],
+        "range": ["circle", "square"],
+    }
+    assert {r["group"] for r in rows} == {"Grooming", "Harmless, test"}
+    legend = shape["legend"]
+    assert (legend["orient"], legend["direction"]) == ("top", "vertical")  # fits over a phone
+    assert legend["symbolFillColor"] == legend["symbolStrokeColor"] == SERIES[1]
+    (interval,) = [
+        layer.to_dict()["mark"]
+        for layer in chart.layer
+        if layer.to_dict()["mark"].get("type") == "rule"
+        and layer.to_dict()["mark"].get("color") != REFERENCE
+    ]
+    assert interval["color"] == SERIES[1]  # d1's intervals, in d1's colour
 
 
 def test_question_yes_share_sorts_questions_by_grooming_minus_harmless(question_share):
@@ -965,7 +992,7 @@ def test_question_yes_share_sorts_questions_by_grooming_minus_harmless(question_
         QUESTION_NAMES[q]: g["test-positives"].value - g["test-negatives"].value
         for q, g in question_share.items()
     }
-    spec, _ = layer_of(question_yes_share(question_share), "circle")
+    spec, _ = layer_of(question_yes_share(question_share), "point")
     order = [r.removesuffix(" ★") for r in spec["encoding"]["y"]["sort"]]
     assert order == sorted(gap, key=gap.__getitem__, reverse=True)
     assert order[0] == "Probes supervision"  # the widest gap on PAN-2012, grooming higher
@@ -976,7 +1003,7 @@ def test_question_yes_share_draws_intervals_and_joins_each_questions_two_dots(qu
     connector, interval = rule_fields(chart)
     assert (connector["x"], connector["x2"]) == ("low", "high")
     assert (interval["x"], interval["x2"]) == ("low", "high")
-    _, rows = layer_of(chart, "circle")
+    _, rows = layer_of(chart, "point")
     (spans,) = [
         layer.data.values
         for layer in chart.layer
@@ -988,7 +1015,7 @@ def test_question_yes_share_draws_intervals_and_joins_each_questions_two_dots(qu
 
 
 def test_question_yes_share_stars_exactly_the_alert_driving_questions(question_share):
-    _, rows = layer_of(question_yes_share(question_share), "circle")
+    _, rows = layer_of(question_yes_share(question_share), "point")
     starred = {r["row"] for r in rows if r["row"].endswith(" ★")}
     alert_driving = [q.id for q in load_questions().questions if q.role == "alert-driving"]
     assert starred == {f"{QUESTION_NAMES[q]} ★" for q in alert_driving}

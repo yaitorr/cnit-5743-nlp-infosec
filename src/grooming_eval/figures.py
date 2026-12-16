@@ -586,6 +586,26 @@ def recall_by_overlap(
     )
 
 
+def _group_shape(
+    groups: Sequence[str], colour: str, *, stacked: bool = False, symbol_size=alt.Undefined
+) -> alt.Shape:
+    """The groups within one detector, named by marker shape in that detector's colour, with a
+    top legend (decision-187). ``stacked`` puts the entries one under another for a phone."""
+    return alt.Shape(
+        "group:N",
+        scale=alt.Scale(domain=list(groups), range=list(GROUP_SHAPES)),
+        legend=alt.Legend(
+            title=None,
+            orient="top",
+            labelLimit=0,
+            symbolFillColor=colour,
+            symbolStrokeColor=colour,
+            symbolSize=symbol_size,
+            direction="vertical" if stacked else alt.Undefined,
+        ),
+    )
+
+
 def _dumbbell(
     rows: Mapping[str, Sequence[Rate]],
     groups: Sequence[str],
@@ -631,18 +651,7 @@ def _dumbbell(
         scale=alt.Scale(domain=[0, top], padding=left_room or alt.Undefined),
         axis=alt.Axis(values=list(range(0, top + 1, step))),
     )
-    shape = alt.Shape(
-        "group:N",
-        scale=alt.Scale(domain=list(groups), range=list(GROUP_SHAPES)),
-        legend=alt.Legend(
-            title=None,
-            orient="top",
-            labelLimit=0,
-            symbolFillColor=colour,
-            symbolStrokeColor=colour,
-            direction="vertical" if stacked_legend else alt.Undefined,
-        ),
-    )
+    shape = _group_shape(groups, colour, stacked=stacked_legend)
     tooltip = [
         alt.Tooltip("row:N", title=row_title),
         alt.Tooltip("group:N", title="Group"),
@@ -1001,7 +1010,8 @@ def question_yes_share(
     run after the test read (TASK-13): it explains the rule's failure and changes nothing in it.
 
     A dumbbell, as in ``recall_by_overlap``: the claim is the gap within each question. Both
-    test groups are d1's, so both take its slot, grooming filled and harmless hollow, with a legend.
+    test groups are d1's, so both take its colour, grooming the circle and harmless the square
+    (decision-187); hollow is left to mean a result to read with caution, as elsewhere.
     A third group, the harmless validation chats the thresholds are set on, is context rather than
     part of the claim, so it is a short grey tick with its own one-entry key, not a third coloured
     series."""
@@ -1026,21 +1036,9 @@ def question_yes_share(
         scale=alt.Scale(domain=[0, 100]),
         axis=alt.Axis(titleAnchor="start"),
     )
-    fill = alt.Fill(
-        "group:N",
-        title=None,
-        sort=groups,
-        scale=alt.Scale(domain=groups, range=[SERIES[1], "white"]),
-        # Stacked, so it fits over the narrow plot a phone leaves beside the question names.
-        legend=alt.Legend(
-            orient="top",
-            direction="vertical",
-            symbolType="circle",
-            symbolStrokeColor=SERIES[1],
-            symbolStrokeWidth=2,
-            symbolSize=80,
-        ),
-    )
+    colour = _detector_colour("d1")
+    # Stacked, so it fits over the narrow plot a phone leaves beside the question names.
+    shape = _group_shape(groups, colour, stacked=True, symbol_size=80)
     tooltip = [
         alt.Tooltip("row:N", title="Question"),
         alt.Tooltip("group:N", title="Chats"),
@@ -1053,12 +1051,14 @@ def question_yes_share(
         .encode(x=alt.X("low:Q", scale=alt.Scale(domain=[0, 100])), x2="high:Q", y=y)
     )
     data = alt.Chart(alt.Data(values=points))
-    interval = data.mark_rule(color=SERIES[1], strokeWidth=2, strokeCap="round").encode(
+    interval = data.mark_rule(color=colour, strokeWidth=2, strokeCap="round").encode(
         x="low:Q", x2="high:Q", y=y, tooltip=tooltip
     )
-    dot = data.mark_circle(size=80, opacity=1, stroke=SERIES[1], strokeWidth=2).encode(
-        x=x, y=y, fill=fill, tooltip=tooltip
-    )
+    # Smaller than _dumbbell's dots, for rows a third as tall, so a thinner ring leaves the fill
+    # its share of the mark.
+    dot = data.mark_point(
+        size=80, filled=True, opacity=1, color=colour, stroke="white", strokeWidth=1.5
+    ).encode(x=x, y=y, shape=shape, tooltip=tooltip)
     validation = (
         alt.Chart(alt.Data(values=context))
         .mark_tick(thickness=2, size=14)
@@ -1081,9 +1081,9 @@ def question_yes_share(
         )
     )
     return _configure(
-        alt.layer(connector, interval, validation, dot)
-        .resolve_legend(color="independent")
-        .properties(width=width, height=24 * len(order))
+        alt.layer(connector, interval, validation, dot).properties(
+            width=width, height=24 * len(order)
+        )
     )
 
 

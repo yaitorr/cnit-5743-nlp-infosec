@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-16T18:58:23Z'
+updated_date: '2026-12-16T19:16:12Z'
 id: decision-187
 title: >-
   In every figure colour names the detector and nothing else; within one
@@ -23,7 +23,7 @@ Colour names the detector only. sentinel-how-early draws all three lines in Sent
 ## Consequences
 
 <!-- SECTION:CONSEQUENCES:BEGIN -->
-Four committed figure specs change. sentinel-how-early, sentinel-recall-by-overlap and sentinel-conda-beside-pan2012 are redrawn. comparison-how-early gets longer legend swatches (symbolSize 400), which every figure that tells lines apart by pattern now has, so a solid and a dashed key read apart. sentinel-recall-by-overlap also stacks its legend, which overflowed a phone. decision-185 kept sentinel-how-early on the whole test split and left it as it was. This decision keeps it on the whole split and changes only how its lines are drawn, so its committed spec is no longer byte-identical to TASK-42's start. The report's captions and report/README.md describe the patterns and shapes. The new sentinel-false-alarms-by-author-count follows the rule from the start. A future figure with a group dimension inside one detector uses shapes or patterns, not SERIES slots. SERIES slot 3 (aqua) is now unused by any figure. Shapes are harder to tell apart than hues at a glance, so every dumbbell keeps its legend and labels each dot with its value. d1-question-yes-share tells grooming from harmless by filled against hollow circles in d1's colour; whether that stays, or moves to shapes, is open for Yai.
+Five committed figure specs change. sentinel-how-early, sentinel-recall-by-overlap and sentinel-conda-beside-pan2012 are redrawn. comparison-how-early gets longer legend swatches (symbolSize 400), which every figure that tells lines apart by pattern now has, so a solid and a dashed key read apart. sentinel-recall-by-overlap also stacks its legend, which overflowed a phone. d1-question-yes-share moves from filled against hollow circles to circle (grooming) and square (harmless), both filled in d1's colour (Yai, 2026-12-16). Hollow then keeps a single meaning across figures, a result to read with caution: a point on fewer than 10 catches in comparison-review-cost, and the check outside the planned tests in comparison-paired-differences. decision-185 kept sentinel-how-early on the whole test split and left it as it was. This decision keeps it on the whole split and changes only how its lines are drawn, so its committed spec is no longer byte-identical to TASK-42's start. The report's captions, the results page and report/README.md describe the patterns and shapes. The new sentinel-false-alarms-by-author-count follows the rule from the start. A future figure with a group dimension inside one detector uses shapes or patterns, not SERIES slots, and leaves hollow for caution. SERIES slot 3 (aqua) is now unused by any figure. Shapes are harder to tell apart than hues at a glance, so every dumbbell keeps its legend and labels each dot with its value or carries it in the tooltip.
 <!-- SECTION:CONSEQUENCES:END -->
 
 ## Alternatives

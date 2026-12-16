@@ -288,7 +288,7 @@ With our question set and alert rule, d1 does not separate grooming from harmles
 
 *How Often Each d1 Question Answers Yes on Grooming and on Harmless Conversations*
 
-*Insert [`d1-question-yes-share`](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/d1-question-yes-share.svg) here.* Conversations of the shared subset: grooming (filled) and harmless (hollow) test conversations and, as a grey tick, the harmless validation conversations the thresholds are set on; where shares coincide, the tick sits behind a dot. A question counts as yes if P(yes) reaches 0.5 at some prefix. ★ marks the three questions that drive alerts. Bars on the dots are 95% Wilson intervals, which treat conversations as independent and so are too narrow. A check run after the test read; it changed nothing in the rule.
+*Insert [`d1-question-yes-share`](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/d1-question-yes-share.svg) here.* Conversations of the shared subset: grooming (circle) and harmless (square) test conversations and, as a grey tick, the harmless validation conversations the thresholds are set on; where shares coincide, the tick sits behind a dot. A question counts as yes if P(yes) reaches 0.5 at some prefix. ★ marks the three questions that drive alerts. Bars on the dots are 95% Wilson intervals, which treat conversations as independent and so are too narrow. A check run after the test read; it changed nothing in the rule.
 
 **Figure 7**
 

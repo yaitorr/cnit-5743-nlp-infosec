@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-10T11:54:16Z'
-updated_date: '2026-12-16T19:13:51Z'
+updated_date: '2026-12-16T19:22:59Z'
 labels:
   - track-tech
   - notebook
@@ -168,4 +168,8 @@ Review fixes to the figure work (code and editorial reviewers, 2026-12-16):
 Test fixes from the quality reviewer's mutation runs (2026-12-16): the figure tests now assert that each line keeps its own pattern and each group its own shape, that dots are filled, the legend layout and swatch length, and that each band chart's axis ends on the first 5-point tick above its highest interval. Seven formerly surviving mutations now fail. A Flagged-to-Full slice swap still passes, and cannot be caught with this data: within the 10+ bands both slices hold the same chats, as the test's docstring says.
 
 Brief edits A and B published on 2026-12-16 at Yai's go-ahead, after David's approval in PR #70 (decision-55): brief version 1797448416-ffed, with the update line as proposed above. David's decision-179 brief edit, with his addition on the inversion line, is not part of this task and is not published.
+
+d1-question-yes-share moved to shapes at Yai's choice (2026-12-16): grooming is the circle and harmless the square, both filled in d1's orange, so hollow keeps one meaning across figures, a result to read with caution. Its caption in report.md, the page's text and report/README.md say circle and square; decision-187's consequences updated, and its open question is closed.
+
+decision-179's brief edit published at Yai's go-ahead (2026-12-16, brief version 1797448776-b993), with David's addition on the inversion line (a consideration for future deployment and testing); his approval was given in this PR's conversation because PR #68 had merged. decision-179 now records his confirmation of its items 2 and 3. His calibration limitation sentence for the report stays his to write (Yai's choice). Review fixes to the yes-share change: a shared _group_shape helper for the shape legend, the dead resolve_legend dropped, and the test pins the group names to their shapes and rules out every other per-group encoding (two mutations checked).
 <!-- SECTION:NOTES:END -->

@@ -168,7 +168,7 @@ diagonal. d1's points sit on or below it, Sentinel's well above.
 [spec](figures/d1-question-yes-share.vl.json)
 
 `d1-question-yes-share` explains d1's result. For each of its 15 questions, the share of grooming
-(filled) and harmless (hollow) test chats on which it answers yes, P(yes) of at least 0.5 at some
+(circle) and harmless (square) test chats on which it answers yes, P(yes) of at least 0.5 at some
 prefix, with 95% Wilson intervals, sorted by how much more often it says yes on grooming. A grey tick
 gives the share on harmless validation chats, where the thresholds are set: on 12 of 15 questions it
 sits right of the test chats'. Three questions separate grooming from both harmless groups, their

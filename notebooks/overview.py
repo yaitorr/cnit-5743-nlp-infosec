@@ -1136,8 +1136,8 @@ def _(
             _rule_fails = [
                 mo.md(
                     "**Where the rule fails.** Each question's share of yes answers (P(yes) of "
-                    "at least 0.5 at some point in the chat) on grooming test chats (filled), "
-                    "harmless test chats (hollow) and, as a grey tick, the harmless validation "
+                    "at least 0.5 at some point in the chat) on grooming test chats (circle), "
+                    "harmless test chats (square) and, as a grey tick, the harmless validation "
                     "chats the thresholds are set on; sorted by how much more often it says yes "
                     "on grooming than on harmless test chats. ★ marks the questions that drive "
                     "alerts. A check run after the test read, with criteria chosen to describe "
