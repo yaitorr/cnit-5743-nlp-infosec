@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-10T11:54:16Z'
-updated_date: '2026-12-16T19:09:18Z'
+updated_date: '2026-12-16T19:13:51Z'
 labels:
   - track-tech
   - notebook
@@ -166,4 +166,6 @@ Review fixes to the figure work (code and editorial reviewers, 2026-12-16):
 - Open for Yai: whether d1-question-yes-share keeps filled against hollow circles for its groups or moves to shapes; report/README.md's sizing paragraph under 'Building the figures', stale before this change.
 
 Test fixes from the quality reviewer's mutation runs (2026-12-16): the figure tests now assert that each line keeps its own pattern and each group its own shape, that dots are filled, the legend layout and swatch length, and that each band chart's axis ends on the first 5-point tick above its highest interval. Seven formerly surviving mutations now fail. A Flagged-to-Full slice swap still passes, and cannot be caught with this data: within the 10+ bands both slices hold the same chats, as the test's docstring says.
+
+Brief edits A and B published on 2026-12-16 at Yai's go-ahead, after David's approval in PR #70 (decision-55): brief version 1797448416-ffed, with the update line as proposed above. David's decision-179 brief edit, with his addition on the inversion line, is not part of this task and is not published.
 <!-- SECTION:NOTES:END -->
