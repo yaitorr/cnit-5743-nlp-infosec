@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@yaitorr'
 created_date: '2026-12-07T10:23:23Z'
-updated_date: '2026-12-16T03:30:49Z'
+updated_date: '2026-12-16T04:02:23Z'
 labels:
   - metrics
   - track-tech
@@ -97,6 +97,8 @@ Serves the brief's "how early" question: whether early flags come at or after th
 2. Section 'References and why we use them', An et al. (2025), Why. Now ends: 'It's also why we check whether early flags land on suspicious messages rather than small talk.' New: 'It's also why we check whether early flags come at or after the first message PAN-2012 marks as suspicious, rather than before it.'
 3. Section 'Where we stand'. Now lists 'the check on whether early flags land on suspicious messages' under Next. New, under Done: 'The check on early flags is done: on the shared sample, both detectors first flag before the first suspicious message more often than a flag placed at random would, so early flags come early, not on the marked content.'
 Update line: 'Updated <date>: from the check on early flags, early detection now reads each share against chance and says a flag before the first suspicious message is not shown to be wrong; the An et al. reference and "Where we stand" follow.'
+
+2026-12-15 Brief edits published (decision-55): Yai approved the three proposed brief edits above, recorded on this task's pull request; Claude Code published them to the brief with that wording and the update line dated December 15, 2026.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
