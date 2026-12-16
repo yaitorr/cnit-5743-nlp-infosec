@@ -1,10 +1,11 @@
 ---
 id: TASK-23
 title: Interpret false-positive patterns on benign chat
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@dbmn2212'
 created_date: '2026-11-24T10:36:00Z'
-updated_date: '2026-12-15T22:45:46Z'
+updated_date: '2026-12-16T19:21:00Z'
 labels:
   - track-policy
   - bias
@@ -33,6 +34,12 @@ TASK-15 produces false-positive rates; this task asks what they mean. Which harm
 <!-- DOD:BEGIN -->
 - [ ] #1 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Add to the report's Bias section (no rewrite of the existing rate paragraphs): a 'What a false flag costs' block keeping flagged-then-cleared apart from wrongly reported (decisions 90, 91, 92, 95), the consensual-adult case described but not measured (TASK-47, decision-180), and the platform's cost; two missing caveats (clipped setting, CONDA at PAN-2012 thresholds, decision-168). Slide 7: David's ~45-word line. Backlog: reword AC #1/#2 to what was measured if David agrees; propose a brief edit in these notes. Plan alignment-reviewed 2026-12-16; drafted by Claude Code at David's direction.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
