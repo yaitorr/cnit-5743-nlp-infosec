@@ -52,13 +52,21 @@ class FlagPlacement:
     positives. The share is read beside them, since the baseline ignores the detector's timing
     above its earliest possible flag (decision-174).
 
-    Construction raises ``ValueError`` unless every count is a non-negative integer,
-    ``expected_at_or_after`` is finite, ``earliest_flag`` is at least 1 and at most ``prefix_cap``
-    when that is set, the three groups add up to ``tp``, ``n_forced <=
-    n_at_or_after <= n_measured``, ``n_forced <= expected_at_or_after <= n_measured``,
-    ``n_groups_measured`` is at most ``n_measured`` (and at least 1 when anything is measured), and
-    the medians are ``None`` exactly when nothing is measured, with ``median_first_flag_measured``
-    at least ``earliest_flag``. So a row read back from JSON is checked as one computed here is.
+    Construction raises ``ValueError`` unless:
+
+    - every count is an integer (not a bool or a float) of at least 0, and the three groups add up
+      to ``tp``;
+    - ``n_forced <= n_at_or_after <= n_measured`` and ``n_forced <= expected_at_or_after <=
+      n_measured``, with ``expected_at_or_after`` finite;
+    - ``n_groups_measured`` is ``None`` or at most ``n_measured``, and at least 1 when anything is
+      measured;
+    - ``earliest_flag`` is an integer of at least 1, and ``prefix_cap`` is ``None`` or an integer
+      of at least ``earliest_flag``; ``n_beyond_reach`` is 0 when ``prefix_cap`` is ``None``;
+    - both medians are ``None`` exactly when nothing is measured; otherwise
+      ``median_first_flag_measured`` lies between ``earliest_flag`` and ``prefix_cap`` (when set),
+      and ``median_first_suspicious_measured`` is at least 1 and at most ``prefix_cap``.
+
+    So a row read back from JSON is checked as one computed here is.
     """
 
     tp: int
@@ -138,8 +146,9 @@ def flag_placement(
     Every row is checked, not only true positives. Raises ``ValueError`` when the sequences
     (``groups`` included, when given) differ in length; when a length is not an integer of at least
     0; when a flag, a first-suspicious position, ``earliest_flag`` or ``prefix_cap`` is not an
-    integer of at least 1 (``None`` allowed where the types say so); when
-    a length exceeds ``prefix_cap``; when a flag lies past its length or before ``earliest_flag``;
+    integer of at least 1 (``None`` allowed where the types say so); when ``prefix_cap`` is below
+    ``earliest_flag``; when a length exceeds ``prefix_cap``; when a flag lies past its length or
+    before ``earliest_flag``;
     or when a first-suspicious position lies past its length other than beyond the cap (``s >
     n`` is allowed only with ``prefix_cap`` set and ``n == prefix_cap``). Each means the wrong cap,
     length, detector or row alignment was passed. A negative with a first-suspicious position is

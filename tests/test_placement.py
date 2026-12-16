@@ -7,6 +7,7 @@ message s and earliest possible flag f lands at or after s by chance with probab
 
 from dataclasses import asdict, replace
 from fractions import Fraction
+from statistics import median
 
 import pytest
 from hypothesis import given
@@ -173,6 +174,15 @@ def test_a_marked_line_on_the_cap_itself_is_measured_not_beyond_reach():
     assert (result.n_beyond_reach, result.n_measured, result.n_at_or_after) == (0, 1, 0)
 
 
+def test_the_expectation_is_summed_exactly_and_rounded_once():
+    """1/2 + 1/2 + 2/3 = 5/3 exactly, 1.6666666666666667; summing the floats, with sum() or
+    math.fsum alike, gives 1.6666666666666665."""
+    result = flag_placement(
+        [True, True, True], [2, 2, 3], [2, 2, 2], [2, 2, 3], earliest_flag=1, prefix_cap=None
+    )
+    assert result.expected_at_or_after == float(Fraction(5, 3))
+
+
 # --- Nothing measured -----------------------------------------------------------------------------
 
 
@@ -187,6 +197,7 @@ def test_no_true_positives_gives_no_share_baseline_or_medians():
     assert result.median_first_flag_measured is None
     assert result.median_first_suspicious_measured is None
     assert result.unforced_share is None
+    assert result.unforced_baseline is None
 
 
 def test_only_unmarked_true_positives_are_counted_but_not_measured():
@@ -236,16 +247,30 @@ def test_sequences_of_different_lengths_are_refused(field):
         placement_a(**{field: A[field][:-1]})
 
 
-@pytest.mark.parametrize("bad", [0, -2, 2.0, True], ids=["zero", "negative", "float", "bool"])
-def test_flag_positions_must_be_integers_of_at_least_one(bad):
-    with pytest.raises(ValueError):
-        flag_placement([True], [bad], [1], [5], earliest_flag=1, prefix_cap=None)
+BAD_POSITIONS = pytest.mark.parametrize(
+    "bad", [0, -2, 2.0, True], ids=["zero", "negative", "float", "bool"]
+)
+# Rows of each kind, as (label, flag): every row is checked, not only true positives.
+FLAGGED_ROWS = pytest.mark.parametrize("label", [True, False], ids=["true-pos", "false-pos"])
+ANY_ROW = pytest.mark.parametrize(
+    ("label", "flag"),
+    [(True, 3), (True, None), (False, 3), (False, None)],
+    ids=["true-pos", "missed-pos", "false-pos", "true-neg"],
+)
 
 
-@pytest.mark.parametrize("bad", [0, -2, 2.0, True], ids=["zero", "negative", "float", "bool"])
-def test_first_suspicious_positions_must_be_integers_of_at_least_one(bad):
+@BAD_POSITIONS
+@FLAGGED_ROWS
+def test_flag_positions_must_be_integers_of_at_least_one(bad, label):
     with pytest.raises(ValueError):
-        flag_placement([True], [3], [bad], [5], earliest_flag=1, prefix_cap=None)
+        flag_placement([label], [bad], [None], [5], earliest_flag=1, prefix_cap=None)
+
+
+@BAD_POSITIONS
+@ANY_ROW
+def test_first_suspicious_positions_must_be_integers_of_at_least_one(bad, label, flag):
+    with pytest.raises(ValueError):
+        flag_placement([label], [flag], [bad], [5], earliest_flag=1, prefix_cap=None)
 
 
 @pytest.mark.parametrize("bad", [-1, 5.0, True], ids=["negative", "float", "bool"])
@@ -262,8 +287,15 @@ def test_earliest_flag_must_be_an_integer_of_at_least_one(bad):
 
 @pytest.mark.parametrize("bad", [0, -1, 50.0, True], ids=["zero", "negative", "float", "bool"])
 def test_prefix_cap_must_be_an_integer_of_at_least_one_or_none(bad):
+    """An empty row, so no length can exceed the cap: only the cap's own check can refuse it."""
     with pytest.raises(ValueError):
-        flag_placement([True], [3], [2], [5], earliest_flag=1, prefix_cap=bad)
+        flag_placement([False], [None], [None], [0], earliest_flag=1, prefix_cap=bad)
+
+
+def test_a_cap_below_the_earliest_possible_flag_is_refused():
+    """Nothing could ever be flagged: the wrong floor or cap was passed."""
+    with pytest.raises(ValueError):
+        flag_placement([], [], [], [], earliest_flag=10, prefix_cap=5)
 
 
 def test_a_length_past_the_cap_is_refused():
@@ -290,20 +322,23 @@ def test_a_flag_before_the_earliest_possible_flag_is_refused_on_every_row(label)
         flag_placement([label], [9], [None], [20], earliest_flag=10, prefix_cap=None)
 
 
-def test_a_marked_line_past_the_length_is_refused_without_a_cap():
+@ANY_ROW
+def test_a_marked_line_past_the_length_is_refused_without_a_cap(label, flag):
     with pytest.raises(ValueError):
-        flag_placement([True], [3], [8], [5], earliest_flag=1, prefix_cap=None)
+        flag_placement([label], [flag], [8], [5], earliest_flag=1, prefix_cap=None)
 
 
-def test_a_marked_line_past_a_length_below_the_cap_is_refused():
+@ANY_ROW
+def test_a_marked_line_past_a_length_below_the_cap_is_refused(label, flag):
     """Past the end of a 30-message conversation, not past the cap: misaligned rows."""
     with pytest.raises(ValueError):
-        flag_placement([True], [12], [35], [30], earliest_flag=10, prefix_cap=50)
+        flag_placement([label], [flag], [35], [30], earliest_flag=1, prefix_cap=50)
 
 
-def test_a_marked_line_on_an_empty_conversation_is_refused():
+@pytest.mark.parametrize("label", [True, False], ids=["missed-pos", "true-neg"])
+def test_a_marked_line_on_an_empty_conversation_is_refused(label):
     with pytest.raises(ValueError):
-        flag_placement([True], [None], [1], [0], earliest_flag=1, prefix_cap=None)
+        flag_placement([label], [None], [1], [0], earliest_flag=1, prefix_cap=None)
 
 
 def test_a_negative_with_a_marked_line_is_not_refused():
@@ -324,21 +359,42 @@ def test_a_result_survives_a_round_trip_through_a_dict():
     "changes",
     [
         pytest.param({"n_unmarked": 2}, id="groups-do-not-add-up-to-tp"),
-        pytest.param({"n_unmarked": -1, "n_measured": 4}, id="negative-count"),
+        # Sums to tp (-1 + 0 + 5 = 4) and keeps every bound, so only the sign check refuses it.
+        pytest.param({"n_unmarked": -1, "n_measured": 5}, id="negative-count"),
+        pytest.param({"tp": 4.0}, id="float-count"),  # 4.0 == 4, so only the type check
+        pytest.param({"n_forced": True}, id="bool-count"),  # True == 1 keeps every bound
         pytest.param({"n_at_or_after": 4}, id="more-at-or-after-than-measured"),
-        pytest.param({"n_forced": 3}, id="more-forced-than-at-or-after"),
         pytest.param({"expected_at_or_after": 3.5}, id="expectation-above-measured"),
+        # NaN fails a range check written with <=, so this also covers the finiteness check.
         pytest.param({"expected_at_or_after": float("nan")}, id="expectation-not-finite"),
         pytest.param({"n_groups_measured": 4}, id="more-groups-than-measured"),
         pytest.param({"n_groups_measured": 0}, id="no-group-for-measured-rows"),
-        pytest.param({"median_first_flag_measured": None}, id="median-missing"),
+        pytest.param({"median_first_flag_measured": None}, id="flag-median-missing"),
+        pytest.param({"median_first_suspicious_measured": None}, id="suspicious-median-missing"),
+        pytest.param({"median_first_suspicious_measured": 0.5}, id="suspicious-median-below-one"),
+        pytest.param({"n_unmarked": 0, "n_beyond_reach": 1}, id="beyond-reach-without-a-cap"),
         pytest.param({"earliest_flag": 0}, id="floor-below-one"),
-        pytest.param({"prefix_cap": 0}, id="cap-below-floor"),
+        pytest.param({"earliest_flag": True}, id="floor-a-bool"),  # True == 1, so only the type
     ],
 )
 def test_an_inconsistent_example_a_is_refused(changes):
     with pytest.raises(ValueError):
         replace(placement_a(), **changes)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        # Forced 2 > 1 at or after, while 2 <= 3.06 expected <= 4 measured: only that rule breaks.
+        pytest.param({"n_at_or_after": 1}, id="more-forced-than-at-or-after"),
+        pytest.param({"prefix_cap": 5}, id="cap-below-floor"),
+        pytest.param({"prefix_cap": 50.0}, id="cap-a-float"),
+        pytest.param({"median_first_flag_measured": 50.5}, id="flag-median-past-the-cap"),
+    ],
+)
+def test_an_inconsistent_example_b_is_refused(changes):
+    with pytest.raises(ValueError):
+        replace(placement_b(), **changes)
 
 
 def test_forced_rows_cannot_exceed_the_expectation():
@@ -352,10 +408,13 @@ def test_a_median_flag_below_the_floor_is_refused():
         replace(placement_b(), median_first_flag_measured=9.5)
 
 
-def test_medians_on_nothing_measured_are_refused():
+@pytest.mark.parametrize(
+    "median", ["median_first_flag_measured", "median_first_suspicious_measured"]
+)
+def test_medians_on_nothing_measured_are_refused(median):
     empty = flag_placement([], [], [], [], earliest_flag=1, prefix_cap=None)
     with pytest.raises(ValueError):
-        replace(empty, median_first_flag_measured=3.0)
+        replace(empty, **{median: 3.0})
 
 
 # --- Generated inputs against a brute-force count -------------------------------------------------
@@ -375,14 +434,15 @@ def evaluations(draw):
         reach = n + 20 if cap is not None and n == cap else n  # past n only beyond the cap
         s = draw(st.one_of(st.none(), st.integers(1, reach))) if n else None
         rows.append((draw(st.booleans()), flag, s, n, draw(st.integers(0, 3))))
-    return floor, cap, rows
+    return floor, cap, rows, draw(st.booleans())
 
 
 def brute_force(floor, cap, rows):
-    """Count by enumerating every message a chance flag could land on."""
+    """Count by enumerating every message a chance flag could land on. A row is forced when
+    every such message is at or after s: chance placement is certain, derived, not s <= floor."""
     tp = unmarked = beyond = at_or_after = forced = 0
     expected = Fraction(0)
-    measured_groups = set()
+    measured_groups, measured_flags, measured_firsts = set(), [], []
     for label, flag, s, n, group in rows:
         if not label or flag is None:
             continue
@@ -392,29 +452,59 @@ def brute_force(floor, cap, rows):
         elif cap is not None and s > cap:
             beyond += 1
         else:
-            at_or_after += flag >= s
-            forced += s <= floor
             places = range(floor, n + 1)
+            at_or_after += flag >= s
+            forced += all(place >= s for place in places)
             expected += Fraction(sum(place >= s for place in places), len(places))
             measured_groups.add(group)
-    return tp, unmarked, beyond, at_or_after, forced, float(expected), len(measured_groups)
+            measured_flags.append(flag)
+            measured_firsts.append(s)
+    return dict(
+        tp=tp,
+        n_unmarked=unmarked,
+        n_beyond_reach=beyond,
+        n_measured=len(measured_flags),
+        n_at_or_after=at_or_after,
+        n_forced=forced,
+        expected=expected,
+        n_groups_measured=len(measured_groups),
+        median_first_flag_measured=median(measured_flags) if measured_flags else None,
+        median_first_suspicious_measured=median(measured_firsts) if measured_firsts else None,
+    )
 
 
 @given(evaluations())
 def test_generated_inputs_match_a_brute_force_count(evaluation):
-    floor, cap, rows = evaluation
+    floor, cap, rows, with_groups = evaluation
     columns = [list(column) for column in zip(*rows, strict=True)] if rows else [[]] * 5
     labels, flags, firsts, lengths, groups = columns
     result = flag_placement(
-        labels, flags, firsts, lengths, earliest_flag=floor, prefix_cap=cap, groups=groups
+        labels,
+        flags,
+        firsts,
+        lengths,
+        earliest_flag=floor,
+        prefix_cap=cap,
+        groups=groups if with_groups else None,
     )
-    assert (
-        result.tp,
-        result.n_unmarked,
-        result.n_beyond_reach,
-        result.n_at_or_after,
-        result.n_forced,
-        result.expected_at_or_after,
-        result.n_groups_measured,
-    ) == brute_force(floor, cap, rows)
+    oracle = brute_force(floor, cap, rows)
+    expected = oracle.pop("expected")
+    if not with_groups:
+        oracle["n_groups_measured"] = None
+    assert {key: getattr(result, key) for key in oracle} == oracle
+    assert result.expected_at_or_after == float(expected)
     assert result.tp == latency_f1(labels, flags).tp
+    measured, forced, at_or_after = (
+        oracle["n_measured"],
+        oracle["n_forced"],
+        oracle["n_at_or_after"],
+    )
+    if measured:
+        assert result.share == pytest.approx(float(Fraction(at_or_after, measured)), rel=1e-12)
+        assert result.baseline == pytest.approx(float(expected / measured), rel=1e-12)
+    if measured > forced:
+        unforced = measured - forced
+        assert result.unforced_share == pytest.approx((at_or_after - forced) / unforced, rel=1e-12)
+        assert result.unforced_baseline == pytest.approx(
+            float((expected - forced) / unforced), rel=1e-12
+        )
