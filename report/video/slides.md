@@ -213,14 +213,14 @@
 | Reads, as we run it | Each message once | The whole chat, every call |
 | Shows reviewers | Up to 5 stored messages per score | Probabilities only |
 
+![Grooming caught against harmless chats flagged, both detectors on the same chats, with the random-flagging line](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-caught-against-random.png)
+
 - Reading a saved Sentinel index takes no attack
 - **For now, Sentinel with its index under policy:** d1, as we configured it, did not detect grooming on PAN-2012; privacy first stays the goal ([decision-156])
 
 ### Script
 
 **David:** Our privacy question is what each design has to keep about children's chats. A saved Sentinel index keeps every example message as plain text, right beside its embeddings. On a platform, those are its users' chats, children's included, and anyone who gets the file can read them, no attack needed. Each score can also show a reviewer up to five stored messages from people who have nothing to do with the case. d1 keeps nothing of its own, but it re-reads the whole chat every time. We wanted privacy to come first, and it's still our goal. But with our questions and rule, d1 caught less grooming than random flagging would. So for now we recommend Sentinel, with its index held to deletion dates, rebuilds and review limits. Those reduce the risk of a stored collection of children's abuse conversations; they don't remove it. Whether embeddings alone can be read back as text is still open.
-
-**🔵 David: show `comparison-caught-against-random` on this slide, since the script says it? The report has it as Figure 5.**
 
 > [!WARNING]
 > **This slide needs:** [TASK-24]'s privacy comparison, which builds the argument on these facts. The verdict is Sentinel for now, with its index under policy ([decision-156], which supersedes [decision-149]); [TASK-13] measured the gap: d1 catches 1.6% at the 5% target against Sentinel's 22.9% on the same subset. Paired, the 21.3-point difference is beyond chance ([TASK-37]). [TASK-16] (the inversion test) stays unrun and is named as a limitation (David's call, 2026-12-14).
