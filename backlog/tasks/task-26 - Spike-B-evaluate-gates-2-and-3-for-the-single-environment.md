@@ -4,7 +4,7 @@ title: 'Spike B: evaluate gates 2 and 3 for the single environment'
 status: To Do
 assignee: []
 created_date: '2026-12-05T12:42:14Z'
-updated_date: '2026-12-11T23:46:38Z'
+updated_date: '2026-12-16T10:49:20Z'
 labels:
   - sentinel
   - d1
@@ -16,6 +16,9 @@ dependencies:
   - TASK-11
 documentation:
   - docs/spike-b-tolerances.md
+  - >-
+    backlog/decisions/decision-181 -
+    Environment-A-is-required-only-for-changes-to-code-or-locked-dependencies-other-changes-need-only-environment-B-superseding-decision-32.md
 priority: low
 type: spike
 ordinal: 25000
@@ -43,3 +46,9 @@ Split out of TASK-8 at Yai's direction (2026-12-05). Gates 2 and 3 of docs/spike
 - [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-16 (Claude Code, at Yai's direction): stays open at Low past the end of the tech track. Until it runs, decision-181 (superseding decision-32) requires environment A only for changes to src/, scripts/, tests/, a pyproject.toml or a uv.lock; other changes need only B. A stays because it produced the reported Sentinel results.
+<!-- SECTION:NOTES:END -->

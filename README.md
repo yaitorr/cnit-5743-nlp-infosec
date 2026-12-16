@@ -111,10 +111,13 @@ uv run python scripts/spike_b_compare.py compare
 ```
 
 **Day-to-day work happens in B** ([decision-32]); A stays the reference until [TASK-26] settles gates 2
-and 3. Every change must pass in both, with missing detectors failing instead of skipping:
+and 3, since A produced the reported Sentinel scores. A change to `src/`, `scripts/`, `tests/`, a
+`pyproject.toml`, a `uv.lock` or `.python-version` must pass in both; any other change (docs, notebooks,
+`report/`, `backlog/`, `results/`) needs only B ([decision-181]). Missing detectors fail instead of skipping:
 
 ```bash
-uv run --no-project scripts/test_envs.py                         # A, then B
+uv run --no-project scripts/test_envs.py                         # A, then B: code changes
+uv run --no-project scripts/test_envs.py --env B                 # B only: everything else
 uv run --no-project scripts/test_envs.py --env B -- -k spike_b   # one environment, pytest args
 ```
 
@@ -227,6 +230,7 @@ report names inversion as an open question ([decision-179]).
 [decision-32]: <backlog/decisions/decision-32 - Work-continues-in-environment-B-A-stays-the-reference-and-the-suite-must-pass-in-both-until-TASK-26.md>
 [decision-47]: <backlog/decisions/decision-47 - Assume-PANC-will-not-be-obtained-PAN-2012-is-the-evaluation-dataset.md>
 [decision-179]: <backlog/decisions/decision-179 - TASK-16-TASK-17-TASK-18-and-TASK-43-close-unrun-at-the-end-of-the-tech-track-the-cascade-is-estimated-from-the-paired-counts-instead-amending-decision-106-item-4.md>
+[decision-181]: <backlog/decisions/decision-181 - Environment-A-is-required-only-for-changes-to-code-or-locked-dependencies-other-changes-need-only-environment-B-superseding-decision-32.md>
 [TASK-16]: <backlog/archive/tasks/task-16 - Embedding-inversion-test-on-Sentinels-index.md>
 [TASK-26]: <backlog/tasks/task-26 - Spike-B-evaluate-gates-2-and-3-for-the-single-environment.md>
 [TASK-27]: <backlog/tasks/task-27 - Consolidate-into-the-single-environment.md>
