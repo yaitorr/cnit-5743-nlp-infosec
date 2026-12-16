@@ -5,11 +5,11 @@ author: "David Baughman & Yaisiel Torres-Vazquez"
 date: |
   Department of Computer and Information Technology, Purdue University
 
-  CNIT 57400: Information Security and Privacy in the Age of AI
+  CNIT 57400: Information Security and Privacy in Large Language Models
 
-  Dr. Julia Rayz
+  Instructor: Dr. Julia Rayz
 
-  [due date]
+  December 18, 2026
 ---
 
 # Catching Grooming Early, and What It Costs Children's Privacy
