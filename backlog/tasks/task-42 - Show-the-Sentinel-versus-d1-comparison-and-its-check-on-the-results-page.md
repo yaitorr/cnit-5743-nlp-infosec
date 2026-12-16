@@ -5,13 +5,17 @@ status: In Progress
 assignee:
   - '@yaitorr'
 created_date: '2026-12-10T11:54:16Z'
-updated_date: '2026-12-16T11:45:34Z'
+updated_date: '2026-12-16T11:49:43Z'
 labels:
   - track-tech
   - notebook
 dependencies:
   - TASK-39
   - TASK-13
+documentation:
+  - >-
+    backlog/decisions/decision-182 -
+    A-report-figure-that-reads-two-results-of-one-type-names-each-from-its-own-contents-and-a-test-draws-it-with-its-sources-in-every-order-and-requires-the-same-chart-sources-stay-positional.md
 priority: high
 ordinal: 37000
 ---

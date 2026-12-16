@@ -1068,7 +1068,7 @@ def shared_readers(figure):
 
 
 def test_a_figure_with_sources_of_one_type_draws_the_same_chart_in_any_order():
-    """Sources reach ``draw`` by position (decision-172); where two share a reader, a swap in
+    """Sources reach ``draw`` by position (decision-182); where two share a reader, a swap in
     ``FIGURES`` would go unnoticed unless the figure names each result from its contents."""
     checked = 0
     for name, figure in FIGURES.items():
@@ -1076,8 +1076,7 @@ def test_a_figure_with_sources_of_one_type_draws_the_same_chart_in_any_order():
             continue
         loaded = [source.read(REPO / source.path) for source in figure.sources]
         drawn = {
-            figure.draw(*order, width=640).to_json()
-            for order in itertools.permutations(loaded)
+            figure.draw(*order, width=640).to_json() for order in itertools.permutations(loaded)
         }
         assert len(drawn) == 1, f"{name} changes with its sources' order"
         checked += 1

@@ -1275,7 +1275,7 @@ class Figure:
     by side names both. Sources reach ``draw`` by position: the test that draws every figure
     catches a wrong count or type. Two sources of one type cannot be told apart by position, so
     such a figure names each result from its own contents (``pairing.by_detector``), and a test
-    draws it with those sources in every order and requires the same chart."""
+    draws it with those sources in every order and requires the same chart (decision-182)."""
 
     sources: tuple[Source, ...]
     draw: Callable[..., alt.TopLevelMixin]

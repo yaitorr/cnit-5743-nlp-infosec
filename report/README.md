@@ -29,8 +29,9 @@ and method notes behind each figure. The report can point readers there for deta
 ## Figures
 
 Each figure below is drawn from committed results only ([decision-39]), and names the result files it
-reads ([decision-144], [decision-172]). The results page draws it from
-the same code, at the page's width, so the page, the report and the slides show the same chart. Cite
+reads ([decision-144], [decision-172]). A figure that reads two results of one type, such as both
+detectors' sweeps, names each from its own contents, so the two cannot be swapped ([decision-182]).
+The results page draws it from the same code, at the page's width, so the page, the report and the slides show the same chart. Cite
 a figure by its file name.
 
 Each figure comes in three forms. The SVG is a vector graphic that Word and PowerPoint place
@@ -405,6 +406,7 @@ paraphrased, no single conversation's scores, and no figure drawn from `results/
 [decision-172]: <../backlog/decisions/decision-172 - A-report-figure-names-one-or-more-committed-results-it-is-drawn-from-each-with-its-reader-so-a-figure-may-set-two-results-side-by-side.md>
 [decision-174]: <../backlog/decisions/decision-174 - TASK-28s-chance-baseline-is-uniform-over-the-messages-each-detector-can-flag-from-message-10-for-Sentinel-and-message-1-for-d1-and-the-conversations-whose-first-suspicious-line-comes-before-Sentinel-can-flag-are-counted.md>
 [decision-177]: <../backlog/decisions/decision-177 - TASK-28-builds-author-groups-over-validation-and-test-together-as-decision-153-does-and-greys-and-intervals-each-share-by-its-own-denominator.md>
+[decision-182]: <../backlog/decisions/decision-182 - A-report-figure-that-reads-two-results-of-one-type-names-each-from-its-own-contents-and-a-test-draws-it-with-its-sources-in-every-order-and-requires-the-same-chart-sources-stay-positional.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
 [TASK-28]: <../backlog/tasks/task-28 - Check-whether-first-flags-land-on-suspicious-messages-or-early-small-talk.md>
