@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-12T16:07:26Z'
-updated_date: '2026-12-15T13:57:12Z'
+updated_date: '2026-12-16T10:12:27Z'
 labels:
   - sentinel
   - d1
@@ -16,6 +16,10 @@ dependencies:
   - TASK-13
   - TASK-35
   - TASK-38
+documentation:
+  - >-
+    backlog/decisions/decision-179 -
+    TASK-16-TASK-17-TASK-18-and-TASK-43-close-unrun-at-the-end-of-the-tech-track-the-cascade-is-estimated-from-the-paired-counts-instead-amending-decision-106-item-4.md
 priority: medium
 ordinal: 37000
 ---
@@ -51,4 +55,6 @@ Inputs: TASK-13's d1 results on the sample, TASK-11's cached Sentinel scores and
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-15 From TASK-13's test read (Claude Code, at Yai's direction): d1, with question set version 4 and the frozen alert rule, catches 51 of 3,220 grooming conversations (1.6%) at 4.0% false alarms at the 5% target on the shared subset, fewer than random flagging would; no ablation beats random. Results: results/d1_pan2012_sweep.json. For this task: its premise, d1's per-question answers as strategy labels for Sentinel's misses, is in doubt while it is unexplained why d1 scores harmless chats higher. The owner decides whether to run it, ideally after a per-question diagnostic.
+
+2026-12-16 (Claude Code, at Yai's direction): closed unrun at the end of the tech track and archived, decision-179. Its reasoning for this task is item 4 there.
 <!-- SECTION:NOTES:END -->

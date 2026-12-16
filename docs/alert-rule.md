@@ -43,7 +43,8 @@ pair: `max(p_q03, p_q11)` and `max(p_q05, p_q10)`, weighted 0.3 ([decision-69]).
 | Booster: age evidence ([decision-27]) | q01 | enters only through `g` |
 
 The highest possible score is 4.89 with clear age evidence and 2.934 without. The score is not a probability.
-[TASK-17] calibrates it before [decision-52]'s cuts (0.02 at k = 50, 0.04 at k = 25) are applied. Calibration
+[TASK-17] was to calibrate it before [decision-52]'s cuts (0.02 at k = 50, 0.04 at k = 25) were applied; it closed
+unrun, so those cuts were not tested and thresholds come from target false-alarm rates ([decision-179]). Calibration
 (isotonic or Platt) is not additive, so the calibrated score does not split into the contributions below; the
 contributions explain the uncalibrated score.
 
@@ -170,8 +171,8 @@ the contributions are for the analysis, and for a reviewer only in a later deplo
 ## What this rule does not cover
 
 - Implementing it: [TASK-13] writes it as `D1Detector`'s `combine` plus a function that returns the contributions.
-- Calibration and the cost of a threshold: [TASK-17].
-- Combining d1 with Sentinel: [TASK-18].
+- Calibration: [TASK-17], closed unrun ([decision-179]). The cost of a threshold is reported at each target false-alarm rate.
+- Combining d1 with Sentinel: [TASK-18], closed unrun; the report bounds it from paired counts ([decision-179]).
 - A sensitivity analysis of the hand-set weights beyond the three ablations, and a direct PAN-2012 count of
   GS-01 asks in positives versus negatives: no task covers these yet.
 - Platforms with age bands. PAN-2012 has none. On a platform that limits chat to nearby ages, a groomer has to pass
@@ -203,10 +204,11 @@ the contributions are for the analysis, and for a reviewer only in a later deplo
 [decision-113]: <../backlog/decisions/decision-113 - The-d1-alert-rule-for-question-set-version-4-is-decision-65s-weighted-sum-with-age-discount-and-decision-66s-weights-with-q13-at-0-and-the-two-overlapping-pairs-counted-once.md>
 [decision-119]: <../backlog/decisions/decision-119 - The-alert-alone-check-revises-on-a-miss-at-2.5-5-or-10-percent-counts-a-near-miss-as-a-miss-and-reports-how-often-each-explicit-question-reaches-0.9-on-validation-negatives.md>
 [decision-154]: <../backlog/decisions/decision-154 - The-alert-rules-one-weight-revision-raises-q14-to-1.19-the-smallest-weight-at-which-coercion-alerts-alone-at-the-5-percent-threshold-with-certain-age-by-more-than-its-rules-near-tolerance-q06-and-q09-stay-at-1.0.md>
+[decision-179]: <../backlog/decisions/decision-179 - TASK-16-TASK-17-TASK-18-and-TASK-43-close-unrun-at-the-end-of-the-tech-track-the-cascade-is-estimated-from-the-paired-counts-instead-amending-decision-106-item-4.md>
 [TASK-12]: <../backlog/tasks/task-12 - Write-the-d1-question-set.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
-[TASK-17]: <../backlog/tasks/task-17 - Calibration-and-review-threshold-analysis.md>
-[TASK-18]: <../backlog/tasks/task-18 - Evaluate-the-Sentinel-to-d1-cascade.md>
+[TASK-17]: <../backlog/archive/tasks/task-17 - Calibration-and-review-threshold-analysis.md>
+[TASK-18]: <../backlog/archive/tasks/task-18 - Evaluate-the-Sentinel-to-d1-cascade.md>
 [TASK-25]: <../backlog/tasks/task-25 - Define-how-strategy-signals-combine-into-a-conversation-level-alert.md>
 [TASK-40]: <../backlog/tasks/task-40 - Fit-the-d1-question-set-to-d1s-question-format-so-no-question-or-criterion-is-truncated.md>

@@ -4,7 +4,7 @@ title: Calibration and review-threshold analysis
 status: To Do
 assignee: []
 created_date: '2026-11-18T11:01:00Z'
-updated_date: '2026-12-15T13:57:12Z'
+updated_date: '2026-12-16T10:12:27Z'
 labels:
   - experiment
   - track-both
@@ -14,6 +14,10 @@ dependencies:
   - TASK-13
   - TASK-22
   - TASK-25
+documentation:
+  - >-
+    backlog/decisions/decision-179 -
+    TASK-16-TASK-17-TASK-18-and-TASK-43-close-unrun-at-the-end-of-the-tech-track-the-cascade-is-estimated-from-the-paired-counts-instead-amending-decision-106-item-4.md
 priority: medium
 type: task
 ordinal: 17000
@@ -63,6 +67,8 @@ Against David's 2026-12-07 note:
 Sentinel only; d1's rows wait for TASK-13. Code: grooming_eval.report.
 
 2026-12-15 From TASK-13's test read (Claude Code, at Yai's direction): d1, with question set version 4 and the frozen alert rule, catches 51 of 3,220 grooming conversations (1.6%) at 4.0% false alarms at the 5% target on the shared subset, fewer than random flagging would; no ablation beats random. Results: results/d1_pan2012_sweep.json. For this task: d1's review cost at 5% is about 39 first reviews per 1,000 at test prevalence with about 1.0% adjusted precision; calibrating d1 has little value at this level, and decision-106 item 4 already ranks it to drop first.
+
+2026-12-16 (Claude Code, at Yai's direction): closed unrun at the end of the tech track and archived, decision-179. Its reasoning for this task is item 2 there.
 <!-- SECTION:NOTES:END -->
 
 ## Comments

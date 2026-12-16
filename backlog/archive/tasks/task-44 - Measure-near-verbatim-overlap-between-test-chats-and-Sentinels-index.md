@@ -4,12 +4,17 @@ title: Measure near-verbatim overlap between test chats and Sentinel's index
 status: To Do
 assignee: []
 created_date: '2026-12-12T16:07:30Z'
+updated_date: '2026-12-16T10:27:15Z'
 labels:
   - sentinel
   - experiment
   - track-tech
 dependencies:
   - TASK-38
+documentation:
+  - >-
+    backlog/decisions/decision-180 -
+    TASK-41-TASK-44-and-TASK-47-close-unrun-at-the-end-of-the-tech-track-the-report-names-near-verbatim-overlap-and-the-consensual-adult-case-as-limitations.md
 priority: low
 ordinal: 38000
 ---
@@ -38,3 +43,9 @@ Measuring near-verbatim overlap needs each test message's nearest-neighbour simi
 - [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-16 (Claude Code, at Yai's direction): closed unrun at the end of the tech track and archived, decision-180. Its reasoning for this task is item 1 there.
+<!-- SECTION:NOTES:END -->

@@ -4,7 +4,7 @@ title: Measure false flags on consensual adult chat in PAN-2012's harmless set
 status: To Do
 assignee: []
 created_date: '2026-12-15T22:37:02Z'
-updated_date: '2026-12-15T22:37:17Z'
+updated_date: '2026-12-16T10:27:16Z'
 labels:
   - bias
   - experiment
@@ -16,6 +16,10 @@ references:
     TASK-15-reports-Sentinel-alone-on-CONDA-drops-the-cleaner-ablation-and-keeps-the-results-page-amending-decision-106-item-3-and-decision-6.md
   - results/d1_pan2012_question_share.json
   - results/sentinel_pan2012_breakdown.json
+documentation:
+  - >-
+    backlog/decisions/decision-180 -
+    TASK-41-TASK-44-and-TASK-47-close-unrun-at-the-end-of-the-tech-track-the-report-names-near-verbatim-overlap-and-the-consensual-adult-case-as-limitations.md
 priority: low
 ordinal: 41000
 ---
@@ -42,3 +46,9 @@ PAN-2012's harmless conversations include consensual sexual chat between adults,
 - [ ] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
 - [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-16 (Claude Code, at Yai's direction): closed unrun at the end of the tech track and archived, decision-180. Its reasoning for this task is item 2 there.
+<!-- SECTION:NOTES:END -->

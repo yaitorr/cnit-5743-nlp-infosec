@@ -3,8 +3,8 @@
 The brief asks what each design has to keep about children's conversations. This page answers it from
 the pinned code: Sentinel at commit `66c69854` and d1-omni-600M at revision `02b55d70`. Claims about
 the code link to the lines that show them; claims about this project cite its decisions and documents.
-It is the evidence for the privacy argument ([TASK-24]) and sets out which cases the
-embedding-inversion test ([TASK-16]) still has to cover.
+It is the evidence for the privacy argument ([TASK-24]) and sets out which cases an
+embedding-inversion test would have to cover; that test ([TASK-16]) closed unrun ([decision-179]).
 
 In short: a saved Sentinel index keeps the text it was built from, in plaintext, next to the
 embeddings, so reading it needs no attack. By default, scoring with it also hands back the text of the
@@ -109,7 +109,7 @@ why the deletion rule for stored chats bears on Sentinel more than on d1 ([decis
 ## Where embedding inversion still matters
 
 A saved index from `from_texts` already holds its text, so inverting its embeddings adds nothing.
-Inversion ([TASK-16]) is the question only when the embeddings travel without the text:
+Inversion is the question only when the embeddings travel without the text:
 
 1. **An embeddings-only index**: built through the constructor with no corpus, or saved with
    `corpus.json` emptied or removed. Its explanations then name row numbers, not text
@@ -128,7 +128,7 @@ In both cases the attacker has 384-number vectors from the pinned encoder, `all-
   or writes the texts verbatim into another file; other format changes would pass it.
 - The test searches for the synthetic texts verbatim. Text written escaped, encoded or compressed
   would get past it; the code reading covers that.
-- Whether the embeddings can be turned back into text is [TASK-16]'s question, not this page's.
+- Whether the embeddings can be turned back into text is not this page's question; it stays open ([TASK-16], closed unrun, [decision-179]).
 
 ## How to reproduce
 
@@ -179,7 +179,8 @@ environments with `uv run --no-project scripts/test_envs.py -- tests/test_sentin
 [decision-103]: <../backlog/decisions/decision-103 - The-carve-out-keeps-PAN-2012s-20200-chat-negative-author-group-whole-on-the-index-side-and-Sentinels-index-keeps-every-distinct-benign-text-about-24-1.md>
 [decision-131]: <../backlog/decisions/decision-131 - Sentinels-default-scoring-explanations-are-a-privacy-finding-a-reviewer-sees-only-the-assigned-case-so-a-platform-turns-explanations-off-or-limits-them-to-the-case.md>
 [decision-133]: <../backlog/decisions/decision-133 - Sentinel-as-we-run-it-reads-each-messages-text-once-and-keeps-one-score-per-message-while-d1-re-reads-the-conversations-text-on-every-call-TASK-29-states-this-from-the-code-with-no-task-to-measure-it.md>
+[decision-179]: <../backlog/decisions/decision-179 - TASK-16-TASK-17-TASK-18-and-TASK-43-close-unrun-at-the-end-of-the-tech-track-the-cascade-is-estimated-from-the-paired-counts-instead-amending-decision-106-item-4.md>
 [TASK-11]: <../backlog/tasks/task-11 - Run-Sentinel-on-PAN-2012.md>
 [TASK-12]: <../backlog/tasks/task-12 - Write-the-d1-question-set.md>
-[TASK-16]: <../backlog/tasks/task-16 - Embedding-inversion-test-on-Sentinels-index.md>
+[TASK-16]: <../backlog/archive/tasks/task-16 - Embedding-inversion-test-on-Sentinels-index.md>
 [TASK-24]: <../backlog/tasks/task-24 - Write-the-privacy-comparison-index-matching-vs-d1.md>
