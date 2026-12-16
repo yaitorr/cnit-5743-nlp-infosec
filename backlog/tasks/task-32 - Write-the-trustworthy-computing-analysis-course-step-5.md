@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-08T10:03:17Z'
-updated_date: '2026-12-14T14:45:25Z'
+updated_date: '2026-12-16T18:50:54Z'
 labels:
   - track-policy
 milestone: m-3
@@ -61,4 +61,6 @@ From TASK-38 (2026-12-12, Yai), for the robustness and fairness properties:
 - Robustness, an evasion hypothesis. Harmless chats by authors already on Sentinel's index side are flagged less often than new authors' chats: with clipped skewness at the 5% target, among chats long enough to flag (6+ messages, 2+ authors), 5.6% against 17.2%. An account that builds a harmless history before grooming (aging) might therefore score lower than a new one. Yai judges aging a larger risk than hopping between fresh accounts, which would be flagged at the newcomer rate. PAN-2012 has no account histories over time, so this is a hypothesis for the threat model and the recommendations, not a finding.
 - Fairness. Who is wrongly flagged depends on whether the index already holds their history. Over all chats the gap is small (2.8% against 2.4%), because most chats are too short to flag. TASK-15 has the suggestion to report it as a grouping.
 - Transparency for reviewers. Validation holds only new authors (decision-72), so a threshold's promised false-alarm rate describes newcomers. Intervals are also somewhat too narrow, because an author's conversations are flagged together (TASK-37 owns the interval method). TASK-38's notes and the results page have the details.
+
+2026-12-16 (Claude Code, at David's direction): docs/trustworthy-computing.md updated with the results now on main (TASK-11, 13, 15, 28, 37, 38, 39; decisions 154, 156, 179, 180) and an 'Innocent until proven guilty' section for AC #3. An editorial review's fixes were applied: the d1 adult-chat point is scoped as a post-hoc check, the new-author gap is called a diagnostic, safeguards cite the policy analysis where no decision covers them, and d1's failure is scoped to our question set and alert rule. Two of the six recommendations from 2026-12-08 were replaced now that results exist: 'Fairness and validity are not known yet' became 'Validity is measured, and low' and 'Fairness is measured only in part'; 'Draft policy' became 'Privacy first is the goal, not today's choice' (decision-156). Added: 'Scores are not probabilities' (decision-179). DoD #5 and the AC ticks are David's.
 <!-- SECTION:NOTES:END -->

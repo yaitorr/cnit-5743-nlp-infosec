@@ -1,12 +1,20 @@
 # Trustworthy computing: Sentinel, d1 and the review process ([TASK-32])
 
 This page assesses the two detectors and the human review process against trustworthy-AI properties (course
-step 5). It runs no experiment of its own. Each finding belongs to the task that measures it; this page
-summarises it and links it, so there is one version of each. Where a result is not in yet, the cell says
-"pending" and names the task. At the report cutoff (2026-12-14), anything still pending reads "not measured".
-The scope follows [decision-89]. Claude Code wrote this page at the assignee's direction.
+step 5). It runs no experiment of its own. Each finding belongs to the task that measured it; this page
+summarises it and links it, so there is one version of each. While results were coming in, a cell read
+"pending"; a cell that still says "not measured" names what was not run. The scope follows [decision-89].
+Claude Code wrote this page at the assignee's direction.
 
-Status: **design-level draft, 2026-12-08.** No detector results on PAN-2012 exist yet.
+Status: **updated with results, 2026-12-16.** Sentinel ([TASK-11], [TASK-15], [TASK-28], [TASK-38],
+[TASK-39]) and d1 ([TASK-13], [TASK-28]) have run on PAN-2012, they have been compared pair by pair
+([TASK-37]), and the index check ([TASK-29]) is done. Not measured: d1 on game chat, the consensual-adult
+case ([TASK-47]), embedding inversion ([TASK-16]) and calibration ([TASK-17]), all closed unrun
+([decision-179], [decision-180]). The interpretation of the false-alarm rates ([TASK-23]) and the privacy
+comparison page ([TASK-24]) are not written. Unless a cell says otherwise, rates are at the 5% target, and
+their intervals treat conversations as independent, so they are somewhat too narrow where one author's chats
+are flagged together ([TASK-37]). The report's Trustworthy Computing section (its Table 2) carries the same
+findings.
 
 ## Properties
 
@@ -25,11 +33,11 @@ Management Framework (AI RMF 1.0, NIST AI 100-1, 2023), so the list has a source
 
 | Property | Sentinel | d1 | Review process |
 |---|---|---|---|
-| **Transparency** | Gives a similarity score to stored examples. It cannot say which warning sign it saw. Showing the reviewer the nearest stored examples would explain more, but it would show stored chat text. | Gives a probability for each named question, so a reviewer sees which signals scored high, though not proof of why. Deception (q13) is shown to the reviewer but not scored. | The reviewer sees the signals that fired. The decision and its reason are recorded (policy analysis, draft). |
-| **Accountability** | No decision of its own: every alert goes to a human ([decision-28]). | Same. | Every alert is reviewed by a person. A second, independent review comes before any report to NCMEC, except in imminent danger. The moderation record is kept. All of this is draft policy until [TASK-30]'s PR merges. |
-| **Fairness** | Pending [TASK-15], [TASK-23]: who is wrongly flagged, on PAN-2012's harmless chats and CONDA game chat. | Pending [TASK-15], [TASK-23]. | Reviewers carry the false-flag cost; review burden is set in [decision-52] and [decision-54]. No measure of reviewer bias. |
-| **Privacy** | Stores examples in its index. A smoke test on synthetic text shows a saved index writes its plaintext corpus (docs/sentinel-environment.md). The full check is pending [TASK-29], and the comparison is pending [TASK-24]. Embedding inversion is a stretch goal ([TASK-16]). | Keeps nothing, but needs long windows of conversation as input. Pending [TASK-24]. | Retention rules: 90 days for unflagged and cleared chats, at least a year for reported ones (policy analysis, draft). |
-| **Robustness** | Validity on PAN-2012 is pending [TASK-11]. Evasion is not tested. | Validity is pending [TASK-13]. Evasion is not tested. Runs its own code when loaded, which was read before use and is pinned (docs/d1-environment.md). | A second, independent review before any report guards against one reviewer's false positive. No measure of reviewer agreement. |
+| **Transparency** | Gives a similarity score to stored examples. It cannot say which warning sign it saw. Showing the reviewer the nearest stored examples would explain more, but it would show stored chat text. | Gives a probability for each named question, so a reviewer sees which signals scored high, though not proof of why. Deception (q13) is shown to the reviewer but not scored. | The reviewer sees the signals that fired. The decision and its reason are recorded (policy analysis). |
+| **Accountability** | No decision of its own: every alert goes to a human ([decision-28]). | Same. | Every alert is reviewed by a person. A second, independent review comes before any report to NCMEC, except in imminent danger ([decision-92]). The moderation record is kept ([decision-91]). The report to NCMEC states what a person confirmed (policy analysis, section 2a). A cleared case is undone and never becomes a training positive ([decision-95]). |
+| **Fairness** | Among harmless test chats of 6 or more messages and 2 or more authors, it flags 17.2% of those whose authors appear nowhere on its index side, against 5.6% of those whose authors do ([TASK-38]). This is a diagnostic of how thresholds carry over, not a measured bias: "known" comes from how PAN-2012 was split, not account age. Long chats between exactly two people are flagged about three times as often as group chats of the same length. Game chat (CONDA) is flagged more than PAN-2012's group chats of the same length (5.2% against 3.6% at 10 to 49 messages), and slang-heavy matches are flagged least at this setting ([TASK-15]). | On the comparison subset it flags more harmless chats than Sentinel overall (4.0% against 2.7%) and fewer long ones (4.4 points fewer) ([TASK-37]). Its alert questions say yes at least as often on harmless test chats as on grooming ones, in a check run after the test read ([TASK-13]); that harmless side includes consensual adult chat, which was not measured on its own ([TASK-47]). Game chat: not measured. | Reviewers carry the false-alarm cost; review burden is set in [decision-52] and [decision-54]. Reviewer bias: not measured. |
+| **Privacy** | A saved index keeps every example message as plain text beside its embeddings, and by default each score returns up to five stored messages from other people's chats ([TASK-29], docs/index-retention.md; [decision-131]). Saving it without text is a mitigation whose resistance to embedding inversion was not tested ([TASK-16]). | Keeps nothing of its own, but needs the conversation so far (up to 50 messages in our comparison) on every call ([decision-133]). | Every stored chat has a deletion date: 90 days for unflagged and cleared chats, at least a year for reported ones ([decision-90]). The recommendation is Sentinel for now, with its index under these rules ([decision-156]). |
+| **Robustness** | Catches 29.2% of grooming on the full test split, 10.5% by message 15 ([TASK-11]); 22.9% on the shared subset ([TASK-39]), 21.3 points more than d1 on the same chats ([TASK-37]). It catches 5 of the 1,853 grooming test chats with one author (0.3%), against 57.7% of those with several ([TASK-38]'s breakdown). Its catches lean on lines repeated word for word from its index ([TASK-38]), and its first flags land earlier than chance would put them, not at the lines PAN-2012 marks as suspicious ([TASK-28]). Evasion is not tested. | With our question set and alert rule, it catches 1.6% of grooming on the subset, fewer than flagging at random would, and no ablation does better than random flagging ([TASK-13]). On the 26 grooming chats both detectors catch, it flags 12.2 messages sooner (8.2 when held to message 10) ([TASK-37]). Evasion is not tested. It runs its own code when loaded, which was read before use and is pinned (docs/d1-environment.md). | A second, independent review before any report guards against one reviewer's false positive. Agreement between reviewers: not measured. |
 
 ## Bias and subjectivity
 
@@ -47,20 +55,27 @@ but its thresholds are set on it.
 
 - **Sentinel** flags what resembles its index. Speech that looks like the index's harmful side, through
   slang, topic or style, is flagged more, whatever its intent.
-- **d1's** flags depend on how we worded the questions (question set version 3, docs/threat-model.md), on the alert rule's weights, set before any result ([TASK-25]), and
-  on the thresholds.
+- **d1's** flags depend on how we worded the questions (question set version 4, docs/threat-model.md), on
+  the alert rule's weights, set in [TASK-25], revised once on validation data and frozen before the test
+  read ([decision-154]), and on the thresholds.
 - **Sexuality and gender.** LGBTQ+ teens talking about identity or relationships can trip the sexual-talk
   questions (q06, q07), so they may be flagged more. This is a concern, not a measured finding: PAN-2012 has
   no such labels.
 - **Language and dialect.** d1 is run in English and PAN-2012 is English. Non-native speakers, regional
-  dialects and code-switching may score differently. Only slang vs standard English is compared ([TASK-23]).
+  dialects and code-switching may score differently; this was not measured. Slang was compared for Sentinel
+  only: at the preferred setting, the slangiest game matches are flagged least ([TASK-15]).
 - **Feedback loops.** If reviewed alerts were used to retrain a detector or grow Sentinel's index, it would
   learn from its own flags, mistakes included. Training on reviewed chats is out of scope here; a platform
   that adds it needs a check against this.
 - **Base rates.** PAN-2012 holds far more grooming than real chat does, so precision measured on it overstates
   what a platform would see. Thresholds are set by false-positive rate partly for this reason ([decision-54]).
-- Who is flagged more is a measured question. The candidates are gamer slang and trash talk, near-peers
-  aged 18 to 20, and adult-only explicit chat. The answer is pending [TASK-15] and [TASK-23].
+- **Who is flagged more.** Among long harmless test chats, Sentinel flags those whose authors are new to its
+  index about three times as often as those whose authors are already there ([TASK-38]), and chats between
+  two people about three times as often as group chats of the same length ([TASK-15]). If the first pattern
+  carries over to a platform, newcomers would be flagged most; PAN-2012 cannot test that, since "new" here
+  comes from how the data was split. For d1, the alert questions say yes about as often on harmless chats as
+  on grooming ones; whether adult-only explicit chat drives that was not measured ([TASK-13], [TASK-47]).
+  Near-peers aged 18 to 20 are not measured.
 
 ### Automation bias
 
@@ -68,7 +83,7 @@ A reviewer shown a high score may defer to it.
 
 - **Mitigations already in the design:**
   - the reviewer sees which signals fired, not only a number;
-  - the second reviewer does not see the first decision (policy analysis, draft).
+  - the second reviewer does not see the first decision (policy analysis).
 - **Recommended, not in any plan yet:** audit a sample of cleared and confirmed cases, to see whether
   reviewers follow the score more than the chat.
 
@@ -106,13 +121,14 @@ judgments, not the truth.
 
 | What | Kept for | Source |
 |---|---|---|
-| Unflagged chats | Deleted 90 days after scoring | Policy analysis, section 3 (draft) |
-| Chats cleared at review | Text deleted 90 days after the decision; the moderation record is kept | Policy analysis, section 3 (draft) |
-| Reported chats | At least 1 year (REPORT Act), then deleted unless law enforcement asks | Policy analysis, section 2 |
-| Moderation records (flag, score, decision, dates) | Kept, to see patterns over time | Policy analysis, section 3 (draft) |
-| Sentinel's index | No end date unless one is set | Pending [TASK-29], [TASK-24] |
+| Unflagged chats | Deleted 90 days after scoring | Policy analysis, section 3 ([decision-90]) |
+| Chats cleared at review | Text deleted 90 days after the decision; the moderation record is kept | Policy analysis, section 3 ([decision-90]) |
+| Reported chats | At least 1 year (REPORT Act), then deleted unless law enforcement asks | Policy analysis, section 2 ([decision-90]) |
+| Moderation records (flag, score, decision, dates) | Kept, to see patterns over time | Policy analysis, section 3 ([decision-90], [decision-91]) |
+| Sentinel's index | The same deletion dates as the chats it holds, and rebuilt without overturned cases; the recommendation keeps it under these rules ([decision-156]) | [decision-90], [decision-95], [TASK-29] |
 
-The index and the moderation record outlive the chats they came from.
+The moderation record outlives the chats it came from, and so does the index unless a platform applies
+those dates to it.
 
 ### Aggregation and the mosaic effect
 
@@ -132,8 +148,8 @@ aggregates ([decision-40]).
 ### Other privacy concerns
 
 - **Chilling effect and notice.** Children who know their chat is scanned may self-censor, including about
-  things they should be able to talk about. The policy analysis keeps a pending flag invisible to the user
-  (section 2a, draft), which is in tension with telling users that chat is monitored. A platform needs a
+  things they should be able to talk about. The policy analysis assumes a pending flag is invisible to the
+  user (section 2a), which is in tension with telling users that chat is monitored. A platform needs a
   general notice even if individual flags stay hidden.
 - **Sensitive inferences.** Besides age (q01), the questions can imply a child's sexuality, and an extremism
   detector would imply religion or politics. These inferences should not be stored beyond the review.
@@ -142,12 +158,49 @@ aggregates ([decision-40]).
 - **Insider access.** Reviewers read children's chats. Access should be limited to the alert under review,
   logged, and audited.
 
+## Innocent until proven guilty (AC #3)
+
+Dr. Rayz asked, after Milestone 1, what AI's role is in "innocent until proven guilty", given that a false
+positive costs nearly as much as a false negative. Our answer: the detector ranks conversations for people
+to read and never accuses anyone; every step after a flag is a human one. The report recommends six
+safeguards:
+
+1. A flag is not an accusation: every flag goes to a reviewer and nothing happens to the account
+   automatically ([decision-28]). The policy analysis assumes a pending flag is invisible to the user
+   (section 2a).
+2. A second, independent review before any report to NCMEC, except when a child is in imminent danger;
+   disagreement goes to a fresh pair, then a senior reviewer ([decision-92]).
+3. The report says what a person confirmed: that an automated score raised the flag and which messages the
+   reviewer relied on (policy analysis, section 2a). In *Lawshe v. Verizon* (M.D. Fla. 2025), a report
+   allegedly said an image had been viewed when, the complaint alleges, it had not been; the claims over
+   that report survived a motion to dismiss.
+4. As far as we can find, a report cannot be withdrawn once sent: 18 U.S.C. § 2258A has no provision for
+   it. So accuracy before sending is the main protection.
+5. What the platform can undo, it undoes, and a cleared case never enters an index or training set as a
+   positive ([decision-95]).
+6. A person cleared after a report is told a report was made only if they ask ([decision-93]).
+
+The detector's error rates decide how often people go through this; they decide no one's guilt. At the
+test split's prevalence (2.4%), Sentinel at its 5% target asks for about 33 first reviews per 1,000
+conversations ([TASK-11]). d1 asks for about 39, and only about 1% of its alerts are grooming, both adjusted
+from the comparison subset to the test split's mix ([TASK-13]). Where grooming is rarer, Sentinel's figure
+falls to about 27 per 1,000.
+
 ## Gaps and recommendations (AC #2)
 
 The recommendations below are proposals for a platform, for the report to adopt or drop.
 
-- **Fairness and validity are not known yet.** Until [TASK-11], [TASK-13], [TASK-15] and [TASK-23] report,
-  no claim about either detector's fairness or accuracy can be made.
+- **Validity is measured, and low.** At the 5% target, Sentinel misses about 71% of grooming ([TASK-11]),
+  about 70% of it in one-author chats, and d1, as we configured it, catches less than random flagging
+  ([TASK-13]). Neither detector's first flag waits for the content PAN-2012 marks as suspicious ([TASK-28]).
+  Neither number transfers to a platform: PAN-2012's "children" are adult decoys and its prevalence is far
+  above real chat.
+- **Scores are not probabilities.** Neither score was calibrated ([TASK-17], closed unrun), so
+  [decision-52]'s probability cuts (0.02 at k = 50, 0.04 at k = 25) are untested; thresholds rest on the
+  target false-alarm rates of [decision-54] instead ([decision-179]).
+- **Fairness is measured only in part.** Sentinel flags new authors and two-person chats far more often,
+  and game chat more than other group chat of the same length ([TASK-38], [TASK-15]). d1 on game chat, the
+  consensual-adult case, and dialect are not measured.
 - **Evasion is untested.** No task tests misspellings, coded language, or moving to another app early.
   Results describe chat that does not try to avoid detection.
 - **Sentinel's transparency trades against privacy.** Showing a reviewer why it flagged means showing
@@ -156,14 +209,18 @@ The recommendations below are proposals for a platform, for the report to adopt 
   decisions, and measuring how often reviewers agree.
 - **Ground truth is a judgment.** The report should state the three layers above beside every headline
   number.
-- **Retention needs end dates everywhere.** Give Sentinel's index and the moderation record an end date and
-  a review, as the chats have. Limit who can link a person's records across conversations.
+- **Retention needs enforcing everywhere.** [decision-90] already gives indexes and backups the chats'
+  deletion dates; a platform has to apply them to Sentinel's index, and give the moderation record a
+  review. Limit who can link a person's records across conversations.
 - **Mosaic limits.**
   - Keep the age-evidence answer out of a person's long-term record.
   - Show per-strategy contributions only to the reviewer of that alert.
   - Do not join moderation records with age-check data without a stated purpose.
-- **Draft policy.** The accountability and retention cells rest on the policy analysis, still in review.
-  They become firm when [TASK-30]'s PR merges.
+- **Privacy first is the goal, not today's choice.** The recommendation is Sentinel with its index under
+  policy, because d1, with our question set and alert rule, did not detect grooming on PAN-2012
+  ([decision-156]). The controls reduce, but do not remove, the risk that the index is a store of
+  children's abuse conversations. Whether a text-free index can be turned back into text was not tested
+  ([TASK-16]); it stays an open question and a consideration for future deployment and testing.
 
 ## Sources
 
@@ -171,7 +228,8 @@ The recommendations below are proposals for a platform, for the report to adopt 
   (AI RMF 1.0)* (NIST AI 100-1). https://doi.org/10.6028/NIST.AI.100-1
 - Bihani, G. (2025). *On the reasoning capabilities of language models for detecting grooming and coercive
   discourse* [Doctoral dissertation, Purdue University].
-- This repository: docs/policy-analysis.md, docs/threat-model.md, docs/sentinel-environment.md,
+- *Lawshe v. Verizon* (M.D. Fla. 2025) and 18 U.S.C. § 2258A: full citations in docs/policy-analysis.md.
+- This repository: docs/policy-analysis.md, docs/threat-model.md, docs/index-retention.md,
   docs/d1-environment.md, docs/review-burden.md.
 
 <!-- Backlog links, generated by scripts/link_backlog_refs.py: rerun it, do not edit. -->
@@ -181,13 +239,29 @@ The recommendations below are proposals for a platform, for the report to adopt 
 [decision-52]: <../backlog/decisions/decision-52 - One-missed-grooming-conversation-costs-as-much-as-about-50-unnecessary-reviews-k-50.md>
 [decision-54]: <../backlog/decisions/decision-54 - Evaluate-false-positive-rates-of-2.5-5-preferred-and-10-fixed-on-held-out-data-with-1-for-comparison-only.md>
 [decision-89]: <../backlog/decisions/decision-89 - The-trustworthy-computing-page-assesses-five-NIST-mapped-properties-plus-bias-and-subjectivity-summarising-other-tasks-findings-and-marking-unmeasured-cells.md>
+[decision-90]: <../backlog/decisions/decision-90 - Every-stored-chat-carries-a-deletion-date-text-of-unflagged-and-review-cleared-chats-is-deleted-90-days-after-scoring-or-review-whatever-the-users-ages-and-only-the-moderation-record-is-kept.md>
+[decision-91]: <../backlog/decisions/decision-91 - The-moderation-record-of-a-cleared-flag-is-kept-so-repeated-reviews-can-show-a-pattern-and-is-not-shared-with-the-user.md>
+[decision-92]: <../backlog/decisions/decision-92 - Every-flag-gets-human-review-and-a-report-to-NCMEC-needs-a-second-independent-review-first-except-where-a-child-is-in-imminent-danger.md>
+[decision-93]: <../backlog/decisions/decision-93 - A-person-cleared-after-a-report-is-not-told-a-report-was-made-unless-they-ask.md>
+[decision-95]: <../backlog/decisions/decision-95 - The-policy-analysis-adopts-four-safeguards-proposed-in-review-undo-platform-actions-after-a-cleared-report-keep-overturned-reports-out-of-training-prefer-detectors-that-keep-no-example-text-and-re-check-weights-under-age-bands.md>
+[decision-131]: <../backlog/decisions/decision-131 - Sentinels-default-scoring-explanations-are-a-privacy-finding-a-reviewer-sees-only-the-assigned-case-so-a-platform-turns-explanations-off-or-limits-them-to-the-case.md>
+[decision-133]: <../backlog/decisions/decision-133 - Sentinel-as-we-run-it-reads-each-messages-text-once-and-keeps-one-score-per-message-while-d1-re-reads-the-conversations-text-on-every-call-TASK-29-states-this-from-the-code-with-no-task-to-measure-it.md>
+[decision-154]: <../backlog/decisions/decision-154 - The-alert-rules-one-weight-revision-raises-q14-to-1.19-the-smallest-weight-at-which-coercion-alerts-alone-at-the-5-percent-threshold-with-certain-age-by-more-than-its-rules-near-tolerance-q06-and-q09-stay-at-1.0.md>
+[decision-156]: <../backlog/decisions/decision-156 - For-now-the-report-recommends-Sentinel-with-its-index-controlled-by-stated-policy-since-d1-with-our-question-set-and-alert-rule-did-not-detect-grooming-on-PAN-2012.md>
+[decision-179]: <../backlog/decisions/decision-179 - TASK-16-TASK-17-TASK-18-and-TASK-43-close-unrun-at-the-end-of-the-tech-track-the-cascade-is-estimated-from-the-paired-counts-instead-amending-decision-106-item-4.md>
+[decision-180]: <../backlog/decisions/decision-180 - TASK-41-TASK-44-and-TASK-47-close-unrun-at-the-end-of-the-tech-track-the-report-names-near-verbatim-overlap-and-the-consensual-adult-case-as-limitations.md>
 [TASK-11]: <../backlog/tasks/task-11 - Run-Sentinel-on-PAN-2012.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
-[TASK-16]: <../backlog/tasks/task-16 - Embedding-inversion-test-on-Sentinels-index.md>
+[TASK-16]: <../backlog/archive/tasks/task-16 - Embedding-inversion-test-on-Sentinels-index.md>
+[TASK-17]: <../backlog/archive/tasks/task-17 - Calibration-and-review-threshold-analysis.md>
 [TASK-23]: <../backlog/tasks/task-23 - Interpret-false-positive-patterns-on-benign-chat.md>
 [TASK-24]: <../backlog/tasks/task-24 - Write-the-privacy-comparison-index-matching-vs-d1.md>
 [TASK-25]: <../backlog/tasks/task-25 - Define-how-strategy-signals-combine-into-a-conversation-level-alert.md>
+[TASK-28]: <../backlog/tasks/task-28 - Check-whether-first-flags-land-on-suspicious-messages-or-early-small-talk.md>
 [TASK-29]: <../backlog/tasks/task-29 - Verify-what-Sentinels-index-keeps-and-compare-it-with-d1s-inputs.md>
-[TASK-30]: <../backlog/tasks/task-30 - Write-the-policy-analysis-NCMEC-reporting-COPPA-state-privacy-law-Roblox-litigation-and-age-assurance.md>
 [TASK-32]: <../backlog/tasks/task-32 - Write-the-trustworthy-computing-analysis-course-step-5.md>
+[TASK-37]: <../backlog/tasks/task-37 - Report-uncertainty-and-a-paired-test-for-the-Sentinel-versus-d1-comparison.md>
+[TASK-38]: <../backlog/tasks/task-38 - Break-down-Sentinels-catches-and-misses-by-verbatim-overlap-with-its-index-length-and-author-count.md>
+[TASK-39]: <../backlog/tasks/task-39 - Report-Sentinel-on-the-evaluation-subset-and-check-it-against-its-full-split-results.md>
+[TASK-47]: <../backlog/archive/tasks/task-47 - Measure-false-flags-on-consensual-adult-chat-in-PAN-2012s-harmless-set.md>
