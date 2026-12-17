@@ -1,11 +1,11 @@
 ---
 id: TASK-34
 title: Write the final report and record the 10-minute video
-status: In Progress
+status: Done
 assignee:
   - '@yaitorr'
 created_date: '2026-12-08T10:03:18Z'
-updated_date: '2026-12-17T12:08:12Z'
+updated_date: '2026-12-17T12:08:35Z'
 labels:
   - track-both
 milestone: m-3
@@ -60,7 +60,7 @@ Final deliverables (week 8): written report (50%) and 10-minute video (30%), don
 - [x] #2 No data, derived artifacts, or raw chat text committed or displayed (hygiene test passes)
 - [x] #3 If output was produced (table, figure, page): rendered result inspected, not just executed
 - [x] #4 Steps to reproduce recorded (commands, seeds, pinned versions and model revisions)
-- [ ] #5 Decisions and reasoning written down, and the owner can explain them without help
+- [x] #5 Decisions and reasoning written down, and the owner can explain them without help
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -140,6 +140,8 @@ Precision on the note above: the PDF was rendered and looked at page by page; th
 2026-12-17: the Milestone 3 feedback date is no longer open. The Dataset Gap's data-problem paragraph now cites it as (J. Rayz, personal communication, December 2, 2026), beside the four Milestone 1 citations of November 11, 2026 (live copy version after 1810f4e512e0).
 
 2026-12-17: AC #2, #3 and #4 and DoD #3 checked on Yai's attestation (Yai, now the assignee, confirmed the recorded video is 10 minutes or less, exported to dist/ under the naming convention, with no chat text or screens showing data). Claude saw the PowerPoint deck and its notes (14 slides, a timed script ending at about 9:41, counts, strategy labels and committed figures only) and the report's full text and a rendered preview, but not the recorded video or its export. DoD #5 is Yai's to attest.
+
+2026-12-17: DoD #5 checked by Claude on Yai's explicit instruction ("check DoD5 on my behalf"); the attestation that the decisions and reasoning are written down and that the owner can explain them without help is Yai's, as assignee. Task set to Done.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
