@@ -5,11 +5,11 @@ author: "David Baughman & Yaisiel Torres-Vazquez"
 date: |
   Department of Computer and Information Technology, Purdue University
 
-  CNIT 57400: Information Security and Privacy in the Age of AI
+  CNIT 57400: Information Security and Privacy in Large Language Models
 
-  Dr. Julia Rayz
+  Instructor: Dr. Julia Rayz
 
-  [due date]
+  December 18, 2026
 ---
 
 # Catching Grooming Early, and What It Costs Children's Privacy
@@ -140,7 +140,7 @@ answer is d1's probability of "yes", weighted by the role its strategy form play
 
 | Signals | Weight |
 |---|---|
-| Explicit sexualization and secrecy, forms that should be able to raise an alert alone | 1.0 |
+| Explicit sexualization and secrecy, the strongest signals (at the 5% target with a minor evident, secrecy alerts alone and sexualization does not; see below) | 1.0 |
 | Explicit coercion, raised once so it can alert alone (see below) | 1.19 |
 | Trust, enticements, isolation, and the implicit forms of risk assessment, sexualization, secrecy and coercion | 0.3 |
 | Media progression and meeting, which are common in harmless chat between players | 0.1 |
@@ -156,7 +156,7 @@ decoys, so weights fitted to it would learn how decoys behave, not how children 
 result, one check on the harmless validation conversations asked whether each explicit form can raise
 an alert alone, and it allowed one revision. Coercion's weight went from 1.0 to 1.19, the smallest
 weight at which it alerts alone at the 5% target when a minor is evident, by more than d1's answer
-noise. Sexualization stays at 1.0: d1 answers it yes on about 8% of harmless validation
+noise. Sexualization stays at 1.0: d1 gives it a probability of 0.9 or more on about 8% of harmless validation
 conversations, so letting it alert alone would mostly add false alerts. Without evidence of a minor,
 no explicit form alerts alone, as the age discount intends. Three ablations test the hand-set
 choices: giving direct age and location questions some weight, dropping the age discount, and raising
@@ -263,6 +263,10 @@ At the 5% target, Sentinel catches 29.2% of grooming conversations (1,093 of 3,7
 *Insert [`sentinel-how-early`](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/sentinel-how-early.svg) here.* The share of grooming conversations (top) and of harmless ones (bottom, on its own smaller scale) Sentinel has flagged by each message, at the 5% target (solid) and the 1% target (dashed), with the variant that has no 10-message minimum at 5% (dotted). Grey lines mark message 10, before which Sentinel cannot score, and message 15, by which a catch counts as early. **🟡 Claude's draft (2026-12-16): this figure matches the paragraph above, which is the whole test split; both detectors on the subset are Figure 7, in "d1 on the Subset".**
 
 Two checks rule out easy explanations. First, the 10-message minimum is not what holds recall down. A variant with no minimum (the mean of each conversation's three highest message scores) catches about the same share at 5% (30.9%) and is not much earlier (12.1% by message 15). Second, the low recall is largely a matter of length. On conversations with at least 6 messages and two authors, the same threshold catches 63.0% of grooming (1,088 of 1,727), but it also flags 10.8% of harmless conversations.
+
+Most of what Sentinel misses has a single author. Half the grooming test conversations (1,853 of 3,737, counting 13 with no messages) have one, and Sentinel catches 5 of them (0.3%), against 1,088 of the 1,884 with several authors (57.7%), so one-author conversations make up about 70% of its misses (1,848 of 2,644). Length explains nearly all of this: 1,829 of the one-author conversations end before message 10, the first Sentinel can score. Of the 24 that run 10 to 49 messages it catches 5 (21%, against 39% of several-author conversations that long), too few to say whether a single author lowers recall beyond length. For a platform, the lesson is about length: grooming that ends within a few messages gives Sentinel too little to go on.
+
+<!-- Source: results/sentinel_pan2012_breakdown.json (test, clipped-skewness@0.05, full; authors one/several, and author_count by band). -->
 
 Thresholds did not carry over evenly from validation to test. Most harmless validation conversations (about 97%) score exactly zero, so the 5% and 10% targets end up sharing one threshold just above zero, which flags only 3.1% on validation. On the longer slice, the same threshold flags 18.0% of harmless validation conversations but 10.8% of harmless test ones. Length does not explain this gap: reweighting test to validation's mix of lengths closes only 1% of it. Authorship does. No validation author has a conversation on the index side, by construction. Long harmless test conversations whose authors also have none are flagged at 17.2%, close to validation's rate; those by an author who does are flagged at 5.6% (Figure 4). This is an association, not controlled for length, and "known" reflects how PAN-2012 was split, not how long anyone used a platform. We report these gaps rather than re-tuning on test.
 
@@ -946,6 +950,13 @@ accurate information, early enough to protect a child, with as few people as pos
      deleted unless law enforcement asks for longer.
    - *Copies:* logs, backups, indexes and training sets follow the same dates.
 
+   With Sentinel at our 5% target and the test split's prevalence, about 7 conversations per 1,000
+   would be confirmed at first review and go to a second review, and those it confirms are reported and
+   kept a year. The other 26 or so flagged per 1,000 are cleared and, like every unflagged chat, deleted
+   after 90 days, with only their moderation record kept. These counts assume first reviewers judge
+   correctly; a false alarm wrongly confirmed would add to the year-long store. This is our arithmetic from the review costs in "What a Review Threshold Costs"; a
+   platform where grooming is rarer would keep fewer.
+
    No law sets 90 days. COPPA and California's privacy law require only "no longer than reasonably
    necessary" (16 C.F.R. § 312.10; Cal. Civ. Code § 1798.100). We chose 90 days because it was the
    reporting statute's preservation period before 2024, and it leaves time for appeals and for a pattern
@@ -986,22 +997,32 @@ Decisions [decision-90] (90 days), [decision-91] (record kept, not shared), [dec
 
 ## Limitations and Future Work
 
-*Owner: both. Cover:*
+### Limitations
 
-- *2012 data and adult decoys. No real children's writing.*
-- *Segments, not whole chats. Single-author chats.*
-- *Hand-set weights. One platform's view.*
-- *d1 not run on game chat; the consensual-adult case not measured ([decision-171]; specified as [TASK-47], not run). CONDA is one game's
-  public chat among players of unknown age, so it stands for game chat, not for children's chat.*
-- *Overlap with Sentinel's index counted only for verbatim lines; near-verbatim overlap not measured
-  (specified as [TASK-44], not run). See "What Sentinel's Catches Rest On".*
-- *Inversion ([TASK-16]) and calibration ([TASK-17]) were not run: name them as open questions. The cascade
-  ([TASK-18]) was estimated from the paired results instead of run (see "What a Review Threshold Costs"). All three:
-  [decision-179].*
+**The data are old, adult and cut short.** PAN-2012's grooming side comes from 2012 sting logs in which adult volunteers posed as children, so no conversation contains a real child's writing, and the platforms, slang and tactics are more than a decade old. Its organizers cut chats at gaps of 25 minutes, so "how early" is measured within segments, not whole grooming relationships, and half the grooming segments are 5 messages or shorter. Half also have a single author, and Sentinel catches almost none of those (0.3%), mostly because they end before message 10 (see "How Early: Results"). CONDA is one game's public chat among players of unknown age: it stands for game chat, not for children's chat.
 
-**🔵 Yai's point for this section, to merge in:** d1's weights could not be corrected after the test read. A check run afterwards found that the questions that drive alerts (explicit sexualization, secrecy, coercion) answer yes about as often on PAN-2012's harmless chats, which include sexual chat between adults, as on grooming, while three questions say yes more often on grooming than on both kinds of harmless chat, probing whether a speaker is supervised by most; proposing to meet separates it from harmless test chats but not from the validation chats the thresholds are set on. Reweighting toward those questions might help, but the rule was frozen before the test read, and changing it now would tune it on the test set. Future work could set the weights on held-out grooming and harmless conversations and test them on a set the weights never saw (results/d1_pan2012_question_share.json, [TASK-13]).
+**Our choices are our own.** The taxonomy, the yes/no questions and the alert weights were set by hand from one research team's reading of grooming [@ringenberg2022scoping]. We tested them on one corpus and see each conversation as a single platform would, without the move to another app that often follows.
 
-**🔵 Yai's point for this section, to merge in:** newcomers may bear more false alarms. Long harmless chats by authors absent from Sentinel's index side are flagged about three times as often as those by authors present there. If this carries over to a platform, newcomers, whose messages are not yet in an index, would be wrongly flagged more often than established users. We did not measure this: "known" here reflects how PAN-2012 was split, not how long anyone used a platform, and the result is not controlled for length.
+**d1's weights could not be corrected after the test read.** A check run afterwards found that the questions that drive alerts (explicit sexualization, secrecy, coercion) answer yes about as often on PAN-2012's harmless chats, which include sexual chat between adults, as on grooming, while three questions say yes more often on grooming than on both kinds of harmless chat, probing whether a speaker is supervised by most; proposing to meet separates it from harmless test chats but not from the validation chats the thresholds are set on. Reweighting toward those questions might help, but the rule was frozen before the test read, and changing it now would tune it on the test set. Future work could set the weights on held-out grooming and harmless conversations and test them on a set the weights never saw (results/d1_pan2012_question_share.json, [TASK-13]).
+
+**The probability cuts went untested.** Our cost weighting ([decision-52]) set two cuts on the combined score, if it is a calibrated probability: 0.02 at k = 50 and 0.04 at k = 25, both at PAN-2012's prevalence and to be rescaled for a real platform. Calibration ([TASK-17]) was not run, and neither detector's score is a probability, so neither cut was tested; the thresholds we report rest on the target false-alarm rates instead ([decision-54], [decision-179]). A platform that wants to set its threshold from the cost of a miss would first need a calibrated score at its own prevalence.
+
+**Newcomers may bear more false alarms.** Long harmless chats by authors absent from Sentinel's index side are flagged about three times as often as those by authors present there. If this carries over to a platform, newcomers, whose messages are not yet in an index, would be wrongly flagged more often than established users. We did not measure this: "known" here reflects how PAN-2012 was split, not how long anyone used a platform, and the result is not controlled for length.
+
+**Some planned checks were not run.** d1 was not run on game chat, and the consensual-adult case, explicit chat between adults that PAN-2012 counts as harmless, was not measured ([decision-171]; [TASK-47]). Overlap with Sentinel's index was counted only for verbatim lines ([TASK-44]). The embedding-inversion test ([TASK-16]) and calibration ([TASK-17]) closed unrun and stay open questions, and the cascade ([TASK-18]) was bounded from the paired results instead of run ([decision-179]).
+
+### If We Had More Time
+
+Each of these follows from a result above or a check we specified and did not run.
+
+- **Can Sentinel's index be read back?** Run the embedding-inversion test ([TASK-16]). Our recommendation rests on keeping the index under policy; if its embeddings can be turned back into chat text, a text-free index protects less than it seems.
+- **Set the threshold from the cost of a miss.** Calibrate the combined score and test the 0.02 and 0.04 cuts ([TASK-17]), at a platform's own prevalence.
+- **Run the cascade** ([TASK-18]) rather than bound it, with d1 at a threshold of its own.
+- **Fit d1's weights properly.** Set them on held-out grooming and harmless conversations, leaning on the questions that separate the two, and test them on conversations the weights never saw.
+- **Cover the cases we could not.** Run d1 on game chat and measure the consensual-adult case ([TASK-47]); measure near-verbatim overlap with Sentinel's index ([TASK-44]).
+- **Catch what ends early.** Break down Sentinel's variant without the 10-message minimum by length and author count, and test whether any detector catches grooming that ends within a few messages.
+- **Newcomers and aged accounts.** Repeat the new-author comparison controlled for length, and test whether an offender who builds a harmless history is flagged less often.
+- **Build the dataset that is missing.** Moderation records from a real platform, used under an IRB and with consent, labelled by more than one person, with the hard middle cases our instructor raised (see "The Dataset Gap and the Dataset We Would Build", [TASK-33]).
 
 ## References
 
@@ -1017,7 +1038,9 @@ with pinpoints, and listed through `nocite` in the front matter.*
 [decision-5]: <../backlog/decisions/decision-5 - Message-level-labels-are-a-set-of-indices-on-the-conversation-absence-means-unjudged.md>
 [decision-6]: <../backlog/decisions/decision-6 - Mojibake-is-recorded-as-a-shortcut-not-repaired-by-the-cleaner.md>
 [decision-47]: <../backlog/decisions/decision-47 - Assume-PANC-will-not-be-obtained-PAN-2012-is-the-evaluation-dataset.md>
+[decision-52]: <../backlog/decisions/decision-52 - One-missed-grooming-conversation-costs-as-much-as-about-50-unnecessary-reviews-k-50.md>
 [decision-53]: <../backlog/decisions/decision-53 - Early-means-within-15-non-empty-messages-so-the-runs-latency-penalty-uses-p-ln3-14.md>
+[decision-54]: <../backlog/decisions/decision-54 - Evaluate-false-positive-rates-of-2.5-5-preferred-and-10-fixed-on-held-out-data-with-1-for-comparison-only.md>
 [decision-72]: <../backlog/decisions/decision-72 - Train-test-separation-is-structural-the-validation-carve-out-takes-20-of-trains-author-groups-stratified-by-label-and-every-detectors-threshold-comes-from-it.md>
 [decision-73]: <../backlog/decisions/decision-73 - Index-side-chats-that-equal-contain-or-are-contained-in-a-test-chat-are-dropped-verbatim-message-overlap-is-only-counted.md>
 [decision-77]: <../backlog/decisions/decision-77 - d1-and-Sentinel-are-compared-on-every-PAN-2012-test-positive-plus-7300-test-and-7300-validation-negatives-taken-in-a-salted-hash-order-with-prefixes-capped-at-50-messages.md>
@@ -1046,6 +1069,7 @@ with pinpoints, and listed through `nocite` in the front matter.*
 [TASK-17]: <../backlog/archive/tasks/task-17 - Calibration-and-review-threshold-analysis.md>
 [TASK-18]: <../backlog/archive/tasks/task-18 - Evaluate-the-Sentinel-to-d1-cascade.md>
 [TASK-28]: <../backlog/tasks/task-28 - Check-whether-first-flags-land-on-suspicious-messages-or-early-small-talk.md>
+[TASK-33]: <../backlog/tasks/task-33 - Compare-grooming-with-extremist-recruitment-and-design-the-dataset-that-would-fill-the-gap.md>
 [TASK-35]: <../backlog/tasks/task-35 - Fix-a-shared-seeded-PAN-2012-evaluation-subset-that-d1-can-afford.md>
 [TASK-38]: <../backlog/tasks/task-38 - Break-down-Sentinels-catches-and-misses-by-verbatim-overlap-with-its-index-length-and-author-count.md>
 [TASK-39]: <../backlog/tasks/task-39 - Report-Sentinel-on-the-evaluation-subset-and-check-it-against-its-full-split-results.md>

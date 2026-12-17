@@ -1,5 +1,7 @@
 # Catching grooming early, and what it costs kids' privacy
 
+Moved into PowerPoint on 2026-12-16; the Office file is now the working copy ([decision-146]). This copy matches the deck as exported, except that Figure 1's realized subset sizes (3,220 grooming, 6,289 harmless) and the full reference list were added in the deck only.
+
 > [!IMPORTANT]
 > **Working copy of the 10-minute video's slides and script ([TASK-34]).** It is reviewed here and moved into PowerPoint when the deck is built. Each `##` heading is one slide: the text under it goes on the slide, and its **Script** is what we say, for the speaker notes. Claude drafted it at Yai's direction from the milestone papers, the project brief, the results page and the committed results. Every result comes from committed aggregates in [`results/`](../../results/). Scripts are sized at about 140 spoken words a minute.
 >
@@ -86,7 +88,7 @@
 
 ### Script
 
-**Yai:** Our first detector is Roblox Sentinel. It embeds each message with a sentence encoder and checks whether it sits closer to stored examples from grooming chats or from harmless ones, and it flags a conversation once, among at least ten messages, a few stand out on the grooming side. Our second is Liquid AI's d1-omni-600M, a small decision model: instead of generating text, it answers yes-or-no questions about a chat with calibrated probabilities. David wrote fifteen questions from ten grooming strategies in Ringenberg and colleagues, and a rule that turns the answers into one alert: explicit sexual talk, secrecy or coercion are meant to alert on their own, and the rest add weight.
+**Yai:** Our first detector is Roblox Sentinel. It embeds each message with a sentence encoder and checks whether it sits closer to stored examples from grooming chats or from harmless ones, and it flags a conversation once, among at least ten messages, a few stand out on the grooming side. Our second is Liquid AI's d1-omni-600M, a small decision model: instead of generating text, it answers yes-or-no questions about a chat with calibrated probabilities. David wrote fifteen questions from ten grooming strategies in Ringenberg and colleagues, and a rule that turns the answers into one alert: secrecy and coercion can alert on their own when a minor is evident, explicit sexual talk weighs as much but cannot, and the rest add weight.
 
 > [!NOTE]
 > **Be ready to answer:** why Sentinel can't score before message 10 (its default score is the skewness of the per-message scores, left at 0 until 10 messages); why age questions never alert on their own ([TASK-25]'s alert rule); why no fine-tuning (the brief's ground rules). **🟡 "Meant to alert on their own" is the design. Whether it holds is [TASK-13]'s validation check, and a miss is reported as a finding ([decision-84]).** The alert rule is David's work. Yai says them, so the slide stays wholly Yai's (David's call, 2026-12-14).
@@ -212,12 +214,14 @@
 | Reads, as we run it | Each message once | The whole chat, every call |
 | Shows reviewers | Up to 5 stored messages per score | Probabilities only |
 
+![Grooming caught against harmless chats flagged, both detectors on the same chats, with the random-flagging line](https://www.yaitorr.me/cnit-5743-nlp-infosec/figures/comparison-caught-against-random.png)
+
 - Reading a saved Sentinel index takes no attack
 - **For now, Sentinel with its index under policy:** d1, as we configured it, did not detect grooming on PAN-2012; privacy first stays the goal ([decision-156])
 
 ### Script
 
-**David:** Our privacy question is what each design has to keep about children's chats. A saved Sentinel index keeps the raw text of every example message in plain text, right beside the embeddings. On a platform, that's its users' messages, children's included, and whoever gets the file gets the chats, with no attack needed. By default, every score also returns up to five stored messages, so a reviewer would see messages from people unrelated to the case. d1 keeps nothing itself, but it re-reads the whole conversation every time it's asked. We set out to put privacy first, but d1, with our questions and alert rule, caught less grooming than random flagging would. **🔵 David: show `comparison-caught-against-random` on this slide, since the script says it? The report has it as Figure 5.** So for now we recommend Sentinel, with its index under the deletion, rebuild and review controls, which reduce but don't remove the risk of keeping a store of children's abuse conversations. Whether embeddings alone can be read back as text is an open question. **🔵 David: reword in your own voice ([decision-156]).**
+**David:** Our privacy question is what each design has to keep about children's chats. A saved Sentinel index keeps every example message as plain text, right beside its embeddings. On a platform, those are its users' chats, children's included, and anyone who gets the file can read them, no attack needed. Each score can also show a reviewer up to five stored messages from people who have nothing to do with the case. d1 keeps nothing of its own, but it re-reads the whole chat every time. We wanted privacy to come first, and it's still our goal. But with our questions and rule, d1 caught less grooming than random flagging would. So for now we recommend Sentinel, with its index held to deletion dates, rebuilds and review limits. Those reduce the risk of a stored collection of children's abuse conversations; they don't remove it. Whether embeddings alone can be read back as text is still open.
 
 > [!WARNING]
 > **This slide needs:** [TASK-24]'s privacy comparison, which builds the argument on these facts. The verdict is Sentinel for now, with its index under policy ([decision-156], which supersedes [decision-149]); [TASK-13] measured the gap: d1 catches 1.6% at the 5% target against Sentinel's 22.9% on the same subset. Paired, the 21.3-point difference is beyond chance ([TASK-37]). [TASK-16] (the inversion test) stays unrun and is named as a limitation (David's call, 2026-12-14).
@@ -321,7 +325,7 @@
 
 ### Script
 
-**David:** Our recommendations: every stored chat gets a deletion date. If it isn't flagged, or a reviewer clears it, its text is gone ninety days later. Only the moderation record stays: the flag, the score and the reviewer's decision, without the text, so repeated reviews can still show a pattern. Where the two users live in different states, the stricter privacy law applies. For now that detector is Sentinel, so its example library follows the same deletion dates, drops overturned cases, and where feasible has its text stripped. **🔵 David: reword in your own voice ([decision-156]).** Stripping it leaves the inversion question open.
+**David:** Here's what we recommend. Every stored chat gets a deletion date: if it isn't flagged, or a reviewer clears it, the text is gone in ninety days. What stays is the moderation record, the flag, the score and the decision, without the text, so a pattern can still show. When two users live in different states, the stricter privacy law applies. And because Sentinel is the detector that worked, its example library follows the same dates, drops overturned cases, and, where it can, drops the text, though whether embeddings can be read back is still open.
 
 > [!NOTE]
 > **Be ready to answer:**
@@ -335,15 +339,15 @@
 
 *Both · 9:05–9:41 · ~88 words*
 
-- Sentinel: about 1 in 10 grooming chats by message 15; false alarms fall most on people it hasn't seen; its index keeps messages in plain text **🔴 d1 in one clause**
+- Sentinel: about 1 in 10 grooming chats by message 15; false alarms fall most on people it hasn't seen; its index keeps messages in plain text. d1, as we configured it, caught less than random flagging
 - Not tested: full-length chats, real children's writing, chats after they move to another app, embedding inversion, calibration
 - Sentinel-then-d1 cascade, bounded from the paired results: under 1 in 100 grooming chats caught at any point, against Sentinel's 23 alone
 
 ### Script
 
-**Yai:** To sum up: Sentinel catches about one grooming chat in ten by message fifteen, its false alarms fall most on people it hasn't seen, and its index keeps messages in plain text. **🔴 d1 in one clause.**
+**Yai:** To sum up: Sentinel catches about one grooming chat in ten by message fifteen, its false alarms fall most on people it hasn't seen, and its index keeps messages in plain text. d1, with our questions and rule, caught less grooming than random flagging would.
 
-**David:** What we couldn't test: full-length chats, children's own writing, what happens after a chat moves to another app, inverting embeddings, and calibration. A cascade, with d1 checking Sentinel's flags, would catch fewer than one grooming chat in a hundred. Thank you. **🔵 David: the cascade sentence is new; reword it in your own voice.**
+**David:** What we couldn't test: full-length chats, children's own writing, what happens once a chat moves to another app, reading embeddings back as text, and calibration. And a cascade, with d1 double-checking Sentinel's flags, would catch fewer than one grooming chat in a hundred, so it isn't the fix. Thank you.
 
 > [!WARNING]
 > **🟡 Limitations follow [TASK-34]'s notes: [TASK-16] and [TASK-17] are named as open questions, and [TASK-18] as an estimate, not a run ([decision-179]).** Record a read-through and time it against the clock: the plan assumes 140 words a minute, before hand-offs and slide changes.
@@ -399,6 +403,7 @@ Weld, H., Huang, G., Lee, J., Zhang, T., Wang, K., Guo, X., Long, S., Poon, J., 
 [decision-131]: <../../backlog/decisions/decision-131 - Sentinels-default-scoring-explanations-are-a-privacy-finding-a-reviewer-sees-only-the-assigned-case-so-a-platform-turns-explanations-off-or-limits-them-to-the-case.md>
 [decision-139]: <../../backlog/decisions/decision-139 - TASK-38-says-recall-holds-without-harmful-only-overlap-only-when-in-every-band-skewness-can-flag-with-positives-of-both-kinds-each-rate-lies-inside-the-others-Wilson-95-interval.md>
 [decision-141]: <../../backlog/decisions/decision-141 - TASK-38-counts-a-test-chat-as-by-a-known-author-when-any-of-its-authors-also-wrote-any-conversation-on-Sentinels-index-side-harmful-or-benign.md>
+[decision-146]: <../../backlog/decisions/decision-146 - The-editorial-reviewer-keeps-the-reports-working-drafts-in-report-current-until-each-is-moved-into-Office-after-which-the-Office-file-is-the-working-copy.md>
 [decision-149]: <../../backlog/decisions/decision-149 - The-report-recommends-privacy-first-a-platform-should-prefer-a-detector-that-keeps-no-store-of-childrens-abuse-conversations-which-today-means-d1-and-accept-any-detection-gap.md>
 [decision-152]: <../../backlog/decisions/decision-152 - TASK-37-uses-Wilson-intervals-on-every-row-an-author-group-bootstrap-that-re-chooses-thresholds-at-the-reported-points-and-six-Bonferroni-corrected-paired-tests-at-the-5-percent-target.md>
 [decision-156]: <../../backlog/decisions/decision-156 - For-now-the-report-recommends-Sentinel-with-its-index-controlled-by-stated-policy-since-d1-with-our-question-set-and-alert-rule-did-not-detect-grooming-on-PAN-2012.md>

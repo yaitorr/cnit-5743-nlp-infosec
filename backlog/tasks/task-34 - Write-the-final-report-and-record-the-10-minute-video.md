@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dbmn2212'
 created_date: '2026-12-08T10:03:18Z'
-updated_date: '2026-12-16T10:29:13Z'
+updated_date: '2026-12-16T19:07:54Z'
 labels:
   - track-both
 milestone: m-3
@@ -112,4 +112,6 @@ Precision on the note above: the PDF was rendered and looked at page by page; th
 2026-12-14 (Yai, via Claude Code): report/video/slides.md's reference list now uses the report's rendered entries (Inches as CEUR Vol-1178, Ringenberg 2021 with initials, Vogt with editors), and slide 2 cites TechCrunch (2026) for the January 2026 age checks, which answers its marker. The PowerPoint deck built from this copy needs the same change.
 
 2026-12-16 (Claude Code, at Yai's direction): report.md and video/slides.md updated for decision-179 and decision-180. The cascade (TASK-18) is now a bound from TASK-37's paired counts in 'What a Review Threshold Costs' and on the last slide (with a be-ready note), not an open question; inversion (TASK-16) and calibration (TASK-17) stay limitations; Limitations adds near-verbatim overlap (TASK-44) and says TASK-47 was specified and not run. The last slide grew about 15 words (deck about 9:47 at 140 wpm). The PowerPoint deck built on 2026-12-14 needs the last slide and slide 6's status carried over.
+
+2026-12-16 (David's follow-ups after decision-179; drafted by Claude Code at David's direction, for his review): title page (course title and instructor as David gave them, due December 18, 2026); Sentinel's one-author finding in How Early: Results (mostly a length effect); alert-rule table row 1 and the 0.9 wording; retention count in Policy Recommendation 3; decision-52's untested cuts and Yai's two points in Limitations; slide 3 script line on which forms alert alone. The PowerPoint export of the deck needs the same slide 3 wording.
 <!-- SECTION:NOTES:END -->
