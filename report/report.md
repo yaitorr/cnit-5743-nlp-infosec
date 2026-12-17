@@ -549,6 +549,34 @@ Three cautions apply:
 The reverse reading is a hypothesis we did not test. An offender who first builds a harmless history on
 the platform, and so "ages" an account, might then be flagged less often.
 
+**What a false flag costs.** A false flag and a false report are different harms, and our rules keep
+them apart: every flag goes to a person, and a report needs a second, independent review first
+([decision-92]).
+
+- *Flagged, then cleared.* This is the common case. A reviewer reads a private conversation, both sides of
+  it, and the people in it are told only if they ask (see "Innocent Until Proven Guilty"). The text is
+  deleted 90 days after the decision, indexes included ([decision-90]); the moderation record stays,
+  unshared ([decision-91]). The harm is the intrusion itself. By the rates above, Sentinel spreads it
+  unevenly: most onto long one-to-one conversations, more onto game chat than other group chat of the same
+  length at the preferred setting, and, as a diagnostic rather than a measured bias, onto authors its index
+  has not seen.
+- *Wrongly reported.* Rarer, because two reviewers must agree, but heavier: a report cannot be withdrawn
+  once it is sent (see "Innocent Until Proven Guilty").
+- *The consensual-adult hard case.* Explicit chat between adults is legal, and a flag puts the most
+  intimate kind of conversation in front of a reviewer. d1's explicit questions answer yes about as often
+  on PAN-2012's harmless chats, which include such chat, as on grooming, but we did not measure which
+  harmless chats they fire on ([TASK-47], not run). A platform built for children should see little of it
+  ([decision-180]); a general platform with adult users would see much more.
+- *The platform.* At PAN-2012's prevalence, about four in five of Sentinel's first reviews at the 5% target
+  are false alarms (precision 21.0%), and where grooming is rarer almost all are (see "What a Review
+  Threshold Costs"). Each costs reviewer time, and a queue of mostly false alarms invites the automation
+  bias that would weaken the human check every flag relies on (see "Trustworthy Computing").
+
+These are rates per conversation, not per person, and every caution above applies to them.
+
+<!-- Sources: precision 21.0% at the 5% target: results/sentinel_pan2012_sweep.json; d1's question shares:
+results/d1_pan2012_question_share.json ([TASK-13]); told only on request: [decision-93]. -->
+
 **What we could not measure.** Three questions in this section are not measured:
 
 - d1's false-alarm rate on game chat (CONDA), and whether its game exclusions (questions q02, q08, q12
@@ -583,7 +611,7 @@ Intervals are Wilson and treat conversations as independent. -->
 
 <!-- Sources: [TASK-38] (results/sentinel_pan2012_breakdown.json: test flaggable negatives, shares_index_author
 no 2,928/17,029 = 17.2%, yes 1,152/20,642 = 5.6%; full 2.8% vs 2.4%), validation = new authors [decision-72],
-known-author rule [decision-141], interval caveat: results/pan2012_comparison_uncertainty.json ([TASK-37], design effect 2.54 for Sentinel's false-alarm rate at 5%, longer slice, over the resampled conversations [decision-161]). Not measured: [TASK-23]. Subjectivity:
+known-author rule [decision-141], interval caveat: results/pan2012_comparison_uncertainty.json ([TASK-37], design effect 2.54 for Sentinel's false-alarm rate at 5%, longer slice, over the resampled conversations [decision-161]). Interpretation and costs: [TASK-23]. Subjectivity:
 docs/trustworthy-computing.md ([TASK-32]). Song et al. (2025) is cited from the brief's list; its entry is checked against arXiv (2026-12-14),
 but not whether it supports the culture and age-gap point. -->
 
@@ -873,7 +901,7 @@ guilt.
 <!-- Sources: docs/trustworthy-computing.md ([TASK-32], [decision-89]); review rules [decision-28], [decision-92];
 cleared person [decision-93]; undo and training [decision-95]; Lawshe and NCMEC API from docs/policy-analysis.md
 section 2a ([TASK-30]); Lawshe checked against the opinion (Doc. 45, 2025-02-28) on 2026-12-14: the facts are the complaint's allegations, accepted at the pleading stage. Sentinel row numbers: [TASK-11];
-new-author result: [TASK-38]. d1's robustness: [TASK-13]. False alarms on game chat: [TASK-15]. Not measured: [TASK-23]. -->
+new-author result: [TASK-38]. d1's robustness: [TASK-13]. False alarms on game chat: [TASK-15]; what they cost: [TASK-23]. -->
 
 ## Policy Recommendations
 
@@ -995,6 +1023,9 @@ with pinpoints, and listed through `nocite` in the front matter.*
 [decision-77]: <../backlog/decisions/decision-77 - d1-and-Sentinel-are-compared-on-every-PAN-2012-test-positive-plus-7300-test-and-7300-validation-negatives-taken-in-a-salted-hash-order-with-prefixes-capped-at-50-messages.md>
 [decision-78]: <../backlog/decisions/decision-78 - Sentinel-and-d1-comparison-rows-take-both-thresholds-from-the-same-realized-validation-negatives-capped-at-50-messages-and-d1-is-reported-on-the-subset-only.md>
 [decision-81]: <../backlog/decisions/decision-81 - Leakage-counts-short-chats-only-as-exact-repeats-the-near-threshold-tolerance-is-set-per-configuration-the-sweeps-meta-is-typed-and-a-cache-is-read-only-under-its-expected-provenance.md>
+[decision-90]: <../backlog/decisions/decision-90 - Every-stored-chat-carries-a-deletion-date-text-of-unflagged-and-review-cleared-chats-is-deleted-90-days-after-scoring-or-review-whatever-the-users-ages-and-only-the-moderation-record-is-kept.md>
+[decision-91]: <../backlog/decisions/decision-91 - The-moderation-record-of-a-cleared-flag-is-kept-so-repeated-reviews-can-show-a-pattern-and-is-not-shared-with-the-user.md>
+[decision-92]: <../backlog/decisions/decision-92 - Every-flag-gets-human-review-and-a-report-to-NCMEC-needs-a-second-independent-review-first-except-where-a-child-is-in-imminent-danger.md>
 [decision-106]: <../backlog/decisions/decision-106 - If-a-d1-run-slips-what-finished-is-reported-with-its-size-PAN-2012-may-run-until-its-target-but-no-later-than-noon-on-2026-12-14-and-CONDA-takes-the-rest-of-the-day.md>
 [decision-135]: <../backlog/decisions/decision-135 - TASK-38-counts-a-conversation-as-overlapping-Sentinels-index-when-one-of-its-messages-is-verbatim-on-the-harmful-side-and-not-on-the-benign-side-benign-or-both-sides-matches-are-a-separate-context-group.md>
 [decision-139]: <../backlog/decisions/decision-139 - TASK-38-says-recall-holds-without-harmful-only-overlap-only-when-in-every-band-skewness-can-flag-with-positives-of-both-kinds-each-rate-lies-inside-the-others-Wilson-95-interval.md>
@@ -1008,6 +1039,7 @@ with pinpoints, and listed through `nocite` in the front matter.*
 [decision-171]: <../backlog/decisions/decision-171 - TASK-15-reports-Sentinel-alone-on-CONDA-drops-the-cleaner-ablation-and-keeps-the-results-page-amending-decision-106-item-3-and-decision-6.md>
 [decision-174]: <../backlog/decisions/decision-174 - TASK-28s-chance-baseline-is-uniform-over-the-messages-each-detector-can-flag-from-message-10-for-Sentinel-and-message-1-for-d1-and-the-conversations-whose-first-suspicious-line-comes-before-Sentinel-can-flag-are-counted.md>
 [decision-179]: <../backlog/decisions/decision-179 - TASK-16-TASK-17-TASK-18-and-TASK-43-close-unrun-at-the-end-of-the-tech-track-the-cascade-is-estimated-from-the-paired-counts-instead-amending-decision-106-item-4.md>
+[decision-180]: <../backlog/decisions/decision-180 - TASK-41-TASK-44-and-TASK-47-close-unrun-at-the-end-of-the-tech-track-the-report-names-near-verbatim-overlap-and-the-consensual-adult-case-as-limitations.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
 [TASK-16]: <../backlog/archive/tasks/task-16 - Embedding-inversion-test-on-Sentinels-index.md>

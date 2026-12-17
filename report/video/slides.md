@@ -29,7 +29,6 @@
 > **Missing across the whole deck**
 > - **🔵 The d1 half of the instructor's point that ambiguous cases are the hard ones** (slide 6): slide 6's line that d1 catches only 25 chats Sentinel misses is all we have, since [TASK-43] closed unrun ([decision-179]). Enough? Her other points are answered below.
 > - **🔴 d1 on the remaining slides ([TASK-13] has run).** Slides 6 and 10 now compare the two; slide 13's d1 row still needs its ablation result.
-> - **🔴 What the false-positive rates mean for the people flagged ([TASK-23]).** [TASK-15]'s rates are on slide 7.
 > - **🔴 The privacy write-up ([TASK-24]) and trustworthy computing ([TASK-32]: a December 8 draft on its branch, needs updating).** Slides 8 and 11 are drafted from what is merged and from the decisions behind them.
 
 > [!IMPORTANT]
@@ -193,7 +192,7 @@
 
 **Yai:** Among chats of six or more messages, Sentinel flags harmless chats by people whose chats aren't already in its index seventeen percent of the time, against under six percent for people who are. It's an association, not a cause. We also ran Sentinel on CONDA: chat from matches of Dota 2, an online team game, labelled for toxicity, so it has plenty of trash talk and no grooming. Compared with other group chats of the same length, Sentinel flags game chat more often, about five percent against under four for medium-length chats. Slang isn't what trips it: the slangiest matches are flagged least. We didn't get to the consensual adult chats in PAN-2012's harmless set, or to d1 on game chat.
 
-**David:** **🔴 [TASK-23]: what those rates mean for the people flagged.** Where a platform's index holds its own users' harmless chats, the people most exposed to a review are the ones it hasn't seen before. **🔴 Two sentences on gamer trash talk and the consensual-adult hard case.**
+**David:** Behind each of those rates is a person whose private chat a stranger reads. Most are cleared, and the text is deleted after ninety days. On our data, that intrusion lands most on long one-to-one chats, the same shape grooming takes.
 
 > [!NOTE]
 > **Be ready to answer:**
@@ -409,7 +408,6 @@ Weld, H., Huang, G., Lee, J., Zhang, T., Wang, K., Guo, X., Long, S., Poon, J., 
 [decision-177]: <../../backlog/decisions/decision-177 - TASK-28-builds-author-groups-over-validation-and-test-together-as-decision-153-does-and-greys-and-intervals-each-share-by-its-own-denominator.md>
 [decision-179]: <../../backlog/decisions/decision-179 - TASK-16-TASK-17-TASK-18-and-TASK-43-close-unrun-at-the-end-of-the-tech-track-the-cascade-is-estimated-from-the-paired-counts-instead-amending-decision-106-item-4.md>
 [TASK-13]: <../../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
-[TASK-15]: <../../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
 [TASK-16]: <../../backlog/archive/tasks/task-16 - Embedding-inversion-test-on-Sentinels-index.md>
 [TASK-17]: <../../backlog/archive/tasks/task-17 - Calibration-and-review-threshold-analysis.md>
 [TASK-18]: <../../backlog/archive/tasks/task-18 - Evaluate-the-Sentinel-to-d1-cascade.md>
