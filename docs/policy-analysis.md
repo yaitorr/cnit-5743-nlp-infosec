@@ -134,7 +134,7 @@ This section is analysis, not settled law. Each point says what it rests on.
 | Kentucky | KCDPA (2026-01-01); 100,000 consumers | Minimisation only | Virginia-style | None found |
 | Oklahoma | SB 546 (signed 2026-03-20, **from 2027-01-01**); 100,000 consumers | Minimisation only | Yes; exceptions include security incidents and "any illegal activity" | None found |
 | Louisiana | Louisiana Data Privacy Act (**from 2027-01-01**); over $25M revenue or 75,000 consumers | Minimisation only | Yes; law-enforcement cooperation exempt | Under-16 consent law (SB 162) permanently enjoined Dec 2025; HB 61 (parental consent under 18) status not stated |
-| Arkansas | None | (teen law below) | Teens get rights to access, delete and correct | Children and Teens' Online Privacy Protection Act (from 2026-07-01): consent for 13 to 16, retention only as reasonably necessary including for safety; Social Media Safety Act permanently blocked (2025) |
+| Arkansas | None | (teen law below) | Teens get rights to access, delete and correct | Children and Teens' Online Privacy Protection Act, Act 952 of 2025, Ark. Code Ann. §§ 4-88-1501 to -1505 (from 2026-07-01): consent for 13 to 16; a child's or teen's (under 17) data kept no longer than reasonably necessary for the service requested, except as the service's safety or integrity requires or law authorizes (§ 4-88-1503(a)(1)(D)); Social Media Safety Act permanently blocked (2025) |
 | Alabama | Personal Data Protection Act (signed 2026-04-17, **from 2027-05-01**); over 25,000 Alabama consumers | Minimisation only | Yes | Same law: opt-in consent for ages 13 to 16 before selling data or targeted ads |
 | Mississippi | None | None | None | HB 1126: age verification, parental consent under 18; in effect (Supreme Court declined to block, Aug 2025) |
 | Nevada | None comprehensive | Not checked | Not checked | None found |
@@ -147,7 +147,7 @@ This section is analysis, not settled law. Each point says what it rests on.
 - Under [decision-94] (the stricter of the accused person's and the child's state, or the strictest law when unknown), the strictest in this set is California for retention and Arkansas for teens' data.
 - Three of these laws start in 2027 (Oklahoma, Louisiana, Alabama). The minors' social media laws are in flux and often enjoined, so re-check before citing.
 
-*Sources:* Clym, "Data privacy laws by state: 2026 comparison" (updated 2026-11-19), vendor summary; FPF on Louisiana (2026-06-05), Oklahoma (2026-03-23) and Arkansas (updated 2026-06-27); Hunton on Alabama (2026-04-21); Wikipedia, "Online age verification laws in the United States" (read 2026-12-07; crowd-edited, secondary). Use the statutes or IAPP's tracker before citing any row.
+*Sources:* Clym, "Data privacy laws by state: 2026 comparison" (updated 2026-11-19), vendor summary; FPF on Louisiana (2026-06-05), Oklahoma (2026-03-23) and Arkansas (updated 2026-06-27); Hunton on Alabama (2026-04-21); Wikipedia, "Online age verification laws in the United States" (read 2026-12-07; crowd-edited, secondary). Arkansas's row was checked against the enacted text of Act 952 of 2025 (HB 1717) on the Arkansas Legislature's site (read 2026-12-17). For the other rows, use the statutes or IAPP's tracker before citing them.
 
 ## 3. COPPA (16 C.F.R. Part 312, amended 2025)
 
