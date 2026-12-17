@@ -1,9 +1,9 @@
 # Catching grooming early, and what it costs kids' privacy
 
-Moved into PowerPoint on 2026-12-16; the Office file is now the working copy ([decision-146]). This copy matches the deck as exported, except that Figure 1's realized subset sizes (3,220 grooming, 6,289 harmless) and the full reference list were added in the deck only.
+**Historical draft.** Moved into PowerPoint on 2026-12-16; the Office file is now the working copy ([decision-146]), the [shared deck](https://purdue0-my.sharepoint.com/:p:/g/personal/baughm16_purdue_edu/cQqdPMTEvYuTQqX90gTmRLHeEgUDenZEXeBj134eKFbcnBnhZw) in David's Purdue OneDrive, and this file is no longer updated. This copy matches the deck as exported, except that Figure 1's realized subset sizes (3,220 grooming, 6,289 harmless) and the full reference list were added in the deck only.
 
 > [!IMPORTANT]
-> **Working copy of the 10-minute video's slides and script ([TASK-34]).** It is reviewed here and moved into PowerPoint when the deck is built. Each `##` heading is one slide: the text under it goes on the slide, and its **Script** is what we say, for the speaker notes. Claude drafted it at Yai's direction from the milestone papers, the project brief, the results page and the committed results. Every result comes from committed aggregates in [`results/`](../../results/). Scripts are sized at about 140 spoken words a minute.
+> **Formerly the working copy of the 10-minute video's slides and script ([TASK-34]); see the historical-draft note above.** Each `##` heading is one slide: the text under it goes on the slide, and its **Script** is what we say, for the speaker notes. Claude drafted it at Yai's direction from the milestone papers, the project brief, the results page and the committed results. Every result comes from committed aggregates in [`results/`](../../results/). Scripts are sized at about 140 spoken words a minute.
 >
 > **Timing.** The clock below follows the split recorded in [TASK-34]'s notes: about 9:30, a limitations slot, David leading the review threshold's cost, and the false-positive hand-off (Yai gives the rates, David what they mean, [TASK-23]). **🔵 Confirm the per-slide clock below with David, then record it in [TASK-34]'s notes.**
 >

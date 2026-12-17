@@ -6,8 +6,9 @@ in pull requests like the code. The draft's format is [TASK-34]'s choice. The ex
 
 ## The video
 
-[`video/slides.md`](video/slides.md) is the working copy of the video's slides and script, one `##`
-heading per slide, reviewed here and moved into PowerPoint when the deck is built.
+[`video/slides.md`](video/slides.md) was the working copy of the video's slides and script, one `##`
+heading per slide. It moved into PowerPoint on 2026-12-16 ([decision-146]): the shared deck is now the
+working copy, and this file is a historical draft.
 
 ## Markers in the drafts
 
@@ -314,7 +315,9 @@ across a 6.5-inch page, at about 5 to 7, so in a document it needs the full page
 
 ## The draft
 
-`report.md` is the report's draft, in Markdown. Each section names its owner. [TASK-34] chose
+`report.md` was the report's draft, in Markdown. It moved into Word on 2026-12-17 ([decision-188]):
+the shared Word document is now the working copy, and `report.md` records the text as exported that
+day, without the edits made in Word since. [TASK-34] chose
 Markdown in the repository; [decision-147] builds it to PDF or to Word with the same script, one
 format per run:
 
@@ -333,7 +336,8 @@ it before you share it: a build that succeeds can still be laid out wrong.
   centred bold first-level headings. The title block is pandoc's, not an APA title page.
 - **Word:** styled by `reference.docx`, which holds only styles (APA 7, Times New Roman 12, double
   spacing), for final formatting by hand. It lands in the git-ignored `dist/`, so it cannot be
-  committed by accident.
+  committed by accident. The shared Word copy has since been restyled to Georgia 11, APA 7's other
+  student-paper font, so a fresh export does not match its look.
 
 The draft has one `#` heading, the title, right after the front matter and before any other block,
 and its sections start at `##`. Both exports shift headings up one level, so the title becomes the
@@ -426,6 +430,7 @@ paraphrased, no single conversation's scores, and no figure drawn from `results/
 [decision-177]: <../backlog/decisions/decision-177 - TASK-28-builds-author-groups-over-validation-and-test-together-as-decision-153-does-and-greys-and-intervals-each-share-by-its-own-denominator.md>
 [decision-182]: <../backlog/decisions/decision-182 - A-report-figure-that-reads-two-results-of-one-type-names-each-from-its-own-contents-and-a-test-draws-it-with-its-sources-in-every-order-and-requires-the-same-chart-sources-stay-positional.md>
 [decision-187]: <../backlog/decisions/decision-187 - In-every-figure-colour-names-the-detector-and-nothing-else-within-one-detector-a-line-pattern-names-the-target-or-variant-and-a-marker-shape-names-a-group.md>
+[decision-188]: <../backlog/decisions/decision-188 - The-report-moves-into-Word-on-2026-12-17-the-shared-Word-document-is-the-working-copy-and-every-remaining-edit-and-refinement-is-made-there-not-in-report-report.md.md>
 [TASK-13]: <../backlog/tasks/task-13 - Run-d1-on-PAN-2012.md>
 [TASK-15]: <../backlog/tasks/task-15 - False-positive-analysis-on-benign-chat.md>
 [TASK-28]: <../backlog/tasks/task-28 - Check-whether-first-flags-land-on-suspicious-messages-or-early-small-talk.md>

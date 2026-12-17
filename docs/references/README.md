@@ -109,12 +109,12 @@ GitHub does not render `@key`. Each source they cite still gets an entry here an
 ### Weld et al. (2021)
 
 - **Key:** `weld2021conda`
-- **Used for:** CONDA, the harmless game chat in the bias analysis. Its inter-annotator agreement is planned for the report's data-quality discussion (a marker under Datasets and Data Quality).
+- **Used for:** CONDA, the harmless game chat in the bias analysis, and the report's data-quality discussion: its utterance labels reached a Fleiss' κ of .785 among gamer annotators (.755 for the whole group) in a preliminary round, while its word-level slot labels, slang among them, were assigned automatically from lexicons (p. 2409).
 
 ### Ringenberg, Seigfried-Spellar and Rayz (2021)
 
 - **Key:** `ringenberg2021implications`
-- **Used for:** the report's data section: sting conversations as a stand-in for real victims. Only the abstract has been read so far (a marker in the report says so).
+- **Used for:** the report's data section and dataset gap: sting conversations differ significantly from those with real victims. Only the abstract has been read, so the report claims no more than that finding.
 
 ### McGhee et al. (2011)
 
