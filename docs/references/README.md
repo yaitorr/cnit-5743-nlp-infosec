@@ -116,6 +116,13 @@ GitHub does not render `@key`. Each source they cite still gets an entry here an
 - **Key:** `ringenberg2021implications`
 - **Used for:** the report's data section and dataset gap: sting conversations differ significantly from those with real victims. Only the abstract has been read, so the report claims no more than that finding.
 
+### Morris et al. (2023)
+
+- **Key:** `morris2023embeddings`
+- **Used for:** embedding inversion: stored text embeddings can be turned back into much of their text, so an
+  index's embeddings saved or leaked without its corpus still expose the chats (privacy; the test against
+  Sentinel's index was planned and not run). Cited in the Word report only.
+
 ### McGhee et al. (2011)
 
 - **Key:** `mcghee2011learning`
@@ -207,10 +214,22 @@ GitHub does not render `@key`. Each source they cite still gets an entry here an
 - **Key:** `usc2258a`
 - **Used for:** providers' duty to report to NCMEC and to preserve reports (privacy, trustworthy computing, policy).
 
+### 18 U.S.C. § 2258B
+
+- **Key:** `usc2258b`
+- **Used for:** providers' limited immunity for reports to NCMEC, lost on reckless disregard, as in
+  *Lawshe v. Verizon* (policy). Cited in the Word report only.
+
 ### Cal. Civ. Code § 1798.100
 
 - **Key:** `calciv1798100`
 - **Used for:** California's retention limit (policy recommendations).
+
+### Arkansas Children and Teens' Online Privacy Protection Act (2025)
+
+- **Key:** `arkansas2025ctoppa`
+- **Used for:** Arkansas's retention limit for children and teens under 17, § 4-88-1503(a)(1)(D)
+  (policy recommendations; the Arkansas row in `docs/policy-analysis.md`). Cited in the Word report only.
 
 ### Children's Online Privacy Protection Rule (16 C.F.R. pt. 312)
 
